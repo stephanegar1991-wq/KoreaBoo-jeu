@@ -1,0 +1,251 @@
+/* Activités jouables, carnet, soir du festival et récits illustrés. */
+#prologueButton{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23ffd0e7'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%205h18v14H3zM10%209l5%203-5%203z'/%3E%3C/svg%3E")}
+#newGameButton{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23ffd0e7'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M20%2012a8%208%200%201%201-2.5-5.8M20%203v4h-4'/%3E%3C/svg%3E")}
+.menu-grid #newGameButton,.menu-grid #prologueButton{min-width:0}
+
+/* --- Fiches des activités --- */
+.sheet.atelier-ouvert .card,.sheet.bilan-ouvert .card{width:min(900px,96vw);max-height:95dvh;padding:18px 22px;display:flex;flex-direction:column;overflow:hidden}
+.sheet:is(.atelier-ouvert,.bilan-ouvert) :is(.card-head,.card-actions){flex:none}
+.sheet:is(.atelier-ouvert,.bilan-ouvert) .card-head{margin-bottom:10px;padding-bottom:8px}
+.sheet:is(.atelier-ouvert,.bilan-ouvert) .card-head h2{font-size:clamp(24px,3.2vw,34px)}
+.sheet:is(.atelier-ouvert,.bilan-ouvert) #sheetBody{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 4px}
+.sheet:is(.atelier-ouvert,.bilan-ouvert) .card-actions{justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.sheet.atelier-ouvert .card-actions:empty{display:none}
+.card-actions button:disabled{opacity:.45;cursor:default;box-shadow:none}
+.atelier button{font:750 14px/1.2 var(--text,Nunito,sans-serif);color:#f8e6f4;cursor:pointer}
+.atelier button:focus-visible,.recit button:focus-visible{outline:2px solid #ffe4c5;outline-offset:2px}
+.atelier canvas{display:block}
+#sheetBody .at-consigne{margin:0 0 12px;line-height:1.45;font-size:15px}
+#sheetBody .at-reponse{margin:10px 0 0;min-height:1.4em;color:#ffe2b4;font-weight:700;font-size:15px;line-height:1.4}
+.at-choix,.at-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.at-choix button,.at-especes button,.at-convives button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;padding:7px 5px;border:1px solid #d2a6e14a;border-radius:11px;background:#1a102a88;transition:border-color .15s,background .15s}
+.atelier button[aria-pressed="true"]{border-color:#ffd6a2;background:#8c568066;box-shadow:0 0 0 1px #ffd6a2,0 0 13px #e0a4ca30}
+.at-choix b[lang]{font-size:26px;line-height:1.1;color:#ffeccd}
+.at-choix svg{width:44px;height:44px}
+.at-nuances{display:flex;gap:10px;margin-top:12px}
+.at-nuances button{width:44px;height:44px;border-radius:50%;padding:5px;border:1px solid #d2a6e14a;background:#1a102a88}
+.at-nuances i{display:block;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px #fff4}
+
+/* Seoul Market */
+.at-besoins{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+.at-besoins span{padding:7px 12px;border-radius:9px;background:#a86bc21d;border:1px solid #d6abed3d;font-size:14px;color:#ecd9f6}
+.at-besoins .pret{border-color:#9fe0b8;color:#c9f5d6;background:#3f8a5b33}
+.at-rayon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.at-article{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:9px;align-items:center;padding:9px;border:1px solid #d2a6e13b;border-radius:12px;background:#1a102a78}
+.at-article.pris{border-color:#ffcf8f8c;background:#6d43614f}
+.at-article svg{width:44px;height:44px;grid-row:1/3}
+#sheetBody .at-article strong{font-size:14px;line-height:1.2;align-self:end}
+.at-article>span{font-size:14px;color:#ffe2b0;align-self:start}
+.at-extra{border-style:dashed}
+.at-pas{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.at-pas button{width:44px;height:40px;border-radius:10px;border:1px solid #d6abed55;background:#5d386d80;font-size:21px;line-height:1}
+.at-pas button:disabled{opacity:.35;cursor:default}
+.at-pas output{font-weight:800;font-size:18px;color:#fff1fa}
+.at-jauge{height:9px;border-radius:6px;background:#160c24;border:1px solid #d6abed3d;overflow:hidden;margin-top:13px}
+.at-jauge i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#8fd9b4,#ffd58d);transition:width .2s}
+.at-jauge.trop i{background:#ff7e8b}
+#sheetBody .at-caisse p{margin:8px 0 0;font-size:15px;font-weight:700}
+
+/* Kimchi House et convives */
+.at-commande,.at-plat{display:flex;align-items:center;gap:17px;padding:13px 15px;border-radius:15px;background:linear-gradient(145deg,#5836617a,#37233ea8);border:1px solid #d5a1d066}
+#sheetBody :is(.at-commande,.at-plat) p{margin:4px 0 0;font-size:clamp(15px,2vw,18px);line-height:1.45}
+#sheetBody :is(.at-commande,.at-plat) strong{font-size:19px}
+#sheetBody .at-etape{font-size:13px;color:#d6acd7;margin:9px 2px 0}
+.at-bol{width:clamp(76px,15vh,122px);height:auto;flex:none}
+.at-convives{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:12px}
+.at-convives .studio-portrait{height:auto;width:min(100%,92px)}
+.at-convives button:disabled{opacity:.32;cursor:default}
+.at-convives .non{border-color:#ff8a94}
+.at-duo{grid-template-columns:repeat(7,minmax(0,1fr))}
+.at-rappel{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.at-rappel li{padding:9px 12px;border-radius:11px;background:#1a102a78;border:1px solid #d2a6e13b;font-size:15px;line-height:1.4}
+
+/* Ateliers en deux colonnes */
+.at-calligraphie,.at-beaute,.at-photo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:20px;align-items:center}
+.at-fleurs{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:20px;align-items:center}
+.at-reglages{min-width:0}
+.at-feuille{aspect-ratio:1;max-height:min(62dvh,480px);justify-self:center;width:100%;max-width:min(62dvh,480px);border-radius:14px;overflow:hidden;box-shadow:0 6px 24px #0007,0 0 0 5px #5a352460}
+.at-feuille canvas{width:100%;height:100%;touch-action:none;cursor:crosshair}
+.at-apercu{width:100%;aspect-ratio:1.5;border-radius:14px;border:1px solid #d5a5bf65}
+.at-especes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:9px}
+.at-especes canvas{width:min(100%,52px);height:auto;aspect-ratio:1}
+.at-especes span{font-size:11px;line-height:1.15;letter-spacing:-.02em}
+.at-especes span,.at-places span{overflow-wrap:normal;hyphens:manual}
+.at-places b{font-size:13px}.at-places span{font-size:12px;color:#e8c9e4}
+.at-miroir{position:relative;overflow:hidden;aspect-ratio:4/5;max-height:min(60dvh,470px);width:100%;max-width:calc(min(60dvh,470px)*.8);justify-self:center;border-radius:46% 46% 16px 16px/34% 34% 16px 16px;border:5px solid #d9ae74;box-shadow:inset 0 0 40px #0006,0 5px 24px #0007;background:#69434f}
+.at-miroir img{position:absolute;width:256%;max-width:none;left:-78%;top:0;height:auto}
+.at-beaute .at-choix+.at-choix{margin-top:9px}
+.at-cliche{position:relative;width:100%;aspect-ratio:1.4;border-radius:5px;overflow:hidden;box-shadow:0 7px 26px #0009;transform:rotate(-.7deg);background:#fffaf3}
+.at-cliche canvas{width:100%;height:100%}
+.at-eclair{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.at-ligne{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#ecd2ee}
+.at-choix.at-fin{gap:6px}
+.at-choix button:disabled{cursor:default}
+.at-photo button:disabled:not([aria-pressed="true"]){opacity:.45}
+
+/* Moon Karaoke */
+.at-ecran{position:relative;border-radius:14px;overflow:hidden;border:1px solid #f09bd566;box-shadow:0 0 26px #a549b34d}
+.at-ecran canvas{width:100%;height:min(42dvh,310px);touch-action:none;cursor:pointer}
+#sheetBody .at-paroles{position:absolute;inset:auto 0 8px;margin:0;text-align:center;font-size:clamp(17px,2.6vw,25px);font-weight:800;color:#fff;text-shadow:0 2px 9px #2b0f45,0 0 2px #2b0f45;pointer-events:none}
+.card-actions button.at-micro{flex:1;min-height:58px;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.card-actions button.at-micro:active{filter:brightness(1.25)}
+
+/* Le geste oublié */
+.at-etapes{display:flex;justify-content:center;gap:9px;margin:4px 0 14px}
+.at-etapes i{width:13px;height:13px;border-radius:50%;border:2px solid #ffd79c}
+.at-etapes .fait{background:#ffd79c;box-shadow:0 0 11px #ffd79c}
+.at-gestes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.atelier .at-gestes button{min-height:clamp(84px,20vh,132px);border:0;border-radius:16px;color:#261c37;display:grid;place-content:center;gap:5px;filter:brightness(.72) saturate(.8);transition:filter .14s,transform .14s;touch-action:manipulation}
+.at-gestes b{font-size:34px;line-height:1}
+.atelier .at-gestes button:not(:disabled){filter:brightness(.9)}
+.atelier .at-gestes .vif{filter:brightness(1.12)!important;transform:translateY(-5px) scale(1.03);box-shadow:0 0 28px #ffe7bd99}
+.at-memoire .at-reponse{text-align:center}
+
+/* La planche de Hana contient quatre angles : les dialogues utilisent le portrait de face. */
+.hana-studio-portrait{background-size:200% 200%;background-position:0 0}
+
+/* --- Carnet --- */
+.journal-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.carnet h3{margin:4px 0 9px;color:#dcb9df;font-size:13px;font-weight:800}
+.carnet-liens{list-style:none;margin:0 0 17px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.carnet-liens li{display:flex;gap:11px;align-items:center;padding:8px;border:1px solid #ad79bd52;border-radius:12px;background:#2c1b3c70;min-width:0}
+.carnet-liens .studio-portrait{height:56px;border-radius:10px}
+#sheetBody .carnet-liens strong{display:block;font-size:15px;line-height:1.2}
+.coeurs{display:block;color:#ff8fbb;font-size:15px;letter-spacing:2px;line-height:1.3}
+.coeurs i{color:#7b5a85;font-style:normal}
+.carnet-liens small{color:#dcc3e4;font-size:12px}
+.carnet-souvenirs{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.carnet-souvenirs figure{margin:0;text-align:center}
+.carnet-souvenirs canvas{height:150px;width:auto;max-width:100%;border-radius:4px}
+.carnet-souvenirs [data-souvenir="photo"]{box-shadow:0 4px 15px #0008;transform:rotate(-1.2deg)}
+.carnet-souvenirs figcaption{font-size:12px;color:#dcc3e4;margin-top:7px}
+#sheetBody .carnet-soir{margin:0 0 14px;padding:11px 14px;border-radius:12px;background:linear-gradient(110deg,#8a5a3650,#6b356057);border:1px solid #f0c58a73;font-size:14px}
+#sheetBody .carnet-soir strong{display:block;color:#ffe3b0;font-size:18px}
+
+/* --- Le grand soir --- */
+#sheet.grand-soir{padding:0;background:#0a0617;backdrop-filter:none}
+#sheet.grand-soir .card{width:100vw;height:100dvh;max-height:none;padding:0;border:0;border-radius:0;box-shadow:none;background:#0a0617;overflow:hidden;animation:none}
+#sheet.grand-soir .card-head{position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0;padding:0;border:0;min-height:0;display:block}
+#sheet.grand-soir .card-head>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sheet.grand-soir #closeSheet{background:#160c24b8}
+#sheet.grand-soir .card-actions{display:none}
+#sheet.grand-soir #sheetBody{height:100%}
+.spectacle{position:relative;height:100%;overflow:hidden}
+.spectacle-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.spectacle-jauge{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,48vw);display:flex;align-items:center;gap:11px;font-weight:800;font-size:14px;color:#ffe9c8;text-shadow:0 1px 5px #000}
+.spectacle-jauge div{flex:1;height:13px;border-radius:9px;background:#0d0718b0;border:1px solid #ffd9a080;overflow:hidden}
+.spectacle-jauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8fb8,#ffd27d 70%,#fff4c9);box-shadow:0 0 14px #ffcf8a}
+#sheetBody .spectacle-voix{position:absolute;z-index:2;top:max(42px,calc(env(safe-area-inset-top) + 34px));left:50%;transform:translateX(-50%);width:max-content;max-width:min(860px,86vw);box-sizing:border-box;padding:4px 17px;border-radius:14px;background:#140a22c7;margin:0;text-align:center;font-size:clamp(14px,1.6vw,18px);line-height:1.35;font-weight:700;color:#fff6ec;text-shadow:0 1px 3px #000,0 0 13px #000}
+#sheetBody .spectacle-voix:empty{visibility:hidden}
+.spectacle #dance-game{position:relative;z-index:1;height:100%;width:min(860px,100%);margin:auto;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));box-sizing:border-box}
+.spectacle .dance-stats{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));margin:0;display:grid;gap:2px;justify-items:start;font-size:13px;text-shadow:0 1px 5px #000}
+.spectacle .dance-stats strong{font-size:19px}
+.spectacle .dance-track{background:linear-gradient(90deg,#251b39e0,#38294de0 17%,#20182cd1 18%,#241c34d1);flex:none;height:66px}
+#sheetBody .spectacle .dance-feedback{position:absolute;left:0;right:0;bottom:100%;margin:0!important;text-shadow:0 1px 5px #000}
+.spectacle .dance-feedback{order:-1;position:static!important;height:24px;text-shadow:0 1px 5px #000}
+.spectacle .dance-controls{margin-top:10px;flex:none}
+.spectacle .dance-tip{display:none}
+.bilan{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:center}
+.bilan-scene{width:100%;aspect-ratio:1.22;border-radius:14px;border:1px solid #e8bd8a70;display:block}
+.bilan .dance-result{margin:0 0 8px}.bilan .dance-result strong{font-size:38px;padding:11px 16px;white-space:nowrap}.bilan .dance-result span{font-size:17px;line-height:1.3}.bilan .dance-result small{font-size:13px;color:#dcc3e4}
+#sheetBody .bilan p{margin:0 0 10px;line-height:1.45}
+.bilan h3{margin:0 0 5px;font-size:13px;color:#dcb9df}
+.bilan ul{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.35}
+.bilan li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid #ffc9ee21}
+.bilan li b{color:#ffe1a2;white-space:nowrap}
+
+/* --- Récits illustrés --- */
+.recit{position:fixed;inset:0;z-index:20;background:#07040d;color:#fff8f1;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
+.recit-vues,.recit-vue,.recit-vue>div,.recit-voile{position:absolute;inset:0}
+.recit-vue{opacity:0;overflow:hidden;background:#07040d;transition:opacity .85s ease}
+.recit-vue.vu{opacity:1}
+.recit-vue.sombre img{filter:brightness(.42) saturate(.6)}
+.recit-vue img{width:100%;height:100%;object-fit:cover;display:block}
+.recit-voile{pointer-events:none;background:linear-gradient(180deg,#07040d59 0%,transparent 20%,transparent 38%,#07040db0 72%,#07040df2 100%);transition:opacity .85s}
+.recit.est-carton .recit-voile{opacity:0}
+.recit-texte{position:absolute;left:50%;transform:translateX(-50%);bottom:max(84px,calc(env(safe-area-inset-bottom) + 76px));width:min(820px,88vw);text-align:center;font:400 clamp(17px,2.35vw,25px)/1.45 Georgia,'Times New Roman',serif;text-shadow:0 1px 4px #000,0 0 18px #000}
+.recit-texte p{margin:0;opacity:0;transform:translateY(7px);transition:opacity .75s,transform .75s}
+.recit-texte p+p{margin-top:.38em}
+.recit-texte .vu{opacity:1;transform:none}
+.recit.est-carton .recit-texte{bottom:auto;top:50%;transform:translate(-50%,-50%);font-style:italic;font-size:clamp(22px,3.7vw,42px)}
+.recit.est-titre .recit-texte p:first-child{font:400 clamp(40px,7vw,78px)/1.15 var(--script,Playball,serif);color:#ffe3ef}
+.recit.est-titre .recit-texte p+p{font-size:clamp(17px,2.2vw,25px);color:#e9cbe0}
+.recit-commandes{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:10px;padding:12px max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+.recit-commandes button{min-height:46px;padding:9px 17px;border-radius:14px;border:1px solid #ffffff3d;background:#150c22b3;color:#fbeef8;font:750 15px/1.2 Nunito,sans-serif;cursor:pointer}
+.recit-commandes button.primary{min-width:118px;border-color:#ffbce8;background:linear-gradient(135deg,#a24b93,#7b3c97)}
+.recit-commandes button:disabled{opacity:.35;cursor:default}
+.recit-avance{flex:1;height:3px;border-radius:3px;background:#ffffff2b;overflow:hidden}
+.recit-avance i{display:block;height:100%;width:0;background:#ffc7de;transition:width .4s}
+
+/* --- Écrans étroits --- */
+@media(max-width:760px) and (orientation:portrait){
+ .sheet:is(.atelier-ouvert,.bilan-ouvert) .card{padding:13px 14px}
+ .at-rayon{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .at-calligraphie,.at-beaute,.at-photo,.at-fleurs,.bilan{grid-template-columns:1fr;gap:13px}
+ .at-feuille{max-width:min(44dvh,100%);max-height:44dvh}
+ .at-miroir{max-width:calc(34dvh*.8);max-height:34dvh}
+ .at-convives{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .at-duo{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .carnet-liens{grid-template-columns:1fr}
+ .spectacle-jauge{top:max(74px,calc(env(safe-area-inset-top) + 66px));width:78vw}
+ #sheetBody .spectacle-voix{top:max(102px,calc(env(safe-area-inset-top) + 94px))}
+}
+@media(max-width:480px){.journal-tabs button{font-size:11.5px;letter-spacing:-.01em}}
+
+/* --- Téléphone à l'horizontale --- */
+@media(orientation:landscape) and (max-height:540px){
+ .sheet:is(.atelier-ouvert,.bilan-ouvert) .card{padding:8px 14px;max-height:97dvh;width:min(860px,97vw)}
+ .sheet:is(.atelier-ouvert,.bilan-ouvert) .card-head{margin-bottom:5px;padding-bottom:3px;min-height:44px;align-items:center}
+ .sheet:is(.atelier-ouvert,.bilan-ouvert) .card-head h2{font-size:22px}
+ .sheet:is(.atelier-ouvert,.bilan-ouvert) .card-actions{margin-top:6px}
+ .sheet:is(.atelier-ouvert,.bilan-ouvert) .card-actions button{min-height:44px;padding-block:5px}
+ #sheetBody .at-consigne{font-size:13px;line-height:1.3;margin-bottom:6px}
+ #sheetBody .at-reponse{font-size:13px;margin-top:5px;line-height:1.3}
+ .at-besoins{margin-bottom:6px;gap:6px}.at-besoins span{padding:3px 9px;font-size:13px}
+ .at-rayon{gap:6px}
+ .at-article{padding:5px 7px;grid-template-columns:30px minmax(0,1fr);column-gap:6px}
+ .at-article svg{width:30px;height:30px}
+ #sheetBody .at-article strong{font-size:12px}.at-article>span{font-size:12px}
+ .at-pas{margin-top:3px}.at-pas button{height:36px}
+ .at-jauge{margin-top:7px}#sheetBody .at-caisse p{margin-top:4px;font-size:13px}
+ .at-choix button{padding:4px;min-height:42px}.at-choix svg{width:32px;height:32px}
+ .at-choix span{font-size:12px}
+ .at-choix b[lang]{font-size:20px}
+ .at-nuances{margin-top:6px}.at-nuances button{width:42px;height:42px}
+ .at-especes{gap:5px;margin-top:6px}.at-especes canvas{width:32px}.at-especes button{padding:4px 2px}.at-especes span{font-size:11px}
+ .at-feuille{max-width:min(58dvh,100%);max-height:58dvh}
+ .at-miroir{max-width:calc(56dvh*.8);max-height:56dvh}
+ .at-apercu{max-height:56dvh}
+ .at-calligraphie,.at-beaute{grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);gap:14px}
+ .at-photo{gap:14px}
+ .at-fleurs{grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);gap:14px}
+ .atelier .at-reglages .at-reponse:not(:empty){position:sticky;bottom:0;background:#2a1a3bf2;border-radius:6px;padding:2px 0}
+ .at-ligne{margin-top:5px;grid-template-columns:48px minmax(0,1fr);font-size:13px}
+ .at-commande,.at-plat{padding:8px 12px}
+ .at-convives{margin-top:7px;gap:6px}.at-convives .studio-portrait{width:min(100%,58px);height:auto}.at-convives button{padding:5px 3px}.at-convives span{font-size:12px}
+ .at-rappel{gap:4px}.at-rappel li{padding:5px 10px;font-size:13px}
+ .at-ecran canvas{height:42dvh}
+ .card-actions button.at-micro{min-height:52px!important}
+ .atelier .at-gestes button{min-height:84px}.at-etapes{margin:2px 0 9px}
+ .carnet-liens{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.carnet-liens .studio-portrait{height:46px}.carnet-liens li{padding:6px;gap:8px}
+ .carnet-souvenirs canvas{height:112px}
+ .spectacle .dance-track{height:46px}
+ .spectacle .dance-note{width:36px;height:36px;font-size:23px}
+ .spectacle .dance-controls{margin-top:6px}.spectacle .dance-controls button{min-height:46px;padding:0}
+ .spectacle #dance-game{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ .spectacle .dance-feedback{height:20px;font-size:13px!important}
+ #sheetBody .spectacle-voix{top:34px;font-size:13px;max-width:62vw}
+ .spectacle-jauge{top:10px;font-size:13px}.spectacle-jauge div{height:10px}
+ .bilan{gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+ .bilan-scene{aspect-ratio:1.35}
+ .bilan,.at-photo,.at-fleurs,.at-beaute{align-items:start}
+ .bilan-scene,.at-apercu,.at-cliche,.at-miroir{position:sticky;top:0}
+ .bilan .dance-result strong{font-size:26px;padding:7px 11px}.bilan .dance-result span{font-size:15px}
+ #sheetBody .bilan p{font-size:13px;margin-bottom:6px}.bilan ul{font-size:12.5px}.bilan li{padding:2px 0}
+ .recit-texte{font-size:clamp(14px,2vw,18px);line-height:1.36;bottom:max(62px,calc(env(safe-area-inset-bottom) + 58px))}
+ .recit-commandes{padding-block:7px max(8px,env(safe-area-inset-bottom))}
+ .recit-commandes button{min-height:44px;padding-block:6px}
+ #menu .menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .menu-grid #resume{padding-left:22px}
+}
+@media(prefers-reduced-motion:reduce){.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i{transition:none}}

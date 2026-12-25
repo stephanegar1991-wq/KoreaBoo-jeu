@@ -39,6 +39,8 @@
     ['Hana',"Merci ! À la prochaine répétition."]
   ];
   function portrait(name){
+    // Yuna est cadrée dans l'illustration validée de la guirlande.
+    if(name==='Yuna')return '<div class="studio-portrait" role="img" aria-label="Yuna" style="--accent:#f3b98f"><svg viewBox="248 212 268 268" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="assets/prologue/24.webp" width="1536" height="864"/></svg></div>';
     if(name==='Hana')return '<div class="studio-portrait hana-studio-portrait" role="img" aria-label="Hana Moon"></div>';
     const d=byName[name];if(!d)return '';
     const [x,y,w,h]=d.portrait;return '<div class="studio-portrait" role="img" aria-label="'+name+'" style="--portrait:url(assets/studio/'+d.id+'.png);--pw:'+w+';--ph:'+h+';--px:'+x+';--py:'+y+';--accent:'+d.color+'"><svg viewBox="'+x+' '+y+' '+w+' '+h+'" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="assets/studio/'+d.id+'.png" width="1536" height="1024"/></svg></div>';
@@ -68,7 +70,7 @@
     if(!active)return;
     active.stop();active=null;
   }
-  function rhythm(host,{slow=false,volume=0,onFinish,onCancel}){
+  function rhythm(host,{slow=false,volume=0,window:margin=.22,onStep,onTime,onFinish,onCancel}){
     stop();
     const media=new Audio('assets/audio/arcade.mp3');
     media.preload='auto';media.volume=Math.max(0,Math.min(1,volume));media.playbackRate=slow?.8:1;
@@ -91,9 +93,9 @@
     function hit(i){
       if(ended||pausedAt!==null)return;
       const t=clock(),n=notes.filter(n=>n.status===null&&n.lane===i).sort((a,b)=>Math.abs(a.at-t)-Math.abs(b.at-t))[0];
-      if(!n||Math.abs(n.at-t)>.22){combo=0;feedback.textContent='Garde le tempo';return}
+      if(!n||Math.abs(n.at-t)>margin){combo=0;feedback.textContent='Garde le tempo';return}
       const delta=Math.abs(n.at-t);n.status='hit';const p=delta<=.05?100:delta<=.10?85:delta<=.16?65:40;
-      score+=p;combo++;best=Math.max(best,combo);if(delta<=.1)perfect++;else good++;
+      score+=p;combo++;best=Math.max(best,combo);if(delta<=.1)perfect++;else good++;onStep?.({lane:i,score});
       feedback.textContent=delta<=.05?'Parfait !':delta<=.10?'Excellent !':delta<=.16?'Bien !':'Presque !';
       const pad=host.querySelector('[data-lane="'+i+'"]');pad?.animate([{filter:'brightness(1.7)'},{filter:'brightness(1)'}],{duration:180});
     }
@@ -106,9 +108,9 @@
     }
     function tick(){
       if(ended)return;
-      const t=clock();
+      const t=clock();onTime?.(t);
       const pad=navigator.getGamepads?.()?.find?.(p=>p?.connected);if(pad){const map=[[14,2],[13,0],[12,3],[15,1]];map.forEach((ids,i)=>{const held=ids.some(id=>pad.buttons[id]?.pressed);if(held&&!padHeld[i])hit(i);padHeld[i]=held;});}
-      notes.forEach(n=>{if(n.status===null&&t>n.at+.22){n.status='miss';miss++;combo=0;feedback.textContent='Continue, tu vas y arriver !'}});
+      notes.forEach(n=>{if(n.status===null&&t>n.at+margin){n.status='miss';miss++;combo=0;feedback.textContent='Continue, tu vas y arriver !'}});
       host.querySelector('#dance-time').textContent='0:'+String(Math.max(0,Math.ceil(30-t))).padStart(2,'0');
       host.querySelector('#dance-score').textContent=score+' pts';host.querySelector('#dance-combo').textContent='Combo '+combo;
       track.innerHTML=notes.filter(n=>n.status===null&&n.at-t<2.8&&n.at-t>=-.25).map(n=>'<span class="dance-note lane-'+n.lane+'" style="left:'+(17+(n.at-t)/2.8*78)+'%">'+moves[n.lane]+'</span>').join('');

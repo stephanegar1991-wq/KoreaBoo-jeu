@@ -1,0 +1,270 @@
+// Carnet de Hana : ce que le jeu retient de ses choix, et ce que ces choix changent.
+// Uniquement des règles et des textes. L'affichage se trouve dans ateliers.js, scene.js et chapitre.js.
+(() => {
+  'use strict';
+  const danseuses=['Seo-jin','Na-ri','Ji-won','So-yeon','Hye-jin','Yu-jin'];
+  const amis=['Yuna',...danseuses];
+
+  // Seoul Market · les grands paquets laissent de quoi offrir quelque chose en plus.
+  const budget=50000;
+  const besoins=[
+    {id:'ruban',nom:'Ruban',quantite:30,unite:' m'},
+    {id:'piles',nom:'Piles',quantite:12,unite:''},
+    {id:'boissons',nom:'Boissons',quantite:24,unite:''}
+  ];
+  const rayon=[
+    {id:'ruban-10',besoin:'ruban',nom:'Ruban, 10 m',quantite:10,prix:3000},
+    {id:'ruban-30',besoin:'ruban',nom:'Ruban, 30 m',quantite:30,prix:7500},
+    {id:'piles-4',besoin:'piles',nom:'Piles, lot de 4',quantite:4,prix:4500},
+    {id:'piles-12',besoin:'piles',nom:'Piles, lot de 12',quantite:12,prix:11000},
+    {id:'boissons-6',besoin:'boissons',nom:'Boissons, pack de 6',quantite:6,prix:7000},
+    {id:'boissons-24',besoin:'boissons',nom:'Boissons, carton de 24',quantite:24,prix:24000},
+    {id:'lanternes',extra:true,nom:'Guirlande de lanternes',prix:7000,maximum:1},
+    {id:'biscuits',extra:true,nom:'Biscuits pour l’équipe',prix:5000,maximum:1}
+  ];
+  const wons=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,' ')+' ₩';
+  // Un « ? » ou un « % » ne passe jamais seul à la ligne suivante.
+  const typo=texte=>String(texte).replace(/ ([?!;:»%₩])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
+  function panier(choix={}){
+    let total=0;const acquis={ruban:0,piles:0,boissons:0},extras=[];
+    for(const article of rayon){
+      const n=Math.max(0,Math.trunc(Number(choix[article.id]))||0);
+      total+=n*article.prix;
+      if(article.extra){if(n)extras.push(article.id);}
+      else acquis[article.besoin]+=n*article.quantite;
+    }
+    const manque=besoins.filter(b=>acquis[b.id]<b.quantite).map(b=>b.id);
+    return {total,reste:budget-total,acquis,manque,extras,pret:!manque.length&&total<=budget};
+  }
+
+  // Kimchi House · chaque danseuse passe commande, puis Hana retrouve à qui va chaque plat.
+  const plats=[
+    {id:'tteokbokki',nom:'Tteokbokki',description:'Gâteaux de riz, sauce très piquante',ami:'Yu-jin'},
+    {id:'bibimbap',nom:'Bibimbap du jardin',description:'Riz, légumes et sésame, sans viande',ami:'So-yeon'},
+    {id:'samgyetang',nom:'Samgyetang',description:'Soupe de poulet au ginseng, toute douce',ami:'Ji-won'},
+    {id:'pajeon',nom:'Haemul pajeon',description:'Galette croustillante aux fruits de mer',ami:'Hye-jin'},
+    {id:'kimchi',nom:'Kimchi jjigae',description:'Ragoût de kimchi et de porc, bien relevé',ami:'Na-ri'}
+  ];
+  const commandes={
+    'Yu-jin':'J’ai répété toute la matinée. Il me faut des gâteaux de riz, et que ça pique !',
+    'So-yeon':'Je ne mange ni viande ni poisson. Tu aurais quelque chose pour moi ?',
+    'Ji-won':'J’ai pris froid hier soir. Une soupe bien chaude me ferait du bien.',
+    'Hye-jin':'Pour moi, des fruits de mer. Et croustillant, de préférence !',
+    'Na-ri':'Je rêve d’un ragoût qui réchauffe. Le kimchi, je ne m’en lasse pas !'
+  };
+
+  // Dream Books · un mot par bannière. Chaque trait suit l'ordre d'écriture du hangeul, sur une grille de 100.
+  const boite=[[[32,67],[32,92]],[[32,67],[68,67],[68,92]],[[32,92],[68,92]]];
+  const mots=[
+    {id:'bom',ko:'봄',nom:'Printemps',lecture:'bom',traits:[
+      [[33,9],[33,38]],[[67,9],[67,38]],[[33,22],[67,22]],[[33,38],[67,38]],
+      [[50,44],[50,56]],[[14,56],[86,56]],...boite]},
+    {id:'dal',ko:'달',nom:'Lune',lecture:'dal',traits:[
+      [[17,14],[52,14]],[[17,14],[17,45],[54,45]],[[71,7],[71,55]],[[71,30],[89,30]],
+      [[24,63],[74,63],[74,76]],[[24,76],[74,76]],[[24,76],[24,92],[79,92]]]},
+    {id:'chum',ko:'춤',nom:'Danse',lecture:'chum',traits:[
+      [[43,4],[58,8]],[[26,16],[74,16],[52,25],[25,40]],[[53,25],[77,40]],
+      [[12,50],[88,50]],[[50,50],[50,61]],...boite]}
+  ];
+  const encres=[{id:'nuit',nom:'Encre de nuit',couleur:'#241a2e'},{id:'cinabre',nom:'Rouge cinabre',couleur:'#b3261e'},{id:'prune',nom:'Prune',couleur:'#6d2a63'}];
+
+  // Bloom & Love · trois bouquets que l'on retrouve devant la scène.
+  const fleurs=[
+    {id:'cerisier',nom:'Cerisier',sens:'le renouveau'},
+    {id:'pivoine',nom:'Pivoine',sens:'la prospérité'},
+    {id:'chrysantheme',nom:'Chrysanthème',sens:'la longévité'},
+    {id:'hortensia',nom:'Hortensia',sens:'la gratitude'},
+    {id:'camelia',nom:'Camélia',sens:'la fidélité'}
+  ];
+  const rubans=[{id:'or',nom:'Doré',couleur:'#e7b85c'},{id:'rouge',nom:'Rouge',couleur:'#b8293d'},{id:'bleu',nom:'Bleu',couleur:'#3f63b5'},{id:'blanc',nom:'Blanc',couleur:'#f4ead9'}];
+
+  // Glow Beauty · la bonne réponse se lit sur l'illustration du costume choisi.
+  const accessoires=[{id:'epingle',nom:'Épingle à breloque'},{id:'pampilles',nom:'Pampilles colorées'},{id:'bronze',nom:'Fleurs de bronze'}];
+  const teintes=[{id:'rose',nom:'Rose poudré',couleur:'#bd7f86'},{id:'corail',nom:'Rouge corail',couleur:'#c8443f'},{id:'bordeaux',nom:'Bordeaux',couleur:'#7c1f30'}];
+  const accords={
+    'lune-mystique':{accessoire:'epingle',teinte:'rose'},
+    'cinq-couleurs':{accessoire:'pampilles',teinte:'corail'},
+    'voile-defunts':{accessoire:'bronze',teinte:'bordeaux'}
+  };
+  const harmonie=(costume,choix)=>{const juste=accords[costume]||accords['lune-mystique'];return Number(choix?.accessoire===juste.accessoire)+Number(choix?.teinte===juste.teinte);};
+
+  // Seoul Memories.
+  const fonds=[{id:'neons',nom:'Rue de Hongdae'},{id:'cerisiers',nom:'Cerisiers'},{id:'lune',nom:'Pleine lune'}];
+  const cadres=[{id:'blanc',nom:'Blanc'},{id:'etoiles',nom:'Étoiles'},{id:'fleurs',nom:'Fleurs'}];
+  const places=[{id:'gauche',nom:'À gauche'},{id:'centre',nom:'Au centre'},{id:'droite',nom:'À droite'}];
+
+  const secondaires=[
+    {id:'barista',ami:'Yuna',nom:'Un café pour Yuna',description:'Yuna sert tout le quartier, mais personne ne lui prépare jamais rien.',lieu:'Sakura Café · Hongdae'},
+    {id:'defi',ami:'Hye-jin',nom:'Le défi de Hye-jin',description:'Hye-jin laisse le solo du spectacle à Hana si elle atteint 75 % de précision à l’entraînement.',lieu:'Dream Dance Studio · Hongdae'},
+    {id:'porte-bonheur',ami:'Na-ri',nom:'L’étoile de Na-ri',description:'Na-ri a perdu son porte-bonheur la veille, sans savoir où.',lieu:'Hongdae'},
+    {id:'geste',ami:'Ji-won',nom:'Le geste oublié',description:'Ji-won cherche un enchaînement ancien. Hana l’a appris avec sa mère.',lieu:'Dream Dance Studio · Hongdae'}
+  ];
+
+  const objet=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
+  const parmi=(liste,id,defaut=null)=>liste.some(x=>x.id===id)?id:defaut;
+  const borne=(v,a,b)=>Math.min(b,Math.max(a,Math.round(Number(v))||0));
+  // Une sauvegarde absente, ancienne ou abîmée donne toujours un carnet utilisable.
+  function charger(donnees){
+    const d=objet(donnees)||{},c={market:null,restaurant:null,stationery:null,flowers:null,music:null,photo:null,karaoke:null,secondaires:{},soir:null,fin:d.fin===true};
+    const m=objet(d.market);if(m)c.market={extra:['lanternes','biscuits'].includes(m.extra)?m.extra:null,reste:borne(m.reste,0,budget)};
+    const r=objet(d.restaurant);if(r)c.restaurant={justes:Array.isArray(r.justes)?danseuses.filter(n=>r.justes.includes(n)):[]};
+    const s=objet(d.stationery);if(s)c.stationery={mot:parmi(mots,s.mot,'bom'),encre:parmi(encres,s.encre,'nuit')};
+    const f=objet(d.flowers);if(f)c.flowers={bouquets:[0,1,2].map(i=>parmi(fleurs,f.bouquets?.[i],'cerisier')),ruban:parmi(rubans,f.ruban,'or')};
+    const b=objet(d.music);if(b)c.music={accessoire:parmi(accessoires,b.accessoire,'epingle'),teinte:parmi(teintes,b.teinte,'rose')};
+    const p=objet(d.photo);if(p)c.photo={fond:parmi(fonds,p.fond,'neons'),cadre:parmi(cadres,p.cadre,'blanc'),place:parmi(places,p.place,'centre'),nettete:borne(p.nettete,0,100)};
+    const k=objet(d.karaoke);if(k&&amis.includes(k.duo))c.karaoke={duo:k.duo,justesse:borne(k.justesse,0,100)};
+    for(const {id} of secondaires){const etat=objet(d.secondaires)?.[id];if(['demande','trouve','fait'].includes(etat))c.secondaires[id]=etat;}
+    const g=objet(d.soir);if(g)c.soir={ferveur:borne(g.ferveur,0,100),precision:borne(g.precision,0,100)};
+    return c;
+  }
+
+  // Les liens se déduisent de l'histoire : rien ne peut être compté deux fois.
+  function liens(c,{fini=()=>false,studio={},costume=null}={}){
+    const points=Object.fromEntries(amis.map(nom=>[nom,nom==='Yuna'?Number(fini('cafe')):Number(fini('arcade'))]));
+    for(const nom of c.restaurant?.justes||[])points[nom]++;
+    if(c.photo)for(const nom of danseuses)points[nom]++;
+    if(c.karaoke){points.Yuna++;points[c.karaoke.duo]+=2;}
+    for(const s of secondaires)if(c.secondaires[s.id]==='fait')points[s.ami]+=2;
+    if(costume)points['Seo-jin']++;
+    if((studio.best||0)>=75)points['Seo-jin']++;
+    if(c.market?.extra==='biscuits')points['Yu-jin']++;
+    if(c.market?.extra==='lanternes')points.Yuna++;
+    if(c.flowers)points['So-yeon']++;
+    return Object.fromEntries(amis.map(nom=>[nom,Math.min(5,points[nom])]));
+  }
+  const niveau=n=>n>=5?'Inséparables':n>=4?'Amies':n>=2?'Complices':n>=1?'Connaissances':'À rencontrer';
+  function prochesDe(c,contexte){
+    const l=liens(c,contexte);return [...amis].sort((a,b)=>l[b]-l[a]||amis.indexOf(a)-amis.indexOf(b));
+  }
+
+  // Ferveur du public avant même le premier pas. La danse apporte le reste.
+  function preparation(c,{studio={},costume=null}={}){
+    const liste=[],ajoute=(texte,points)=>{if(points>0)liste.push({texte,points});};
+    ajoute('Répétitions au studio',Math.min(12,Math.floor((studio.xp||0)/8)));
+    ajoute('Coiffure et maquillage accordés au costume',costume&&c.music?4*harmonie(costume,c.music):0);
+    ajoute('Bannière calligraphiée',c.stationery?4:0);
+    ajoute('Fleurs de la scène',c.flowers?4:0);
+    ajoute('Guirlande de lanternes',c.market?.extra==='lanternes'?4:0);
+    ajoute('Biscuits partagés avec l’équipe',c.market?.extra==='biscuits'?4:0);
+    ajoute('Bénévoles bien nourris',c.restaurant?.justes.length||0);
+    ajoute('Affiche avec la photo de groupe',c.photo?(c.photo.nettete>=70?4:2):0);
+    ajoute('Complicité du duo au karaoké',c.karaoke?(c.karaoke.justesse>=60?3:2):0);
+    for(const s of secondaires)ajoute(s.nom,c.secondaires[s.id]==='fait'?3:0);
+    return liste;
+  }
+  const elan=liste=>10+liste.reduce((somme,x)=>somme+x.points,0);
+  const ferveur=(liste,precision)=>borne(elan(liste)+precision*.5,0,100);
+  const issue=n=>n>=85?{id:'inoubliable',titre:'Une nuit inoubliable'}:n>=55?{id:'triomphe',titre:'Un beau triomphe'}:{id:'soiree',titre:'Une belle soirée'};
+  // L'expérience acquise au studio rend le tempo un peu plus indulgent sur scène.
+  const aisance=xp=>.22+Math.min(.05,(Number(xp)||0)/2400);
+
+  const reactions={
+    'lune-mystique':{
+      'Seo-jin':'La Lune mystique… Je garderai la scène dans le noir jusqu’à ton premier pas. Ils entendront ta clochette avant de te voir.',
+      public:'Le public allume ses téléphones un par un. Toute la rue ressemble à un ciel étoilé.'},
+    'cinq-couleurs':{
+      'Seo-jin':'Les Cinq Couleurs sacrées ! Garde tes éventails ouverts jusqu’à la dernière note, on doit les voir du fond de la rue.',
+      public:'Les enfants reconnaissent les cinq couleurs et agitent des rubans. Des pétales bleus, rouges, jaunes, blancs et noirs volent au-dessus de la foule.'},
+    'voile-defunts':{
+      'Seo-jin':'Avec le Voile des défunts, bouge lentement. Laisse danser le tissu, et la foule se taira.',
+      public:'Les anciens du quartier se taisent les premiers. Puis toute la rue retient son souffle, sous une pluie de pétales rouges.'}
+  };
+
+  // Petites phrases des personnages. Seules celles qui correspondent à l'histoire du joueur sont proposées.
+  const nomDe=(liste,id)=>liste.find(x=>x.id===id)?.nom||'';
+  function bavardage(nom,c,{fini=()=>false,studio={},costume=null,jour=1}={}){
+    const p=[],dit=(vrai,texte)=>{if(vrai)p.push(texte);};
+    const servi=c.restaurant?.justes.includes(nom),duo=c.karaoke?.duo===nom,fait=id=>c.secondaires[id]==='fait';
+    if(jour>=4&&!c.fin){
+      return [nom==='Yuna'?'Qu’est-ce que tu fais encore ici ? La scène est juste après le Moon After Dark, tout le monde t’attend !':'C’est ce soir ! On se retrouve devant la scène, après le Moon After Dark.'];
+    }
+    if(nom==='Yuna'){
+      dit(c.fin,'Quelle soirée ! On m’en parle encore à chaque café.');
+      dit(duo,'Notre duo au Moon Karaoke… Je n’ai plus de voix, mais je recommence quand tu veux !');
+      dit(fait('barista'),'Ton espresso m’a fait tenir toute la journée. Tu as un talent caché !');
+      dit(c.flowers,'Je suis passée devant la scène. Tes fleurs, '+(c.flowers?nomDe(fleurs,c.flowers.bouquets[1]).toLowerCase():'')+' au centre… On s’arrête pour les regarder.');
+      dit(c.market?.extra==='lanternes','Tu as trouvé des lanternes sans dépasser le budget ? Il faudra m’apprendre.');
+      dit(c.restaurant,'Les bénévoles parlent encore du repas chez Dae.');
+      dit(fini('cafe'),'Installe-toi, la table près de la fenêtre est à toi.');
+    }
+    if(nom==='Seo-jin'){
+      dit(c.fin,'J’ai déjà reçu trois demandes pour la troupe. Tu nous as porté chance.');
+      dit(costume,'Minji m’a montré ton costume. J’ai déjà une idée pour ton entrée en scène.');
+      dit((studio.best||0)>=85,(studio.best||0)+' % à l’entraînement. Tu es prête, Hana.');
+      dit((studio.best||0)>0&&(studio.best||0)<60,'Ne regarde pas tes pieds. Écoute, le corps suivra.');
+      dit(fait('geste'),'Ji-won m’a montré le geste de ta mère. On ouvrira la danse avec.');
+      dit(c.stationery,'« '+(c.stationery?nomDe(mots,c.stationery.mot):'')+' » au-dessus de la scène… Un seul mot, c’est ce qu’il fallait.');
+    }
+    if(nom==='Na-ri'){
+      dit(duo,'Notre duo, je l’ai enregistré. Non, je ne l’effacerai pas !');
+      dit(fait('porte-bonheur'),'Mon étoile est revenue sur mon téléphone. Grâce à toi !');
+      dit(c.photo,'J’ai mis notre photo en fond d’écran. J’ai fermé les yeux, mais tant pis !');
+      dit(servi,'Tu t’es souvenue du kimchi jjigae ! J’en ai repris deux fois.');
+    }
+    if(nom==='Ji-won'){
+      dit(duo,'Je ne chante jamais devant les autres. Avec toi, c’était facile.');
+      dit(fait('geste'),'Le geste de ta mère ouvrira la danse. Je crois qu’elle aurait aimé voir ça.');
+      dit(servi,'Ta soupe m’a remise sur pied. Merci, Hana.');
+      dit(costume==='lune-mystique','La Lune mystique… Ma grand-mère portait un hanbok de cette couleur.');
+    }
+    if(nom==='So-yeon'){
+      dit(duo,'Quand tu as chanté, j’ai eu envie de danser. C’est rare.');
+      dit(c.flowers,'Tu as mis '+(c.flowers?nomDe(fleurs,c.flowers.bouquets[1]).toLowerCase():'')+' au centre de la scène. '+(c.flowers?'C’est '+fleurs.find(x=>x.id===c.flowers.bouquets[1]).sens+', non ?':''));
+      dit(servi,'Tu as retenu que je ne mangeais pas de viande. Ça compte pour moi.');
+      dit(costume==='voile-defunts','Ton voile bouge comme de la fumée. J’adapterai mes gestes aux tiens.');
+    }
+    if(nom==='Hye-jin'){
+      dit(duo,'Tu chantes comme tu danses, sans freiner. J’aime bien.');
+      dit(fait('defi'),'Tu as gagné. Le solo du milieu est à toi, ne me fais pas regretter !');
+      dit(!fait('defi')&&(studio.best||0)>0,(studio.best||0)+' % ? Je t’attends à 75.');
+      dit(servi,'La galette était parfaite. Croustillante, comme promis.');
+    }
+    if(nom==='Yu-jin'){
+      dit(duo,'Tu couvrais ma voix. Prends-le comme un compliment.');
+      dit(c.market?.extra==='biscuits','C’est toi qui as pensé aux biscuits ? Je t’adopte.');
+      dit(servi,'Le tteokbokki m’a fait pleurer. C’était exactement ça.');
+      dit(costume==='cinq-couleurs','Les Cinq Couleurs sur un beat hip-hop. J’attends ça depuis toujours.');
+    }
+    return p.filter(Boolean);
+  }
+  // Les commerçants se souviennent aussi du travail terminé.
+  function apres(id,c){
+    if(id==='market'&&c.market)return c.market.extra==='lanternes'?'Les lanternes sont déjà parties vers la scène. Tu as bien calculé !':c.market.extra==='biscuits'?'Les biscuits n’ont pas tenu une heure. Les bénévoles te remercient !':'Tout y était, au won près. Les stands sont montés grâce à toi.';
+    if(id==='restaurant'&&c.restaurant)return c.restaurant.justes.length>=5?'Cinq commandes, cinq bons plats. Si tu cherches du travail, la porte est ouverte !':'Tout le monde a bien mangé. Reviens quand tu veux, le ragoût est encore chaud.';
+    if(id==='stationery'&&c.stationery)return 'Ta bannière est accrochée au-dessus de la scène. « '+nomDe(mots,c.stationery.mot)+' », les passants lèvent la tête pour la lire.';
+    if(id==='flowers'&&c.flowers)return 'Je passe arroser tes bouquets chaque soir. Ils seront parfaits pour le festival.';
+    if(id==='music'&&c.music)return 'Reviens me voir quand tu veux. Ton costume mérite qu’on y travaille encore.';
+    if(id==='photo'&&c.photo)return c.photo.nettete>=70?'Ta photo est sur toutes les affiches du quartier. On vous reconnaît de loin !':'Elle est un peu floue, mais tout le monde y rit. C’est celle-là que je préfère.';
+    if(id==='karaoke'&&c.karaoke)return 'La salle du fond réclame encore votre duo. Toi et '+c.karaoke.duo+', quand vous voulez !';
+    return null;
+  }
+
+  // Nouvelle partie : seule l'histoire recommence. Les réglages et l'avatar restent en place,
+  // et la partie remplacée est gardée pour pouvoir la reprendre.
+  const precedente='koreaboo-partie-precedente';
+  const deHistoire=cle=>cle==='koreaboo-hongdae-story'||cle==='koreaboo-sakura-training'||cle.startsWith('koreaboo-hana-');
+  function extraire(memoire){
+    const partie={};
+    for(let i=0;i<memoire.length;i++){const cle=memoire.key(i);if(deHistoire(cle))partie[cle]=memoire.getItem(cle);}
+    return partie;
+  }
+  function lire(texte){try{return objet(JSON.parse(texte));}catch{return null;}}
+  const commencee=partie=>(lire(partie['koreaboo-hongdae-story'])?.completed||[]).length>0;
+  const ancienne=memoire=>lire(memoire.getItem(precedente));
+  function recommencer(memoire){
+    const partie=extraire(memoire);
+    // Une partie à peine ouverte ne remplace pas une vraie progression déjà mise de côté.
+    if(commencee(partie)||!ancienne(memoire))memoire.setItem(precedente,JSON.stringify(partie));
+    for(const cle of Object.keys(partie))memoire.removeItem(cle);
+  }
+  function reprendre(memoire){
+    const retour=ancienne(memoire);if(!retour)return false;
+    const partie=extraire(memoire);
+    for(const cle of Object.keys(partie))memoire.removeItem(cle);
+    for(const [cle,valeur] of Object.entries(retour))if(deHistoire(cle)&&typeof valeur==='string')memoire.setItem(cle,valeur);
+    if(commencee(partie))memoire.setItem(precedente,JSON.stringify(partie));else memoire.removeItem(precedente);
+    return true;
+  }
+
+  window.KoreaCarnet={recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,charger,liens,niveau,prochesDe,preparation,elan,ferveur,issue,aisance,reactions,bavardage,apres,nomDe};
+})();

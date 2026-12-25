@@ -21,7 +21,13 @@
     if(Object.hasOwn(durations,saved))pace=saved;
   }catch{} // Storage may be disabled in an embedded game.
   if(Object.hasOwn(durations,request))pace=request;
-  let preset=Object.hasOwn(stops,request)?request:'auto',from,changed=0,last=0,cache;
+  let preset=Object.hasOwn(stops,request)?request:'auto',from,changed=0,last=0,cache,gala=false;
+  // Le soir du festival, le cycle automatique reste sur la nuit. Un temps choisi dans le menu garde la priorité.
+  function soiree(on){
+    if(gala===on)return;
+    if(cache){from=evening(last);changed=last;cache=null;}
+    gala=on;
+  }
   const clock=t=>phase+(preset==='auto'?(t-origin)*period/(60*durations[pace]):0);
   menu.value=preset==='auto'?pace:preset;
   menu.onchange=()=>{
@@ -34,7 +40,7 @@
     }else preset=choice;
   };
   function climate(t){
-    const elapsed=clock(t),cycle=Math.floor(elapsed/period),m=stops[preset]??elapsed%period;
+    const elapsed=clock(t),cycle=Math.floor(elapsed/period),m=stops[gala&&preset==='auto'?'night':preset]??elapsed%period;
     const rise=(a,b)=>ease((m-a)/(b-a));
     const band=(a,b,c,d)=>rise(a,b)*(1-rise(c,d));
     const night=band(10,110,370,440), morning=band(390,447,465,525),day=band(461,532,552,624);
@@ -877,6 +883,6 @@
     }
     c.restore();
   }
-  window.HongdaeWeather={litPose,sheen,carPaint,shaft,fixture,halo,celestial,evening,advance,sky,streetLight,roof,streetLamp,lighting,groundShadow,sunbeams,silhouette,windowRain,pool,puddles,neonRoad,carry,splash,motors,drops,rainLight,
+  window.HongdaeWeather={litPose,sheen,carPaint,shaft,fixture,halo,celestial,evening,soiree,advance,sky,streetLight,roof,streetLamp,lighting,groundShadow,sunbeams,silhouette,windowRain,pool,puddles,neonRoad,carry,splash,motors,drops,rainLight,
     trafficTime:t=>t-rainDelay,trafficRate:()=>1-.16*(cache?.wet||0),walkTime:t=>t+walkLead};
 })();

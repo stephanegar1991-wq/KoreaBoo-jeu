@@ -102,6 +102,11 @@
     env.gain.exponentialRampToValueAtTime(.0001,now+seconds);
     source.connect(filter).connect(env);source.start(now,Math.random()*6,seconds);
   }
+  // Une note douce sur le canal musical : chant du karaoké et gestes de danse.
+  function note(hz,level=.05,seconds=.4){
+    if(!enabled||ctx.state!=='running')return;
+    partial(hz,hz,level,seconds,0,0,buses.music);partial(hz*2,hz*2,level*.28,seconds*.8,0,0,buses.music);
+  }
   let lastAction=-1;
   function objectSound(room,type){
     if(!enabled||ctx.state!=='running'||ctx.currentTime-lastAction<.32)return;
@@ -467,5 +472,5 @@
     if(active)gain.setValueAtTime(0,now);
     else gain.setTargetAtTime(levels.music,now,.08);
   }
-  window.HongdaeAudio={rehearsal,get enabled(){return enabled},bus,prepareMusic,door,crossing,landing,objectSound,titleAudio,toggleAudio,updateAudio,levels,volume};
+  window.HongdaeAudio={rehearsal,get enabled(){return enabled},bus,prepareMusic,door,crossing,landing,objectSound,note,titleAudio,toggleAudio,updateAudio,levels,volume};
 })();

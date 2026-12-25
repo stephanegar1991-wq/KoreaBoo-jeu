@@ -59,6 +59,9 @@
     c.fillStyle=color;c.font='bold '+px+'px "Malgun Gothic", sans-serif';c.textAlign='center';c.fillText(value,x,y);
   }
   function progress(count){quests=count;}
+  // Bannière et bouquets choisis par le joueur, visibles sur la scène de la rue.
+  let decor={};
+  function decorate(choices){decor=choices;}
   // Buildings share the ground plane and depth transformation of backstreet pedestrians.
   // Position, perspective scale, elevation, height before projection.
   const lots=[
@@ -326,6 +329,7 @@
         registerLight(dest,hue,.068,147);
       }
     }
+    if(mounted)window.KoreaScene?.rue(c,stage,t,decor);
     dancer(c,t,mounted,finished);
     if(finished){
       const beat=t*2.68;
@@ -448,6 +452,6 @@
     }
     c.restore();
   }
-  window.HongdaeDistrict={florist,extra,images:Object.values(art),progress,layer,activities,pavement,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
+  window.HongdaeDistrict={florist,extra,images:Object.values(art),progress,decorate,stageArt:()=>art.fest.naturalWidth?rig():null,layer,activities,pavement,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
     courier:{art,cell:cells.work[7]}};
 })();
