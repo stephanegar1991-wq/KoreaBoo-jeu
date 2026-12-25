@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 520">
+<defs>
+ <path id="s" fill="#fff5dd" d="M0-9Q.6-.6 7 0Q.6.6 0 9Q-.6.6-7 0Q-.6-.6 0-9"/>
+ <path id="p" fill="#ffb5db" d="M-1 0Q-7-10 6-14L5-10L10-10Q8 0-1 0"/>
+ <linearGradient id="r" x2=".3" y2="1"><stop stop-color="#fff6cd"/><stop offset=".6" stop-color="#ffaddc"/><stop offset="1" stop-color="#a880ff" stop-opacity=".15"/></linearGradient>
+</defs>
+<g fill="none" stroke="url(#r)">
+ <circle cx="154" cy="217" r="138"/><circle cx="154" cy="217" r="145" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="2"/>
+ <ellipse cx="148" cy="213" rx="195" ry="119" transform="rotate(-35 148 213)" opacity=".55"/>
+ <path d="M-4 344Q121 151 347 165M-12 358Q102 191 335 168" opacity=".55"/>
+ <path d="m29 48 18 21 43-34 25 4-68 30-7 47" opacity=".54"/>
+</g>
+<use href="#s" x="29" y="48"/><use href="#s" x="47" y="69"/><use href="#s" x="90" y="35"/>
+<use href="#s" x="20" y="186"/><use href="#s" x="250" y="118"/><use href="#s" x="283" y="175"/>
+<use href="#s" x="287" y="349"/><use href="#s" x="68" y="402"/>
+<use href="#p" transform="translate(41 253) rotate(34) scale(1.35)"/><use href="#p" transform="translate(245 76) rotate(-95)"/><use href="#p" transform="translate(298 205) rotate(15) scale(1.4)"/>
+<use href="#p" transform="translate(12 286) rotate(85) scale(.8)"/><use href="#p" transform="translate(273 373) rotate(-165)"/>
+</svg>

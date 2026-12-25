@@ -1,0 +1,2156 @@
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const stage = document.querySelector('.stage');
+  const sheet = document.getElementById('sheet');
+  const images = ['hongdae-street.png', 'hongdae-street-east.png', 'hongdae-street-west.png'].map(file => {
+    const image = new Image();
+    image.fallback = `assets/${file}`;
+    return image;
+  });
+
+  let cafeSequence=null;
+  const rooms = {
+    cafe: {
+      wall: '#473047', accent: '#ffc27d', floor: '#6f485b', npc: { name: 'Yuna', role: 'Barista', x: .835, line: 'La rue veut organiser une soirée de quartier. Si chacun apporte une petite idée, Hongdae brillera à nouveau.' },
+      props: [
+        { name: 'Comptoir du café', type: 'counter', x: .67, y: .57, w: .23, h: .19, solid: true, questId: 'cafe', description: 'Yuna te sert une boisson et te parle de la fête de Hongdae.', action: 'Commander et discuter', result: 'Tu as rencontré Yuna et lancé les préparatifs du festival.' },
+        { name: 'Table près de la fenêtre', type: 'table', x: .24, y: .67, w: .15, h: .09, solid: true, description: 'Une petite table avec vue sur les cerisiers.' },
+        { name: 'Machine espresso', type: 'coffee', x: .76, y: .47, w: .08, h: .10, solid: false, description: 'La machine libère un parfum de café torréfié.' },
+        {name:'Vitrine de pâtisseries',type:'pastry',spot:.65,marker:.34,description:'Découvre les pâtisseries du Sakura Café.'},
+        {name:'Passage du personnel',type:'bar-passage',spot:1.15,marker:.65,description:'Accès derrière le comptoir.'},
+        {name:'Accès réserve et plonge',type:'staff-access',spot:1.169,marker:.36,description:'Espace réservé au personnel du café.'},
+        {name:'Coin salon',type:'lounge',spot:1.35,marker:.40,description:'Deux clients discutent autour d’un café. Les fauteuils contre le mur restent disponibles.'},
+        {name:'Places près de la fenêtre',type:'window-seat',spot:1.51,marker:.40,description:'Une étudiante travaille sur son ordinateur près de la fenêtre. Une autre place reste libre.'},
+        {name:'Sanitaires',type:'restroom',spot:1.62,marker:.43,description:'Les sanitaires du café.'},
+        {name:'Poste barista',type:'practice',spot:.913,marker:.31,description:'Le poste de préparation des boissons.'}
+      ]
+    },
+    fashion: {
+      wall: '#43283f', accent: '#ff91c0', floor: '#603b58', npc: { name: 'Minji', role: 'Conseillère mode', x: .74, line: 'Seo-jin m’a parlé de toi. J’ai préparé trois costumes pour le festival.' },
+      props: [
+        { name: 'Costumes du festival', type: 'rack', x: .30, y: .56, w: .22, h: .19, solid: true, questId: 'fashion', description: 'Essaie les trois costumes de scène.', action: 'Essayer les costumes', result: 'Tu as choisi une tenue pour le festival.' },
+        { name: 'Miroir', type: 'mirror', x: .58, y: .48, w: .10, h: .23, solid: false, description: 'Vérifie ton style sous les lumières de la boutique.', action: 'Personnaliser mon personnage', customize: true },
+        { name: 'Caisse', type: 'counter', x: .78, y: .62, w: .14, h: .14, solid: true, description: 'Le comptoir de la boutique.' }
+      ]
+    },
+    music: {
+      wall: '#302b57', accent: '#c4a0ff', floor: '#46416b', npc: { name: 'Jun', role: 'Conseiller beauté', x: .77, line: 'On essaie ta coiffure et ton maquillage avant la photo de groupe ?' },
+      props: [
+        { name: 'Présentoir de cosmétiques', type: 'shelves', x: .30, y: .58, w: .24, h: .18, solid: true, questId: 'music', description: 'Avec Jun, essaie la coiffure et le maquillage de scène sous les lumières du miroir.', action: 'Faire les essais avec Jun', result: 'Tes essayages sont terminés. Direction Seoul Memories !' },
+        { name: 'Miroir', type: 'mirror', x: .61, y: .50, w: .12, h: .17, solid: true, description: 'Observe les nuances sous la lumière du miroir.' },
+        { name: 'Comptoir', type: 'counter', x: .78, y: .63, w: .15, h: .13, solid: true, description: 'Jun a préparé des échantillons derrière le comptoir.' }
+      ]
+    },
+    restaurant: {
+      wall: '#51323c', accent: '#ffad70', floor: '#73464d', npc: { name: 'Dae', role: 'Cuisinier', x: .77, line: 'Les bénévoles vont avoir besoin d’énergie. Je peux préparer un plat à partager.' },
+      props: [
+        { name: 'Comptoir du restaurant', type: 'counter', x: .67, y: .58, w: .24, h: .19, solid: true, questId: 'restaurant', description: 'Organise le repas des bénévoles avec le chef Dae.', action: 'Préparer le repas du festival', result: 'Le restaurant préparera un grand plat à partager.' },
+        { name: 'Table des habitués', type: 'table', x: .26, y: .67, w: .16, h: .09, solid: true, description: 'Une table libre près de la vitrine.' },
+        { name: 'Menu lumineux', type: 'menu', x: .45, y: .43, w: .15, h: .12, solid: false, description: 'Le menu propose des plats chauds à partager.' }
+      ]
+    },
+    market: {
+      wall: '#263f4c', accent: '#9ae1d0', floor: '#385764', npc: { name: 'Ara', role: 'Gérante', x: .78, line: 'Pour installer les stands, il faudra du ruban, des piles et quelques boissons pour l’équipe.' },
+      props: [
+        { name: 'Rayon des fournitures', type: 'shelves', x: .27, y: .55, w: .20, h: .22, solid: true, questId: 'market', description: 'Rassemble le petit matériel nécessaire aux stands.', action: 'Préparer le sac de fournitures', result: 'Tu as réuni du ruban, des piles et des boissons.' },
+        { name: 'Réfrigérateur', type: 'fridge', x: .52, y: .52, w: .14, h: .25, solid: true, description: 'Des boissons fraîches s’alignent derrière la vitre.' },
+        { name: 'Caisse', type: 'counter', x: .77, y: .63, w: .15, h: .14, solid: true, description: 'Ara t’accueille à la caisse.' }
+      ]
+    },
+    karaoke: {
+      wall: '#472750', accent: '#ff8fab', floor: '#62366a', npc: { name: 'Sol', role: 'Hôte du noraebang', x: .74, line: 'Bienvenue au Moon Karaoke ! Profite de la soirée avec tes amies.' },
+      props: [
+        { name: 'Micro de karaoké', type: 'karaoke', x: .61, y: .57, w: .23, h: .18, solid: true, questId: 'karaoke', description: 'Retrouve tes amies la veille du festival.', action: 'Rejoindre le groupe', result: 'Une belle soirée entre amies.' },
+        { name: 'Canapé de la salle', type: 'sofa', x: .23, y: .68, w: .19, h: .10, solid: true, description: 'Un canapé confortable pour attendre son tour.' },
+        { name: 'Écran de sélection', type: 'screen', x: .42, y: .43, w: .18, h: .12, solid: false, description: 'La liste de chansons défile à l’écran.' }
+      ]
+    },
+    arcade: {
+      wall: '#283753', accent: '#ffd27d', floor: '#394a70', npc: { name: 'Seo-jin', role: 'Directrice du studio', x: .19, line: 'Viens rencontrer la troupe !' },
+      props: [
+        { name: 'Miroir de répétition', type: 'mirror', x: .62, y: .54, w: .17, h: .24, solid: true, questId: 'arcade', description: 'Répète la chorégraphie avec Tae.', action: 'Répéter la danse', result: 'La chorégraphie d’ouverture est prête.' },
+        { name: 'Enceinte du studio', type: 'speaker', x: .32, y: .56, w: .17, h: .22, solid: true, description: 'L’enceinte diffuse la musique de répétition.' },
+        { name: 'Barre de danse', type: 'sofa', x: .13, y: .69, w: .14, h: .09, solid: true, description: 'La barre sert à s’échauffer avant la répétition.' }
+      ]
+    },
+    photo: {
+      wall: '#57304e', accent: '#ff9fc9', floor: '#754563', npc: { name: 'Bomi', role: 'Photographe', x: .76, line: 'Une fête, c’est aussi les souvenirs qu’on en garde. On fera une photo de toute l’équipe.' },
+      props: [
+        { name: 'Photo booth', type: 'photobooth', x: .62, y: .52, w: .19, h: .26, solid: true, questId: 'photo', description: 'Retrouve les danseuses en costume pour la photo de groupe du festival.', action: 'Créer la photo souvenir', result: 'La photo de l’équipe est prête pour l’affiche.' },
+        { name: 'Mur de cadres', type: 'frames', x: .28, y: .44, w: .22, h: .18, solid: false, description: 'Les photos des habitués décorent le mur.' },
+        { name: 'Banc rose', type: 'sofa', x: .23, y: .68, w: .17, h: .09, solid: true, description: 'Un banc pour choisir les stickers de sa photo.' }
+      ]
+    },
+    stationery: {
+      wall: '#34425b', accent: '#a9d8ff', floor: '#4a5b74', npc: { name: 'Eun', role: 'Libraire', x: .77, line: 'Une invitation écrite à la main donnera envie aux voisins de venir.' },
+      props: [
+        { name: 'Table de papeterie', type: 'desk', x: .58, y: .61, w: .24, h: .17, solid: true, questId: 'stationery', description: 'Prépare les invitations et les affiches de la fête.', action: 'Créer les invitations', result: 'Les invitations du festival sont prêtes à être distribuées.' },
+        { name: 'Étagère de livres', type: 'shelves', x: .22, y: .53, w: .18, h: .24, solid: true, description: 'Des carnets, des cartes et des livres illustrés.' },
+        { name: 'Présentoir à cartes', type: 'records', x: .43, y: .65, w: .12, h: .12, solid: true, description: 'Des cartes postales de Hongdae.' }
+      ]
+    },
+    flowers: {
+      wall: '#35434b', accent: '#c8e9b5', floor: '#4d655b', npc: { name: 'Mira', role: 'Fleuriste', x: .76, line: 'Quelques fleurs et branches de cerisier transformeront la petite scène.' },
+      props: [
+        { name: 'Étal de bouquets', type: 'flowers', x: .60, y: .59, w: .24, h: .19, solid: true, questId: 'flowers', description: 'Choisis les fleurs qui décoreront la scène du festival.', action: 'Préparer les décorations', result: 'Les fleurs de Mira décoreront la scène et les stands.' },
+        { name: 'Vases de saison', type: 'flowers', x: .27, y: .62, w: .16, h: .16, solid: true, description: 'Des fleurs de saison illuminent la boutique.' },
+        { name: 'Table de composition', type: 'table', x: .43, y: .69, w: .13, h: .09, solid: true, description: 'Du papier et des rubans attendent pour les bouquets.' }
+      ]
+    }
+  };
+
+  const shops = [
+    { id: 'cafe', name: 'Coffee Shop', short: 'Café', icon: '☕', segment: 0, x: .135, purpose: 'Rencontrer Yuna et lancer les préparatifs de la fête.', description: 'Un café chaleureux de Hongdae, lieu de rencontre des habitants.' },
+    { id: 'fashion', name: 'Boutique de vêtements', short: 'Mode', icon: '✦', segment: 0, x: .348, purpose: 'Choisir et réserver un costume de scène avec Minji.', description: 'Une boutique indépendante avec des looks de Séoul et des accessoires.' },
+    { id: 'music', name: 'Boutique de musique', short: 'Beauté', icon: '✧', segment: 0, x: .554, purpose: 'Essayer la coiffure et le maquillage du spectacle.', description: 'Une boutique de cosmétiques aux tons champagne.' },
+    { id: 'restaurant', name: 'Restaurant', short: 'Restaurant', icon: '🍲', segment: 0, x: .923, purpose: 'Préparer le repas des bénévoles.', description: 'Un restaurant convivial où partager un plat chaud.' },
+    { id: 'market', name: 'Supérette coréenne', short: 'Supérette', icon: '▣', segment: 1, x: .140, purpose: 'Rassembler les fournitures et boissons des stands.', description: 'Une supérette ouverte tard, remplie de snacks et de petits repas.' },
+    { id: 'karaoke', name: 'Noraebang', short: 'Karaoké', icon: '♫', segment: 1, x: .339, purpose: 'Retrouver Yuna et les danseuses pour une soirée ensemble.', description: 'Des salles privées de karaoké aux micros lumineux.' },
+    { id: 'arcade', name: 'Salle d’arcade', short: 'Danse', icon: '★', segment: 1, x: .686, purpose: 'Répéter la chorégraphie qui ouvrira le festival.', description: 'Un studio de danse éclairé par des néons bleus.' },
+    { id: 'photo', name: 'Studio photo booth', short: 'Photo booth', icon: '▣', segment: 1, x: .897, purpose: 'Créer une photo souvenir pour l’affiche de la fête.', description: 'Un studio photo pour fabriquer des bandes de photos décorées.' },
+    { id: 'stationery', name: 'Librairie-papeterie', short: 'Papeterie', icon: '✎', segment: 2, x: .204, purpose: 'Préparer les invitations et les affiches.', description: 'Carnets, cartes postales et matériel de dessin.' },
+    { id: 'flowers', name: 'Fleuriste', short: 'Fleuriste', icon: '❀', segment: 2, x: .846, purpose: 'Décorer la scène et les stands avec des fleurs.', description: 'Une boutique de fleurs avec bouquets et branches de cerisier.' }
+  ];
+
+  // Chaque devanture ouvre son intérieur et ses objets d'histoire dédiés.
+  for (const shop of shops) {
+    shop.room = rooms[shop.id];
+    shop.name = window.KoreaSigns.byId[shop.id].name;
+  }
+
+  const quests = shops.map(shop => ({ id: shop.id, title: shop.purpose }));
+  const palette = {
+    skin: ['#f1c7a7', '#e8b38f', '#c98768', '#87553f'],
+    hair: ['#24202a', '#5a382b', '#d3a64a', '#9b6bd3', '#e36a8a'],
+    outfit: ['#bb7caf', '#82b8b2', '#e68176', '#6886bb', '#e0b858']
+  };
+  const avatarDefaults = { name:'Hana Moon', look:4, skin:0, hair:0, dye:0, outfit:0, style:0, umbrella:0, edition:'hana' };
+  const savedAvatar=loadJson('koreaboo-avatar',{});
+  // Start the new lead in her original colours, retaining the old creation
+  // as a separate slot and keeping quest and umbrella preferences intact.
+  if(savedAvatar.name && !savedAvatar.edition)saveJson('koreaboo-avatar-before-hana',savedAvatar);
+  function readAvatar(data) {
+    const profile={...avatarDefaults};
+    if(typeof data.name==='string' && data.name.trim())profile.name=data.name.trim().slice(0,14);
+    for(const [key,max] of Object.entries({look:4,skin:3,hair:4,dye:5,style:3,outfit:4,umbrella:3})){
+      const value=data[key];
+      if(Number.isInteger(value)&&value>=(key==='umbrella'?-1:0)&&value<=max)profile[key]=value;
+    }
+    if(data.look==null&&!data.edition)profile.look=(profile.style+profile.outfit)%4;
+    return profile;
+  }
+  const avatar=readAvatar(savedAvatar.edition?savedAvatar:{edition:'hana',umbrella:savedAvatar.umbrella});
+  const portraitIndex=()=>Number.isInteger(avatar.look)&&avatar.look>=0&&avatar.look<=4?avatar.look:4;
+  const story = loadJson('koreaboo-hongdae-story', { completed: [] });
+  if (!Array.isArray(story.completed)) story.completed = [];
+  story.completed = [...new Set(story.completed.filter(id => shops.some(shop => shop.id === id)))];
+  const cafeOrderKey = 'koreaboo-hana-sakura-breakfast';
+  const cafeMenu = [
+    {id:'gilgeori',name:'Gilgeori Toast',ko:'길거리 토스트',description:'Sandwich grillé aux œufs et légumes · Americano',position:'0%'},
+    {id:'injeolmi',name:'Injeolmi Toast',ko:'인절미 토스트',description:'Toast au gâteau de riz et à la poudre de soja · Café latte',position:'50%'},
+    {id:'danpatppang',name:'Danpatppang',ko:'단팥빵',description:'Brioche aux haricots rouges sucrés · Thé',position:'100%'}
+  ];
+  const cafeLines = [
+    ['Yuna','Voilà ta commande ! Au fait, tu te souviens que tu m’avais parlé des danses traditionnelles que ta mère t’avait apprises ?'],
+    ['Hana','Oui… Pourquoi ?'],
+    ['Yuna','Une habituée du café prépare un spectacle pour le festival des chamans. Une des danseuses ne pourra finalement pas participer. J’ai tout de suite pensé à toi.'],
+    ['Hana','Moi ? Ça fait des années que je n’ai pas dansé devant quelqu’un.'],
+    ['Yuna','Tu pourrais au moins assister à une répétition au Dream Dance Studio. Ça ne t’engage à rien.'],
+    ['Hana','Ma mère adorait ces fêtes traditionnelles… Ça me ferait plaisir de retrouver cette ambiance. D’accord, je vais passer les voir.'],
+    ['Yuna','Super ! Et si tu as envie de donner un coup de main, le Seoul Market et le Kimchi House cherchent aussi des bénévoles pour les préparatifs.'],
+    ['Hana','Je vais aller me renseigner. Ça me fera du bien de m’investir un peu dans la vie du quartier.']
+  ];
+  const savedCafe = loadJson(cafeOrderKey, {order:null,stage:'order',line:0});
+  let cafeTutorial = {
+    order:cafeMenu.some(meal=>meal.id===savedCafe.order)?savedCafe.order:null,
+    stage:['order','table','dialogue'].includes(savedCafe.stage)?savedCafe.stage:'order',
+    line:Number.isInteger(savedCafe.line)?Math.min(cafeLines.length-1,Math.max(0,savedCafe.line)):0
+  };
+  if(!cafeTutorial.order)cafeTutorial={order:null,stage:'order',line:0};
+  const cafePending = () => !story.completed.includes('cafe');
+  let cafeReplay = false, cafeBeforeReplay = null;
+  const cafeActive = () => cafePending() || cafeReplay;
+  function cafeObjective() {
+    if(scene!=='interior'||currentShop?.id!=='cafe')return cafeTutorial.stage==='order'?'Retrouver Yuna au Sakura Café.':'Retourner au Sakura Café.';
+    if(cafeTutorial.stage==='order')return 'Commander son petit-déjeuner auprès de Yuna.';
+    return cafeTutorial.stage==='table'?'S’installer à la table près de la fenêtre.':'Reprendre la conversation à la table.';
+  }
+  function saveCafeTutorial(){if(!cafeReplay)saveJson(cafeOrderKey,cafeTutorial);refreshTrackedQuest();}
+
+
+  const player = { x: 469, y: 0, vx: 0, vy: 0, w: 40, h: 90, onGround: true, dir: 1, walk: 0, idle: 0, anim: 'idle' };
+  const keys = { left: false, right: false, up: false, down: false, jump: false, run: false };
+  const REF_WIDTH = 1920, REF_HEIGHT = 1080;
+  let viewW = REF_WIDTH, viewH = REF_HEIGHT, dpr = 1, camera = 0, segmentW = REF_HEIGHT * 3, worldW = REF_HEIGHT * 9;
+  let ground = 454, roomFloor = 454, roomTop = 300, roomBottom = 390, lastFrame = 0, toastTimer;
+  let scene = 'street', currentShop = null, returnStreetX = 100, transition = null;
+
+  const $ = selector => document.querySelector(selector);
+  const welcome=$('#welcome'),params=new URLSearchParams(location.search);
+  const routeProgressNode = $('#routeProgress');
+  const nearbyNode = $('#nearby');
+  const floatButton = $('#interactFloat');
+  const {scenes:streets,routes}=window.HongdaeStreets;
+  const streetLink=$('#streetLink'),streetWord=streetLink.querySelector('.door-word');
+  function crossingHere(){
+    if(!player.onGround||transition||HongdaeBus.busy)return null;
+    return routes.find(r=>r.from===scene&&Math.abs(player.x+player.w/2-r.x)<=r.radius);
+  }
+  function showCrossing(route,zoom){
+    streetLink.disabled=!route;streetLink.style.opacity='';
+    streetLink.hidden=!route;
+
+    if(!route)return;
+    const label=route.shortLabel||route.label;
+    if(streetWord.textContent!==label){
+      const parts=label.split(' — ');
+      if(parts.length===2){
+        const verb=document.createElement('span');
+        verb.className='verb';verb.textContent=parts[0];
+        streetWord.replaceChildren(verb,' — '+parts[1]);
+      }else streetWord.textContent=label;
+    }
+    streetLink.setAttribute('aria-label',route.label);
+    streetLink.toggleAttribute('data-return',route.to==='street');
+    const marker=route.marker;
+    const px=zoom*stageWidth/viewW,py=zoom*stageHeight/viewH;
+    if(marker){
+      const w=Math.max(68,marker.width*px+6);
+      streetLink.style.width=w+'px';
+      streetLink.style.height=Math.max(44,marker.height*py+6)+'px';
+      streetLink.style.left=clamp((marker.x-camera)*px,w/2,stageWidth-w/2)+'px';
+      streetLink.style.top=(ground+marker.dy-streetTop)*py+'px';
+    }else{
+      streetLink.style.width=streetLink.style.height=streetLink.style.top='';
+      const margin=Math.min(175,stageWidth/2);
+      streetLink.style.left=clamp((route.x-camera)*px,margin,stageWidth-margin)+'px';
+    }
+  }
+  streetLink.onclick=interact;
+
+  // Geometry measured at the jambs of each painted facade, in world units.
+  // Width, lintel, threshold, number of leaves.
+  const entrances={
+    cafe:[135,580,838,1],fashion:[119,594,835,2],music:[131,604,814,2],
+    restaurant:[90,600,805,1],market:[139,578,831,2],karaoke:[186,562,820,2],
+    arcade:[124,590,828,2],photo:[92,563,829,1],stationery:[172,579,824,2],flowers:[151,582,818,2]
+  };
+  const streetLayout=window.KoreaStreetLife.roadLayout;
+  const touchScreen=matchMedia('(pointer:coarse), (hover:none)');
+  let streetSpan=streetLayout.span, streetTop=-streetLayout.sky, walkLine=.77;
+  const hints=$('#doorHints'),doorButtons=new Map();
+  const exitX=()=>.052*segmentW;
+  let stageWidth=0,stageHeight=0;
+  let returnScene='street';
+  const venues=[...shops];
+  for(const place of streets.residential.places){
+    if(place.id==='garden')continue;
+    const existing=shops.find(s=>s.id===place.id&&s.segment===2);
+    if(existing)Object.assign(existing,{street:'residential',world:place.x});
+    else {
+      const room=Venues.create(place.id,place.x,'residential',place.ko);
+      if(['market','restaurant'].includes(room.id)){room.art=room.id;room.id='local-'+room.id}
+      venues.push(room);
+    }
+  }
+  venues.push(Venues.create('club',10316,'street','문 애프터 다크'),
+    Venues.create('respawn',6480+.203*3240,'street','리스폰 PC방'),
+    Venues.create('kverse',6480+.8462*3240,'street','케이벌스'));
+  Object.assign(entrances,{club:[162,619,853,2],respawn:[173,576,826,2],kverse:[158,576,826,2]});
+  for(const shop of [...venues,null]){
+    const button=$('#doorTemplate').content.firstElementChild.cloneNode(true);
+    button.hidden=true;button.disabled=true;
+    button.dataset.door=shop?.id||'exit';
+    button.setAttribute('aria-label',shop?'Entrer · '+shop.name:'Sortir dans la rue');
+    if(!shop){
+      button.classList.add('exit');
+      button.querySelector('.door-word').textContent='Sortir';
+    }
+    button.onclick=()=>{
+      if(menu.open||transition||sheet.classList.contains('open'))return;
+      if(shop?scene!=='interior'&&nearestStreetShop()===shop:scene==='interior'&&nearestInteriorTarget()?.type==='exit')interact();
+    };
+    hints.appendChild(button);doorButtons.set(shop,button);
+  }
+  function positionDoors(street,target,zoom,touch){
+    const t=reducedMotion.matches?0:lastFrame/1000;
+    for(const [shop,button] of doorButtons){
+      const x=((shop?shopWorldX(shop):exitX())-camera)*zoom/viewW*stageWidth;
+      const active=shop?target===shop:target?.type==='exit';
+      const hidden=touch||!active||!!transition||HongdaeBus.busy||(shop&&(shop.street||'street')!==scene)||street!==!!shop||x<0||x>stageWidth;
+      if(button.hidden!==hidden)button.hidden=hidden;
+      if(hidden)continue;
+      if(button.disabled===!!active)button.disabled=!active;
+      const y=shop?((shop.street==='residential'?635:entrances[shop.id][1])+34-streetTop)*stageHeight/streetSpan:stageHeight*.286;
+      const bob=reducedMotion.matches?0:Math.sin(t*2.35+(shop?(shop.x||0):0)*4)*(active?1.25:1.9);
+      const margin=active?Math.min(78,stageWidth/2):18;
+      const cx=active?clamp(x,margin,stageWidth-margin):x;
+      const cy=Math.min(y,stageHeight*(shop ? (ground-viewH*window.KoreaStreetLife.adultHeight-streetTop)/streetSpan : .33)-(active?26:21));
+      button.style.transform='translate3d('+cx.toFixed(2)+'px,'+(cy+bob).toFixed(2)+'px,0) translate(-50%,-50%)';
+    }
+  }
+
+  const doorSurface=document.createElement('canvas');
+  const doorPen=doorSurface.getContext('2d');
+  function openLeaves(shop,x,top,width,height,leaves,progress){
+    const transform=ctx.getTransform(),scale=transform.a;
+    const sw=Math.ceil(scale*width),sh=Math.ceil(scale*height);
+    if(doorSurface.width!==sw||doorSurface.height!==sh){doorSurface.width=sw;doorSurface.height=sh;}
+    // Sample the painted glass before street actors, so nobody turns with a door.
+    doorPen.clearRect(0,0,sw,sh);
+    doorPen.drawImage(canvas,x*scale+transform.e,top*scale+transform.f,width*scale,height*scale,0,0,sw,sh);
+    ctx.save();ctx.translate(x,top);
+    ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip();
+    const idx=shops.indexOf(shop),room=interiors[idx>>1];
+    if(room.naturalWidth&&!FacadeDepth.opening(ctx,shop.id,doorPen,width,height)){
+      ctx.fillStyle='#452b37';ctx.fillRect(0,0,width,height);
+      ShopInteriors.threshold(ctx,shop.id,width,height,HongdaeWeather.evening(lastFrame/1000),
+        (camera+viewW*streetSpan/viewH*.5-shopWorldX(shop))*724/viewH);
+    }
+    const glow=ctx.createLinearGradient(0,0,0,height);
+    glow.addColorStop(0,'#34243075');glow.addColorStop(.7,'#ffc47113');glow.addColorStop(1,'#ffecb329');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
+    if(shop.id==='market'){
+      const dx=progress*width*.49;
+      ctx.drawImage(doorSurface,0,0,sw/2,sh,-dx,0,width/2,height);
+      ctx.drawImage(doorSurface,sw/2,0,sw/2,sh,width/2+dx,0,width/2,height);
+      ctx.restore();return;
+    }
+    // Each leaf pivots around its jamb. Receding edges get shorter.
+    const angle=progress*1.41,span=width/leaves*Math.cos(angle),strips=24;
+    for(let i=0;i<leaves;i++){
+      ctx.save();
+      if(i){ctx.translate(width,0);ctx.scale(-1,1);}
+      for(let j=0;j<strips;j++){
+        const u=j/strips,dy=height*.106*Math.sin(angle)*u;
+        const sx=sw/leaves*(i?2-u-1/strips:u);
+        ctx.save();ctx.translate(u*span+(i?span/strips:0),dy);
+        if(i)ctx.scale(-1,1);
+        ctx.drawImage(doorSurface,sx,0,sw/leaves/strips,sh,0,0,span/strips+.7,height-2*dy);
+        ctx.restore();
+      }
+      ctx.fillStyle='#ffd38e';ctx.fillRect(span-2,0,2,height);ctx.restore();
+    }
+    ctx.restore();
+  }
+  function lightEntrance(shop){
+    if(!shop)return;
+    const [width,top,floor,count]=entrances[shop.id],x=shopWorldX(shop),h=floor-top;
+    const progress=!transition||reducedMotion.matches?0:transition.phase==='out'
+      ?clamp(transition.time/.32,0,1):clamp(1-transition.time/.36,0,1);
+    const open=progress*progress*(3-2*progress);
+    if(open>0&&!shop.custom)openLeaves(shop,x-width/2,top,width,h,count,open);
+    const near=1-Math.abs(x-player.x-player.w/2)/(viewH*.15);
+    ctx.save();ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=clamp(smooth(near*1.65)+open,0,1)*(window.KoreaSigns.isSoft() ? .56 : 1)*(1-.68*open);
+    if(shop.id==='club'){
+      // The doors are already open. Light the two jambs, without
+      // placing a second, smaller outline across the open corridor.
+      for(const side of [-1,1]){
+        ctx.save();ctx.translate(x+side*width*.5,top+h*.5);ctx.scale(13,h*.55);
+        const rim=ctx.createRadialGradient(0,0,0,0,0,1);
+        rim.addColorStop(0,'#ffcb687a');rim.addColorStop(1,'#ff913200');
+        ctx.fillStyle=rim;ctx.fillRect(-1,-1,2,2);ctx.restore();
+      }
+    }else{
+      if(shop.id==='photo')ctx.globalAlpha*=.55;
+      const ink=ctx.createLinearGradient(0,top,0,floor);
+      ink.addColorStop(0,'#ffd8914a');ink.addColorStop(.53,'#ffce700a');ink.addColorStop(1,'#ffcc6c63');
+      ctx.fillStyle=ink;ctx.fillRect(x-width/2,top,width,h);
+      ctx.shadowColor='#ffc768';ctx.shadowBlur=8;ctx.strokeStyle='#ffde9896';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x-width/2,floor);ctx.lineTo(x-width/2,top);ctx.lineTo(x+width/2,top);ctx.lineTo(x+width/2,floor);ctx.stroke();
+    }
+    ctx.shadowBlur=0;ctx.translate(x,floor+12);ctx.scale(width*(1.12+open*.4),38+open*40);
+    const pool=ctx.createRadialGradient(0,0,0,0,0,1);
+    pool.addColorStop(0,'#ffe7a4aa');pool.addColorStop(1,'#ffc46200');
+    ctx.fillStyle=pool;ctx.fillRect(-1,-1,2,2);
+    ctx.restore();
+  }
+
+  function loadJson(key, fallback) {
+    try { return { ...fallback, ...JSON.parse(localStorage.getItem(key) || '{}') }; }
+    catch { return { ...fallback }; }
+  }
+
+  function saveJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); }
+    catch {
+      // Keep playing in memory. Report a failed write after the action's own feedback.
+      if(key!=='koreaboo-avatar-before-hana')queueMicrotask(()=>toast('Sauvegarde impossible · Modifications conservées pour cette session seulement.'));
+    }
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    stageWidth=rect.width;stageHeight=rect.height;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    viewH = REF_HEIGHT;
+    viewW = Math.max(1, Math.round(viewH*rect.width/Math.max(1,rect.height)));
+    const w=Math.max(1,Math.round(rect.width*pixelRatio)),h=Math.max(1,Math.round(rect.height*pixelRatio));
+    if(canvas.width!==w)canvas.width=w;
+    if(canvas.height!==h)canvas.height=h;
+    dpr = Math.min(canvas.width / viewW, canvas.height / REF_HEIGHT);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Les panoramas sont des images 3:1 : les afficher à leur vrai ratio espace les façades.
+    const streetArt = images.find(image => image.naturalWidth && image.naturalHeight);
+    const artAspect = streetArt ? streetArt.naturalWidth / streetArt.naturalHeight : 3;
+    segmentW = viewH * artAspect;
+    worldW = segmentW * (images.length + (window.KoreaStreetLife?.extraStreet() ?? 0));
+    player.h = viewH * .17;
+    player.w = player.h * .44;
+    ground = viewH * .84;
+    const phone=touchScreen.matches && Math.min(window.innerWidth,window.innerHeight)<=550;
+    if(phone){
+      // Frame the full roofline, leaving a few source pixels above the crop.
+      // Anchor feet above the touch controls, independently of Hana's gait.
+      const aboveFeet=streets.residential.heightAboveWalk-4;
+      walkLine=clamp(1-66/Math.max(1,rect.height),.77,.85);
+      streetSpan=aboveFeet/walkLine;
+      streetTop=ground-aboveFeet;
+    }else{
+      walkLine=.77;
+      streetSpan=streetLayout.span/1.2;
+      streetTop=ground-.77*streetSpan;
+    }
+    roomFloor = viewH * .84;
+    roomTop = viewH * .724 - player.h;
+    roomBottom = viewH * .933 - player.h;
+    if (scene !== 'interior' && player.onGround) player.y = ground - player.h;
+    if (scene === 'interior') player.y = clamp(player.y,currentShop?.id==='cafe'&&(SakuraExpansion.hasAccess()||cafeSequence?.pose?.kind==='sit')?viewH*SakuraExpansion.geometry.passageBack-player.h:roomTop,roomBottom);
+  }
+  for (const image of images) image.addEventListener('load', resize, { once: true });
+  window.KoreaStreetLife?.props.forEach(image=>image.addEventListener('load',resize,{once:true}));
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
+  else window.addEventListener('resize', resize);
+  resize();
+
+  function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+  function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+  function shopWorldX(shop) { return shop.world ?? shop.segment * segmentW + shop.x * segmentW; }
+  function activeWorldWidth() { return streets[scene]?.width ?? (scene === 'street' ? worldW : currentShop?.id==='cafe'?segmentW*SakuraExpansion.factor:segmentW); }
+  function questCount() { return story.completed.length; }
+
+  function toast(message) {
+    const node = $('#toast');
+    node.textContent = message;
+    node.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.classList.remove('show'), 2400);
+  }
+
+  function updateHud() {
+    const edge=streets[scene]?.walkStart??0;
+    const percent=Math.round((player.x-edge)/Math.max(1,activeWorldWidth()-player.w-edge)*100);
+    const marker=scene+'-'+currentShop?.id+'-'+questCount()+'-'+avatar.name+'-'+percent;
+    if(updateHud.marker===marker)return;
+    updateHud.marker=marker;
+    const title = $('#sceneTitle');
+    const hint = $('#sceneHint');
+    if(streets[scene]){
+      title.textContent=streets[scene].title;
+      hint.textContent='Vers Hongdae · panneau à gauche';
+      routeProgressNode.textContent=streets[scene].local+'  ·  '+percent+' %';
+    }else if (scene === 'street') {
+      title.textContent = 'Hongdae';
+      hint.textContent = 'Prépare la fête du quartier';
+      routeProgressNode.textContent = `홍대  ·  ${Math.round(player.x / Math.max(1, worldW - player.w) * 100)} %`;
+    } else {
+      title.textContent = currentShop.name;
+      hint.textContent = 'Intérieur · flèches ↑ ↓ pour circuler';
+      routeProgressNode.textContent = 'Intérieur';
+    }
+    $('#questProgress').textContent = 'Journal';
+    $('#playerNameHud').textContent = avatar.name;
+  }
+
+  function completeQuest(id, message) {
+    if (id && !story.completed.includes(id)) {
+      if(!availableJournalMissions().some(m=>m.id===id)){toast('Cette mission n’est pas encore disponible.');return;}
+      const previouslyAvailable = new Set(availableJournalMissions().map(mission => mission.id));
+      story.completed.push(id);
+      const unlocked = availableJournalMissions().some(mission => !previouslyAvailable.has(mission.id));
+      if (unlocked) markJournalNews();
+      window.HongdaeDistrict.progress(questCount());
+      saveJson('koreaboo-hongdae-story', story);
+      refreshTrackedQuest();
+      updateHud();
+      if (story.completed.length === quests.length) {
+        toast(`${message} · Concert après le Moon After Dark →`);
+      } else {
+        toast(`${message} · ${unlocked?'Nouvelles missions disponibles':'Journal mis à jour'}`);
+      }
+    } else {
+      toast(message || 'Tu as déjà préparé cette partie de la fête.');
+    }
+  }
+
+  function nearestStreetShop() {
+    if(!player.onGround)return null;
+    let best = null, distance = Infinity;
+    for (const shop of venues) {
+      if((shop.street||"street")!==scene)continue;
+      const d = Math.abs(player.x + player.w / 2 - shopWorldX(shop));
+      if (d < distance) { best = shop; distance = d; }
+    }
+    return distance < viewH * .15 ? best : null;
+  }
+
+  function overlaps(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function drawStreetBackground(streetView,breezeTime=lastFrame/1000,petalTime=breezeTime) {
+    const atmosphere = window.KoreaDreamsAtmosphere;
+    const layered = atmosphere?.drawScenery(ctx, breezeTime, segmentW, viewH, camera, streetView);
+    if(!layered){
+      ctx.fillStyle = '#392d68';
+      ctx.fillRect(camera,-180,streetView,181);
+    }
+    for (let i = 0; !layered && i < images.length; i++) {
+      const image = images[i], left = i * segmentW;
+      if(!image.src) image.src=image.fallback;
+      if (image.complete && image.naturalWidth) {
+        ctx.drawImage(image, left, 0, segmentW, viewH);
+      } else {
+        const gradient = ctx.createLinearGradient(0, 0, 0, viewH);
+        gradient.addColorStop(0, '#392d68'); gradient.addColorStop(.58, '#ad6395'); gradient.addColorStop(1, '#51414e');
+        ctx.fillStyle = gradient; ctx.fillRect(left, 0, segmentW, viewH);
+      }
+    }
+    atmosphere?.drawPetals(ctx, petalTime, worldW, viewH, camera, streetView);
+    ctx.fillStyle = 'rgba(45,34,43,.12)';
+    ctx.fillRect(0, ground, worldW, streetLayout.bottom - ground);
+  }
+
+  function roomPosition(prop) {
+    return { x: prop.x * segmentW, y: prop.y * viewH, w: prop.w * segmentW, h: prop.h * viewH };
+  }
+
+  function drawInterior() {
+    const room = currentShop.room;
+    const wall = ctx.createLinearGradient(0, 0, 0, roomFloor);
+    wall.addColorStop(0, room.wall); wall.addColorStop(1, '#251e35');
+    ctx.fillStyle = wall; ctx.fillRect(0, 0, segmentW, viewH);
+    ctx.fillStyle = 'rgba(255,255,255,.05)';
+    for (let x = 25; x < segmentW; x += segmentW / 8) ctx.fillRect(x, viewH * .18, 2, viewH * .35);
+    // Warm shop windows and wall frames.
+    ctx.fillStyle = 'rgba(255,219,173,.14)';
+    for (const x of [segmentW * .12, segmentW * .43]) {
+      roundRect(x, viewH * .25, segmentW * .17, viewH * .25, 8); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,220,183,.55)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + segmentW * .085, viewH * .25); ctx.lineTo(x + segmentW * .085, viewH * .5); ctx.stroke();
+    }
+    // Floor and tile pattern.
+    ctx.fillStyle = room.floor; ctx.fillRect(0, roomFloor, segmentW, viewH - roomFloor);
+    const tile = viewH * .16;
+    ctx.strokeStyle = 'rgba(255,221,233,.13)'; ctx.lineWidth = 1;
+    for (let x = 0; x < segmentW; x += tile) {
+      ctx.beginPath(); ctx.moveTo(x, roomFloor); ctx.lineTo(x, viewH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, roomFloor + tile * .45); ctx.lineTo(x + tile, roomFloor + tile * .45); ctx.stroke();
+    }
+    // Store sign and entry door.
+    ctx.fillStyle = 'rgba(25,18,37,.82)'; roundRect(segmentW * .36, viewH * .06, segmentW * .30, viewH * .09, 12); ctx.fill();
+    ctx.strokeStyle = room.accent; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = room.accent; ctx.font = `700 ${Math.max(14, viewH * .035)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${currentShop.icon} ${currentShop.name}`, segmentW * .51, viewH * .105);
+    ctx.fillStyle = '#34263a'; roundRect(18, roomFloor - viewH * .30, viewH * .15, viewH * .30, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.stroke();
+    ctx.fillStyle = '#fff0f8'; ctx.font = `700 ${Math.max(9, viewH * .021)}px system-ui`; ctx.textAlign = 'center';
+    ctx.fillText('SORTIE', viewH * .075, roomFloor - viewH * .25);
+    ctx.fillStyle = room.accent; ctx.beginPath(); ctx.arc(viewH * .13, roomFloor - viewH * .13, 3, 0, Math.PI * 2); ctx.fill();
+    for (const prop of room.props) drawRoomProp(prop, room);
+    drawNpc(room.npc, room);
+  }
+
+  function drawRoomProp(prop, room) {
+    const r = roomPosition(prop), accent = room.accent;
+    ctx.save();
+    ctx.fillStyle = 'rgba(18,14,27,.28)'; ctx.beginPath(); ctx.ellipse(r.x + r.w / 2, r.y + r.h + 4, r.w * .48, 5, 0, 0, Math.PI * 2); ctx.fill();
+    if (prop.type === 'table') {
+      ctx.fillStyle = '#5b3b48'; ctx.fillRect(r.x + r.w * .44, r.y + r.h * .45, r.w * .12, r.h * .55);
+      ctx.fillStyle = accent; roundRect(r.x, r.y, r.w, r.h * .35, 5); ctx.fill();
+      ctx.fillStyle = '#ffe4d5'; ctx.beginPath(); ctx.arc(r.x + r.w * .5, r.y - 3, r.h * .10, 0, Math.PI * 2); ctx.fill();
+    } else if (prop.type === 'rack') {
+      ctx.strokeStyle = '#e6bdd3'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(r.x + r.w * .1, r.y + r.h); ctx.lineTo(r.x + r.w * .9, r.y + r.h); ctx.moveTo(r.x + r.w * .2, r.y); ctx.lineTo(r.x + r.w * .2, r.y + r.h); ctx.moveTo(r.x + r.w * .8, r.y); ctx.lineTo(r.x + r.w * .8, r.y + r.h); ctx.moveTo(r.x + r.w * .1, r.y + 5); ctx.lineTo(r.x + r.w * .9, r.y + 5); ctx.stroke();
+      ['#f28db7','#a993e8','#f4bd75','#8bd1c4'].forEach((color, i) => { ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(r.x + r.w * (.22 + i * .16), r.y + 10); ctx.lineTo(r.x + r.w * (.34 + i * .16), r.y + 10); ctx.lineTo(r.x + r.w * (.31 + i * .16), r.y + r.h * .78); ctx.lineTo(r.x + r.w * (.25 + i * .16), r.y + r.h * .78); ctx.fill(); });
+    } else if (prop.type === 'mirror') {
+      ctx.fillStyle = '#d5c4db'; roundRect(r.x, r.y, r.w, r.h, r.w * .35); ctx.fill();
+      ctx.fillStyle = '#a8d7e8'; roundRect(r.x + 4, r.y + 5, r.w - 8, r.h - 10, r.w * .3); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(r.x + r.w * .7, r.y + 8); ctx.lineTo(r.x + r.w * .3, r.y + r.h - 9); ctx.stroke();
+    } else if (prop.type === 'flowers') {
+      const bouquets = [
+        { bloom: '#ff9fc9', center: '#ffe2a0', pot: '#c98278' },
+        { bloom: '#d9a9ff', center: '#fff0bd', pot: '#758e9b' },
+        { bloom: '#f6d47f', center: '#d88866', pot: '#bd8d69' },
+        { bloom: '#ffb18e', center: '#ffe5ae', pot: '#89749b' }
+      ];
+      bouquets.forEach((flower, i) => {
+        const cx = r.x + r.w * (.12 + i * .25), potW = r.w * .16, potH = r.h * .27;
+        const potTop = r.y + r.h * .69, potBottom = potTop + potH;
+        const bloomY = r.y + r.h * (.22 + (i % 2) * .04), bloomR = Math.min(potW * .34, r.h * .18);
+
+        ctx.fillStyle = 'rgba(24,18,30,.24)'; ctx.beginPath(); ctx.ellipse(cx, potBottom + 5, potW * .62, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#5c8669'; ctx.lineWidth = Math.max(3, r.h * .025); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(cx, potTop + 4); ctx.quadraticCurveTo(cx - potW * .12, bloomY + bloomR * .7, cx - potW * .12, bloomY); ctx.moveTo(cx + potW * .04, potTop + 6); ctx.quadraticCurveTo(cx + potW * .14, bloomY + bloomR, cx + potW * .18, bloomY + bloomR * .42); ctx.stroke();
+
+        const leaves = [[-.34,.52,-.72],[-.17,.38,.55],[.23,.56,-.52],[.36,.40,.63]];
+        ctx.fillStyle = '#7da878';
+        for (const [lx, ly, angle] of leaves) {
+          ctx.save(); ctx.translate(cx + potW * lx, bloomY + bloomR * ly); ctx.rotate(angle);
+          ctx.beginPath(); ctx.ellipse(0, 0, potW * .18, potW * .075, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(226,242,202,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-potW * .13, 0); ctx.lineTo(potW * .13, 0); ctx.stroke(); ctx.restore();
+        }
+
+        const bloomPoints = [[cx, bloomY, 1],[cx - bloomR * .76, bloomY + bloomR * .58, .62],[cx + bloomR * .78, bloomY + bloomR * .53, .58]];
+        for (const [fx, fy, size] of bloomPoints) {
+          const radius = bloomR * size;
+          ctx.save(); ctx.shadowColor = `${flower.bloom}88`; ctx.shadowBlur = radius * .32;
+          for (let petal = 0; petal < 7; petal++) {
+            const angle = petal * Math.PI * 2 / 7;
+            ctx.fillStyle = flower.bloom; ctx.globalAlpha = petal % 2 ? .82 : 1;
+            ctx.beginPath(); ctx.ellipse(fx + Math.cos(angle) * radius * .49, fy + Math.sin(angle) * radius * .49, radius * .36, radius * .24, angle, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1; ctx.fillStyle = flower.center; ctx.beginPath(); ctx.arc(fx, fy, radius * .23, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+
+        const potGradient = ctx.createLinearGradient(cx - potW / 2, potTop, cx + potW / 2, potBottom);
+        potGradient.addColorStop(0, '#f2cdbd'); potGradient.addColorStop(.22, flower.pot); potGradient.addColorStop(1, '#51434f');
+        ctx.fillStyle = potGradient; ctx.beginPath(); ctx.moveTo(cx - potW * .46, potTop + potH * .12); ctx.lineTo(cx + potW * .46, potTop + potH * .12); ctx.lineTo(cx + potW * .34, potBottom); ctx.quadraticCurveTo(cx, potBottom + 5, cx - potW * .34, potBottom); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,235,219,.58)'; ctx.lineWidth = 2; ctx.stroke();
+        const rim = ctx.createLinearGradient(cx - potW * .5, potTop, cx + potW * .5, potTop + potH * .15);
+        rim.addColorStop(0, '#ffe4d1'); rim.addColorStop(.45, flower.pot); rim.addColorStop(1, '#60445a');
+        ctx.fillStyle = rim; roundRect(cx - potW * .53, potTop, potW * 1.06, potH * .17, potH * .07); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.28)'; roundRect(cx - potW * .29, potTop + potH * .28, potW * .08, potH * .48, potW * .04); ctx.fill();
+      });
+    } else if (prop.type === 'fridge') {
+      ctx.fillStyle = '#354e64'; roundRect(r.x, r.y, r.w, r.h, 6); ctx.fill();
+      ctx.fillStyle = '#8ed6df'; ctx.globalAlpha = .76; roundRect(r.x + 5, r.y + 6, r.w - 10, r.h - 12, 4); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#f6df86'; for (let i = 0; i < 4; i++) ctx.fillRect(r.x + 10, r.y + 10 + i * (r.h - 20) / 4, r.w - 20, 5);
+      ctx.strokeStyle = '#f9f1d5'; ctx.beginPath(); ctx.moveTo(r.x + r.w * .72, r.y + 8); ctx.lineTo(r.x + r.w * .72, r.y + r.h - 8); ctx.stroke();
+    } else if (prop.type === 'arcade') {
+      ctx.fillStyle = '#32263f'; roundRect(r.x, r.y, r.w, r.h, 7); ctx.fill();
+      ctx.fillStyle = accent; roundRect(r.x + r.w * .12, r.y + r.h * .12, r.w * .76, r.h * .40, 4); ctx.fill();
+      ctx.fillStyle = '#201a2a'; ctx.fillRect(r.x + r.w * .18, r.y + r.h * .58, r.w * .64, r.h * .23);
+      ctx.fillStyle = '#ff8fab'; ctx.beginPath(); ctx.arc(r.x + r.w * .38, r.y + r.h * .68, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#9ae1d0'; ctx.beginPath(); ctx.arc(r.x + r.w * .64, r.y + r.h * .7, 3, 0, Math.PI * 2); ctx.fill();
+    } else if (prop.type === 'photobooth') {
+      ctx.fillStyle = '#ef9bc7'; roundRect(r.x, r.y, r.w, r.h, 8); ctx.fill();
+      ctx.fillStyle = '#35233f'; roundRect(r.x + r.w * .16, r.y + r.h * .12, r.w * .68, r.h * .48, 8); ctx.fill();
+      ctx.fillStyle = '#ffe4f2'; ctx.fillRect(r.x + r.w * .38, r.y + r.h * .69, r.w * .24, r.h * .18);
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(r.x + r.w * .5, r.y + r.h * .31, 5, 0, Math.PI * 2); ctx.fill();
+    } else if (prop.type === 'karaoke' || prop.type === 'screen' || prop.type === 'frames') {
+      ctx.fillStyle = '#332740'; roundRect(r.x, r.y, r.w, r.h, 6); ctx.fill();
+      ctx.fillStyle = accent; roundRect(r.x + 5, r.y + 5, r.w - 10, r.h * .63, 5); ctx.fill();
+      ctx.fillStyle = '#fff0f7'; ctx.font = `700 ${Math.max(8, viewH * .018)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(prop.type === 'karaoke' ? '♪ ♫ ♪' : '✦', r.x + r.w / 2, r.y + r.h * .42);
+    } else if (prop.type === 'coffee' || prop.type === 'speaker') {
+      ctx.fillStyle = prop.type === 'coffee' ? '#47333c' : '#312d4b'; roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill();
+      ctx.fillStyle = accent; ctx.fillRect(r.x + 5, r.y + 5, r.w - 10, r.h * .24);
+      ctx.fillStyle = '#eec2d3'; ctx.beginPath(); ctx.arc(r.x + r.w / 2, r.y + r.h * .7, r.w * .22, 0, Math.PI * 2); ctx.fill();
+    } else if (prop.type === 'menu') {
+      ctx.fillStyle = '#25202c'; roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill();
+      ctx.fillStyle = '#ffdf9a'; for (let i = 0; i < 4; i++) ctx.fillRect(r.x + 8, r.y + 9 + i * 8, r.w - 16, 2);
+    } else if (prop.type === 'desk' || prop.type === 'records') {
+      ctx.fillStyle = prop.type === 'desk' ? '#71505a' : '#353049'; roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill();
+      ctx.fillStyle = accent; ctx.fillRect(r.x + 4, r.y + 4, r.w - 8, r.h * .22);
+      for (let i = 0; i < 5; i++) { ctx.fillStyle = ['#e68eb4','#8ecdc8','#e6c46e','#9d8bdd','#f1a37c'][i]; ctx.fillRect(r.x + 6 + i * (r.w - 12) / 5, r.y + r.h * .42, Math.max(4, r.w / 12), r.h * .42); }
+    } else if (prop.type === 'sofa') {
+      ctx.fillStyle = '#79506e'; roundRect(r.x, r.y + r.h * .22, r.w, r.h * .68, 8); ctx.fill();
+      ctx.fillStyle = accent; roundRect(r.x + 4, r.y, r.w - 8, r.h * .42, 7); ctx.fill();
+    } else {
+      ctx.fillStyle = '#6d4a57'; roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill();
+      ctx.fillStyle = accent; ctx.fillRect(r.x, r.y, r.w, Math.max(5, r.h * .15));
+    }
+    ctx.restore();
+  }
+
+  function drawNpc(npc, room) {
+    const footX = npc.x * segmentW, footY = roomFloor - viewH * .08, scale = Math.max(.58, viewH / 540);
+    ctx.save(); ctx.translate(footX, footY); ctx.scale(scale, scale);
+    ctx.fillStyle = 'rgba(20,15,28,.26)'; ctx.beginPath(); ctx.ellipse(0, 0, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
+    const t = reducedMotion.matches ? 0 : lastFrame/1000 + npc.x*17;
+    const near = Math.abs(player.x + player.w/2 - footX) < 225;
+    ctx.scale(player.x + player.w/2 < footX ? -1 : 1,1);
+    ctx.rotate(.014*Math.sin(t*1.83));
+    ctx.strokeStyle = room.accent; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-9,-32); ctx.lineTo(-14,-18+Math.sin(t*2));
+    ctx.moveTo(9,-32); ctx.lineTo(13,-24); ctx.lineTo(14,-17+Math.sin(t*2+.6)); ctx.stroke();
+    ctx.save(); ctx.translate(0,.65*Math.sin(t*2.1));
+    ctx.fillStyle = '#f0c3a3'; ctx.beginPath(); ctx.ellipse(0, -49, 11, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2c2230'; ctx.beginPath(); ctx.arc(0, -56, 12, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#29212e';
+    ctx.beginPath();ctx.ellipse(4,-50,1.4,t%3.8>3.64 ? .23 : 1.5,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle = '#a96458';ctx.lineWidth = 1;ctx.beginPath();
+    ctx.moveTo(3,-44);ctx.quadraticCurveTo(5,near ? -41 : -43,7,-44);ctx.stroke();ctx.restore();
+    ctx.fillStyle = room.accent; roundRect(-12, -38, 24, 25, 7); ctx.fill();
+    ctx.strokeStyle = '#342738'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-5, -13); ctx.lineTo(-6, -3); ctx.moveTo(5, -13); ctx.lineTo(6, -3); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAvatar() {
+    const x = player.x + player.w / 2;
+    const scale = player.h / 90;
+    const running = player.anim === 'run';
+    const moving = player.anim === 'walk' || running;
+    const bob = moving ? Math.abs(Math.sin(player.walk)) * (running ? 2 : 1.1) : Math.sin(player.idle * 2) * .6;
+    const light = scene==='street'||scene==='residential' ? HongdaeDistrict.illumination(x) : null;
+    const tint = color => {
+      if (!color || !light?.alpha) return color;
+      const base = parseInt(color.slice(1), 16), glow = parseInt(light.color.slice(1), 16);
+      const channels = [16,8,0].map(shift => {
+        const original = base >> shift & 255, reflected = glow >> shift & 255;
+        return Math.round(original + (reflected - original) * light.alpha);
+      });
+      return 'rgb(' + channels.join(',') + ')';
+    };
+    const skin = tint(palette.skin[avatar.skin]), hair = tint(palette.hair[avatar.hair]), cloth = tint(palette.outfit[avatar.outfit]);
+    const footY = player.y + player.h + bob;
+    const step = moving ? Math.sin(player.walk) * (running ? 7 : 4) : Math.sin(player.idle * 1.8) * .4;
+    ctx.save(); ctx.translate(x, footY); ctx.scale(player.dir < 0 ? -scale : scale, scale);
+    ctx.fillStyle = 'rgba(30,24,32,.28)'; ctx.beginPath(); ctx.ellipse(0, 0, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#352b35'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.moveTo(-5, -33); ctx.lineTo(-7 + step, -7); ctx.moveTo(5, -33); ctx.lineTo(7 - step, -7); ctx.stroke();
+    ctx.fillStyle = '#f8eee9'; ctx.beginPath(); ctx.ellipse(-7 + step, -5, 9, 4, 0, 0, Math.PI * 2); ctx.ellipse(7 - step, -5, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = cloth; ctx.beginPath(); ctx.moveTo(-13, -66); ctx.quadraticCurveTo(-16, -63, -14, -39); ctx.lineTo(14, -39); ctx.quadraticCurveTo(16, -60, 11, -66); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = skin; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(10, -61); ctx.lineTo(14 + step * .2, -43); ctx.stroke();
+    ctx.fillStyle = skin; ctx.fillRect(1, -73, 9, 10); ctx.beginPath(); ctx.ellipse(4, -82, 13, 16, -.05, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(15, -83); ctx.lineTo(21, -80); ctx.lineTo(15, -77); ctx.fill();
+    ctx.fillStyle = '#29212c'; ctx.beginPath(); ctx.ellipse(11, -84, 1.8, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e9878a'; ctx.globalAlpha = .55; ctx.beginPath(); ctx.ellipse(13, -77, 4, 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = hair; ctx.beginPath(); ctx.moveTo(-9, -87); ctx.quadraticCurveTo(-12, -106, 4, -108); ctx.quadraticCurveTo(21, -106, 19, -91); ctx.lineTo(18, -76); ctx.quadraticCurveTo(12, -83, 9, -91); ctx.quadraticCurveTo(2, -83, -7, -82); ctx.closePath(); ctx.fill();
+    if (avatar.style === 1) { ctx.beginPath(); ctx.ellipse(-4, -69, 5, 13, -.25, 0, Math.PI * 2); ctx.fill(); }
+    else if (avatar.style === 2) { ctx.beginPath(); ctx.moveTo(6, -99); ctx.quadraticCurveTo(18, -113, 23, -98); ctx.lineTo(16, -92); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(4, -96, 8, 3.8, 5.1); ctx.stroke();
+    ctx.restore();
+  }
+
+  const interiors=Array.from({length:5},(_,i)=>Object.assign(new Image(),{src:'assets/night/rooms'+i+'.webp'}));
+  ShopInteriors.bind(shops,interiors);
+  FacadeDepth.bind(venues,interiors);
+  const loader=window.KoreaLoading.create(interiors);
+  // Hotspots correspond to the actual fixtures in each painted room, in the
+  // same order as the interactive objects declared in rooms.
+  const stations=[
+    [.805,.363,.913,.835],[.40,.56,.903,.723],[.285,.516,.89,.694],
+    [.704,.255,.88,.551],[.314,.603,.864,.729],[.761,.323,.896,.565],
+    [.562,.233,.366,.785],[.566,.315,.906,.738],[.814,.27,.603,.449],[.391,.173,.862,.645]
+  ];
+  const staff=['service','sage','tan','coal','sage','tan','coal','coat','tan','sage'];
+  const preloadedArt=new Map();
+  function roomAssets(id){
+    if(id==='arcade')return DreamStudio.resources;
+    const art=path=>{
+      if(!preloadedArt.has(path)){const img=new Image();img.src='assets/'+path+'.png';preloadedArt.set(path,img)}
+      return preloadedArt.get(path);
+    };
+    if(id==='cafe')return [...SakuraExpansion.resources,art('quests/sakura-breakfast')];
+    if(id==='fashion')return festivalCostumes.map(c=>art('festival/'+c.image.slice(0,-4)));
+    return [];
+  }
+  function roomIndex(){return shops.indexOf(currentShop);}
+  function roomTargets(){
+    const room=currentShop.room,spots=currentShop.spots||stations[roomIndex()];
+    if(currentShop.id==='arcade')return [{type:'exit',x:exitX()},...DreamStudio.dancers.map(npc=>({type:'npc',npc,x:npc.x*segmentW}))];
+    return [{type:'exit',x:exitX()},
+      ...room.props.map((prop,i)=>({type:'prop',prop,x:segmentW*(prop.spot??spots[i])})),
+      {type:'npc',npc:room.npc,x:(currentShop.id==='cafe'?.835:spots[3])*segmentW}];
+  }
+  function nearestInteriorTarget(){
+    if(!currentShop)return null;
+    const px=player.x+player.w/2;
+    let best=null,dist=viewH*.165;
+    for(const target of roomTargets()){
+      const cafe=currentShop.id==='cafe',foot=(player.y+player.h)/viewH;
+      if(cafe&&target.prop?.type==='staff-access'&&(!SakuraExpansion.hasAccess()||foot>.67))continue;
+      if(cafe&&target.prop?.type==='bar-passage'&&foot<.65)continue;
+      if(cafe&&target.prop?.type==='practice'&&!SakuraExpansion.behind(px,foot*viewH,segmentW,viewH))continue;
+      if(cafe&&target.prop?.type==='coffee'&&SakuraExpansion.behind(px,foot*viewH,segmentW,viewH))continue;
+      const delta=Math.abs(px-target.x)+(cafe&&target.type!=='exit'?Math.abs(foot-(target.prop?.type==='practice'?.69:.79))*viewH*.28:0);
+      if(delta<dist){best=target;dist=delta;}
+    }
+    return best;
+  }
+  function drawInteriorScene(){
+    const idx=roomIndex(),image=currentShop.image||interiors[idx>>1],h=viewH;
+    if(!image.naturalWidth){drawInterior();drawAvatar();return;}
+    const t=reducedMotion.matches?0:lastFrame/1000;
+    const id=currentShop.id,light=HongdaeWeather.evening(lastFrame/1000);
+    const lens=RoomDepth.lens(id,segmentW,h,camera,viewW,reducedMotion.matches||id==='cafe');
+    if(currentShop.custom)Venues.paint(ctx,currentShop,segmentW,h,t,light,camera,viewW,lens);
+    else ShopInteriors.draw(ctx,id,image,idx,segmentW,h,camera,viewW,light,t,lens);
+    if(id==='cafe'){
+      SakuraExpansion.paint(ctx,segmentW,h,light,t);
+      SakuraExpansion.guide(ctx,segmentW,h,player.x+player.w/2,player.y+player.h,t);
+    }
+    const lightingAt=x=>{
+      const base=(currentShop.custom?Venues:ShopInteriors).lighting(id,x,segmentW,h,camera,viewW,light);
+      return id==='cafe'?SakuraExpansion.lighting(x,segmentW,h,base):base;
+    };
+    const life=window.KoreaStreetLife;
+    const foot=player.y+player.h,px=lens.project(player.x+player.w/2,foot);
+    const staffX=id==='cafe'?.835*segmentW:lens.project((currentShop.spots||stations[idx])[3]*segmentW,lens.feet);
+    const selected=nearestInteriorTarget();
+    const clerk=()=>{
+      const look=portraitIndex();
+      const model=currentShop.model||staff[idx];
+      const same=['coat','tan','sage','coal'][look]===model;
+      const key=same?['sage','coal','coat','tan'][look]:model;
+      const dir=px<staffX?-1:1;
+      const attention=clamp(1-Math.abs(staffX-px)/350,0,1);
+      if(id==='cafe'){
+        const f=h*.699,customer=SakuraExpansion.staffAttention(segmentW);
+        const facing=customer&&Math.abs(staffX-px)>h*.16?(customer.x<staffX?-1:1):dir;
+        const clipped=SakuraExpansion.clipStaff(ctx,segmentW,h,staffX,f);
+        life.figure(ctx,'service',customer?.serving?3:Math.floor(t/3)%3===1?3:0,staffX,f,roomHeight(f),facing,facing*attention*.012,0,lightingAt(staffX),false);
+        if(clipped)ctx.restore();
+        SakuraExpansion.mask(ctx,image,segmentW,h,staffX,f,light);
+        return;
+      }
+      const tint=lightingAt(staffX);
+      ctx.save();
+      if(lens.counter){
+        tint.behindCounter=true;
+        ctx.beginPath();ctx.rect(0,0,segmentW,lens.counter);ctx.clip();
+      }
+      life.stand(ctx,key,staffX,lens.feet,roomHeight(lens.feet),dir,t,tint,dir*attention*.018);
+      ctx.restore();
+    };
+    if(id==='arcade'){for(const npc of DreamStudio.dancers)DreamStudio.draw(ctx,npc,lens.project(npc.x*segmentW,lens.feet),lens.feet,roomHeight(lens.feet)*.96,t);}
+    else if(id==='cafe'||lens.counter||foot>=lens.feet)clerk();
+    const cafeGuests=id==='cafe'?SakuraExpansion.actors(segmentW,h,reducedMotion.matches):[];
+    const drawGuest=g=>SakuraExpansion.drawActor(ctx,g,h,reducedMotion.matches);
+    for(const g of cafeGuests)if(g.foot<=foot)drawGuest(g);
+    const portrait=life.people[portraitIndex()];
+    const staffClip=id==='cafe'&&SakuraExpansion.clipStaff(ctx,segmentW,h,px,foot);
+    const cafePose=id==='cafe'?cafeSequence?.pose:null;
+    const poseMove=cafePose?{...movement,weight:0,turn:0,depth:0,cafeAction:cafePose}:movement;
+    life.drawPerson(ctx,portrait,px,foot,roomHeight(foot),player.dir,player.walk,player.anim!=='idle',lightingAt(px),t,avatar,false,player.anim==='run',null,poseMove);
+    if(staffClip)ctx.restore();
+    if(id==='cafe'){
+      if(cafePose?.kind==='coffee')SakuraExpansion.coffeeEffect(ctx,segmentW,h,cafePose.time);
+      SakuraExpansion.mask(ctx,image,segmentW,h,px,foot,light);
+      if(cafePose?.kind==='sit')SakuraExpansion.seatMask(ctx,segmentW,h,cafeSequence.seatKey,light);
+      for(const g of cafeGuests)if(g.foot>foot)drawGuest(g);
+    }else {
+      if(id!=='arcade'&&!lens.counter&&foot<lens.feet)clerk();
+      if(currentShop.custom)RoomDepth.foreground(ctx,id,image,segmentW,h,camera,viewW,px,lens);
+      else ShopInteriors.foreground(ctx,id,image,idx,segmentW,h,camera,viewW,px,lens);
+    }
+    for(const item of roomTargets()){
+      if(item.type==='exit'||item.prop?.type==='bar-passage'||(id==='cafe'&&cafeSequence))continue;
+      const isStaff=item.type==='npc',active=selected?.x===item.x;
+      if(id==='cafe'&&!active&&Math.abs(item.x-px)>h*.24)continue;
+      if(id!=='cafe'&&!isStaff&&Math.abs(item.x-px)<h*.095)continue;
+      if(id==='cafe'&&item.prop?.type==='staff-access'&&(!SakuraExpansion.hasAccess()||foot>h*.67))continue;
+      if(id==='cafe'&&item.prop?.type==='practice'&&!SakuraExpansion.behind(px,foot,segmentW,h))continue;
+      if(id==='cafe'&&item.prop?.type==='coffee'&&SakuraExpansion.behind(px,foot,segmentW,h))continue;
+      const marker=isStaff?(id==='cafe'?.699-roomHeight(h*.699)/h-.035:(lens.feet-roomHeight(lens.feet))/h-.036):item.prop?.marker??(currentShop.custom?.475:ShopInteriors.marker(id,currentShop.room.props.indexOf(item.prop)));
+      const y=h*Math.max(id==='cafe'?.17:.13,marker)+4*Math.sin(t*1.9+item.x);
+      ctx.save();ctx.translate(isStaff?lens.project(item.x,lens.feet):item.x,y);
+      const ink=item.prop?.questId&&availableJournalMissions().some(m=>m.id===item.prop.questId)?'#ffe0a2':'#f1d8ff';
+      const size=active?25:19;
+      ctx.scale(size/20,size/20);
+      ctx.shadowColor=active?'#ff8adc':'#b965ff';ctx.shadowBlur=active?9:4;
+      ctx.fillStyle=active?'#793675f2':'#301a44ef';
+      ctx.strokeStyle=active?'#ffdaed':'#daa3ff';ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.shadowBlur=0;ctx.fillStyle=ink;
+      if(isStaff){
+        for(const x of [-9,0,9]){
+          ctx.beginPath();ctx.arc(x,0,2.4,0,Math.PI*2);ctx.fill();
+        }
+      }else{
+        const r=item.prop?.questId?13:8;
+        ctx.beginPath();ctx.moveTo(0,-r);
+        for(let i=0;i<4;i++){ctx.quadraticCurveTo(2,-2,r,0);ctx.rotate(Math.PI/2)}
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  let introTime=0;
+  function drawWelcome(dt){
+    audio.titleAudio();
+    const paused=menu.open||sheet.classList.contains('open')||document.hidden;
+    if(!reducedMotion.matches&&!paused)introTime+=dt;
+    const t=reducedMotion.matches?0:introTime;
+    window.HanaWelcome.draw(t,stageWidth,stageHeight,reducedMotion.matches);
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, viewW, viewH);
+    const width = activeWorldWidth();
+    const street=scene!=='interior',district=streets[scene];
+    const zoom=street ? Math.max(viewH/streetSpan,district?viewW/width:0) : 1;
+    const visibleWidth=viewW/zoom;
+    camera = clamp(player.x + player.w / 2 - visibleWidth * .48 + HongdaeBus.camera, 0, Math.max(0, width - visibleWidth));
+    ctx.save();
+    ctx.scale(zoom,zoom);
+    ctx.translate(-camera,street ? -streetTop-Math.min((movement.depth||0)*.31,Math.max(0,streetLayout.bottom-ground-(1-walkLine)*streetSpan)) : 0);
+    const life = window.KoreaStreetLife;
+    if (street) {
+      const portrait = life?.people[portraitIndex()];
+      window.HongdaeWeather.advance(lastFrame/1000);
+      life?.beginFrame(width,portrait,lastFrame/1000,!!district);
+      const time = lastFrame / 1000, x = player.x + player.w/2;
+      let foot=player.y+player.h;
+      if(!district){
+        KoreaCourier.begin(HongdaeWeather.trafficTime(time),worldW,x,camera,visibleWidth,reducedMotion.matches,time);
+        foot+=KoreaCourier.playerLane(x,ground)-ground;
+      }
+      const shop=nearestStreetShop();
+      if(shop?.custom)Venues.load(shop);
+      if(district){
+        district.background(ctx,ground,time,camera,visibleWidth,x,!!crossingHere());
+        foot+=district.road.playerOffset||0;
+      }
+      else{
+        KoreaCrossing.focus=smooth((375-Math.abs(x-HongdaeDistrict.crossing))/245);
+        drawStreetBackground(visibleWidth);
+        lightEntrance(shop);
+
+      }
+      if(!player.onGround){
+        ctx.fillStyle='#10233155';ctx.beginPath();ctx.ellipse(x,ground,32-(ground-foot)*.06,4,0,0,Math.PI*2);ctx.fill();
+      }
+      const cover=avatar.umbrella>=0&&HongdaeBus.cover>.001?{id:avatar.umbrella,vx:player.vx,vy:player.vy,amount:HongdaeBus.cover}:null;
+      const drawHero=seat=>{
+        // The window clip and bus transform are active for this call.
+        if(seat){
+          const height=382;
+          life.drawPerson(ctx,portrait,seat.x,seat.top+height,height,seat.dir,seat.phase,seat.walk,null,time,avatar,
+            false,false,null,{weight:seat.walk?.52:0,turn:0,pace:0,air:0});
+          return;
+        }
+        if (!portrait || !life.drawPerson(ctx,portrait,x,foot,viewH*life.adultHeight,player.dir,player.walk,player.anim !== 'idle',null,time,avatar,!player.onGround,player.anim==='run',cover,movement)) {
+        drawAvatar();
+      }};
+      const paintBus=()=>HongdaeBus.draw(ctx,scene,ground,time,camera,visibleWidth,drawHero);
+      if(!district){
+        life.enqueue(ground+80,paintBus);
+        life.pedestrians(ctx,time,worldW,viewH,camera,visibleWidth,foot+(movement.depth||0),false);
+      }
+      if(!HongdaeBus.busy)drawHero();
+      if(district){district.ahead(ctx,HongdaeWeather.evening(time),ground,camera,visibleWidth);paintBus();}
+      if(district)district.foreground(ctx,time,camera,visibleWidth,ground,x,streetSpan,walkLine);
+      else{
+        life?.pedestrians(ctx,time,worldW,viewH,camera,visibleWidth,foot+(movement.depth||0),true);
+        window.KoreaDreamsAtmosphere?.finish(ctx,time,viewH,camera,visibleWidth);
+      }
+    } else drawInteriorScene();
+    ctx.restore();
+    updateHud();
+    const route=crossingHere();
+    const target = transition||route||HongdaeBus.busy?null:street?nearestStreetShop():nearestInteriorTarget();
+    const x=player.x+player.w/2;
+    audio.updateAudio({street,walking:player.anim!=='idle'&&player.onGround,running:player.anim==='run',
+      phase:player.walk,time:lastFrame/1000,x,residential:!!district,
+      room:currentShop?.id,fridgeX:currentShop?.id==='market'?stations[roomIndex()][1]*segmentW:0,
+      flock:district?.road.flock,concert:questCount()===quests.length,
+      traffic:district?district.road.rider:life.traffic(lastFrame/1000,worldW),
+      cars:district?district.road.cars:street?life.vehicles(lastFrame/1000,worldW):[],
+      paused:menu.open||sheet.classList.contains('open')});
+    const touch=matchMedia('(pointer:coarse)').matches;
+    positionDoors(street,target,zoom,touch);
+    showCrossing(route,zoom);
+    HongdaeBus.ui(scene,player,transition||menu.open||sheet.classList.contains("open"),interact);
+    const hint=touch?'':'E · ';
+    const cafeTable=!street&&currentShop?.id==='cafe'&&cafeActive()&&target?.prop?.type==='table'&&cafeTutorial.order;
+    const cafeCounter=!street&&currentShop?.id==='cafe'&&cafeActive()&&(target?.type==='npc'||target?.prop?.type==='counter')&&cafeTutorial.stage!=='dialogue';
+    const cafeAction=!street&&currentShop?.id==='cafe'?cafeSequence:null;
+    const passage=!street&&currentShop?.id==='cafe'&&target?.prop?.type==='bar-passage';
+    const inBack=passage&&(SakuraExpansion.behind(x,player.y+player.h,segmentW,viewH)||SakuraExpansion.inPassage(x,player.y+player.h,segmentW,viewH));
+    const passageText=inBack?'Sortir du comptoir':SakuraExpansion.hasAccess()?'Passer derrière le comptoir':'Accès réservé · demander à Yuna';
+    const prompt=cafeAction?(cafeAction.phase==='seated'?hint+'Se lever':cafeAction.label):!target?'':hint+(passage?passageText:cafeTable?'S’installer à table':cafeCounter?'Commander auprès de Yuna':street?target.name:target.type==='exit'?'Retour dans la rue':target.type==='npc'?target.npc.name:target.prop.name);
+    nearbyNode.hidden=street||(!cafeAction&&target?.type==='exit');
+    if(nearbyNode.textContent!==prompt)nearbyNode.textContent=prompt;
+    floatButton.hidden=!cafeAction&&(!target||(!touch&&(street||target.type==='exit')));
+    const actionDisabled=cafeAction?cafeAction.phase!=='seated':!target;
+    if(floatButton.disabled!==actionDisabled)floatButton.disabled=actionDisabled;
+    const actionLabel = cafeAction?(cafeAction.phase==='seated'?'Se lever':'Patiente…'):passage?(inBack?'Sortir du bar':SakuraExpansion.hasAccess()?'Entrer au bar':'Accès'):cafeTable?'S’installer':cafeCounter?'Commander':street ? 'Entrer' : target?.type === 'exit' ? 'Sortir' : target?.type === 'npc' ? 'Parler' : 'Interagir';
+    if(floatButton.textContent!==actionLabel)floatButton.textContent=actionLabel;
+    if (transition) {
+      const duration=transitionLength();
+      const p=clamp(transition.time/duration,0,1);
+      const alpha=transition.phase==='wait'?0:transition.crossing&&!reducedMotion.matches?
+        clamp(((transition.phase==='out'?p:1-p)-.63)/.37,0,1):
+        transition.phase==='out'?(transition.crossing?p:clamp((p-.58)/.42,0,1)):1-p;
+      transition.loading.opacity(alpha*alpha*(3-2*alpha));
+    }
+  }
+
+  const roomHeight=foot=>currentShop.id==='cafe'?SakuraExpansion.adultHeight(foot,viewH):currentShop.custom?RoomDepth.height(currentShop.id,foot,viewH):ShopInteriors.height(currentShop.id,foot,viewH);
+  const movement={weight:0,pace:0,air:0,vertical:0,landing:0,turn:0,drive:0,pivot:0};
+  // Two steps per cycle. Keep the same cadence at every shop depth.
+  const walkingSpeed=height=>height*window.HanaMoon.stride(0)*118/120;
+  let landingTime=1;
+  function advancePose(dt,distance,height,walkSpeed,runSpeed,landed=false){
+    if(dt<=0)return;
+    const speed=distance/dt;
+    const weight=clamp(speed/walkSpeed,0,1);
+    const pace=clamp((speed-walkSpeed)/(runSpeed-walkSpeed),0,1);
+    const follow=1-Math.exp(-dt*(weight>movement.weight?24:16));
+    // Keep the stride close to ground speed while easing the upper body
+    // through the first and last supporting steps of a run.
+    if(movement.weight<.01 && distance>0)player.walk=Math.PI/2;
+    movement.weight+=(weight-movement.weight)*follow;
+    movement.pace+=(pace-movement.pace)*(1-Math.exp(-dt*17));
+    if(movement.pace<.0001)movement.pace=0;
+    if(movement.pace>.9999)movement.pace=1;
+    const air=player.onGround?0:clamp((ground-player.y-player.h)/90,0,1);
+    movement.air=air*air*(3-2*air);
+    movement.vertical=player.onGround?0:clamp(player.vy/viewH,-1,1);
+    landingTime=landed?0:landingTime+dt;
+    movement.landing=landingTime<.2?Math.sin(Math.PI*landingTime/.2)**2:0;
+    const stride=window.HanaMoon.stride(movement.pace);
+    player.walk+=Math.PI*2*distance/(height*stride);
+  }
+  const playerUV=()=>({u:(player.x+player.w/2)/segmentW,v:(player.y+player.h)/viewH});
+  function placeCafe(u,v){player.x=u*segmentW-player.w/2;player.y=v*viewH-player.h;}
+  function beginCafeWalk(points,label,done){
+    resetKeys();cafeSequence={phase:'walk',points:points.slice(),label,done,pose:null};
+  }
+  function finishCafeWalk(seq){
+    if(cafeSequence!==seq)return;
+    cafeSequence=null;player.anim='idle';movement.weight=0;
+    seq.done?.();
+  }
+  function startPassage(){
+    if(!SakuraExpansion.hasAccess()){
+      openSheet('Accès personnel','SAKURA CAFÉ','<p>Le passage à droite permet de rejoindre le poste barista. Termine la rencontre avec Yuna et demande-lui de te former.</p>',[['Compris',{}]]);
+      return;
+    }
+    const {u,v}=playerUV(),g=SakuraExpansion.entry;
+    const inside=SakuraExpansion.behind(u*segmentW,v*viewH,segmentW,viewH)||SakuraExpansion.inPassage(u*segmentW,v*viewH,segmentW,viewH);
+    if(inside)beginCafeWalk([[u,g.work],[g.u,g.work],[g.u,g.v]],'Retour vers la salle',()=>toast('Tu es de retour dans la salle.'));
+    else beginCafeWalk([[u,g.v],[g.u,g.v],[g.u,g.work],[g.inside,g.work]],'Accès au comptoir',()=>toast('Poste barista à gauche · sortie par le passage à droite.'));
+  }
+  function startCoffee(){
+    if(!SakuraExpansion.hasAccess()||!SakuraExpansion.behind(player.x+player.w/2,player.y+player.h,segmentW,viewH))return;
+    if(portraitIndex()!==4){audio.objectSound('cafe','coffee');toast('Un espresso prêt à servir !');return;}
+    const {u}=playerUV();
+    beginCafeWalk([[u,.699],[.878,.699]],'Hana rejoint la machine',()=>{
+      player.dir=1;cafeSequence={phase:'coffee',label:'Préparation de l’espresso',time:0,pose:{kind:'coffee',time:0}};
+      audio.objectSound('cafe','coffee');
+    });
+  }
+  function startSeat(key,done){
+    if(portraitIndex()!==4){if(done)done();else toast('Tu profites de l’ambiance du café.');return;}
+    const seat=SakuraExpansion.seats[key];if(!seat)return;
+    const {u}=playerUV();
+    beginCafeWalk([[u,seat.approach],[seat.u,seat.approach]],'Hana rejoint sa place',()=>{
+      player.dir=seat.dir;cafeSequence={phase:'sitting',label:'Hana s’installe',seatKey:key,seat,time:0,done,pose:{kind:'sit',amount:0,time:0,stool:seat.stool}};
+    });
+  }
+  function standCafe(){
+    if(cafeSequence?.phase!=='seated')return;
+    cafeSequence.phase='standing';cafeSequence.label='Hana se lève';cafeSequence.time=0;
+  }
+  function stepCafe(dt){
+    const seq=cafeSequence;if(!seq||currentShop?.id!=='cafe')return false;
+    player.vx=player.vy=0;player.onGround=true;
+    if(seq.phase==='walk'){
+      const point=seq.points[0];
+      if(!point){finishCafeWalk(seq);return true;}
+      const {u,v}=playerUV(),[tu,tv]=point,dx=(tu-u)*segmentW,dy=(tv-v)*viewH,d=Math.hypot(dx,dy);
+      const step=Math.min(d,walkingSpeed(roomHeight(player.y+player.h))*dt);
+      if(d<.6){placeCafe(tu,tv);seq.points.shift();return true;}
+      const oldX=u*segmentW,oldY=v*viewH, nx=oldX+dx/d*step,ny=oldY+dy/d*step;
+      const moved=SakuraExpansion.move(oldX,oldY,nx,ny,segmentW,viewH);
+      const distance=Math.hypot(moved.x-oldX,moved.foot-oldY);
+      if(distance<.01&&step>.01){
+        seq.blocked=(seq.blocked||0)+dt;
+        if(seq.blocked>.5){cafeSequence=null;player.anim='idle';movement.weight=0;toast('Approche-toi du passage ou de la place.');}
+        return true;
+      }
+      const walkX=moved.x-oldX,walkY=moved.foot-oldY;
+      steer(dt,walkX,walkY/.43,walkY,0,0);
+      seq.blocked=0;placeCafe(moved.x/segmentW,moved.foot/viewH);player.anim='walk';
+      advancePose(dt,distance,roomHeight(moved.foot),walkingSpeed(roomHeight(moved.foot)),730);
+      return true;
+    }
+    player.anim='idle';movement.weight=0;
+    if(seq.phase==='coffee'){
+      seq.time+=dt;seq.pose.time=seq.time;
+      seq.label=seq.time<1.6?'Hana prépare la machine':seq.time<5?'Extraction de l’espresso':'Hana récupère la tasse';
+      if(seq.time>=6.5){cafeSequence=null;toast('Un espresso prêt à servir !');}
+      return true;
+    }
+    if(seq.phase==='seated'){
+      seq.pose.time+=dt;
+      if(keys.left||keys.right||keys.up||keys.down)standCafe();
+      return true;
+    }
+    const sitting=seq.phase==='sitting',duration=reducedMotion.matches?.2:.85;
+    seq.time+=dt;const q=clamp(seq.time/duration,0,1),e=q*q*(3-2*q),amount=sitting?e:1-e;
+    placeCafe(seq.seat.u,seq.seat.approach+(seq.seat.v-seq.seat.approach)*amount);
+    seq.pose={kind:'sit',amount,time:seq.time,stool:seq.seat.stool};
+    if(q>=1){
+      if(sitting){seq.phase='seated';seq.label='Se lever';const cb=seq.done;seq.done=null;cb?.();}
+      else cafeSequence=null;
+    }
+    return true;
+  }
+  function update(dt) {
+    player.idle += dt;
+    if(!menu.open&&!sheet.classList.contains('open')&&!transition?.bus){
+      HongdaeBus.advance(dt,scene,player,movement,(to,arrive)=>{
+        resetKeys();
+        startTransition({district:streets[to],bus:true},()=>{scene=to;arrive();canvas.setAttribute('aria-label',streets[to]?.title||'Rue de Hongdae explorable')});
+        transition.bus=true;
+      },ground,!!transition?.crossing,trafficNow());
+    }
+    if(HongdaeBus.busy&&!transition)return;
+    if (transition||menu.open||sheet.classList.contains('open')) {
+      player.vx = 0; if(scene==='interior')player.vy=0; player.anim = 'idle';
+      updateTransition(dt); return;
+    }
+    // Keep acceleration, jump height and foot contacts stable on slower screens.
+    if(scene==='interior'&&currentShop?.id==='cafe'&&stepCafe(dt)){
+      SakuraExpansion.tick(dt,segmentW,viewH,player.x+player.w/2,player.y+player.h,reducedMotion.matches);
+      updateTransition(dt);return;
+    }
+    const steps=Math.ceil(dt*120);
+    for(let i=0;i<steps;i++)movePlayer(dt/steps);
+    if(scene==='interior'&&currentShop?.id==='cafe')SakuraExpansion.tick(dt,segmentW,viewH,player.x+player.w/2,player.y+player.h,reducedMotion.matches);
+    updateTransition(dt);
+  }
+  // Show the intermediate angles of a change of direction as the old
+  // supporting foot unloads. Crossing and bus movement own their own poses.
+  function steer(dt,dx,depth,dy,oldSpeed,speed){
+    const lateral=Math.sign(dx),distance=Math.hypot(dx,depth);
+    if(lateral&&lateral!==player.dir){
+      if(player.onGround&&!movement.back&&movement.turn<.26)movement.pivot=.16;
+      player.dir=lateral;
+    }
+    const accel=clamp((speed-oldSpeed)/(dt*viewH*2.35),-1,1);
+    movement.drive+=(accel-movement.drive)*(1-Math.exp(-dt*13));
+    movement.pivot=Math.max(0,movement.pivot-dt);
+    if(depth)movement.pivot=0;
+    if(movement.pivot>0){
+      movement.turn=.32+.68*Math.sin(Math.PI*movement.pivot/.16);
+      movement.back=false;
+    }else if(distance>0||scene!=='interior'){
+      const toward=depth?depth/distance:0;
+      const target=toward>.92?1:toward>.22?.55:0;
+      movement.turn+=(target-movement.turn)*(1-Math.exp(-dt*29));
+      if(target)movement.back=dy<0;
+      if(movement.turn<.02){movement.turn=0;movement.back=false}
+    }
+  }
+  function movePlayer(dt) {
+    const running = keys.run || !!(sprintHold && keys[sprintHold.action]);
+    if (scene !== 'interior') {
+      const input = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      const height=viewH*window.KoreaStreetLife.adultHeight;
+      const walkSpeed=walkingSpeed(height);
+      const speed=running?370:walkSpeed,oldSpeed=Math.abs(player.vx);
+      player.vx += (input*speed-player.vx)*(1-Math.exp(-dt*(input?14:23)));
+      if(Math.abs(player.vx)<2)player.vx=0;
+      const nextX = clamp(player.x + player.vx * dt, streets[scene]?.walkStart??0, activeWorldWidth() - player.w);
+      const dx=nextX-player.x,traveled=Math.abs(dx);
+      player.x=nextX;
+      if(!traveled)player.vx=0;
+      steer(dt,dx,0,0,oldSpeed,Math.abs(player.vx));
+      const airborne=!player.onGround;
+      if (keys.jump && player.onGround) { player.vy = -viewH * 1.0; player.onGround = false; keys.jump = false; }
+      player.vy += viewH * 2.7 * dt;
+      player.y += player.vy * dt;
+      if (player.y + player.h >= ground) { player.y = ground - player.h; player.vy = 0; player.onGround = true; }
+      player.anim = traveled ? (Math.abs(player.vx)>walkSpeed*1.35 ? 'run' : 'walk') : 'idle';
+      if(airborne&&player.onGround)audio.landing(HongdaeWeather.evening(lastFrame/1000).damp);
+      advancePose(dt,traveled,height,walkSpeed,370,airborne&&player.onGround);
+    } else {
+      const ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      const iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+      const magnitude = Math.hypot(ix, iy) || 1;
+      const walkSpeed=walkingSpeed(roomHeight(player.y+player.h));
+      const runSpeed=walkSpeed*1.72,speed=running?runSpeed:walkSpeed;
+      const oldSpeed=Math.abs(player.vx);
+      const response=1-Math.exp(-dt*17);
+      player.vx+=(ix/magnitude*speed-player.vx)*response;
+      // The ground recedes faster than it moves vertically on the screen.
+      const foreshortening=.43;
+      player.vy+=(iy/magnitude*speed*foreshortening-player.vy)*response;
+      if(Math.abs(player.vx)<2)player.vx=0;
+      if(Math.abs(player.vy)<2)player.vy=0;
+      const nextX = clamp(player.x + player.vx * dt, 12, activeWorldWidth() - player.w - 12);
+      if(currentShop.id==='cafe'){
+        const oldFoot=player.y+player.h,oldX=player.x+player.w/2;
+        const nextFoot=oldFoot+player.vy*dt;
+        const movedTo=SakuraExpansion.move(oldX,oldFoot,nextX+player.w/2,nextFoot,segmentW,viewH);
+        if(SakuraExpansion.avoidActors(oldX,oldFoot,movedTo.x,movedTo.foot,segmentW,viewH)){
+          player.x=movedTo.x-player.w/2;player.y=movedTo.foot-player.h;
+        }else{
+          // Slide along occupied tables instead of cancelling diagonal movement.
+          if(SakuraExpansion.avoidActors(oldX,oldFoot,movedTo.x,oldFoot,segmentW,viewH))player.x=movedTo.x-player.w/2;
+          const newX=player.x+player.w/2;
+          const vertical=SakuraExpansion.move(newX,oldFoot,newX,nextFoot,segmentW,viewH);
+          if(SakuraExpansion.avoidActors(newX,oldFoot,newX,vertical.foot,segmentW,viewH))player.y=vertical.foot-player.h;
+        }
+        const dx=player.x+player.w/2-oldX,dy=player.y+player.h-oldFoot;
+        const depth=dy/foreshortening,moved=Math.hypot(dx,depth);
+        steer(dt,dx,depth,dy,oldSpeed,Math.abs(player.vx));player.onGround=true;
+        player.anim=moved>.02?(moved/dt>walkSpeed*1.35?'run':'walk'):'idle';
+        advancePose(dt,moved,roomHeight(player.y+player.h),walkSpeed,runSpeed);return;
+      }
+      const staffX=(currentShop.spots||stations[roomIndex()])[3]*segmentW;
+      const laneAt=x=>RoomDepth.lane(currentShop.id,nextX+player.w/2,x,viewH);
+      const rear=(currentShop.id==='arcade'?Math.max(...DreamStudio.dancers.map(d=>laneAt(d.x*segmentW))):laneAt(staffX))-player.h;
+      const nextY=clamp(player.y+player.vy*dt,rear,roomBottom);
+      const dx=nextX-player.x,dy=nextY-player.y;
+      player.x=nextX;player.y=nextY;
+      if(!dx)player.vx=0;
+      if(!dy)player.vy=0;
+      const depth=Math.sign(dy)===Math.sign(player.vy)?Math.min(Math.abs(dy),Math.abs(player.vy*dt))/foreshortening:0;
+      const moved=Math.hypot(dx,depth);
+      steer(dt,dx,depth,dy,oldSpeed,Math.abs(player.vx));
+      player.onGround=true;
+      player.anim=moved?(moved/dt>walkSpeed*1.35?'run':'walk'):'idle';
+      advancePose(dt,moved,roomHeight(player.y+player.h),walkSpeed,runSpeed);
+    }
+  }
+  const trafficNow=()=>HongdaeWeather.trafficTime(lastFrame/1000);
+  const smooth=a=>{a=clamp(a,0,1);return a*a*(3-2*a)};
+  function endCrossing(){
+    KoreaCrossing.release(trafficNow());
+    stage.classList.remove('crossing');
+    movement.turn=movement.depth=movement.weight=0;movement.back=false;
+    player.anim='idle';
+  }
+  function waitForRoad(dt){
+    const tr=transition,walk=tr.crossing;
+    const time=lastFrame/1000;
+    HongdaeWeather.advance(time);
+    const safe=KoreaCrossing.ready(time,trafficNow(),worldW,streets.residential);
+    walk.elapsed+=dt;
+    const last=player.x;
+    const p=smooth(walk.elapsed/walk.align);
+    player.x=walk.start+(walk.center-walk.start)*p;
+    const distance=Math.abs(player.x-last);
+    if(distance>.001){
+      player.dir=Math.sign(player.x-last);
+      player.walk+=Math.PI*2*distance/(viewH*KoreaStreetLife.adultHeight*HanaMoon.stride(0));
+      player.anim='walk';
+    }
+    movement.weight=Math.min(1,distance/Math.max(.001,dt*159));
+    if(!safe||p<1)return;
+    tr.phase='out';tr.time=0;walk.phase=player.walk;
+    if(!streets[scene])audio.crossing();
+  }
+  function depthStep(){
+    const tr=transition,walk=tr.crossing;
+    if(!walk||tr.phase==='wait'||reducedMotion.matches)return;
+    const back=tr.phase==='in';
+    const u=clamp(tr.time/transitionLength(),0,1),p=back?1-u:u;
+    const progress=(p<.24?p*p/.48:p-.12)/.88;
+    // The residential side is a lateral walk beneath the Hanok sign.
+    // Keep both feet at pavement level and drive the gait by stride length.
+    if(streets[scene]){
+      const dx=walk.edge-walk.pavement;
+      player.x=walk.pavement+dx*progress;
+      player.dir=back?1:-1;
+      movement.depth=movement.turn=0;
+      movement.back=false;
+      movement.weight=smooth(p/.24);
+      player.anim=movement.weight>.08?'walk':'idle';
+      player.walk=walk.phase+((back?1.35:0)+walk.sideCycles*(back?1-progress:progress))*2*Math.PI;
+      return;
+    }
+    movement.depth=149*progress;
+    movement.back=back;movement.turn=smooth(p/.26);
+    movement.weight=smooth(p/.21);
+    player.anim=movement.weight>.08?'walk':'idle';
+    player.walk=walk.phase+(back?walk.sideCycles+(1-progress)*1.35:progress*1.35)*Math.PI*2;
+  }
+  function transitionLength(){
+    return reducedMotion.matches ? .15 : transition?.crossing ? 1.47 : scene==='street' ? .46 : .25;
+  }
+  function updateTransition(dt) {
+    if (!transition) return;
+    if(transition.phase==='wait'){waitForRoad(dt);return}
+    transition.time += dt;
+    if(transition.crossing){
+      HongdaeWeather.advance(lastFrame/1000);
+      KoreaCrossing.ready(lastFrame/1000,trafficNow(),worldW,streets.residential);
+      depthStep();
+    }
+    if (transition.phase === 'out' && transition.time >= transitionLength()) {
+      if(!transition.loading.ready)return;
+      transition.apply(); transition.phase = 'in'; transition.time = 0;
+      if(transition.crossing)depthStep();
+    } else if (transition.phase === 'in' && transition.time >= transitionLength()) {
+      if(transition.crossing)endCrossing();
+      transition.loading.close();
+      transition = null;
+    }
+  }
+
+  function startTransition(destination, apply, crossing=null) {
+    if (transition) return;
+    if(!crossing&&!destination.bus)audio.door();
+    audio.prepareMusic(destination.district?'residential':destination.shop?.id);
+    const loading=loader.travel(destination,()=>{
+      if(destination.bus){HongdaeBus.cancel();player.y=ground-player.h;player.anim='idle';movement.weight=0;movement.turn=0;movement.back=false}
+      if(crossing){player.x=crossing.start;endCrossing()}
+      transition=null;resetKeys();
+    });
+    transition = { loading, apply, crossing, phase: crossing?'wait':'out', time: 0 };
+  }
+  function changeStreet(route){
+    const next=streets[route.to];
+    const center=next?route.x-player.w/2:player.x;
+    const align=Math.abs(center-player.x);
+    const walk={elapsed:0,align:Math.max(.12,align*1.5/walkingSpeed(viewH*KoreaStreetLife.adultHeight)),center,start:player.x};
+    walk.pavement=next?route.arrival-player.w/2:player.x;
+    walk.edge=(next||streets[scene]).entryX-player.w/2;
+    walk.sideCycles=Math.abs(walk.pavement-walk.edge)/(viewH*KoreaStreetLife.adultHeight*HanaMoon.stride(0));
+    resetKeys();
+    KoreaCrossing.request(trafficNow());
+    stage.classList.add('crossing');
+    startTransition({district:next},()=>{
+      scene=route.to;
+      player.x=route.arrival-player.w/2;
+      player.y=ground-player.h;
+      player.vy=0;player.onGround=true;player.dir=next?1:-1;
+      if(!next)audio.crossing();
+      canvas.setAttribute('aria-label',next?.title||'Rue de Hongdae explorable');
+      resetKeys();
+    },walk);
+  }
+
+  const heldPointers=new Map(), heldKeys=new Map();
+  let lastTap=null,sprintHold=null;
+  function pressDirection(action,source,event){
+    const direction=action==='left'||action==='right'||(scene==='interior'&&(action==='up'||action==='down'));
+    const start=event.timeStamp;
+    const hold={action,source,start,direction};
+    if(direction){
+      if(lastTap?.action===action&&lastTap.source===source&&start-lastTap.end<=310&&!keys[action]){
+        sprintHold=hold;
+      }
+      lastTap=null;
+    }
+    setKey(action,true);
+    return hold;
+  }
+  function releaseDirection(hold,event){
+    if(hold.direction){
+      const ended=event.type==='keyup'||event.type==='pointerup';
+      lastTap=ended&&sprintHold!==hold&&event.timeStamp-hold.start<=310
+        ? {action:hold.action,source:hold.source,end:event.timeStamp}:null;
+      if(sprintHold===hold)sprintHold=null;
+    }
+    releaseControl(hold.action);
+  }
+  function resetKeys() {
+    heldPointers.clear();
+    heldKeys.clear();
+    sprintHold=lastTap=null;
+    movement.weight=movement.pace=movement.landing=movement.air=0;
+    movement.turn=movement.depth=movement.drive=movement.pivot=0;movement.back=false;
+    landingTime=1;
+    for (const key of Object.keys(keys)) keys[key] = false;
+    player.vx=0;
+    if(scene==='interior')player.vy=0;
+    document.querySelectorAll('.pad.down').forEach(button => button.classList.remove('down'));
+  }
+
+  function enterShop(shop) {
+    returnScene=scene;returnStreetX = clamp(shopWorldX(shop) - player.w / 2, 0, activeWorldWidth() - player.w);
+    startTransition({shop,room:shop.custom?Venues.load(shop):interiors[shops.indexOf(shop)>>1],extra:roomAssets(shop.id)}, () => {
+      cafeSequence=null; currentShop = shop; scene = 'interior'; if(shop.id==='cafe'){SakuraExpansion.reset();stage.classList.add('sakura-room');} refreshTrackedQuest(); player.x = viewH * (shop.custom?.195:.306); player.y = roomBottom - viewH*.1;
+      player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.add('inside'); resetKeys();
+    });
+  }
+
+  function exitShop() {
+    startTransition({district:streets[returnScene]}, () => {
+      if(cafeReplay){cafeTutorial=cafeBeforeReplay;cafeBeforeReplay=null;cafeReplay=false;}
+      cafeSequence=null; scene = returnScene; currentShop = null; stage.classList.remove('sakura-room'); refreshTrackedQuest(); player.x = returnStreetX; player.y = ground - player.h;
+      player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.remove('inside'); resetKeys();
+
+    });
+  }
+
+  function openSheet(title, tag, body, actions = []) {
+    DreamStudio.stop();
+    clearTimeout(toastTimer);$('#toast').classList.remove('show');
+    sheet.classList.remove('cafe-dialogue','studio-dialogue','studio-rhythm','style-fitting');
+    resetKeys();
+    $('#sheetTitle').textContent = title;
+    $('#sheetTag').textContent = tag;
+    $('#sheetBody').innerHTML = body;
+    const box = $('#sheetActions'); box.innerHTML = '';
+    for (const [label, action] of actions) {
+      const button = document.createElement('button'); button.textContent = label;
+      if (!box.childElementCount) button.className = 'primary';
+      button.addEventListener('click', () => {
+        if(action?.cafeAction){closeSheet();if(action.cafeAction==='coffee')startCoffee();else startSeat(action.cafeAction);return;}
+        if(action?.objectType)audio.objectSound(currentShop.id,action.objectType);
+        if (action?.customize) { closeSheet(); openCustomize(!!action.questId); return; }
+        closeSheet();
+        if (action?.questId) completeQuest(action.questId, action.message);
+        else if (typeof action === 'string') toast(action);
+        else if (action?.message) toast(action.message);
+      });
+      box.appendChild(button);
+    }
+    sheet.classList.add('open');
+  }
+
+  function closeSheet() { DreamStudio.stop();sheet.classList.remove('open','cafe-dialogue','studio-dialogue','studio-rhythm','style-fitting'); }
+
+  function interact() {
+    if (transition || menu.open || !welcome.hidden || sheet.classList.contains('open')) return;
+    if(cafeSequence){if(cafeSequence.phase==='seated')standCafe();return;}
+    if(HongdaeBus.busy)return;
+    if(HongdaeBus.board(scene,player)){resetKeys();return}
+    const route=crossingHere();
+    if(route)return changeStreet(route);
+    if (scene !== 'interior') {
+      const shop = nearestStreetShop();
+      if (shop) enterShop(shop); else toast('Approche-toi de l’un des commerces pour entrer.');
+      return;
+    }
+    const target = nearestInteriorTarget();
+    if (!target) { toast(`Explore la boutique et approche-toi des objets ou de ${currentShop.room.npc.name}.`); return; }
+    if (target.type === 'exit') { exitShop(); return; }
+    if(currentShop.id==='cafe'&&(interactCafeTutorial(target)||interactSakuraExtra(target)))return;
+    if(currentShop.id==='arcade'&&target.type==='npc'){interactStudio(target.npc);return;}
+    if(currentShop.id==='fashion'&&interactFestivalCostumes(target))return;
+    if(currentShop.id==='gosiwon'&&festivalRestReady()){openFestivalRest();return;}
+    if(target.prop?.questId&&!story.completed.includes(target.prop.questId)&&!availableJournalMissions().some(m=>m.id===target.prop.questId)){openSheet(target.prop.name,'EXPLORATION','<p>Tu pourras retrouver cette activité lorsque les préparatifs auront avancé.</p>');return;}
+    if(currentShop.id==='karaoke'&&target.prop?.questId==='karaoke'){openSheet('Moon Karaoke','UNE SOIRÉE ENTRE AMIES','<p>Tu retrouves Yuna et les danseuses. Après les répétitions, profitez simplement de cette dernière soirée ensemble.</p>',[['Passer la soirée avec elles',{questId:'karaoke',message:'Une belle soirée avec les danseuses.'}]]);return;}
+    if (target.type === 'npc') {
+      const npc = target.npc;
+      if(currentShop.custom){openSheet(npc.name,npc.role+' · '+currentShop.name,'<p>'+npc.line+'</p>',[['Merci',{}]]);return}
+      openSheet(npc.name, `${npc.role.toUpperCase()} · ${currentShop.name.toUpperCase()}`, `<p>${npc.line}</p><p><strong>Pour la fête :</strong> ${currentShop.purpose}</p>`, [['Continuer la conversation', { message: `${npc.name} te sourit et retourne à son activité.` }]]);
+      return;
+    }
+    const prop = target.prop;
+    const already = prop.questId && story.completed.includes(prop.questId);
+    const action = prop.customize ? { customize: true, questId: prop.questId } : prop.questId && !already ? { questId: prop.questId, message: prop.result } : { message: already ? 'Tu as déjà préparé cette partie du festival.' : 'Tu prends le temps de regarder.' };
+    if(!currentShop.custom&&(!already||prop.customize))action.objectType=prop.type;
+    openSheet(prop.name, 'OBJET INTERACTIF', `<p>${prop.description}</p>`, [[already ? 'Revoir' : prop.action || 'Interagir', action], ['Fermer', { message: '' }]]);
+  }
+
+  // Cafe tutorial: only a complete conversation awards the existing cafe quest.
+  function interactCafeTutorial(target){
+    const type=target.prop?.type;
+    if(!cafeActive()){
+      if(target.type!=='npc'&&type!=='counter')return false;
+      if(festivalNeedsBriefing()){openFestivalBriefing();return true;}
+      openSheet('Sakura Café','YUNA','<p>Tu peux revivre la rencontre au café sans modifier tes missions terminées.</p>');
+      if(!SakuraExpansion.hasAccess()){
+        const practice=document.createElement('button');practice.type='button';practice.className='primary';practice.textContent='Découvrir le métier de barista';
+        practice.onclick=()=>{SakuraExpansion.authorize();openSheet('Yuna','INITIATION BARISTA','<p>Repère les flèches et « Accès comptoir » au bout du bar. Approche-toi puis sélectionne Entrer au bar. Je te montrerai le poste espresso.</p>',[['Merci Yuna !',{}]]);};
+        $('#sheetActions').appendChild(practice);
+      }
+      const replay=document.createElement('button');replay.type='button';replay.className='primary';replay.textContent='Rejouer la rencontre';
+      replay.addEventListener('click',()=>{
+        cafeBeforeReplay=cafeTutorial;
+        cafeReplay=true;
+        cafeTutorial={order:null,stage:'order',line:0};
+        openCafeMenu();
+      });
+      $('#sheetActions').appendChild(replay);
+      return true;
+    }
+    if(target.type==='npc'||type==='counter'){
+      if(cafeTutorial.stage==='dialogue'){
+        toast('Yuna : Retrouvons-nous à la table près de la fenêtre.');
+      }else{
+        openCafeMenu();
+      }
+      return true;
+    }
+    if(type==='table'){
+      if(!cafeTutorial.order){
+        openSheet('Table près de la fenêtre','SAKURA CAFÉ','<p>Commande d’abord ton petit-déjeuner auprès de Yuna.</p>');
+      }else{
+        cafeTutorial.stage='dialogue';
+        saveCafeTutorial();
+        startSeat('table',openCafeDialogue);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function interactSakuraExtra(target){
+    const type=target.prop?.type;
+    if(type==='bar-passage'){startPassage();return true;}
+    if(type==='coffee'){
+      openSheet('Machine espresso','SAKURA CAFÉ','<p>La machine est réservée au personnel. '+(SakuraExpansion.hasAccess()?'Rejoins le poste barista par le passage à droite du comptoir.':'Yuna pourra te faire découvrir le métier après votre rencontre.')+'</p>',[['Compris',{}]]);
+      return true;
+    }
+    if(type==='staff-access'){
+      openSheet('Réserve et plonge','SAKURA CAFÉ','<p>'+(SakuraExpansion.hasAccess()?'Tu peux emprunter le passage et longer l’arrière du comptoir.':'Cet espace est réservé au personnel. Demande à Yuna avant d’y accéder.')+'</p>',[['Fermer',{}]]);
+      return true;
+    }
+    if(type==='practice'){
+      openSheet('Poste barista','ENTRAÎNEMENT LIBRE','<p>Place le porte-filtre, lance l’extraction et observe la mousse du lait. Yuna reste près de toi pour te guider.</p>',[['Préparer un espresso',{cafeAction:'coffee'}],['Fermer',{}]]);
+      return true;
+    }
+    if(type==='pastry'){openSheet('Vitrine de pâtisseries','SAKURA CAFÉ','<p>Croissants dorés, tartelettes aux fruits et gâteaux du jour. Yuna prend les commandes au comptoir.</p>',[['Fermer',{}]]);return true;}
+    if(type==='table'||type==='lounge'||type==='window-seat'){
+      openSheet(target.prop.name,'SAKURA CAFÉ','<p>'+target.prop.description+'</p>',[['S’asseoir',{cafeAction:type}],['Repartir',{}]]);
+      return true;
+    }
+    if(type==='restroom'){openSheet('Sanitaires','SAKURA CAFÉ','<p>Les sanitaires sont au fond du café.</p>',[['Fermer',{}]]);return true;}
+    return false;
+  }
+
+  function openCafeMenu(){
+    let selected=cafeTutorial.order;
+    const cards=cafeMenu.map(meal=>`<button type="button" class="cafe-meal" data-meal="${meal.id}" aria-pressed="${selected===meal.id}">
+      <span class="cafe-meal-photo" style="--meal-position:${meal.position}" aria-hidden="true"></span>
+      <span class="cafe-meal-copy"><strong>${meal.name}</strong><span class="meal-ko" lang="ko">${meal.ko}</span><span class="meal-description">${meal.description}</span></span>
+    </button>`).join('');
+    openSheet('Sakura Café','PETIT-DÉJEUNER',`<div class="cafe-menu"><p class="cafe-greeting"><strong>Yuna</strong> · Salut Hana ! Tu prends quoi aujourd’hui ?</p><div class="cafe-meals" role="group" aria-label="Choisir le petit-déjeuner">${cards}</div></div>`);
+    const confirm=document.createElement('button');
+    confirm.type='button';confirm.className='primary';confirm.textContent='Commander';confirm.disabled=!selected;
+    const meals=$('#sheetBody').querySelectorAll('[data-meal]');
+    meals.forEach(button=>button.addEventListener('click',()=>{
+      selected=button.dataset.meal;
+      meals.forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.meal===selected)));
+      confirm.disabled=false;
+    }));
+    confirm.addEventListener('click',()=>{
+      if(!cafeMenu.some(meal=>meal.id===selected))return;
+      cafeTutorial={order:selected,stage:'table',line:0};
+      saveCafeTutorial();
+      closeSheet();
+      toast('Yuna : Installe-toi à la table près de la fenêtre, je t’apporte ta commande.');
+    });
+    $('#sheetActions').appendChild(confirm);
+  }
+
+  function openCafeDialogue(){
+    if(!cafeActive()||!cafeTutorial.order)return;
+    const index=cafeTutorial.line;
+    const [speaker,line]=cafeLines[index];
+    openSheet(speaker,'',`<p class="cafe-dialogue-line" aria-live="polite">${line}</p>`);
+    sheet.classList.add('cafe-dialogue');
+    const next=document.createElement('button');
+    next.type='button';next.className='primary';next.textContent=index===cafeLines.length-1?'Terminer':'Continuer';
+    next.addEventListener('click',()=>{
+      if(index!==cafeTutorial.line||!cafeActive())return;
+      if(index===cafeLines.length-1){
+        closeSheet();
+        if(cafeReplay){
+          cafeReplay=false;
+          cafeTutorial=cafeBeforeReplay;
+          cafeBeforeReplay=null;
+          refreshTrackedQuest();
+          toast('Conversation terminée · Tes missions restent inchangées.');
+        }else completeQuest('cafe','Tu as retrouvé Yuna et découvert le festival des chamans.');
+      }else{
+        cafeTutorial.line=index+1;
+        saveCafeTutorial();
+        openCafeDialogue();
+        $('#sheetActions').querySelector('button')?.focus({preventScroll:true});
+      }
+    });
+    $('#sheetActions').appendChild(next);
+  }
+
+  // Rehearsal progress and calendar are independent of the ambient day/night cycle.
+  const studioKey='koreaboo-hana-studio';
+  const studio=loadJson(studioKey,{stage:'intro',line:0,xp:0,best:0,practice:0});
+  studio.stage=['intro','rhythm','after','done'].includes(studio.stage)?studio.stage:'intro';
+  studio.line=Math.max(0,Math.trunc(Number(studio.line))||0);
+  function saveStudio(){saveJson(studioKey,studio);refreshTrackedQuest();}
+  function studioButton(label,action,primary=true){
+    const button=document.createElement('button');button.type='button';button.textContent=label;if(primary)button.className='primary';button.onclick=action;$('#sheetActions').appendChild(button);return button;
+  }
+  function studioTalk(speaker,line,action,label='Continuer'){
+    openSheet(speaker,DreamStudio.byName[speaker]?.role||'',`<div class="studio-dialogue-content">${DreamStudio.portrait(speaker)}<p aria-live="polite">${line}</p></div>`);
+    sheet.classList.add('studio-dialogue');studioButton(label,action);
+  }
+  function interactStudio(npc){
+    if(!story.completed.includes('cafe')){studioTalk(npc.name,'Salut ! On prépare le festival. Passe d’abord voir Yuna au Sakura Café.',closeSheet,'À bientôt');return;}
+    if(!story.completed.includes('arcade')){
+      if(npc.name!=='Seo-jin'){studioTalk(npc.name,'Salut ! Seo-jin t’attend pour la répétition.',closeSheet,'À bientôt');return;}
+      if(studio.stage==='rhythm')return studioPracticeMenu(false);
+      if(studio.stage==='after')return studioDialogue(true);
+      studioDialogue(false);return;
+    }
+    studioTalk(npc.name,npc.line,()=>studioPracticeMenu(true),'S’entraîner');
+    studioButton('À bientôt',closeSheet,false);
+  }
+  function studioDialogue(after){
+    const lines=after?DreamStudio.after:DreamStudio.lines;
+    const index=Math.min(lines.length-1,studio.line);
+    const [speaker,line]=lines[index];
+    studioTalk(speaker,line,()=>{
+      if(index===lines.length-1){
+        if(after){studio.stage='done';studio.line=0;studio.joined=true;saveStudio();closeSheet();completeQuest('arcade','Hana a rejoint la troupe. Seoul Style est disponible !');}
+        else {studio.stage='rhythm';studio.line=0;saveStudio();studioPracticeMenu(false);}
+      }else {studio.line=index+1;saveStudio();studioDialogue(after);}
+    },index===lines.length-1?(after?'Terminer':'Commencer'): 'Continuer');
+  }
+  function studioPracticeMenu(free){
+    openSheet(free?'Entraînement libre':'Première répétition','DREAM DANCE STUDIO',`<p>Une courte initiation : suis les mouvements au bon moment. ${free?'Teste ton rythme et améliore ton record.':'Le résultat ne bloque pas la mission.'}</p><div class="studio-summary"><span>Danse · ${studio.xp||0} XP</span><span>Record · ${studio.best||0}%</span></div>`);
+    studioButton('Commencer',()=>startStudioRhythm(free,false));studioButton('Mode lent',()=>startStudioRhythm(free,true),false);
+  }
+  function startStudioRhythm(free,slow){
+    if(currentShop?.id==='arcade')player.dir=1;
+    openSheet('Répétition','DREAM DANCE STUDIO','<div id="dance-game"></div>');
+    sheet.classList.add('studio-rhythm');
+    studioButton('Quitter la répétition',()=>{closeSheet();toast('Tu peux reprendre l’entraînement auprès de Seo-jin.');},false);
+    DreamStudio.rhythm($('#dance-game'),{slow,volume:audio.enabled?audio.levels.music*.8:0,onFinish:result=>{
+      studio.xp=(studio.xp||0)+10+Math.round(result.accuracy/5);studio.best=Math.max(studio.best||0,result.accuracy);studio.practice=(studio.practice||0)+1;
+      if(free&&rehearsalPending()){festival.rehearsed=true;if(festivalRestReady())markJournalNews();saveFestival();}
+      if(!free){studio.stage='after';studio.line=0; }
+      saveStudio();
+      openSheet('Répétition terminée','DREAM DANCE STUDIO',`<div class="dance-result"><strong>${result.rank}</strong><span>${result.accuracy}% de précision</span></div><div class="studio-summary"><span>${result.score} points</span><span>Combo max : ${result.best}</span><span>Danse : ${studio.xp} XP</span></div><p>${free?'Bien joué ! Tu peux revenir quand tu veux.':'Seo-jin est ravie de t’avoir fait danser avec les filles.'}</p>`);
+      studioButton(free?'Terminer':'Retrouver Seo-jin',()=>free?closeSheet():studioDialogue(true));
+    }});
+  }
+  function studioObjective(){if(studio.stage==='rhythm')return 'Participer à la première répétition au Dream Dance Studio.';if(studio.stage==='after')return 'Retrouver Seo-jin après la répétition.';return 'Rencontrer Seo-jin et les danseuses au Dream Dance Studio.';}
+
+  // The chosen costume is part of the story save, independently of Hana's everyday avatar.
+  // Each costume has its own full-resolution full-body illustration.
+  const festivalCostumes=[
+    {id:'lune-mystique',name:'La Lune mystique',description:'Hanbok traditionnel prune et bordeaux, broderies florales et clochette rituelle.',image:'lune-mystique.png',color:'#bf8cae'},
+    {id:'cinq-couleurs',name:'Les Cinq Couleurs sacrées',description:'Costume cérémoniel multicolore, coiffe traditionnelle et deux éventails.',image:'cinq-couleurs.png',color:'#e6b968'},
+    {id:'voile-defunts',name:'Le Voile des défunts',description:'Hanbok ivoire et gris, voile spectral, rubans rouges et clochettes de bronze.',image:'voile-defunts.png',color:'#d9c2c0'}
+  ];
+  const chosenFestivalCostume=()=>festivalCostumes.find(c=>c.id===story.festivalCostume)||null;
+  const fashionFittingKey='koreaboo-hana-seoul-style';
+  let fittingIntroduced=loadJson(fashionFittingKey,{introduced:false}).introduced===true;
+  const fittingAvailable=()=>story.completed.includes('fashion')||availableJournalMissions().some(m=>m.id==='fashion');
+  const fashionDialogue=[
+    ['Minji','Salut Hana ! Seo-jin m’a prévenue de ta venue. J’ai préparé trois costumes pour le spectacle.'],
+    ['Hana','Super ! Je peux les essayer ?'],
+    ['Minji','Bien sûr. Prends ton temps et choisis celui dans lequel tu te sens le mieux.']
+  ];
+  function fashionObjective(){return fittingIntroduced?'Essayer les costumes et choisir sa tenue de scène.':'Retrouver Minji chez Seoul Style.';}
+  function interactFestivalCostumes(target){
+    if(target.type!=='npc'&&!['rack','counter'].includes(target.prop?.type))return false;
+    if(!fittingAvailable()){
+      openSheet('Minji','SEOUL STYLE','<p>Bienvenue ! Reviens me voir après ta rencontre avec Seo-jin au studio. On choisira ton costume ensemble.</p>',[['À bientôt',{}]]);
+      return true;
+    }
+    if(fittingIntroduced||chosenFestivalCostume()||story.completed.includes('fashion'))openFestivalFitting();
+    else openFashionDialogue(0);
+    return true;
+  }
+  function openFashionDialogue(index){
+    const [speaker,line]=fashionDialogue[index];
+    const image=speaker==='Hana'?DreamStudio.portrait('Hana'):'';
+    openSheet(speaker,speaker==='Minji'?'CONSEILLÈRE · SEOUL STYLE':'',`<div class="studio-dialogue-content">${image}<p aria-live="polite">${line}</p></div>`);
+    sheet.classList.add('studio-dialogue');
+    studioButton(index===fashionDialogue.length-1?'Essayer les costumes':'Continuer',()=>{
+      if(index+1<fashionDialogue.length){openFashionDialogue(index+1);return;}
+      fittingIntroduced=true;saveJson(fashionFittingKey,{introduced:true});refreshTrackedQuest();openFestivalFitting();
+    });
+  }
+  function costumeArt(costume){
+    return `<img src="assets/festival/${costume.image}" alt="Hana portant ${costume.name}" width="1024" height="1536" decoding="async" draggable="false">`;
+  }
+  function openFestivalFitting(previewId){
+    if(!fittingAvailable())return;
+    let selected=festivalCostumes.find(c=>c.id===previewId)||chosenFestivalCostume()||festivalCostumes[0];
+    const previouslyChosen=chosenFestivalCostume();
+    const options=festivalCostumes.map(c=>`<button type="button" class="festival-costume-option" data-costume="${c.id}" aria-pressed="${c.id===selected.id}" style="--costume-accent:${c.color}"><span class="costume-option-art">${costumeArt(c)}</span><strong>${c.name}</strong>${previouslyChosen?.id===c.id?'<span class="costume-saved">Tenue réservée</span>':''}</button>`).join('');
+    openSheet('Essayage du costume','SEOUL STYLE',`<div class="festival-fitting"><div class="costume-preview" id="costumePreview">${costumeArt(selected)}</div><div class="festival-fitting-details"><div class="costume-description" aria-live="polite"><h3 id="costumeName">${selected.name}</h3><p id="costumeDescription">${selected.description}</p></div><div class="costume-options" role="group" aria-label="Costumes à essayer">${options}</div></div></div>`);
+    sheet.classList.add('style-fitting');
+    const confirm=studioButton('Réserver cette tenue',()=>{
+      if(!fittingAvailable())return;
+      openCostumeConfirmation(selected);
+    });
+    studioButton('Revenir plus tard',closeSheet,false);
+    const cards=[...$('#sheetBody').querySelectorAll('[data-costume]')];
+    cards.forEach((card,i)=>{
+      card.addEventListener('click',()=>{
+        selected=festivalCostumes.find(c=>c.id===card.dataset.costume)||selected;
+        $('#costumePreview').innerHTML=costumeArt(selected);
+        $('#costumeName').textContent=selected.name;
+        $('#costumeDescription').textContent=selected.description;
+        cards.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.costume===selected.id)));
+        confirm.textContent=previouslyChosen?.id===selected.id?'Conserver cette tenue':'Réserver cette tenue';
+      });
+      card.addEventListener('keydown',e=>{
+        if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+        e.preventDefault();const next=cards[(i+(e.key==='ArrowRight'?1:-1)+cards.length)%cards.length];next.focus();next.click();
+      });
+    });
+    confirm.textContent=previouslyChosen?.id===selected.id?'Conserver cette tenue':'Réserver cette tenue';
+  }
+  function openCostumeConfirmation(costume){
+    openSheet('Confirmer la tenue','SEOUL STYLE',`<div class="costume-confirmation"><div class="costume-confirmation-art">${costumeArt(costume)}</div><div><h3>${costume.name}</h3><p>Minji : Parfait ! Je te la mets de côté pour le festival.</p></div></div>`);
+    studioButton('Confirmer',()=>{
+      if(!fittingAvailable()||!festivalCostumes.some(c=>c.id===costume.id))return;
+      story.festivalCostume=costume.id;
+      saveJson('koreaboo-hongdae-story',story);
+      fittingIntroduced=true;saveJson(fashionFittingKey,{introduced:true});
+      closeSheet();
+      if(!story.completed.includes('fashion'))completeQuest('fashion','Tenue réservée : '+costume.name+'.');
+      else {refreshTrackedQuest();toast('Tenue de scène réservée : '+costume.name+'.');}
+    });
+    studioButton('Continuer les essayages',()=>openFestivalFitting(costume.id),false);
+  }
+
+  // Days are narrative milestones, not a timer. Existing saves retain their progress.
+  // The story opens three days before the festival: day 1 is J-3, day 3 is J-1.
+  const festivalKey='koreaboo-hana-festival-calendar',festivalDays=3;
+  const daysBeforeFestival=()=>festivalDays+1-festival.day;
+  const past=id=>story.completed.includes(id);
+  // Never skip a required day on older non-linear neighbourhood saves.
+  const dayOneDone=['cafe','arcade','fashion','market','restaurant'].every(past);
+  const dayTwoDone=dayOneDone&&past('flowers')&&past('stationery');
+  const initialDay=!dayOneDone?1:dayTwoDone&&(past('photo')||past('music'))?3:2;
+  const savedFestival=loadJson(festivalKey,{});
+  if(savedFestival.day&&savedFestival.days!==festivalDays){
+    // Former five-day saves: J-4 and J-3 now share a day, as do J-2 and J-1.
+    const former=Math.min(5,Math.max(1,Math.trunc(Number(savedFestival.day))||1));
+    const briefed=(Array.isArray(savedFestival.briefed)?savedFestival.briefed:[1]).map(day=>day===4?3:day);
+    if(former>2)briefed.push(2);
+    if(former>4)briefed.push(3);
+    savedFestival.day=[1,2,2,3,3][former-1];
+    savedFestival.briefed=[...new Set(briefed)];
+  }
+  const festival={day:initialDay,briefed:[1, ...(initialDay>1?[2]:[]), ...(initialDay>2?[3]:[])],rehearsed:initialDay>2,...savedFestival,days:festivalDays};
+  festival.day=Math.min(!dayOneDone?1:!dayTwoDone||!festival.rehearsed?2:3,Math.max(1,Math.trunc(Number(festival.day))||1));
+  festival.organized=festival.organized===true||past('market')||past('restaurant');
+  if(!Array.isArray(festival.briefed))festival.briefed=[1];
+  if(festival.day>2&&!festival.briefed.includes(2))festival.briefed.push(2);
+  function saveFestival(){saveJson(festivalKey,festival);refreshTrackedQuest();}
+  function festivalNeedsBriefing(){return festival.day===1 ? ['cafe','arcade','fashion'].every(past)&&!festival.organized : !festival.briefed.includes(festival.day);}
+  const rehearsalPending=()=>festival.day===2&&!festivalNeedsBriefing()&&!festival.rehearsed;
+  function festivalRestReady(){
+    return !festivalNeedsBriefing()&&((festival.day===1&&['cafe','arcade','fashion','market','restaurant'].every(past))||(festival.day===2&&['stationery','flowers'].every(past)&&festival.rehearsed));
+  }
+  function festivalNextTask(){
+    if(festivalNeedsBriefing())return {id:'cafe-return',name:'Des nouvelles du festival',description:'Retrouver Yuna au Sakura Café pour connaître la suite des préparatifs.',objective:'Retourner au Sakura Café.',location:'Sakura Café · Hongdae'};
+    if(festivalRestReady())return {id:'festival-rest',name:'Une journée bien remplie',description:'Rentrer se reposer avant la prochaine journée de préparatifs.',objective:'Se reposer à Sodam Residence.',location:'Sodam Residence · Rue résidentielle'};
+    if(rehearsalPending())return {id:'rehearsal-return',name:'Retrouver la troupe',description:'Participer à une nouvelle répétition au studio.',objective:'S’entraîner au Dream Dance Studio.',location:'Dream Dance Studio · Hongdae'};
+    return null;
+  }
+  function openFestivalRest(){
+    openSheet('Sodam Residence','FIN DE JOURNÉE','<p>Une journée de préparatifs bien remplie. Hana peut se reposer et reprendre demain.</p>');
+    studioButton('Se reposer jusqu’à demain',()=>{
+      if(!festivalRestReady())return;
+      festival.day++;saveFestival();markJournalNews();refreshTrackedQuest();closeSheet();
+      toast('Nouvelle journée · J-'+daysBeforeFestival()+' avant le festival');
+    });studioButton('Continuer à explorer',closeSheet,false);
+  }
+  function openFestivalBriefing(){
+    const day=festival.day;
+    const line=day===1?'Ta tenue est réservée ? Parfait ! Ara a besoin d’aide au Seoul Market, et Dae prépare les repas au Kimchi House. Commence où tu veux.':day===2?'Salut Hana ! Les organisateurs ont besoin d’aide dans la rue résidentielle. Passe chez Dream Books et Bloom & Love quand tu veux. Et n’oublie pas la répétition avec Seo-jin au studio !':'Salut Hana ! Le festival, c’est demain ! Passe chez Glow Beauty pour les derniers essayages, puis retrouvez-vous chez Seoul Memories pour la photo. Et ce soir, rendez-vous au Moon Karaoke !';
+    studioTalk('Yuna',line,()=>{if(day===1)festival.organized=true;else festival.briefed.push(day);saveFestival();markJournalNews();refreshTrackedQuest();closeSheet();toast('Nouvelles missions disponibles dans le journal.');},'Merci Yuna !');
+  }
+
+  // Quest journal: narrative visibility is separate from the existing completion mechanics.
+  // The graph uses the same IDs as saved stories, so older saves remain compatible.
+  const hanaJournalMissions = [
+    {id:'cafe', name:'Un nouveau départ', description:'Prendre son petit-déjeuner et retrouver Yuna.', objective:'Retrouver Yuna au Sakura Café.', requires:[]},
+    {id:'arcade', name:'Un pas vers la scène', description:'Rencontrer Seo-jin au studio et rejoindre le groupe de danse.', objective:'Rejoindre le groupe au Dream Dance Studio.', requires:['cafe']},
+    {id:'fashion', name:'Entre tradition et élégance', description:'Choisir son costume traditionnel coréen pour le spectacle.', objective:'Choisir son costume chez Seoul Style.', requires:['cafe','arcade']},
+    {id:'market', name:'Les préparatifs commencent', description:'Acheter les fournitures des stands en respectant le budget.', objective:'Acheter les fournitures au Seoul Market.', requires:['cafe']},
+    {id:'restaurant', name:'À table, les bénévoles !', description:'Organiser les repas des bénévoles.', objective:'Organiser les repas au Kimchi House.', requires:['cafe']},
+    {id:'stationery', name:'L’art du pinceau', description:'Participer à l’atelier de calligraphie et préparer les décorations.', objective:'Préparer les décorations à Dream Books.', requires:['cafe','market','restaurant']},
+    {id:'flowers', name:'Une scène en fleurs', description:'Préparer les compositions florales pour la scène et les stands.', objective:'Préparer les fleurs chez Bloom & Love.', requires:['cafe','market','restaurant']},
+    {id:'music', name:'Les derniers essayages', description:'Essayer sa coiffure et son maquillage pour la scène.', objective:'Essayer sa coiffure et son maquillage chez Glow Beauty.', requires:['cafe','arcade','fashion','market','restaurant','stationery','flowers']},
+    {id:'photo', name:'Un souvenir à immortaliser', description:'Réaliser une photo promotionnelle en costume avec les autres danseuses.', objective:'Prendre la photo de groupe chez Seoul Memories.', requires:['cafe','arcade','fashion','market','restaurant','stationery','flowers','music']},
+    {id:'karaoke', name:'Avant le grand jour', description:'Retrouver Yuna et les danseuses pour une soirée de détente la veille du festival.', objective:'Retrouver les danseuses au Moon Karaoke.', requires:['cafe','arcade','fashion','market','restaurant','stationery','flowers','music','photo']}
+  ];
+  // A fresh story starts with the café tracked; an explicit untrack is preserved.
+  const followKey = 'koreaboo-hana-followed-quest';
+  let followedJournalQuest = loadJson(followKey, {id:story.completed.includes('cafe')?null:'cafe'}).id;
+
+  function missionObjective(mission){
+    return mission?.id==='cafe'?cafeObjective():mission?.id==='arcade'?studioObjective():mission?.id==='fashion'?fashionObjective():mission?.objective;
+  }
+  function availableJournalMissions() {
+    const completed = new Set(story.completed);
+    function dayAllowed(id){
+      if(id==='market'||id==='restaurant')return festival.organized;
+      if(id==='stationery'||id==='flowers')return festival.day>=2&&festival.briefed.includes(2);
+      if(id==='music'||id==='photo')return festival.day>=3&&festival.briefed.includes(3);
+      return id!=='karaoke'||festival.day>=3;
+    }
+    const missions=hanaJournalMissions.filter(mission => !completed.has(mission.id) && mission.requires.every(id => completed.has(id))&&dayAllowed(mission.id));
+    const next=festivalNextTask();if(next)missions.push(next);return missions;
+  }
+
+  const newsKey = 'koreaboo-hana-journal-news';
+  let journalNews = loadJson(newsKey, {pending:false}).pending === true;
+
+  function markJournalNews() {
+    journalNews = true;
+    saveJson(newsKey, {pending:true});
+    const button = $('#mapButton');
+    button.classList.remove('journal-pulse');
+    // Restart the short glow when another set of quests is revealed.
+    void button.offsetWidth;
+    button.classList.add('journal-pulse');
+  }
+
+  function refreshTrackedQuest() {
+    const available = availableJournalMissions();
+    const mission = available.find(item => item.id === followedJournalQuest);
+    if (!mission && followedJournalQuest) {
+      followedJournalQuest = null;
+      saveJson(followKey, {id:null});
+    }
+    const tracker = $('#missionTracker');
+    tracker.hidden = false;
+    tracker.dataset.mode = mission?'tracked':available.length?(journalNews?'new':'free'):'complete';
+    const title = mission?.name || (available.length
+      ? (journalNews?'Nouvelles missions disponibles':'Exploration libre')
+      : 'Missions du chapitre terminées');
+    const objective = missionObjective(mission) || (available.length
+      ? (journalNews?'Consulter le journal pour choisir la suite.':`${available.length} mission${available.length===1?'':'s'} disponible${available.length===1?'':'s'} dans le journal.`)
+      : 'Consulter les missions terminées.');
+    $('#trackerName').textContent = title;
+    $('#trackerObjective').textContent = objective;
+    $('#trackerIcon').textContent = mission?'◆':available.length?'◇':'✓';
+    tracker.setAttribute('aria-label', `Ouvrir le journal · ${title}`);
+    $('#journalNotice').hidden = !journalNews;
+    $('#mapButton').setAttribute('aria-label', journalNews?'Journal du festival · nouvelles missions disponibles':'Journal du festival');
+  }
+  refreshTrackedQuest();
+
+  const journalTabs = [['main','Principales'],['side','Secondaires'],['done','Terminées']];
+  function showJournal() {
+    if (journalNews) {
+      journalNews = false;
+      saveJson(newsKey, {pending:false});
+      $('#mapButton').classList.remove('journal-pulse');
+    }
+    refreshTrackedQuest();
+    renderJournal('main');
+  }
+
+  function renderJournal(tab = 'main', expandedId = null) {
+    const completed = new Set(story.completed);
+    const available = availableJournalMissions();
+    const history = hanaJournalMissions.filter(mission => completed.has(mission.id));
+    const followed = available.find(mission => mission.id === followedJournalQuest);
+    const location = mission => {
+      if(mission.location)return mission.location;
+      const shop = shops.find(item => item.id === mission.id);
+      return `${shop.name} · ${shop.street === 'residential'?'Rue résidentielle':'Hongdae'}`;
+    };
+    const followButton = (mission, tracked = false) => `<button type="button" class="journal-follow" data-journal-follow="${mission.id}" aria-pressed="${tracked}" aria-label="${tracked?'Ne plus suivre':'Suivre'} : ${mission.name}">${tracked?'Ne plus suivre':'Suivre la mission'}</button>`;
+    const detail = (mission, done = false) => `<details class="journal-entry${done?' journal-entry-done':''}" data-mission-id="${mission.id}"${expandedId===mission.id?' open':''}>
+      <summary><span class="entry-symbol" aria-hidden="true">${done?'✓':'◇'}</span><span class="entry-heading"><strong>${mission.name}</strong><span class="entry-location">${location(mission)}</span></span><span class="entry-chevron" aria-hidden="true"></span></summary>
+      <div class="entry-description"><p>${mission.description}</p>${done?'':`<p class="mission-goal">${missionObjective(mission)}</p>`}${done&&mission.id==='fashion'&&chosenFestivalCostume()?`<p><strong>Tenue réservée : </strong>${chosenFestivalCostume().name}</p>`:''}${done?'':followButton(mission)}</div>
+    </details>`;
+    const selected = followed ? `<article class="journal-featured" data-mission-id="${followed.id}">
+      <div class="journal-featured-label"><span aria-hidden="true">◆</span> Mission suivie</div>
+      <h3>${followed.name}</h3>
+      <div class="entry-location">${location(followed)}</div>
+      <p>${followed.description}</p><p class="mission-goal">${missionObjective(followed)}</p>
+      ${followButton(followed,true)}
+    </article>`:'';
+    const others = available.filter(mission => mission.id !== followedJournalQuest);
+    const main = available.length
+      ? `${selected}${others.length?`<section class="journal-list"><h3>${followed?'Autres missions disponibles':'Missions disponibles'}</h3>${others.map(mission=>detail(mission)).join('')}</section>`:''}`
+      : '<p class="journal-empty">Toutes les missions principales sont terminées.</p>';
+    const archive = history.length ? `<div class="journal-list">${history.map(mission=>detail(mission,true)).join('')}</div>` : '<p class="journal-empty">Aucune mission terminée.</p>';
+    const tabs = `<div class="journal-tabs" role="tablist" aria-label="Catégories de missions">${journalTabs.map(([id,label])=>`<button type="button" id="journal-tab-${id}" role="tab" data-journal-tab="${id}" aria-selected="${tab===id}" tabindex="${tab===id?0:-1}" aria-controls="journal-panel">${label}</button>`).join('')}</div>`;
+    const contents = tab==='main'?main:tab==='side'?'<p class="journal-empty">Aucune mission secondaire disponible pour le moment.</p>':archive;
+    openSheet('Journal de Hana', completed.has('cafe')?'CHAPITRE 1 · LE FESTIVAL DES CHAMANS · J-'+daysBeforeFestival():'CHAPITRE 1 · UN NOUVEAU DÉPART', `<div class="missions journal-missions">${tabs}<div id="journal-panel" role="tabpanel" aria-labelledby="journal-tab-${tab}">${contents}</div></div>`);
+    const body = $('#sheetBody');
+    body.scrollTop = 0;
+    const selectTab = id => {
+      renderJournal(id);
+      body.querySelector(`[data-journal-tab="${id}"]`)?.focus({preventScroll:true});
+    };
+    body.querySelectorAll('[data-journal-tab]').forEach(button => {
+      button.addEventListener('click', () => selectTab(button.dataset.journalTab));
+      button.addEventListener('keydown', event => {
+        const i = journalTabs.findIndex(([id])=>id===button.dataset.journalTab);
+        const next = event.key==='ArrowRight'?(i+1)%journalTabs.length:event.key==='ArrowLeft'?(i+journalTabs.length-1)%journalTabs.length:event.key==='Home'?0:event.key==='End'?journalTabs.length-1:-1;
+        if(next>=0){event.preventDefault();selectTab(journalTabs[next][0]);}
+      });
+    });
+    body.querySelectorAll('[data-journal-follow]').forEach(button => button.addEventListener('click', () => {
+      const id = button.dataset.journalFollow;
+      const scroll = body.scrollTop;
+      followedJournalQuest = followedJournalQuest === id ? null : id;
+      saveJson(followKey, {id:followedJournalQuest});
+      refreshTrackedQuest();
+      renderJournal('main', id);
+      body.scrollTop = followedJournalQuest?0:scroll;
+      body.querySelector(`[data-journal-follow="${id}"]`)?.focus({preventScroll:true});
+    }));
+  }
+
+  function openCustomize(fromBoutique = false) {
+    const select = (id, label, values, value) => `<label class="field">${label}<select id="${id}">${values.map((item, index) => `<option value="${index}" ${Number(value) === index ? 'selected' : ''}>${item}</option>`).join('')}</select></label>`;
+    $('#sheetTitle').textContent = 'Personnaliser mon personnage';
+    $('#sheetTag').textContent = fromBoutique ? 'CABINE D’ESSAYAGE' : 'TON AVATAR';
+    resetKeys();
+    $('#sheetBody').innerHTML = `<div class="fitting"><div class="look-preview"><div id="hanaPortrait" role="img" aria-label="Portrait original de Hana Moon"></div><canvas id="portrait" width="200" height="360" aria-label="Aperçu de la tenue"></canvas></div><div class="fields">
+    <label class="field">Nom<input id="avatarName" maxlength="14"></label>
+    ${select('look','Silhouette',['Manteau long','Veste et sac à dos','Robe à fleurs','Pardessus','Hana Moon'],portraitIndex())}
+    ${select('skinColor','Teint',['Original','Pêche','Doré','Ébène'],avatar.skin)}
+    ${select('hairColor','Reflets de cheveux',['Naturels','Châtain','Blond miel','Lavande','Rose'],avatar.hair)}
+    ${select('outfitColor','Teinte de la tenue',['Originale','Rose prune','Vert d’eau','Corail','Bleu denim','Jaune safran'],avatar.dye||0)}
+    </div></div>`;
+    $('#avatarName').value=avatar.name;
+    const choice=()=>({look:+$('#look').value,skin:+$('#skinColor').value,hair:+$('#hairColor').value,dye:+$('#outfitColor').value});
+    const preview=()=>{
+      const life=window.KoreaStreetLife,look=choice(),pen=$('#portrait').getContext('2d');
+      $('#hanaPortrait').hidden=look.look!==4||!!(look.skin||look.hair);
+      pen.clearRect(0,0,200,360);
+      life.drawPerson(pen,life.people[look.look],100,345,325,1,0,false,null,0,look);
+    };
+    document.querySelectorAll('.fitting select').forEach(field=>field.onchange=preview);
+    preview();
+    const previous=loadJson('koreaboo-avatar-before-hana',{});
+    $('#sheetActions').innerHTML = '<button class="primary" id="saveAvatar">Enregistrer</button><button id="resetHana">Hana Moon</button>'+(previous.name?'<button id="previousAvatar">Ancien avatar</button>':'')+'<button id="cancelAvatar">Annuler</button>';
+    function fit(profile){
+      $('#avatarName').value=profile.name;
+      $('#look').value=profile.look??((profile.style||0)+(profile.outfit||0))%4;
+      $('#skinColor').value=profile.skin||0;
+      $('#hairColor').value=profile.hair||0;
+      $('#outfitColor').value=profile.dye||0;
+      preview();
+    }
+    $('#resetHana').onclick=()=>fit(avatarDefaults);
+    if(previous.name)$('#previousAvatar').onclick=()=>fit(readAvatar(previous));
+    $('#saveAvatar').onclick = () => {
+      avatar.name = $('#avatarName').value.trim() || avatarDefaults.name;
+      Object.assign(avatar,choice());
+      saveJson('koreaboo-avatar', avatar); closeSheet(); updateHud();
+      toast('Ton personnage est prêt ✨');
+    };
+    $('#cancelAvatar').onclick = closeSheet;
+    sheet.classList.add('open');
+  }
+
+  function setKey(key, on) {
+    if (!(key in keys)) return;
+    if(key==='jump'&&on&&(scene==='interior'||!player.onGround))return;
+    keys[key] = on;
+    const button = document.querySelector(`[data-hold="${key}"]`);
+    if (button) button.classList.toggle('down', on);
+  }
+
+  const bindings=new Map([
+    ['arrowleft','left'],['a','left'],['q','left'],['arrowright','right'],['d','right'],
+    ['arrowup','up'],['w','up'],['z','up'],['arrowdown','down'],['s','down'],
+    ['shift','run'],[' ','jump']
+  ]);
+  function releaseControl(action) {
+    if(heldPointers.has(action)||[...heldKeys.values()].some(hold=>hold.action===action))return;
+    // A very quick tap can end between two frames. Let movePlayer consume it once.
+    if(action==='jump')document.querySelector('[data-hold="jump"]')?.classList.remove('down');
+    else setKey(action,false);
+  }
+  function keyDown(event) {
+    if(menu.open||transition||document.getElementById('streetLoading'))return;
+    if(event.key==='Escape'&&event.repeat)return;
+    if(sheet.classList.contains('open')){
+      if(event.key==='Escape')closeSheet();
+      return;
+    }
+    if(!welcome.hidden){
+      if(event.key==='Escape'){event.preventDefault();openMenu();}
+      else if(event.key==='Enter'&&event.target===document.body)startGame();
+      return;
+    }
+    // Prevent this same Escape from dismissing the modal it just opened.
+    if(event.key==='Escape'){event.preventDefault();openMenu();return;}
+    if(event.altKey||event.metaKey||event.ctrlKey||event.target.matches?.('input,select,textarea'))return;
+    const key = event.key.toLowerCase();
+    if(key==='e'&&!event.repeat)interact();
+    const action=bindings.get(key);
+    if(!action)return;
+    if(action!=='run')event.preventDefault();
+    const id=event.code||key;
+    if(event.repeat||heldKeys.has(id))return;
+    heldKeys.set(id,pressDirection(action,id,event));
+  }
+
+  function keyUp(event) {
+    const id=event.code||event.key.toLowerCase(),hold=heldKeys.get(id);
+    if(!hold)return;
+    heldKeys.delete(id);
+    releaseDirection(hold,event);
+  }
+
+  document.addEventListener('keydown', keyDown);
+  document.addEventListener('keyup', keyUp);
+  window.addEventListener('blur', resetKeys);
+  document.querySelectorAll('[data-hold]').forEach(button => {
+    const key = button.dataset.hold;
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if(event.button!==0||heldPointers.has(key)||menu.open||transition||!welcome.hidden||
+        sheet.classList.contains('open')||document.getElementById('streetLoading'))return;
+      button.setPointerCapture(event.pointerId);
+      const hold=pressDirection(key,event.pointerType,event);
+      hold.id=event.pointerId;
+      heldPointers.set(key,hold);
+    });
+    function release(event){
+      const hold=heldPointers.get(key);
+      if(hold?.id!==event.pointerId)return;
+      heldPointers.delete(key);
+      releaseDirection(hold,event);
+    }
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,release);
+  });
+  floatButton.onclick = interact;
+  $('#mapButton').onclick = $('#missionTracker').onclick = showJournal;
+  const umbrella=$('#umbrella');
+  umbrella.value=String(avatar.umbrella);
+  umbrella.onchange=()=>{
+    avatar.umbrella=Number(umbrella.value);
+    saveJson('koreaboo-avatar',avatar);
+  };
+  const lightButton = $('#lightButton');
+  function updateLightButton() {
+    const soft = window.KoreaSigns.isSoft();
+    lightButton.setAttribute('aria-pressed', String(soft));
+    lightButton.textContent = soft ? 'Lumières douces' : 'Lumières vives';
+  }
+  lightButton.addEventListener('click', () => {
+    window.KoreaSigns.toggle();
+    updateLightButton();
+  });
+  updateLightButton();
+  $('#closeSheet').onclick = closeSheet;
+  sheet.addEventListener('click', event => { if (event.target === sheet) closeSheet(); });
+  $('#playerNameHud').textContent = avatar.name;
+
+  const menu=$('#menu'),audio=window.HongdaeAudio;
+  const soundButton=$('#soundButton');
+  let soundChosen=false,soundPending=false;
+  async function toggleSound(){
+    if(soundPending)return;
+    soundPending=soundChosen=true;
+    try{
+      const enabled=await audio.toggleAudio();
+      soundButton.setAttribute('aria-pressed',String(enabled));
+      const label=enabled?'Couper le son':'Activer le son';
+      soundButton.setAttribute('aria-label',label);
+      $('#mixButton').textContent=label;
+    }catch{toast('Son indisponible · Appuie sur le bouton du son pour réessayer.');}
+    finally{soundPending=false;}
+  }
+  function startSound(){if(!soundChosen)toggleSound();}
+  stage.addEventListener('pointerdown',e=>{
+    if(welcome.hidden&&!e.target.closest('.utility,#missionTracker,#streetLoading'))startSound();
+  });
+  document.addEventListener('keydown',e=>{
+    if(!document.getElementById('streetLoading')&&welcome.hidden&&!sheet.classList.contains('open')&&!menu.open&&/^(arrow|[qzwasde]$| )/i.test(e.key))startSound();
+  });
+  soundButton.onclick=$('#mixButton').onclick=toggleSound;
+  for(const name of ['music','effects']){
+    const slider=$('#'+name);
+    slider.value=audio.levels[name]*100;
+    const paintLevel=()=>{
+      slider.style.setProperty('--level',slider.value+'%');
+      slider.setAttribute('aria-valuetext',slider.value+' %');
+    };
+    paintLevel();
+    slider.oninput=()=>{paintLevel();audio.volume(name,+slider.value/100);startSound();};
+  }
+  function openMenu(){
+    if(transition||sheet.classList.contains('open')||menu.open)return;
+    resetKeys();menu.showModal();$('#resume').focus({preventScroll:true});
+  }
+  function showWelcome(show){
+    resetKeys();
+    welcome.hidden=!show;
+    stage.classList.toggle('title',show);
+    resize();
+    $('#home').disabled=show;
+    $('#resume').textContent=show?'Jouer':'Reprendre';
+    if(show){
+      drawWelcome(0);
+      $('#play').focus({preventScroll:true});
+    }else window.HanaWelcome.release();
+  }
+  function startGame(){showWelcome(false);startSound();}
+  $('#play').onclick=startGame;
+  $('#setup').onclick=$('#menuButton').onclick=openMenu;
+  $('#home').onclick=()=>{menu.close();$('#play span').textContent='Reprendre';showWelcome(true);};
+  $('#resume').onclick=()=>{menu.close();startGame();};
+  $('#dismiss').onclick=()=>menu.close();
+  menu.addEventListener('click',e=>{
+    if(e.target!==menu)return;
+    const r=menu.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();
+  });
+  $('#journal').onclick=()=>{menu.close();showJournal();};
+  $('#customButton').onclick=()=>{menu.close();openCustomize(false);};
+  const screenButton=$('#screenButton');
+  screenButton.hidden=!document.fullscreenEnabled;
+  screenButton.onclick=async()=>{
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    }catch{toast('Plein écran indisponible.');}
+  };
+  document.addEventListener('fullscreenchange',()=>{
+    screenButton.textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran';
+    resize();
+  });
+  document.addEventListener('visibilitychange',()=>{
+    previousFrame=0;
+    resetKeys();
+  });
+
+  let previousFrame=0;
+  function frame(time) {
+    const transportDt=previousFrame?Math.min(.5,(time-previousFrame)/1000):0;
+    const dt=Math.min(.066,transportDt);
+    previousFrame=time;
+    if(!welcome.hidden){
+      drawWelcome(dt);
+      requestAnimationFrame(frame);return;
+    }
+    if(!menu.open&&!document.hidden&&!(transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready))lastFrame+=dt*1000;
+    // Keep the fully opaque layer responsive without redrawing the hidden
+    // street on every frame during a download or a network error.
+    const covered=transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready;
+    update(dt);
+    if(!covered)draw();
+    requestAnimationFrame(frame);
+  }
+
+  Promise.resolve(window.streetLifeReady).then(() => {
+    updateHud();
+    const life = window.KoreaStreetLife;
+    if(!$('#streetLoading .load-failure').hidden)return;
+    loader.launch(loading=>{
+        resize();
+        window.HongdaeDistrict.progress(questCount());
+        const lieu=params.get('lieu');
+        showWelcome(!lieu&&!params.has('meteo')&&!params.has('jouer'));
+        const pin=venues.find(v=>v.id===lieu);
+        if(pin?.street==='residential'){
+          const district=streets.residential;
+          loading.close();startTransition({district},()=>{scene='residential';player.x=pin.world-player.w/2;resetKeys()});
+        }else if(pin)player.x=shopWorldX(pin)-player.w/2;
+        const point={bus:HongdaeBus.stops.street.x,passage:window.HongdaeDistrict.crossing,amis:1100,couple:4565,musique:6200,chat:7760,route:4720,festival:11970,metro:13250,club:10316,cerisier:2250}[lieu];
+        if(Number.isFinite(point))player.x=point-player.w/2;
+        if (lieu === 'moon-after-dark' && life?.extraStreet()) {
+          player.x = images.length * segmentW + .026 * segmentW - player.w / 2;
+        }
+        // Paint the real first frame before the loading layer starts fading.
+        if(welcome.hidden)draw();else drawWelcome(0);
+        requestAnimationFrame(frame);
+        if(pin?.street==="residential")return;
+        const screen=$('#streetLoading');
+        const reveal=()=>{loading.close();if(!welcome.hidden)$('#play').focus({preventScroll:true})};
+        if(reducedMotion.matches||!screen.animate)reveal();
+        else screen.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out'}).finished.then(reveal,reveal);
+      });
+  });
+})();

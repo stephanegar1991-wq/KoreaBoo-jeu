@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#241e35">
+  <title>Korea-boo! — Hongdae</title>
+  <link rel="preload" href="assets/fonts/playball.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/nunito.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="hongdae.css?v=40">
+  <link rel="stylesheet" href="loading.css?v=40">
+  <link rel="stylesheet" href="clair-de-lune.css?v=40">
+  <link rel="preload" href="assets/loading/hongdae.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/hana/logo.png" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/hana/lune-rouge.png" as="image" fetchpriority="high">
+</head>
+<body>
+  <main class="app">
+    <section class="stage" aria-label="Koreaboo à Hongdae">
+      <canvas class="game" id="game" aria-label="Rue de Hongdae explorable"></canvas>
+      <div id="doorHints">
+        <button type="button" class="door-hint" id="streetLink" hidden aria-keyshortcuts="E">
+          <span class="door-tag">
+            <svg class="door-picture" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 27 9 15h14l4 12M11 26l2-10m8 10-2-10M16 3v9m-5-4 5-5 5 5"/>
+            </svg>
+            <span class="door-word"></span><kbd>E</kbd>
+          </span>
+        </button>
+      </div>
+      <template id="doorTemplate">
+        <button type="button" class="door-hint" aria-keyshortcuts="E">
+          <span class="door-tag">
+            <svg class="door-picture" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M6 27V12a10 10 0 0 1 20 0v15Z" fill="#291040" stroke="#f1cdff" stroke-width="1.8"/>
+              <path d="M7 27V12c0-6 5-10 11-9v21Z" fill="#b575e6" stroke="#f8e9ff" stroke-width="1.3"/>
+              <path d="M10 15v-4q0-4 5-5v7Z" stroke="none" fill="#55197f"/>
+              <circle cx="15" cy="18" r="1.6" fill="#fff5c3" stroke="none"/>
+              <path d="M4 28h23" stroke="#f2dfff" stroke-width="2.2"/>
+              <path class="door-arrow" d="M30 17H20m4-4-4 4 4 4" stroke="#fff5ff" stroke-width="2.4"/>
+            </svg>
+            <span class="door-word">Entrer</span><kbd>E</kbd>
+            <svg class="door-petal" viewBox="0 0 30 30" aria-hidden="true">
+              <path d="M6 14Q-2 2 15 4Q13 14 6 14M12 17Q18 22 9 29Q3 22 12 17" fill="#c399ec" stroke="#471960" stroke-width="1.5"/>
+              <path d="M16 7C13-2 26 0 23 9C31 5 32 18 24 17C31 24 18 29 17 21C13 30 4 20 11 16C1 16 6 4 16 7Z" fill="#f3beff" stroke="#fff1d2" stroke-width="1.6"/>
+              <circle cx="18" cy="14" r="3.1" fill="#ffdf76" stroke="#ec9264" stroke-width="1.2"/>
+            </svg>
+          </span>
+        </button>
+      </template>
+      <div class="hud">
+        <div class="hud-location-stack">
+        <div class="location">
+          <svg class="moon-seal" viewBox="0 0 64 72" width="50" height="56" aria-hidden="true" focusable="false">
+ <defs>
+  <linearGradient id="location-moon" x2=".5" y2="1"><stop stop-color="#fff5c3"/><stop offset=".37" stop-color="#ffd9c9"/><stop offset=".72" stop-color="#ff94ca"/><stop offset="1" stop-color="#b17aff"/></linearGradient>
+  <linearGradient id="location-gem" x2=".36" y2="1"><stop stop-color="#fff9f9"/><stop offset=".33" stop-color="#ffafdc"/><stop offset=".6" stop-color="#fc53b4"/><stop offset="1" stop-color="#be369f"/></linearGradient>
+  <path id="location-glint" d="M0-8Q.9-.9 6 0Q.9.9 0 8Q-.9.9-6 0Q-.9-.9 0-8"/>
+ </defs>
+ <g fill="none" stroke="#ffd6e9" stroke-width="1">
+ <ellipse cx="30" cy="29" rx="25" ry="25" opacity=".58"/>
+ <ellipse cx="30" cy="29" rx="22.7" ry="22.7" stroke-dasharray="1 3.5"/>
+ <path d="M2 32C5 48 19 54 30 55S56 47 59 32M30 55V65M19 53V58M41 53V58"/>
+ </g>
+ <path d="M28 10C-2 14 7 59 39 47Q47 44 51 35C34 44 15 27 28 10Z" fill="url(#location-moon)" stroke="#ffedcd" stroke-width=".9"/>
+ <path d="M14 24Q10 38 29 44Q14 39 14 24" fill="#ffffee"/>
+ <path d="M36 21C30 12 20 24 36 34C52 24 42 12 36 21Z" stroke="#ffe0ef" stroke-width="1.25" fill="url(#location-gem)" transform="rotate(-10 36 26)"/>
+ <path d="m31 24 6 8 3-9" fill="#ffd7eb" opacity=".52"/>
+ <ellipse cx="30.6" cy="22.7" rx="1.2" ry="2" fill="#fff" transform="rotate(42 31 23)"/>
+ <g fill="#fff4cb"><use href="#location-glint" x="48" y="12"/><use href="#location-glint" x="30" y="63"/><use href="#location-glint" transform="translate(7 39) scale(.8)"/>
+ <circle cx="19" cy="58" r="1.5"/><circle cx="41" cy="58" r="1.5"/><circle cx="56" cy="23" r="1.8"/></g>
+</svg>
+          <div><strong id="sceneTitle">Hongdae</strong><small id="routeProgress"></small></div>
+        </div>
+          <button type="button" id="missionTracker" hidden aria-label="Ouvrir le journal">
+            <span id="trackerIcon" class="tracker-diamond" aria-hidden="true">◆</span>
+            <span class="tracker-copy" aria-live="polite">
+              <strong id="trackerName"></strong>
+              <span id="trackerObjective"></span>
+            </span>
+          </button>
+        </div>
+        <div class="utility">
+          <button id="mapButton" aria-label="Journal du festival"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 22V6q0-2 2-2h15v16H7c-3 0-3 4 0 4h15m-1-4v4M9 5v15M4 8h3m-3 4h3m-3 4h3"/><path d="M15.5 10c-3-4-7 1 0 5.2 7-4.2 3-9.2 0-5.2Z" fill="#ffc5e4" stroke="none"/><path d="M22 18v6l-2-1-2 1v-5" fill="#ffbdda" stroke-width=".8"/></svg><span id="questProgress"></span><span id="journalNotice" aria-hidden="true" hidden></span></button>
+          <button id="soundButton" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+          <button id="menuButton" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 7h12M4 14h20M4 21h16"/><path d="M22 1q.5 5 5 6-4.5.5-5 6-.6-5.5-5-6 4.4-1 5-6Z" fill="#ffe1af" stroke="none"/></svg></button>
+        </div>
+      </div>
+      <div class="mobile-controls">
+        <div class="cluster">
+          <button type="button" class="pad" data-hold="left" aria-label="Gauche" aria-keyshortcuts="ArrowLeft Q A" title="Gauche · Maintenir pour marcher, double appui maintenu pour courir"><svg viewBox="0 0 24 24"><path d="M17 3 6 12l11 9-5-9Z" stroke-width="1.25" fill="currentColor"/><path d="m18.5 9 2 3-2 3-2-3Z" stroke="none" fill="#ffb9df"/></svg></button>
+          <div class="vpad"><button class="pad" data-hold="up" aria-label="Avancer">↑</button><button class="pad" data-hold="down" aria-label="Reculer">↓</button></div>
+          <button type="button" class="pad" data-hold="right" aria-label="Droite" aria-keyshortcuts="ArrowRight D" title="Droite · Maintenir pour marcher, double appui maintenu pour courir"><svg viewBox="0 0 24 24"><path d="M7 3l11 9-11 9 5-9Z" stroke-width="1.25" fill="currentColor"/><path d="m5.5 9 2 3-2 3-2-3Z" stroke="none" fill="#ffb9df"/></svg></button>
+        </div>
+        <div class="actions">
+          <button id="interactFloat">Entrer</button>
+        </div>
+      </div>
+      <div id="nearby"></div>
+      <section id="welcome" aria-label="Menu principal" hidden>
+        <div class="key-art">
+          <img id="hanaIntro" width="1670" height="941" src="assets/hana/lune-rouge.png" alt="Sous la lune rouge de Hongdae, Hana tient la pierre blanche entre Sira et Naïa.">
+          <canvas id="introPetals" aria-hidden="true"></canvas>
+        </div>
+        <div class="opening">
+          <img class="wordmark" src="assets/hana/logo.png" alt="Korea-boo !">
+          <div class="chapter"><span>홍대</span>Hongdae</div>
+          <div class="launch-actions">
+            <button type="button" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L20 12 7 20Z" fill="currentColor"/></svg><span>Jouer</span></button>
+            <button type="button" id="setup" aria-label="Réglages et personnage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <section id="streetLoading" aria-label="Chargement" aria-labelledby="loadPlace">
+        <img class="load-view" src="assets/loading/hongdae.webp" alt="" fetchpriority="high">
+        <img class="load-view" src="assets/loading/residential.webp" alt="" hidden>
+        <img class="load-logo" src="assets/hana/logo.png" alt="Korea-boo !" fetchpriority="high">
+        <div class="load-info">
+          <div class="load-local" lang="ko">홍대</div>
+          <h2 id="loadPlace">Hongdae</h2>
+          <div class="load-meter">
+            <div class="load-track" role="progressbar" aria-label="Ressources prêtes" aria-valuenow="0"><i></i></div>
+            <span>0 %</span>
+          </div>
+          <div class="load-failure" hidden>
+            <div role="alert">Chargement interrompu. Vérifie ta connexion et réessaie.</div>
+            <button type="button" class="primary">Réessayer</button>
+            <button type="button" hidden>Annuler</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="card"><div class="card-head"><div><h2 id="sheetTitle"></h2><span class="tag" id="sheetTag"></span></div><button class="close" id="closeSheet" aria-label="Fermer">×</button></div><div id="sheetBody"></div><div class="card-actions" id="sheetActions"></div></div></section>
+  <div class="toast" id="toast" role="status"></div>
+  <dialog id="menu" aria-label="Menu de la promenade">
+    <div class="menu-top"><div class="menu-heading"><span>Menu</span><small>홍대 &nbsp; ✦ &nbsp; SEOUL</small></div><button class="close" id="dismiss" aria-label="Fermer le menu">×</button></div>
+    <h1><button type="button" id="home" aria-label="Revenir au menu principal"><img src="assets/hana/logo.png" alt="Korea-boo !"></button></h1>
+    <p id="sceneHint">Prépare la fête du quartier</p>
+    <div class="menu-grid">
+      <button class="primary" id="resume">Reprendre</button>
+      <button id="journal">Journal du festival</button>
+      <button id="customButton">Personnage · <span id="playerNameHud"></span></button>
+      <button id="lightButton" aria-pressed="false">Lumières</button>
+      <button id="screenButton">Plein écran</button>
+      <button id="mixButton">Activer le son</button>
+    </div>
+    <div class="weather-options">
+      <label class="climate">Ambiance
+        <select id="weather">
+          <optgroup label="Durée d’une journée">
+            <option value="auto30">Cycle · 30 min</option>
+            <option value="auto">Cycle · 60 min</option>
+            <option value="auto90">Cycle · 90 min</option>
+          </optgroup>
+          <option value="dawn">Petit matin</option>
+          <option value="sun">Journée</option>
+          <option value="gold">Heure dorée</option>
+          <option value="sunset">Crépuscule</option>
+          <option value="night">Nuit</option>
+          <option value="drizzle">Bruine</option>
+          <option value="lightRain">Pluie légère du matin</option>
+          <option value="rain">Averse du soir</option>
+          <option value="storm">Orage lointain</option>
+          <option value="after">Après la pluie</option>
+        </select>
+      </label>
+      <label class="climate">Parapluie
+        <select id="umbrella" aria-label="Parapluie sous la pluie">
+          <option value="0">Auto · Jade</option>
+          <option value="1">Auto · Miel</option>
+          <option value="2">Auto · Bordeaux</option>
+          <option value="3">Auto · Bleu nuit</option>
+          <option value="-1">Rangé</option>
+        </select>
+      </label>
+    </div>
+    <div class="mix">
+      <label>Musique<input id="music" type="range" min="0" max="100"></label>
+      <label>Ambiance et pas<input id="effects" type="range" min="0" max="100"></label>
+    </div>
+    <p class="tips">Flèches ou ZQSD pour marcher · Double appui maintenu ou Maj pour courir · E pour interagir</p>
+    <p class="touch-help">Maintiens une flèche pour marcher. Pour courir, touche deux fois la même flèche et maintiens le deuxième appui. Dans les boutiques, utilise ↑ et ↓ pour changer de plan.</p>
+    <small>Pixel Seoul Stroll &nbsp; · &nbsp; Bruitages <a href="https://elevenlabs.io/sound-effects" target="_blank" rel="noopener">ElevenLabs</a></small>
+  </dialog>
+  <script>
+    window.addEventListener('error',event=>{
+      if(event.target?.tagName!=='SCRIPT')return;
+      const notice=document.querySelector('#streetLoading .load-failure');
+      if(notice){notice.hidden=false;notice.querySelector('button').onclick=()=>location.reload();}
+    },true);
+  </script>
+  <script src="loading.js?v=40"></script>
+  <script src="soundscape.js?v=40"></script>
+  <script src="shop-signs.js?v=40"></script>
+  <script src="neighborhood.js?v=40"></script>
+  <script src="crossing.js?v=40"></script>
+  <script src="courier.js?v=40"></script>
+  <script src="district.js?v=40"></script>
+  <script src="hana.js?v=40"></script>
+  <script src="walkers.js?v=40"></script>
+  <script src="title-breeze.js?v=40"></script>
+  <script src="welcome.js?v=40"></script>
+  <script src="street-life.js?v=40"></script>
+  <script src="weather.js?v=40"></script>
+  <script src="street-atmosphere.js?v=40"></script>
+  <script src="residential-blocks.js?v=40"></script>
+  <script src="facade-depth.js?v=40"></script>
+  <script src="street-glass.js?v=40"></script>
+  <script src="residential-details.js?v=40"></script>
+  <script src="residential-road.js?v=40"></script>
+  <script src="residential-life.js?v=40"></script>
+  <script src="residential.js?v=40"></script>
+  <script src="room-depth.js?v=40"></script>
+  <script src="shop-interiors.js?v=40"></script>
+  <script src="bus-art.js?v=40"></script>
+  <script src="transit.js?v=40"></script>
+  <script src="venues.js?v=40"></script>
+  <script src="studio.js?v=40"></script>
+  <script src="sakura-expansion.js?v=40"></script>
+  <script src="game.js?v=41"></script>
+</body>
+</html>
+

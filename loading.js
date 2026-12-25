@@ -1,0 +1,119 @@
+// Reuse the renderer's Image objects, including the character animation atlases.
+(() => {
+  'use strict';
+  const screen=document.getElementById('streetLoading'), stage=screen.parentNode;
+  const [hongdae,residential]=screen.querySelectorAll('.load-view');
+  const logo=screen.querySelector('.load-logo'), failure=screen.querySelector('.load-failure');
+  const [retry,cancel]=failure.querySelectorAll('button');
+  const bar=screen.querySelector('.load-track'), count=screen.querySelector('.load-meter span');
+  const decoded=new WeakMap(), pending=new WeakMap(), failed=new WeakSet();
+  const ready=image=>image.complete && image.naturalWidth>0 && decoded.get(image)===image.src;
+  function decode(image){
+    if(ready(image))return Promise.resolve();
+    if(pending.has(image))return pending.get(image);
+    if(failed.has(image)){
+      const source=image.src;
+      image.removeAttribute('src');
+      image.src=source;
+    }
+    let timer;
+    const loading=Promise.race([
+      image.decode(),
+      // A stalled connection is a failure, never permission to show a partial scene.
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Timeout')),90000)})
+    ]).then(()=>{
+      if(!image.complete||!image.naturalWidth)throw new Error('Empty image');
+      decoded.set(image,image.src);
+      failed.delete(image);
+    }).catch(error=>{failed.add(image);throw error})
+      .finally(()=>{clearTimeout(timer);pending.delete(image)});
+    pending.set(image,loading);
+    return loading;
+  }
+
+  function show({title,local,images,view=hongdae,onReady,onCancel}){
+    const job={ready:false,closed:false};
+    const resources=[...new Set([logo,view,...images])];
+    const controls=[...stage.children].filter(el=>el!==screen&&!el.inert);
+    controls.forEach(el=>{el.inert=true});
+    for(const art of [hongdae,residential])art.hidden=art!==view;
+    screen.querySelector('#loadPlace').textContent=title;
+    screen.querySelector('.load-local').textContent=local;
+    screen.style.opacity=onCancel?'0':'1';
+    failure.hidden=true;
+    cancel.hidden=!onCancel;
+    if(!screen.isConnected)stage.append(screen);
+    job.opacity=value=>{screen.style.opacity=value};
+    job.close=()=>{
+      if(job.closed)return;
+      job.closed=true;
+      screen.remove();
+      retry.onclick=cancel.onclick=null;
+      controls.forEach(el=>{el.inert=false});
+    };
+    cancel.onclick=()=>{job.close();onCancel?.()};
+    function run(){
+      failure.hidden=true;
+      const queue=resources.filter(img=>!ready(img));
+      let done=resources.length-queue.length;
+      function progress(){
+        const n=Math.floor(100*done/resources.length);
+        bar.setAttribute('aria-valuenow',n);
+        bar.setAttribute('aria-valuetext',done+' / '+resources.length);
+        bar.firstElementChild.style.width=n+'%';
+        count.textContent=n+' %';
+      }
+      function finish(){
+        if(job.closed)return;
+        if(done===resources.length){
+          job.ready=true;
+          onReady?.(job);
+        }else{
+          failure.hidden=false;
+          retry.focus({preventScroll:true});
+        }
+      }
+      progress();
+      if(!queue.length){finish();return}
+      // Bound concurrent decodes to avoid a memory spike on phones.
+      async function worker(){
+        while(queue.length&&!job.closed){
+          const image=queue.shift();
+          try{await decode(image)}
+          catch{continue}
+          if(!job.closed){done++;progress()}
+        }
+      }
+      Promise.all(Array.from({length:Math.min(queue.length,5)},worker)).then(finish);
+    }
+    retry.onclick=run;
+    run();
+    return job;
+  }
+
+  function create(interiors){
+    const life=window.KoreaStreetLife;
+    const characters=life.people;
+    const street=[...characters,...life.props,...BusArt.images,...window.KoreaDreamsAtmosphere.images,
+      ...window.KoreaSigns.images,...interiors,...FacadeDepth.resources('street')];
+    const home={title:'Hongdae',local:'홍대',images:street};
+    return {
+      launch(onReady){
+        return show({...home,images:[window.HanaWelcome.image,residential,...street],onReady});
+      },
+      travel({district,shop,room,extra=[]},onCancel){
+        let target=home;
+        if(district){
+          if(!district.image.src)district.image.src=district.src;
+          target={title:district.title,local:district.local,view:residential,
+            images:[...characters,...BusArt.images,district.image,...(district.resources||[]),...FacadeDepth.resources('residential')]};
+        }else if(shop){
+          const sign=window.KoreaSigns.byId[shop.id];
+          target={title:shop.name,local:shop.ko||sign?.ko||shop.name,images:[room,...extra,...characters,...life.props]};
+        }
+        return show({...target,onCancel});
+      }
+    };
+  }
+  window.KoreaLoading={create};
+})();
