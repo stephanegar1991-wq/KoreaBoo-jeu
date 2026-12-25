@@ -483,11 +483,10 @@ select option{background:#251835;color:#fff}
 #mapButton.journal-pulse{animation:journalReveal .9s ease-in-out 3}
 @media(prefers-reduced-motion:reduce){#mapButton.journal-pulse{animation:none}}
 
-/* Sakura Café: illustrated choice card and low-profile story dialogue. */
+/* Sakura Café: illustrated choice card. Conversations live in dialogue.css. */
 .card:has(.cafe-menu){width:min(720px,96vw);display:flex;flex-direction:column;overflow:hidden}
 .card:has(.cafe-menu) .card-head,.card:has(.cafe-menu) .card-actions{flex:none}
 .card:has(.cafe-menu) #sheetBody{overflow:auto;overscroll-behavior:contain}
-#sheetBody .cafe-greeting{margin:0 0 12px;color:#eddfef;font-size:15px;line-height:1.45}
 .cafe-meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px}
 .cafe-meal{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-width:0;padding:0;text-align:left;background:#281a38;border:1px solid #a87bb67d;border-radius:12px;overflow:hidden;box-shadow:none}
 .cafe-meal[aria-pressed="true"]{border:2px solid #ffd1ed;background:#573655;box-shadow:0 0 9px #fbc0e863}
@@ -497,14 +496,6 @@ select option{background:#251835;color:#fff}
 .meal-ko{font-size:13px;font-weight:650;color:#d9add2;line-height:1.3}
 .meal-description{font-size:12px;font-weight:600;line-height:1.35;color:#e8d9ec}
 .card:has(.cafe-menu) .card-actions{justify-content:flex-end;margin-top:12px}
-.sheet.cafe-dialogue{align-content:end;place-items:end center;background:#12091f27;backdrop-filter:none;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom))}
-.sheet.cafe-dialogue .card{width:min(800px,96vw);max-height:min(65dvh,350px);padding:14px 20px 12px;background:linear-gradient(145deg,#392547fa,#24182ff7);box-shadow:0 5px 25px #12091f8a;overflow:auto}
-.sheet.cafe-dialogue .card-head{margin-bottom:8px;padding-bottom:7px;align-items:center}
-.sheet.cafe-dialogue .card-head h2{font-size:clamp(23px,3vw,30px)}
-.sheet.cafe-dialogue .card-head .tag:empty{display:none}
-#sheetBody .cafe-dialogue-line{font-size:clamp(15px,1.7vw,18px);line-height:1.5;margin:0;color:#fff4fb}
-.sheet.cafe-dialogue .card-actions{justify-content:flex-end;margin-top:9px}
-.sheet.cafe-dialogue .card-actions button{min-height:44px}
 @media(max-width:600px){
  .card:has(.cafe-menu){padding:14px}
  .cafe-meals{grid-template-columns:1fr;gap:7px}
@@ -512,24 +503,15 @@ select option{background:#251835;color:#fff}
  .cafe-meal-photo{width:82px;aspect-ratio:1/1.35}
  .cafe-meal-copy{padding:9px 10px;flex:1}
  .card:has(.cafe-menu) .card-actions button{width:100%}
- .sheet.cafe-dialogue .card{padding:11px 14px;max-height:70dvh}
 }
 @media(max-height:500px) and (min-width:601px){
  .card:has(.cafe-menu){padding:12px 16px}
  .cafe-meal-photo{aspect-ratio:1/0.75}
  .cafe-meal-copy{padding:7px}
- .sheet.cafe-dialogue .card{max-height:80dvh;padding:9px 15px}
 }
 
-/* Dream Dance Studio: compact, illustrated conversations / original timing game. */
-.sheet.studio-dialogue{place-items:end center;align-content:end;background:#12091f28;backdrop-filter:none;padding:12px}
-.sheet.studio-dialogue .card{width:min(760px,96vw);max-height:70dvh;padding:14px 20px;background:linear-gradient(145deg,#392547fa,#24182ff7);overflow:auto}
-.sheet.studio-dialogue .card-head{margin-bottom:6px;padding-bottom:7px}
-.studio-dialogue-content{display:flex;align-items:center;gap:17px}
-.studio-dialogue-content p{margin:0!important;line-height:1.55;font-size:clamp(15px,2.1vw,19px);color:#fff3fa;flex:1}
+/* Dream Dance Studio: portraits and the original timing game. */
 .studio-portrait{height:clamp(76px,15vh,143px);aspect-ratio:1;flex:none;border-radius:12px;overflow:hidden;border:1px solid var(--accent,#e0a9db);background:#352847;box-shadow:0 3px 14px #0005}
-.studio-portrait svg{display:block;width:100%;height:100%}
-.hana-studio-portrait{background-image:url(assets/hana/portrait.png);background-size:cover;background-position:center}
 .studio-summary{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0;color:#e9cdf5}
 .studio-summary span{font-size:14px;padding:8px 11px;background:#a86bc21d;border:1px solid #d6abed33;border-radius:8px}
 .sheet.studio-rhythm .card{width:min(860px,96vw);max-height:92dvh;background:linear-gradient(150deg,#302144,#1d172e)}
@@ -546,7 +528,7 @@ select option{background:#251835;color:#fff}
 .dance-controls button:active{transform:translateY(3px);box-shadow:none}
 .dance-tip{text-align:center;font-size:14px!important;color:#d9c4e6!important;margin:12px 0 0!important}
 .dance-result{display:flex;align-items:center;gap:18px;margin:12px 0}.dance-result strong{color:#ffe1a2;font-size:50px;line-height:1;border:1px solid #f8d7a464;border-radius:14px;padding:13px 22px;background:#e6b76a13}.dance-result span{font-size:20px}
-@media(max-height:520px){.sheet.studio-dialogue .card{padding:9px 14px;max-height:80dvh}.sheet.studio-dialogue .card-head{margin:0}.studio-portrait{height:80px}.sheet.studio-rhythm .card{padding:10px 16px}.dance-track{height:57px}.dance-controls button{min-height:44px}.dance-feedback{margin:5px 0!important}.dance-tip{margin:5px 0!important}}
+@media(max-height:520px){.studio-portrait{height:80px}.sheet.studio-rhythm .card{padding:10px 16px}.dance-track{height:57px}.dance-controls button{min-height:44px}.dance-feedback{margin:5px 0!important}.dance-tip{margin:5px 0!important}}
 
 /* Seoul Style · festival-only fitting, independent from everyday customization. */
 .sheet.style-fitting .card{width:min(900px,96vw);max-height:94dvh;padding:18px 22px;display:flex;flex-direction:column;overflow:hidden}
@@ -557,7 +539,7 @@ select option{background:#251835;color:#fff}
 .costume-preview{background:#5b344a;border:1px solid #d5a5bf65;border-radius:12px;min-height:0;height:min(60dvh,520px);overflow:hidden;display:grid;place-items:center}
 .costume-preview img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;display:block}
 .festival-fitting-details{min-width:0}
-.costume-description h3,.costume-confirmation h3{margin:0 0 6px;font-size:clamp(20px,2.4vw,27px);color:#ffe0ef;line-height:1.15}
+.costume-description h3{margin:0 0 6px;font-size:clamp(20px,2.4vw,27px);color:#ffe0ef;line-height:1.15}
 #sheetBody .costume-description p{font-size:15px;line-height:1.45;margin:0 0 15px;color:#eddfef;min-height:3em}
 .costume-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .festival-costume-option{display:flex;flex-direction:column;align-items:center;text-align:center;padding:5px 5px 9px;min-width:0;border:1px solid #d2a6e14a;border-radius:10px;background:#1a102a88;color:#f8e6f4;cursor:pointer;gap:7px;transition:border-color .15s,background .15s}
@@ -568,9 +550,6 @@ select option{background:#251835;color:#fff}
 #sheetBody .festival-costume-option strong{font-size:clamp(12px,1.4vw,15px);line-height:1.2;color:#fff0fa}
 .costume-saved{font-size:11px;color:#bce6cf;line-height:1.15}
 .sheet.style-fitting .card-actions{justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
-.costume-confirmation{display:grid;grid-template-columns:110px 1fr;gap:15px;align-items:center}
-.costume-confirmation-art{background:#5b344a;border-radius:10px;overflow:hidden;display:grid;place-items:center}
-.costume-confirmation-art img{width:100%;height:auto;display:block;object-fit:contain}
 @media(max-width:600px) and (orientation:portrait){
  .sheet.style-fitting .card{padding:12px 14px;max-height:94dvh}
  .festival-fitting{grid-template-columns:1fr;gap:10px}
@@ -611,7 +590,6 @@ select option{background:#251835;color:#fff}
  .journal-featured-label,.journal-featured h3{margin:0}
  #sheetBody .journal-featured p{margin:3px 0;line-height:1.24}
  .card:has(.cafe-menu){width:min(97vw,900px)}
- #sheetBody .cafe-greeting{margin:0 0 6px}
  .cafe-meals{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
  .cafe-meal{display:grid;grid-template-columns:min(36%,21dvh) minmax(0,1fr);align-items:stretch}
  .cafe-meal-photo{width:100%;height:auto;aspect-ratio:1/1.52;align-self:center;background-size:300% auto;background-position:var(--meal-position) 50%;border-radius:8px}

@@ -50,7 +50,6 @@
 .at-commande,.at-plat{display:flex;align-items:center;gap:17px;padding:13px 15px;border-radius:15px;background:linear-gradient(145deg,#5836617a,#37233ea8);border:1px solid #d5a1d066}
 #sheetBody :is(.at-commande,.at-plat) p{margin:4px 0 0;font-size:clamp(15px,2vw,18px);line-height:1.45}
 #sheetBody :is(.at-commande,.at-plat) strong{font-size:19px}
-#sheetBody .at-etape{font-size:13px;color:#d6acd7;margin:9px 2px 0}
 .at-bol{width:clamp(76px,15vh,122px);height:auto;flex:none}
 .at-convives{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:12px}
 .at-convives .studio-portrait{height:auto;width:min(100%,92px)}
@@ -101,8 +100,6 @@
 .atelier .at-gestes .vif{filter:brightness(1.12)!important;transform:translateY(-5px) scale(1.03);box-shadow:0 0 28px #ffe7bd99}
 .at-memoire .at-reponse{text-align:center}
 
-/* La planche de Hana contient quatre angles : les dialogues utilisent le portrait de face. */
-.hana-studio-portrait{background-size:200% 200%;background-position:0 0}
 
 /* --- Carnet --- */
 .journal-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}

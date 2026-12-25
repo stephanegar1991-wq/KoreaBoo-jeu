@@ -10,8 +10,8 @@
     stationery:'Ta bannière sera accrochée au-dessus de la scène.',flowers:'Tes bouquets décorent la scène.',
     music:'Ta tenue de scène est complète.',photo:'La photo de l’équipe est prête pour l’affiche.',karaoke:'Une belle soirée avec Yuna et les danseuses.'
   };
-  // Confidences après le duo du karaoké.
-  const confidences={
+  // Ce que dit la partenaire après le duo du karaoké.
+  const apresDuo={
     'Yuna':'Avant-hier, tu venais juste prendre un petit-déjeuner. Et ce soir, toute la bande chante avec toi.',
     'Seo-jin':'Quand Yuna m’a parlé de toi, j’ai répondu : une répétition, pas plus. Je suis contente de m’être trompée.',
     'Na-ri':'J’avais le trac pour demain. Maintenant, je n’en ai presque plus. Presque !',
@@ -20,6 +20,25 @@
     'Hye-jin':'Demain, si tu oublies un pas, regarde-moi et invente. Personne ne verra la différence.',
     'Yu-jin':'On a cassé la note la plus haute de Hongdae. Demain, on s’occupe de la scène !'
   };
+  // L'accueil des commerçants, avant chaque activité. La dernière phrase appelle la réponse de Hana.
+  const accueils={
+    market:[['Ara','Pour installer les stands, il faudra du ruban, des piles et quelques boissons pour l’équipe.'],
+      ['Ara','Voilà la liste. Tu as '+C.wons(C.budget)+', et pas un de plus. S’il reste de quoi, fais plaisir à l’équipe !','sourire']],
+    restaurant:[['Dae','Les bénévoles vont avoir besoin d’énergie. Je peux préparer un plat à partager.'],
+      ['Dae','Les filles du studio donnent un coup de main aux stands. Prends leurs commandes, et retiens bien qui veut quoi !','sourire']],
+    stationery:[['Eun','On va accrocher une bannière au-dessus de la scène. Un seul mot, peint à la main.'],
+      ['Eun','Choisis celui que tu veux offrir au quartier. Si ta main hésite, je la guiderai.','sourire']],
+    flowers:[['Mira','Quelques fleurs et branches de cerisier transformeront la petite scène.'],
+      ['Mira','Il me faut trois bouquets. Chaque fleur raconte quelque chose, alors choisis bien !','sourire']],
+    music:[['Jun','On essaie ta coiffure et ton maquillage avant la photo de groupe ?','sourire'],
+      ['Jun','Regarde ton costume dans le miroir. L’accessoire et la couleur de tes lèvres doivent parler la même langue.']],
+    photo:[['Bomi','Une fête, c’est aussi les souvenirs qu’on en garde. On fera une photo de toute l’équipe.'],
+      ['Na-ri','Attendez, attendez ! Mes cheveux !','surprise'],
+      ['Bomi','Tout le monde en place ! Hana, tu choisis le décor et ta position. Et c’est toi qui déclenches.','sourire']],
+    karaoke:[[null,'Tu retrouves Yuna et les danseuses. Après les répétitions, profitez simplement de cette dernière soirée ensemble.'],
+      ['Sol','La salle du fond est à vous ! Les micros sont déjà branchés.','sourire']]
+  };
+  const partants={market:'Faire les achats',restaurant:'Prendre les commandes',stationery:'Prendre le pinceau',flowers:'Composer les bouquets',music:'M’installer au miroir',photo:'Rejoindre l’équipe',karaoke:'Passer la soirée avec elles'};
   const apresDanse={
     'Seo-jin':'Je n’ai rien à corriger. C’est la première fois que ça m’arrive.',
     'Na-ri':'On recommence demain ? Dis oui !',
@@ -63,7 +82,13 @@
         api.closeSheet();
         if(api.past(id))api.toast('C’est noté dans le carnet de Hana.');else api.completeQuest(id,annonces[id]);
       };
-      if(id==='karaoke')api.parle(resultat.duo,confidences[resultat.duo],conclut,'À demain !');else conclut();
+      if(id==='karaoke')api.parle(resultat.duo,apresDuo[resultat.duo],conclut,'À demain !',{humeur:resultat.duo==='Ji-won'||resultat.duo==='So-yeon'?'douce':'rire'});else conclut();
+    }
+    function accueille(id){suite(accueils[id],()=>commence(id),partants[id],{autre:['Plus tard',api.closeSheet]});}
+    // Au Kimchi House, chacune passe commande avant le service.
+    function commence(id){
+      if(id!=='restaurant'){ouvrir(id);return;}
+      suite(C.plats.map(({ami})=>[ami,C.commandes[ami],{'Yu-jin':'ravie','So-yeon':'pensive','Ji-won':'douce','Hye-jin':'taquine','Na-ri':'ravie'}[ami]]),()=>ouvrir(id),'Passer en cuisine');
     }
     // Vrai si la rencontre a été prise en charge ici.
     function rencontre(cible){
@@ -72,17 +97,13 @@
       if(!jeux[id]||!(parle||cible.prop?.questId===id))return false;
       if(api.past(id)){souvenir(id,lieu);return true;}
       if(!api.disponible(id))return false;
-      if(id==='karaoke'){
-        api.openSheet('Moon Karaoke','UNE SOIRÉE ENTRE AMIES','<p>Tu retrouves Yuna et les danseuses. Après les répétitions, profitez simplement de cette dernière soirée ensemble.</p>');
-        api.bouton('Passer la soirée avec elles',()=>ouvrir(id));
-      }else ouvrir(id);
-      return true;
+      accueille(id);return true;
     }
     function souvenir(id,lieu){
-      const npc=lieu.room.npc,phrase=C.apres(id,carnet)||npc.line;
-      api.openSheet(npc.name,npc.role.toUpperCase()+' · '+lieu.name.toUpperCase(),'<p>'+phrase+'</p>');
+      const npc=lieu.room.npc;
+      api.dialogue(npc.name,C.apres(id,carnet)||npc.line);
       api.bouton('À bientôt',api.closeSheet);
-      api.bouton({market:'Refaire les achats',restaurant:'Refaire le service',stationery:'Changer la bannière',flowers:'Changer les bouquets',music:'Revoir ma coiffure',photo:'Refaire la photo',karaoke:'Chanter encore'}[id],()=>ouvrir(id),false);
+      api.bouton({market:'Refaire les achats',restaurant:'Refaire le service',stationery:'Changer la bannière',flowers:'Changer les bouquets',music:'Revoir ma coiffure',photo:'Refaire la photo',karaoke:'Chanter encore'}[id],()=>commence(id),false);
     }
 
     // --- Missions secondaires -----------------------------------------------
@@ -91,57 +112,71 @@
       const mission=C.secondaires.find(m=>m.id===id);
       change(id,'fait');api.closeSheet();api.toast(mission.nom+' · Ton lien avec '+mission.ami+' se renforce');
     }
-    const suite=(repliques,fin,label='Continuer',i=0)=>{
-      const [nom,texte]=repliques[i],derniere=i===repliques.length-1;
-      api.parle(nom,texte,()=>derniere?fin():suite(repliques,fin,label,i+1),derniere?label:'Continuer');
-    };
+    // Répliques : [nom, texte, expression]. options.autre ajoute une seconde réponse à la dernière.
+    function suite(repliques,fin,label='Continuer',options={},i=0){
+      const [nom,texte,humeur]=repliques[i],derniere=i===repliques.length-1;
+      api.parle(nom,texte,()=>derniere?fin():suite(repliques,fin,label,options,i+1),derniere?label:'Continuer',{humeur,tenue:options.tenue});
+      if(derniere&&options.autre)api.bouton(...options.autre,false);
+    }
+    // Une vraie question, trois réponses. Le personnage s'en souviendra.
+    function confie(nom){
+      const {question,reponses}=C.confidences[nom];
+      api.dialogue(nom,question[0],{humeur:question[1]});
+      for(const r of reponses)api.bouton(r.texte,()=>{
+        carnet.reponses[nom]=r.id;sauve();
+        api.parle(nom,r.reaction[0],()=>{api.closeSheet();api.toast('Ton lien avec '+nom+' se renforce');},'À bientôt',{humeur:r.reaction[1]});
+      });
+    }
     function memoire(){
       api.openSheet('Le geste oublié','DREAM DANCE STUDIO','<div id="atelier"></div>');api.sheet.classList.add('atelier-ouvert');
       A.memoire($('#atelier'),{valider:()=>suite([
-        ['Ji-won','C’est lui. C’est exactement lui.'],
-        ['Hana','Ma mère me le faisait refaire jusqu’à ce que j’arrête de compter.'],
-        ['Ji-won','Alors c’est avec ce geste que nous ouvrirons le spectacle.']
+        ['Ji-won','C’est lui. C’est exactement lui.','surprise'],
+        ['Hana','Ma mère me le faisait refaire jusqu’à ce que j’arrête de compter.','emue'],
+        ['Ji-won','Alors c’est avec ce geste que nous ouvrirons le spectacle.','douce']
       ],()=>reussit('geste'),'Avec plaisir')});
     }
     // Propositions ajoutées à la conversation : [texte du bouton, action].
     function propositions(nom){
       if(!api.past(nom==='Yuna'?'cafe':'arcade'))return [];
+      return [...missionsDe(nom),...(carnet.reponses[nom]?[]:[['Discuter un moment',()=>confie(nom)]])];
+    }
+    function missionsDe(nom){
       if(nom==='Yuna'){
         if(!etat('barista'))return [['Lui préparer un café',()=>{
           SakuraExpansion.authorize();
-          suite([['Yuna','Pour moi ? Personne ne m’a jamais préparé un café ici ! Entre par le passage au bout du comptoir, le poste espresso est libre.']],()=>{change('barista','demande');api.closeSheet();},'J’y vais');
+          suite([['Yuna','Pour moi ? Personne ne m’a jamais préparé un café ici ! Entre par le passage au bout du comptoir, le poste espresso est libre.','rire']],()=>{change('barista','demande');api.closeSheet();},'J’y vais');
         }]];
         if(etat('barista')==='trouve')return [['Lui servir son espresso',()=>suite([
-          ['Yuna','Attends… Il est meilleur que le mien. Ne le répète à personne !'],
-          ['Hana','Tu sers tout le quartier. Il était temps que quelqu’un s’occupe de toi.']
+          ['Yuna','Attends… Il est meilleur que le mien. Ne le répète à personne !','rire'],
+          ['Hana','Tu sers tout le quartier. Il était temps que quelqu’un s’occupe de toi.','douce']
         ],()=>reussit('barista'),'Santé !')]];
       }
       if(nom==='Hye-jin'&&etat('defi')!=='fait'){
-        if((api.studio.best||0)>=75)return [['Montrer ton score',()=>suite([['Hye-jin',api.studio.best+' % ! Bon. Une parole est une parole. Le solo du milieu est à toi, Hana.']],()=>reussit('defi'),'Marché conclu')]];
-        if(!etat('defi'))return [['Un défi ?',()=>suite([['Hye-jin','Le solo du milieu, c’est le mien. Mais si tu fais 75 % à l’entraînement, je te le laisse. Tu es partante ?']],()=>{change('defi','demande');api.closeSheet();},'Pari tenu')]];
+        if((api.studio.best||0)>=75)return [['Montrer ton score',()=>suite([['Hye-jin',api.studio.best+' % ! Bon. Une parole est une parole. Le solo du milieu est à toi, Hana.','fiere']],()=>reussit('defi'),'Marché conclu')]];
+        if(!etat('defi'))return [['Un défi ?',()=>suite([['Hye-jin','Le solo du milieu, c’est le mien. Mais si tu fais 75 % à l’entraînement, je te le laisse. Tu es partante ?','taquine']],()=>{change('defi','demande');api.closeSheet();},'Pari tenu')]];
       }
       if(nom==='Na-ri'){
         if(!etat('porte-bonheur'))return [['Tu as l’air inquiète',()=>suite([
-          ['Na-ri','J’ai perdu l’étoile argentée de mon téléphone. C’est mon porte-bonheur, je ne danse jamais sans elle !'],
-          ['Na-ri','Hier soir, on est passées au Seoul Market, puis on a traîné dans la rue. Je ne sais plus où…']
+          ['Na-ri','J’ai perdu l’étoile argentée de mon téléphone. C’est mon porte-bonheur, je ne danse jamais sans elle !','triste'],
+          ['Na-ri','Hier soir, on est passées au Seoul Market, puis on a traîné dans la rue. Je ne sais plus où…','inquiete']
         ],()=>{change('porte-bonheur','demande');api.closeSheet();},'Je vais la chercher')]];
-        if(etat('porte-bonheur')==='trouve')return [['Lui rendre son étoile',()=>suite([['Na-ri','Mon étoile ! Hana, tu es incroyable ! Cette fois, je l’accroche avec un double nœud.']],()=>reussit('porte-bonheur'),'De rien !')]];
+        if(etat('porte-bonheur')==='trouve')return [['Lui rendre son étoile',()=>suite([['Na-ri','Mon étoile ! Hana, tu es incroyable ! Cette fois, je l’accroche avec un double nœud.','ravie']],()=>reussit('porte-bonheur'),'De rien !')]];
       }
       if(nom==='Ji-won'&&etat('geste')!=='fait')return [['Parler du geste oublié',()=>suite([
-        ['Ji-won','Ma grand-mère ouvrait les fêtes avec un enchaînement que personne n’a jamais noté. Je n’en connais que le début.'],
-        ['Hana','Attends… Ma mère m’en avait appris un qui commence comme ça.']
+        ['Ji-won','Ma grand-mère ouvrait les fêtes avec un enchaînement que personne n’a jamais noté. Je n’en connais que le début.','pensive'],
+        ['Hana','Attends… Ma mère m’en avait appris un qui commence comme ça.','pensive']
       ],memoire,'Lui montrer')]];
       return [];
     }
     function enquete(lieu){
       if(etat('porte-bonheur')!=='demande')return false;
       if(lieu.id==='respawn'){
-        api.openSheet('Hyun','GÉRANT DU PC BANG · RESPAWN','<p>Une petite étoile argentée ? Elle était coincée entre deux claviers ! La demoiselle criait tellement fort en jouant qu’elle n’a rien remarqué.</p>');
+        api.dialogue('Hyun','Une petite étoile argentée ? Elle était coincée entre deux claviers ! La demoiselle criait tellement fort en jouant qu’elle n’a rien remarqué.',{humeur:'rire'});
         api.bouton('Merci Hyun !',()=>{change('porte-bonheur','trouve');api.closeSheet();api.toast('Tu as retrouvé l’étoile de Na-ri. Elle t’attend au studio.');});
         return true;
       }
       if(lieu.id==='market'&&!api.disponible('market')){
-        api.openSheet('Ara','GÉRANTE · SEOUL MARKET','<p>Une étoile argentée ? Non, mais je me souviens de Na-ri ! Elle a fait de la monnaie en disant qu’elle allait battre tout le monde chez RESPAWN.</p>');
+        api.dialogue('Ara','Une étoile argentée ? Non, mais je me souviens de Na-ri ! Elle a fait de la monnaie en disant qu’elle allait battre tout le monde chez RESPAWN.');
         api.bouton('Merci Ara !',api.closeSheet);
         if(api.past('market'))api.bouton('Refaire les achats',()=>ouvrir('market'),false);
         return true;
@@ -206,30 +241,30 @@
     }
     function entrer(){
       if(carnet.fin){
-        api.openSheet('La scène du festival','SOUVENIR DU GRAND SOIR','<p>Les planches gardent la trace des pas. Il suffit de fermer les yeux pour entendre la foule.</p>');
+        api.dialogue(null,'Les planches gardent la trace des pas. Il suffit de fermer les yeux pour entendre la foule.');
         api.bouton('Revivre le spectacle',()=>spectacle());api.bouton('Revoir le lendemain',lendemain,false);api.bouton('Repartir',api.closeSheet,false);return;
       }
       if(carnet.soir){apres();return;}
       if(!api.costume()){
-        api.parle('Seo-jin','Minji a apporté les trois costumes en coulisses. Choisis le tien, et reviens vite me voir !',()=>api.essayer(),'Choisir mon costume');return;
+        api.parle('Seo-jin','Minji a apporté les trois costumes en coulisses. Choisis le tien, et reviens vite me voir !',()=>api.essayer(),'Choisir mon costume',{humeur:'surprise'});return;
       }
       coulisses();
     }
     function coulisses(){
       const id=tenue().id,duo=carnet.karaoke?.duo;
       suite([
-        ['Seo-jin','Vous entendez ? Toute la rue est là. On a travaillé pour ça, alors respirez et profitez.'],
-        ['Seo-jin',C.reactions[id]['Seo-jin']],
-        ...(etat('porte-bonheur')==='fait'?[['Na-ri','Mon étoile est accrochée à ma manche. Avec elle et avec toi, on ne risque rien !']]:[]),
-        ...(etat('geste')==='fait'?[['Ji-won','On ouvre avec le geste de ta mère. Je te suis, Hana.']]:[]),
-        ...(etat('defi')==='fait'?[['Hye-jin','Le solo du milieu est à toi. Montre-leur.']]:[]),
-        ...(duo&&duo!=='Yuna'?[[duo,'Après notre duo d’hier soir, plus rien ne me fait peur.']]:[]),
-        ['Hana','Ma mère adorait ces fêtes. Ce soir, je danse aussi pour elle.'],
-        ['Seo-jin','C’est à nous !']
+        ['Seo-jin','Vous entendez ? Toute la rue est là. On a travaillé pour ça, alors respirez et profitez.','sourire'],
+        ['Seo-jin',C.reactions[id]['Seo-jin'],'surprise'],
+        ...(etat('porte-bonheur')==='fait'?[['Na-ri','Mon étoile est accrochée à ma manche. Avec elle et avec toi, on ne risque rien !','ravie']]:[]),
+        ...(etat('geste')==='fait'?[['Ji-won','On ouvre avec le geste de ta mère. Je te suis, Hana.','douce']]:[]),
+        ...(etat('defi')==='fait'?[['Hye-jin','Le solo du milieu est à toi. Montre-leur.','fiere']]:[]),
+        ...(duo&&duo!=='Yuna'?[[duo,'Après notre duo d’hier soir, plus rien ne me fait peur.','rire']]:[]),
+        ['Hana','Ma mère adorait ces fêtes. Ce soir, je danse aussi pour elle.','emue'],
+        ['Seo-jin','C’est à nous !','taquine']
       ],()=>{
-        api.openSheet('Le festival des chamans','C’EST À TOI, HANA','<p>Suis les mouvements quand ils atteignent la ligne lumineuse. Tout ce que tu as préparé ces trois derniers jours porte déjà le public : quoi qu’il arrive, le spectacle ira jusqu’au bout.</p>');
+        api.dialogue(null,'Suis les mouvements quand ils atteignent la ligne lumineuse. Tout ce que tu as préparé ces trois derniers jours porte déjà le public : quoi qu’il arrive, le spectacle ira jusqu’au bout.',{tenue:id});
         api.bouton('Entrer en scène',()=>spectacle());api.bouton('Mode lent',()=>spectacle(true),false);
-      },'Entrer en scène');
+      },'En place !',{tenue:id});
     }
     function spectacle(lent=false){
       const costume=tenue().id,liste=C.preparation(carnet,contexte()),elan=C.elan(liste),d=decor(),audio=api.audio();
@@ -270,11 +305,11 @@
     function apres(){
       const proche=C.prochesDe(carnet,contexte()).find(nom=>nom!=='Yuna');
       suite([
-        [proche,apresDanse[proche]],
-        ['Yuna','Hana ! J’ai crié si fort que je n’ai plus de voix !'],
-        ['Yuna','Tout à l’heure, je t’ai demandé jusqu’à quelle heure tu pouvais rester…'],
-        ['Hana','Jusqu’à la fin.']
-      ],lendemain,'Rester jusqu’à la fin');
+        [proche,apresDanse[proche],{'Seo-jin':'surprise','Ji-won':'douce','So-yeon':'douce','Hye-jin':'taquine'}[proche]||'ravie'],
+        ['Yuna','Hana ! J’ai crié si fort que je n’ai plus de voix !','rire'],
+        ['Yuna','Tout à l’heure, je t’ai demandé jusqu’à quelle heure tu pouvais rester…','sourire'],
+        ['Hana','Jusqu’à la fin.','emue']
+      ],lendemain,'Rester jusqu’à la fin',{tenue:tenue().id});
     }
     function lendemain(){
       api.closeSheet();

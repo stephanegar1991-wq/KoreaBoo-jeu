@@ -28,7 +28,7 @@
   };
   function market(host,{bouton,valider}){
     const q=Object.fromEntries(C.rayon.map(a=>[a.id,0]));
-    host.innerHTML='<div class="atelier at-market">'+consigne('Ara','Voilà la liste des stands. Tu as '+C.wons(C.budget)+' et pas un de plus. S’il reste de quoi, fais plaisir à l’équipe !')+
+    host.innerHTML='<div class="atelier at-market">'+consigne('Budget',C.wons(C.budget)+'. Les grands paquets reviennent moins cher, et un petit extra ferait plaisir à l’équipe.')+
       '<div class="at-besoins" aria-live="polite">'+C.besoins.map(b=>'<span data-besoin="'+b.id+'">'+b.nom+' <b></b></span>').join('')+'</div>'+
       '<div class="at-rayon">'+C.rayon.map(a=>'<div class="at-article'+(a.extra?' at-extra':'')+'" data-article="'+a.id+'"><svg viewBox="0 0 48 48" aria-hidden="true">'+dessins[a.besoin||a.id]+'</svg><strong>'+a.nom+'</strong><span>'+C.wons(a.prix)+'</span><div class="at-pas"><button type="button" data-moins="'+a.id+'" aria-label="Retirer : '+a.nom+'">−</button><output>0</output><button type="button" data-plus="'+a.id+'" aria-label="Ajouter : '+a.nom+'">+</button></div></div>').join('')+'</div>'+
       '<div class="at-caisse"><div class="at-jauge"><i></i></div><p aria-live="polite"></p></div></div>';
@@ -50,6 +50,7 @@
   }
 
   // --- Kimchi House -------------------------------------------------------
+  // Les commandes ont été passées de vive voix, dans la scène de dialogue.
   const bols={
     tteokbokki:['#c8321f','<g fill="#fff0de"><rect x="17" y="19" width="16" height="5" rx="2.5" transform="rotate(-20 25 21)"/><rect x="26" y="28" width="16" height="5" rx="2.5" transform="rotate(15 34 30)"/><rect x="15" y="31" width="14" height="5" rx="2.5" transform="rotate(35 22 33)"/></g><g fill="#5fa35b"><circle cx="34" cy="21" r="1.8"/><circle cx="25" cy="27" r="1.8"/></g>'],
     bibimbap:['#fbf3e4','<path d="M30 30 30 15a15 15 0 0 1 13 8z" fill="#5fa35b"/><path d="M30 30l13-7a15 15 0 0 1 0 15z" fill="#f08a3c"/><path d="M30 30l13 8a15 15 0 0 1-13 7z" fill="#7a4a86"/><path d="M30 30v15a15 15 0 0 1-13-7z" fill="#e8d28a"/><path d="M30 30l-13 8a15 15 0 0 1 0-15z" fill="#8a5a3a"/><path d="M30 30l-13-7a15 15 0 0 1 13-8z" fill="#c9e0a4"/><circle cx="30" cy="30" r="5" fill="#fff"/><circle cx="30" cy="30" r="2.6" fill="#ffb93d"/>'],
@@ -62,13 +63,6 @@
   function restaurant(host,{bouton,vider,portrait,valider}){
     const table=C.plats.map(p=>p.ami),ordre=melange(C.plats),justes=[];
     let n=0,rate=false;
-    function commande(i){
-      const nom=table[i];
-      host.innerHTML='<div class="atelier at-repas">'+consigne('Dae','Les filles du studio donnent un coup de main aux stands. Prends leurs commandes, et retiens bien qui veut quoi !')+
-        '<div class="at-commande">'+portrait(nom)+'<div><strong>'+nom+'</strong><p aria-live="polite">'+C.typo(C.commandes[nom])+'</p></div></div><p class="at-etape">Commande '+(i+1)+' sur '+table.length+'</p></div>';
-      vider();bouton(i+1<table.length?'Commande suivante':'Passer en cuisine',()=>i+1<table.length?commande(i+1):service()).focus({preventScroll:true});
-      if(i)bouton('Revenir',()=>commande(i-1),false);
-    }
     function service(message=''){
       const plat=ordre[n];
       host.innerHTML='<div class="atelier at-repas">'+consigne('Dae','C’est prêt ! À qui va ce plat ?')+
@@ -88,14 +82,14 @@
       host.innerHTML='<div class="atelier at-repas"><ul class="at-rappel">'+table.map(nom=>'<li><strong>'+nom+'</strong> '+C.commandes[nom]+'</li>').join('')+'</ul></div>';
       vider();bouton('Reprendre le service',()=>service());
     }
-    commande(0);
+    service();
   }
 
   // --- Dream Books --------------------------------------------------------
   function calligraphie(host,{bouton,valider,depart}){
     let mot=C.mots.find(m=>m.id===depart?.mot)||C.mots[0],encre=C.encres.find(e=>e.id===depart?.encre)||C.encres[0],trait=0,pas=0,trace=false,ecarts=[];
     host.innerHTML='<div class="atelier at-calligraphie"><div class="at-feuille"><canvas aria-label="Feuille de calligraphie"></canvas></div><div class="at-reglages">'+
-      consigne('Eun','Un seul mot, au-dessus de la scène. Choisis celui que tu veux offrir au quartier, puis suis le pinceau depuis le point lumineux.')+
+      consigne('Eun','Choisis ton mot, puis suis le pinceau depuis le point lumineux.')+
       '<div class="at-choix" role="group" aria-label="Mot de la bannière">'+C.mots.map(m=>'<button type="button" data-mot="'+m.id+'"><b lang="ko">'+m.ko+'</b><span>'+m.nom+'</span></button>').join('')+'</div>'+
       '<div class="at-nuances" role="group" aria-label="Couleur de l’encre">'+C.encres.map(e=>'<button type="button" data-encre="'+e.id+'" aria-label="'+e.nom+'" title="'+e.nom+'"><i style="background:'+e.couleur+'"></i></button>').join('')+'</div><p class="at-reponse" aria-live="polite"></p></div></div>';
     const canvas=host.querySelector('canvas'),reponse=host.querySelector('.at-reponse');
@@ -147,7 +141,7 @@
   function bouquets(host,{bouton,valider,depart,decor}){
     const choix=depart?[...depart.bouquets]:[null,null,null];let ruban=depart?.ruban||'or',place=0;
     const noms=['À gauche','Au centre','À droite'];
-    host.innerHTML='<div class="atelier at-fleurs"><canvas class="at-apercu" aria-label="Aperçu de la scène fleurie"></canvas><div class="at-reglages">'+consigne('Mira','Trois bouquets pour la scène. Choisis un emplacement, puis une fleur. Chacune raconte quelque chose.')+
+    host.innerHTML='<div class="atelier at-fleurs"><canvas class="at-apercu" aria-label="Aperçu de la scène fleurie"></canvas><div class="at-reglages">'+consigne('Mira','Choisis un emplacement, puis une fleur.')+
       '<div class="at-choix at-places" role="group" aria-label="Emplacement">'+noms.map((n,i)=>'<button type="button" data-place="'+i+'"><b>'+n+'</b><span></span></button>').join('')+'</div>'+
       '<div class="at-especes" role="group" aria-label="Fleur">'+C.fleurs.map(f=>'<button type="button" data-fleur="'+f.id+'"><canvas width="96" height="96" aria-hidden="true"></canvas><span>'+coupe(f.nom)+'</span></button>').join('')+'</div>'+
       '<div class="at-nuances" role="group" aria-label="Couleur du ruban">'+C.rubans.map(r=>'<button type="button" data-ruban="'+r.id+'" aria-label="Ruban '+r.nom.toLowerCase()+'" title="Ruban '+r.nom.toLowerCase()+'"><i style="background:'+r.couleur+'"></i></button>').join('')+'</div><p class="at-reponse" aria-live="polite"></p></div></div>';
@@ -177,7 +171,7 @@
   function beaute(host,{bouton,valider,costume,depart}){
     let accessoire=depart?.accessoire||null,teinte=depart?.teinte||null;
     host.innerHTML='<div class="atelier at-beaute"><div class="at-miroir"><img src="assets/festival/'+costume.image+'" alt="'+costume.name+'" class="visage-'+costume.id+'"></div><div class="at-reglages">'+
-      consigne('Jun','Regarde bien ton costume dans le miroir. Quel accessoire, et quelle couleur pour tes lèvres ? Tout doit parler la même langue.')+
+      consigne('Jun','Quel accessoire, et quelle couleur pour tes lèvres ?')+
       '<div class="at-choix" role="group" aria-label="Accessoire">'+C.accessoires.map(a=>'<button type="button" data-accessoire="'+a.id+'"><svg viewBox="0 0 48 48" aria-hidden="true">'+bijoux[a.id]+'</svg><span>'+a.nom+'</span></button>').join('')+'</div>'+
       '<div class="at-choix" role="group" aria-label="Teinte">'+C.teintes.map(a=>'<button type="button" data-teinte="'+a.id+'"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 23q9-13 16-11 4 1 4 3 0-2 4-3 7-2 16 11-9 14-20 14T4 23Z" fill="'+a.couleur+'"/><path d="M4 23q10-2 20 0 10-2 20 0-10 3-20 2-10 1-20-2Z" fill="#3a1020"/><path d="M15 30q9 4 18 0" stroke="#fff6" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span>'+a.nom+'</span></button>').join('')+'</div><p class="at-reponse" aria-live="polite"></p></div></div>';
     const reponse=host.querySelector('.at-reponse'),avis=bouton('Demander l’avis de Jun',()=>{
@@ -196,7 +190,7 @@
   function photo(host,{bouton,vider,valider,costume,depart}){
     const p={fond:depart?.fond||'neons',cadre:depart?.cadre||'blanc',place:depart?.place||'centre'};
     const groupe=(titre,cle,liste)=>'<div class="at-ligne"><span>'+titre+'</span><div class="at-choix at-fin" role="group" aria-label="'+titre+'">'+liste.map(x=>'<button type="button" data-'+cle+'="'+x.id+'"><span>'+x.nom+'</span></button>').join('')+'</div></div>';
-    host.innerHTML='<div class="atelier at-photo"><div class="at-cliche"><canvas aria-label="Photo de groupe"></canvas><i class="at-eclair"></i></div><div class="at-reglages">'+consigne('Bomi','Tout le monde en place ! Choisis le décor, le cadre et ta position. Après, ce sera à toi de déclencher.')+
+    host.innerHTML='<div class="atelier at-photo"><div class="at-cliche"><canvas aria-label="Photo de groupe"></canvas><i class="at-eclair"></i></div><div class="at-reglages">'+consigne('Bomi','Choisis le décor, le cadre et ta position.')+
       groupe('Décor','fond',C.fonds)+groupe('Hana','place',C.places)+groupe('Cadre','cadre',C.cadres)+'<p class="at-reponse" aria-live="polite"></p></div></div>';
     const canvas=host.querySelector('canvas'),reponse=host.querySelector('.at-reponse'),reglages=[...host.querySelectorAll('.at-ligne button')];
     let phase='pose',net=0,t0=0,horloge=0;
@@ -227,7 +221,7 @@
   const hauteur=t=>melodie.find(([a,b])=>t>=a&&t<=b)?.[2]??null;
   function karaoke(host,{bouton,vider,portrait,valider}){
     function partenaire(){
-      host.innerHTML='<div class="atelier at-karaoke">'+consigne('Sol','La salle du fond est à vous ! Avec qui veux-tu chanter la première chanson ?')+'<div class="at-convives at-duo" role="group" aria-label="Partenaire">'+C.amis.map(nom=>'<button type="button" data-duo="'+nom+'">'+portrait(nom)+'<span>'+nom+'</span></button>').join('')+'</div></div>';
+      host.innerHTML='<div class="atelier at-karaoke">'+consigne('Sol','Avec qui veux-tu chanter la première chanson ?')+'<div class="at-convives at-duo" role="group" aria-label="Partenaire">'+C.amis.map(nom=>'<button type="button" data-duo="'+nom+'">'+portrait(nom)+'<span>'+nom+'</span></button>').join('')+'</div></div>';
       vider();host.querySelectorAll('[data-duo]').forEach(b=>b.onclick=()=>chante(b.dataset.duo));
     }
     function chante(duo){

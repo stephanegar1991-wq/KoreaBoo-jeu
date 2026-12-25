@@ -1,50 +1,40 @@
 (() => {
   'use strict';
-  // Dialogue portraits are exact views of Nadia's validated reference sheets.
   const dancers=[
-    {id:'seo-jin',name:'Seo-jin',role:'Directrice du studio',color:'#f5ca94',x:.19,portrait:[1130,15,132,155],crop:[405,7,221,687],line:'Prête à travailler les mouvements ?'},
-    {id:'na-ri',name:'Na-ri',role:'K-pop',color:'#ff91c4',x:.32,portrait:[1147,12,128,146],crop:[387,8,165,514],line:'Tu verras, on va bien s’amuser !'},
-    {id:'ji-won',name:'Ji-won',role:'Danse traditionnelle',color:'#f6c68c',x:.45,portrait:[1243,39,132,181],crop:[397,13,224,610],line:'Prends ton temps. Le geste doit rester fluide.'},
-    {id:'so-yeon',name:'So-yeon',role:'Danse contemporaine',color:'#c7a6ff',x:.58,portrait:[1110,11,140,165],crop:[413,12,173,531],line:'Essaie de ressentir le mouvement plutôt que de le compter.'},
-    {id:'hye-jin',name:'Hye-jin',role:'Street dance',color:'#ff6a8a',x:.71,portrait:[1150,10,124,159],crop:[391,6,209,550],line:'On remet ça quand tu veux !'},
-    {id:'yu-jin',name:'Yu-jin',role:'Hip-hop / breakdance',color:'#bbf35c',x:.84,portrait:[1,685,190,333],crop:[389,7,248,653],line:'Trouve ton rythme, le reste suivra.'}
+    {id:'seo-jin',name:'Seo-jin',role:'Directrice du studio',color:'#f5ca94',x:.19,line:'Prête à travailler les mouvements ?'},
+    {id:'na-ri',name:'Na-ri',role:'K-pop',color:'#ff91c4',x:.32,line:'Tu verras, on va bien s’amuser !'},
+    {id:'ji-won',name:'Ji-won',role:'Danse traditionnelle',color:'#f6c68c',x:.45,line:'Prends ton temps. Le geste doit rester fluide.'},
+    {id:'so-yeon',name:'So-yeon',role:'Danse contemporaine',color:'#c7a6ff',x:.58,line:'Essaie de ressentir le mouvement plutôt que de le compter.'},
+    {id:'hye-jin',name:'Hye-jin',role:'Street dance',color:'#ff6a8a',x:.71,line:'On remet ça quand tu veux !'},
+    {id:'yu-jin',name:'Yu-jin',role:'Hip-hop / breakdance',color:'#bbf35c',x:.84,line:'Trouve ton rythme, le reste suivra.'}
   ];
   const byName=Object.fromEntries(dancers.map(d=>[d.name,d]));
-  const sheets=dancers.map(()=>new Image()),atlas=new Image();
-  function prepare(){
-    if(!atlas.src)atlas.src='assets/studio/dancers.png';
-    sheets.forEach((img,i)=>{if(!img.src)img.src='assets/studio/'+dancers[i].id+'.png'});
-    return [atlas,...sheets];
-  }
+  const atlas=new Image();
+  function prepare(){if(!atlas.src)atlas.src='assets/studio/dancers.png';return [atlas];}
   const lines=[
-    ['Seo-jin',"Salut ! Tu dois être Hana ? Yuna m'a parlé de toi."],
-    ['Hana',"Oui, elle m'a dit que vous cherchiez une danseuse pour le festival."],
-    ['Seo-jin',"Exactement ! Moi, c'est Seo-jin, je dirige le studio. Viens, je te présente les filles."],
-    ['Na-ri',"Salut ! Moi, c'est Na-ri."],
-    ['Ji-won',"Ji-won, enchantée."],
-    ['So-yeon',"Moi, c'est So-yeon. Bienvenue !"],
-    ['Hye-jin',"Hye-jin !"],
-    ['Yu-jin',"Et moi, Yu-jin."],
-    ['Hana',"Enchantée, les filles !"],
-    ['Seo-jin',"Pour le festival, on prépare une chorégraphie qui mélange danse traditionnelle et contemporaine. On va commencer par quelques mouvements simples."],
-    ['Hana',"Oh, je connais cet enchaînement ! Ma mère me l'avait appris."],
-    ['Seo-jin',"Parfait ! Place-toi à côté de Ji-won, écoute la musique et suis nos mouvements. Prête ?"],
-    ['Hana',"On y va !"]
+    ['Seo-jin',"Salut ! Tu dois être Hana ? Yuna m'a parlé de toi.",'sourire'],
+    ['Hana',"Oui, elle m'a dit que vous cherchiez une danseuse pour le festival.",'sourire'],
+    ['Seo-jin',"Exactement ! Moi, c'est Seo-jin, je dirige le studio. Viens, je te présente les filles.",'rire'],
+    ['Na-ri',"Salut ! Moi, c'est Na-ri.",'ravie'],
+    ['Ji-won',"Ji-won, enchantée.",'douce'],
+    ['So-yeon',"Moi, c'est So-yeon. Bienvenue !",'taquine'],
+    ['Hye-jin',"Hye-jin !",'ravie'],
+    ['Yu-jin',"Et moi, Yu-jin.",'ravie'],
+    ['Hana',"Enchantée, les filles !",'sourire'],
+    ['Seo-jin',"Pour le festival, on prépare une chorégraphie qui mélange danse traditionnelle et contemporaine. On va commencer par quelques mouvements simples.",'neutre'],
+    ['Hana',"Oh, je connais cet enchaînement ! Ma mère me l'avait appris.",'emue'],
+    ['Seo-jin',"Parfait ! Place-toi à côté de Ji-won, écoute la musique et suis nos mouvements. Prête ?",'taquine'],
+    ['Hana',"On y va !",'determinee']
   ];
   const after=[
-    ['Seo-jin',"Pas mal du tout ! Ça te dirait de rejoindre le groupe pour le festival ?"],
-    ['Hana',"Oui, avec plaisir !"],
-    ['Na-ri',"Bienvenue dans l'équipe !"],
-    ['Seo-jin',"Il te faudra aussi une tenue de scène. Passe chez Seoul Style, je vais les prévenir."],
-    ['Hana',"Merci ! À la prochaine répétition."]
+    ['Seo-jin',"Pas mal du tout ! Ça te dirait de rejoindre le groupe pour le festival ?",'sourire'],
+    ['Hana',"Oui, avec plaisir !",'sourire'],
+    ['Na-ri',"Bienvenue dans l'équipe !",'ravie'],
+    ['Seo-jin',"Il te faudra aussi une tenue de scène. Passe chez Seoul Style, je vais les prévenir.",'neutre'],
+    ['Hana',"Merci ! À la prochaine répétition.",'sourire']
   ];
-  function portrait(name){
-    // Yuna est cadrée dans l'illustration validée de la guirlande.
-    if(name==='Yuna')return '<div class="studio-portrait" role="img" aria-label="Yuna" style="--accent:#f3b98f"><svg viewBox="248 212 268 268" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="assets/prologue/24.webp" width="1536" height="864"/></svg></div>';
-    if(name==='Hana')return '<div class="studio-portrait hana-studio-portrait" role="img" aria-label="Hana Moon"></div>';
-    const d=byName[name];if(!d)return '';
-    const [x,y,w,h]=d.portrait;return '<div class="studio-portrait" role="img" aria-label="'+name+'" style="--portrait:url(assets/studio/'+d.id+'.png);--pw:'+w+';--ph:'+h+';--px:'+x+';--py:'+y+';--accent:'+d.color+'"><svg viewBox="'+x+' '+y+' '+w+' '+h+'" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="assets/studio/'+d.id+'.png" width="1536" height="1024"/></svg></div>';
-  }
+  // Les expressions des carnets et des activités viennent de la même planche que les conversations.
+  const portrait=name=>window.KoreaDialogue.portrait(name);
   // Draw only the transparent, isolated sprite cells; retain true character proportions.
   function draw(ctx,d,x,foot,height,t){
     const i=dancers.indexOf(d);if(i<0)return;
@@ -55,9 +45,6 @@
       const boundaries=[0,420,753,1090,1450,1770,2172],sx=boundaries[i],cell=boundaries[i+1]-sx;
       const scale=height/atlas.naturalHeight,w=cell*scale;
       ctx.rotate(sway*.002);ctx.drawImage(atlas,sx,0,cell,atlas.naturalHeight,-w/2,-height,w,height);
-    }else{
-      // While the isolated sprites load, keep the exact portrait visible as an interaction marker.
-      const source=sheets[i];if(source.naturalWidth){const [sx,sy,sw,sh]=d.crop,w=height*sw/sh;ctx.drawImage(source,sx,sy,sw,sh,-w/2,-height,w,height)}
     }
     ctx.restore();
   }

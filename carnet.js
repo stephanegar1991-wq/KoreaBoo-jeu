@@ -100,12 +100,46 @@
     {id:'geste',ami:'Ji-won',nom:'Le geste oublié',description:'Ji-won cherche un enchaînement ancien. Hana l’a appris avec sa mère.',lieu:'Dream Dance Studio · Hongdae'}
   ];
 
+  // Une confidence par personnage : sa question, trois réponses possibles pour Hana, et ce qu'il en retient.
+  // Hana garde son secret. Ses réponses peuvent le frôler, jamais le raconter.
+  const confidences={
+    'Yuna':{question:['Dis, avant Hongdae, tu vivais où ? Tu n’en parles jamais.','pensive'],reponses:[
+      {id:'montagne',texte:'En montagne. Longtemps.',reaction:['La montagne ? Voilà pourquoi tu regardes toujours le ciel ! Ici, il faut lever la tête un peu plus haut.','rire'],rappel:'J’ai cherché une photo de montagne pour le mur du café. Pour que tu te sentes chez toi.'},
+      {id:'partout',texte:'Un peu partout. Jamais longtemps.',reaction:['Alors pose ta valise ici. Le café ouvre tôt, et tu as déjà ta table.','sourire'],rappel:'Toujours à Hongdae ? Tant mieux. Ta table commence à te connaître.'},
+      {id:'aujourdhui',texte:'Je préfère te parler d’aujourd’hui.',reaction:['Va pour aujourd’hui. Et si un jour tu veux parler d’hier, je ferai du thé.','sourire'],rappel:'Le thé est prêt, si tu veux parler. Et si tu ne veux pas, il est bon quand même.'}]},
+    'Seo-jin':{question:['À chaque fois qu’une porte s’ouvre, tu regardes la sortie. Pourquoi ?','pensive'],reponses:[
+      {id:'habitude',texte:'Une vieille habitude.',reaction:['Garde-la. Une danseuse doit toujours savoir où elle est. Mais ici, personne ne te chassera.','douce'],rappel:'Aujourd’hui, tu n’as pas regardé la porte une seule fois.'},
+      {id:'peur',texte:'J’ai peur qu’on vienne me chercher.',reaction:['Alors place-toi près de moi. Personne n’entre dans mon studio sans me dire bonjour.','inquiete'],rappel:'J’ai changé ta place dans la formation. De là, tu vois toute la salle.'},
+      {id:'cafe',texte:'Je guette Na-ri. Elle me doit un café.',reaction:['Elle m’en doit onze. Fais la queue !','rire'],rappel:'Na-ri t’a remboursé ton café ? Moi non plus.'}]},
+    'Na-ri':{question:['Si tu étais une chanson, tu serais laquelle ? Réponds vite, sans réfléchir !','ravie'],reponses:[
+      {id:'berceuse',texte:'Une berceuse.',reaction:['Oh… Ma mère m’en chantait une tous les soirs. On en fera une version qui danse !','timide'],rappel:'J’ai posé un beat sur une berceuse. Ne le dis pas à Seo-jin, elle va vouloir le garder !'},
+      {id:'refrain',texte:'Un refrain impossible à oublier.',reaction:['Ça, c’est moi ! Bon, d’accord, on partage.','taquine'],rappel:'Tu es dans ma tête depuis ce matin. Le refrain, je veux dire !'},
+      {id:'silence',texte:'Le silence juste avant la musique.',reaction:['J’en ai la chair de poule ! C’est le meilleur moment, en vrai.','surprise'],rappel:'Maintenant, j’écoute le silence avant chaque morceau. C’est ta faute !'}]},
+    'Ji-won':{question:['Dans la danse des masques, on dit qu’un masque montre ce que le visage n’ose pas dire. Tu y crois ?','pensive'],reponses:[
+      {id:'cacher',texte:'Un masque sert surtout à se cacher.',reaction:['Parfois. Mais on choisit toujours celui que l’on porte. C’est déjà un aveu.','douce'],rappel:'J’ai repensé aux masques. Si tu en portes un, tu peux le poser ici.'},
+      {id:'vrai',texte:'Oui. On danse plus vrai quand personne ne nous voit.',reaction:['C’est ce que disait ma grand-mère. Presque mot pour mot.','surprise'],rappel:'Ma grand-mère t’aurait gardée des heures à table. Elle aimait les gens qui parlent vrai.'},
+      {id:'longtemps',texte:'J’en ai porté un trop longtemps.',reaction:['Alors je suis contente de voir ton visage, Hana.','douce'],rappel:'Tu as le visage reposé aujourd’hui. Ça te va bien.'}]},
+    'So-yeon':{question:['Tu préfères l’aube ou le crépuscule ?','pensive'],reponses:[
+      {id:'aube',texte:'L’aube. Tout est réparé.',reaction:['Réparé… C’est un joli mot pour un matin. Je vais danser avec.','douce'],rappel:'Je me suis levée pour voir l’aube. Tu avais raison, elle répare.'},
+      {id:'crepuscule',texte:'Le crépuscule. J’apprends à l’aimer.',reaction:['Il y a des heures qu’on apprivoise. Je resterai avec toi, si tu veux.','douce'],rappel:'Tu regardes le soir tomber avec moi, un de ces jours ?'},
+      {id:'midi',texte:'Midi. C’est l’heure de manger.',reaction:['Moi qui attendais un poème ! Je garde quand même ta réponse.','timide'],rappel:'Il est midi quelque part. Tu as mangé ?'}]},
+    'Hye-jin':{question:['Dis-moi un truc que personne ne sait sur toi. N’importe quoi.','taquine'],reponses:[
+      {id:'serrure',texte:'Je sais ouvrir n’importe quelle serrure.',reaction:['Ha ! Toi, je t’appelle le jour où Seo-jin perd ses clés.','rire'],rappel:'Seo-jin a encore perdu ses clés. J’ai failli donner ton nom.'},
+      {id:'rire',texte:'Je n’avais pas ri depuis des années.',reaction:['Bon. Alors on a du retard à rattraper. Ne compte pas sur moi pour être sage.','fiere'],rappel:'Je t’ai entendue rire, l’autre fois. Ça fait un peu de retard en moins.'},
+      {id:'toi',texte:'Toi d’abord.',reaction:['Je dors avec un tigre en peluche. Répète-le, et je nie tout.','crie'],rappel:'Le tigre s’appelle Général. Tu n’as rien entendu.'}]},
+    'Yu-jin':{question:['Si tout Séoul te regardait pendant une minute, tu ferais quoi ?','neutre'],reponses:[
+      {id:'danser',texte:'Je danserais.',reaction:['Bonne réponse ! Et moi, je ferais un salto juste derrière toi.','ravie'],rappel:'Une minute devant tout Séoul… J’ai déjà commencé la chorégraphie !'},
+      {id:'pardon',texte:'Je demanderais pardon.',reaction:['Pardon ? Une minute, c’est long. Il te resterait du temps pour danser.','emue'],rappel:'Ta minute, je n’ai pas oublié. Je te garde la fin pour danser.'},
+      {id:'cacher',texte:'Je me cacherais derrière toi.',reaction:['Vas-y, il y a de la place ! Mais je te pousse devant au refrain.','rire'],rappel:'La place derrière moi est toujours libre. Jusqu’au refrain !'}]}
+  };
+  const reponseDe=(c,nom)=>confidences[nom]?.reponses.find(r=>r.id===c.reponses?.[nom])||null;
+
   const objet=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
   const parmi=(liste,id,defaut=null)=>liste.some(x=>x.id===id)?id:defaut;
   const borne=(v,a,b)=>Math.min(b,Math.max(a,Math.round(Number(v))||0));
   // Une sauvegarde absente, ancienne ou abîmée donne toujours un carnet utilisable.
   function charger(donnees){
-    const d=objet(donnees)||{},c={market:null,restaurant:null,stationery:null,flowers:null,music:null,photo:null,karaoke:null,secondaires:{},soir:null,fin:d.fin===true};
+    const d=objet(donnees)||{},c={market:null,restaurant:null,stationery:null,flowers:null,music:null,photo:null,karaoke:null,secondaires:{},reponses:{},soir:null,fin:d.fin===true};
     const m=objet(d.market);if(m)c.market={extra:['lanternes','biscuits'].includes(m.extra)?m.extra:null,reste:borne(m.reste,0,budget)};
     const r=objet(d.restaurant);if(r)c.restaurant={justes:Array.isArray(r.justes)?danseuses.filter(n=>r.justes.includes(n)):[]};
     const s=objet(d.stationery);if(s)c.stationery={mot:parmi(mots,s.mot,'bom'),encre:parmi(encres,s.encre,'nuit')};
@@ -114,6 +148,7 @@
     const p=objet(d.photo);if(p)c.photo={fond:parmi(fonds,p.fond,'neons'),cadre:parmi(cadres,p.cadre,'blanc'),place:parmi(places,p.place,'centre'),nettete:borne(p.nettete,0,100)};
     const k=objet(d.karaoke);if(k&&amis.includes(k.duo))c.karaoke={duo:k.duo,justesse:borne(k.justesse,0,100)};
     for(const {id} of secondaires){const etat=objet(d.secondaires)?.[id];if(['demande','trouve','fait'].includes(etat))c.secondaires[id]=etat;}
+    const dites=objet(d.reponses)||{};for(const nom of amis)if(confidences[nom].reponses.some(r=>r.id===dites[nom]))c.reponses[nom]=dites[nom];
     const g=objet(d.soir);if(g)c.soir={ferveur:borne(g.ferveur,0,100),precision:borne(g.precision,0,100)};
     return c;
   }
@@ -125,6 +160,7 @@
     if(c.photo)for(const nom of danseuses)points[nom]++;
     if(c.karaoke){points.Yuna++;points[c.karaoke.duo]+=2;}
     for(const s of secondaires)if(c.secondaires[s.id]==='fait')points[s.ami]+=2;
+    for(const nom of amis)if(reponseDe(c,nom))points[nom]++;
     if(costume)points['Seo-jin']++;
     if((studio.best||0)>=75)points['Seo-jin']++;
     if(c.market?.extra==='biscuits')points['Yu-jin']++;
@@ -225,6 +261,7 @@
       dit(servi,'Le tteokbokki m’a fait pleurer. C’était exactement ça.');
       dit(costume==='cinq-couleurs','Les Cinq Couleurs sur un beat hip-hop. J’attends ça depuis toujours.');
     }
+    dit(reponseDe(c,nom),reponseDe(c,nom)?.rappel);
     return p.filter(Boolean);
   }
   // Les commerçants se souviennent aussi du travail terminé.
@@ -266,5 +303,5 @@
     return true;
   }
 
-  window.KoreaCarnet={recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,charger,liens,niveau,prochesDe,preparation,elan,ferveur,issue,aisance,reactions,bavardage,apres,nomDe};
+  window.KoreaCarnet={recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,confidences,reponseDe,charger,liens,niveau,prochesDe,preparation,elan,ferveur,issue,aisance,reactions,bavardage,apres,nomDe};
 })();

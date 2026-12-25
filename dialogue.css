@@ -1,0 +1,132 @@
+/* Conversations en visual novel. Le décor et les personnages sont derrière la fiche, qui devient la boîte de dialogue. */
+.vn{display:none}
+#sheet.dialogue{display:block;padding:0;background:#0d0717;backdrop-filter:none;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;
+ --corps:min(158dvh,150vw);--tete:9dvh;--bord:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));--bas:max(14px,env(safe-area-inset-bottom))}
+#sheet.dialogue .vn{display:block;position:absolute;inset:0;overflow:hidden}
+.vn-decor{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);object-fit:cover;filter:blur(3px) saturate(1.06) brightness(.8)}
+.vn-voile{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,transparent 42%,#0d071799 100%),linear-gradient(180deg,#0d071726 45%,#160a26d1 86%)}
+
+/* --- Personnages --- */
+.vn-troupe{position:absolute;inset:0;--place-1:25%;--place-2:47%;--place-hana:77%}
+.vn-troupe.a-deux{--place-1:17%;--place-2:44%;--place-hana:80%}
+.vn-troupe.seule{--place-hana:50%}
+.vn-perso{position:absolute;top:var(--tete);left:var(--place);z-index:1;transition:left .45s cubic-bezier(.2,.8,.3,1)}
+.vn-perso.est-hana{--place:var(--place-hana);top:calc(var(--tete) + 3dvh)}
+.vn-perso.devant{z-index:2}
+.vn-corps{transform-origin:0 100%}
+.vn-perso img{position:absolute;top:0;left:0;height:calc(var(--corps)*var(--taille));width:auto;max-width:none;transform:translateX(calc(var(--axe)*-100%));opacity:0;
+ filter:brightness(.66) saturate(.82);transition:opacity .28s,filter .28s;pointer-events:none}
+.vn-perso.parle img{filter:none}
+.vn-recit .vn-perso img{filter:brightness(.72) saturate(.9)}
+.vn-perso img.chargee.vue{opacity:1}
+.vn-perso.retourne img{transform:translateX(calc((1 - var(--axe))*-100%)) scaleX(-1)}
+.vn-signe{position:absolute;left:calc(var(--corps)*.075);top:calc(var(--corps)*-.012);width:clamp(34px,6.4dvh,54px);aspect-ratio:1;display:grid;place-items:center;border-radius:50% 50% 50% 8px;
+ background:#fff6fb;color:#8c2f73;font:900 clamp(18px,3.4dvh,29px)/1 var(--text);box-shadow:0 4px 14px #0d071780;opacity:0;visibility:hidden}
+.vn-perso.signale .vn-signe{opacity:1;visibility:visible}
+
+/* --- Repères et commandes --- */
+.vn-lieu{position:absolute;top:max(14px,env(safe-area-inset-top));left:var(--bord);margin:0;padding:6px 14px;border-radius:18px;background:#1a0f2bb3;border:1px solid #ffd6f03d;color:#ffe6f4;font:750 13px/1.3 var(--text)}
+.vn-outils{position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));right:calc(var(--bord) + 52px);display:flex;gap:7px}
+.vn-outils button{min-height:44px;padding:4px 13px;border-radius:22px;border:1px solid #ffd6f045;background:#1a0f2bb3;color:#ffeaf6;font:750 13px/1.2 var(--text);box-shadow:none;cursor:pointer}
+.vn-outils button[aria-pressed="true"]{background:#a3458f;border-color:#ffc9ec}
+.vn-historique{position:absolute;z-index:6;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;justify-items:center;padding:max(16px,env(safe-area-inset-top)) var(--bord) var(--bas);background:#140a22f2;cursor:default}
+.vn-historique[hidden]{display:none}
+.vn-lignes{width:min(820px,100%);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b279db #28163c;padding:4px 14px;box-sizing:border-box;outline:none}
+.vn-lignes p{margin:0 0 14px;color:#f7ecfb;font-size:16px;line-height:1.5;user-select:text;-webkit-user-select:text}
+.vn-lignes strong{display:block;font-size:14px;line-height:1.3}
+.vn-lignes .recit{font-style:italic;color:#dfcbe9}
+.vn-lignes .choix{padding-left:12px;border-left:2px solid #eebcff;color:#ffe2b4}
+.vn-historique>button{min-height:46px;min-width:170px;border-radius:15px}
+
+/* --- Boîte de dialogue --- */
+#sheet.dialogue .card{position:absolute;z-index:3;left:50%;bottom:var(--bas);width:min(1080px,calc(100% - 2*var(--bord)));max-height:none;box-sizing:border-box;margin-left:calc(min(1080px,100% - 2*var(--bord))/-2);
+ min-height:clamp(116px,23dvh,176px);padding:27px 26px 14px 22px;display:flex;flex-direction:column;overflow:visible;animation:none;border-radius:20px;
+ border:1px solid color-mix(in srgb,var(--vn-couleur) 62%,transparent);background:linear-gradient(160deg,#35204bf0,#1d1130f5 62%,#2a1737f2);box-shadow:0 14px 46px #0a0414b8,inset 0 1px #ffffff24}
+#sheet.dialogue .card-head{position:static;display:block;margin:0;padding:0;border:0;min-height:0}
+#sheet.dialogue .card-head>div{position:absolute;top:-23px;left:20px;max-width:calc(100% - 40px);display:flex;align-items:baseline;gap:11px;padding:4px 20px 6px;box-sizing:border-box;border-radius:15px;
+ background:linear-gradient(120deg,#4c2a63,#2e1a45);border:1px solid var(--vn-couleur);box-shadow:0 4px 15px #0a041499}
+#sheet.dialogue .card-head h2{margin:0;font-size:clamp(23px,3.6dvh,29px);line-height:1.2;color:var(--vn-couleur);white-space:nowrap}
+#sheet.dialogue .card-head .tag{font:750 12px/1.2 var(--text);letter-spacing:.01em;color:#eadbf3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet.dialogue .card-head .tag:empty{display:none}
+#sheet.dialogue #closeSheet{position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));right:var(--bord);background:#1a0f2bb3;border:1px solid #ffd6f045;box-shadow:none}
+#sheet.dialogue #sheetBody{flex:1;display:flex;align-items:flex-start;gap:18px;min-height:0}
+.vn-visage .studio-portrait{height:clamp(76px,14.5dvh,112px);border-color:var(--vn-couleur)}
+#sheetBody .vn-texte{flex:1;margin:0;min-width:0;color:#fffafd;font-size:clamp(17px,2.75dvh,23px);line-height:1.48;font-weight:650;text-wrap:pretty}
+.vn-reste{opacity:0}
+.vn-lecture{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.vn-recit .vn-visage{display:none}
+#sheet.dialogue.vn-recit .card-head>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}
+#sheetBody .vn-texte:is(.vn-recit *){font-style:italic;color:#f8e8ff}
+
+/* Une seule réponse : le bouton de la suite, dans la boîte. */
+#sheet.dialogue .card-actions{margin:4px 0 0;justify-content:flex-end;flex:none}
+#sheet.dialogue .card-actions button{min-height:44px;min-width:0;padding:6px 18px;font-size:15px}
+#sheet.dialogue .card-actions button:only-child:after{content:"▸";display:inline-block;margin-left:9px;opacity:.35}
+#sheet.dialogue.vn-pret .card-actions button:only-child:after{opacity:1}
+/* Plusieurs réponses : la liste s'affiche au-dessus, quand la phrase est finie. */
+#sheet.dialogue .card-actions:has(button:nth-child(2)){position:absolute;z-index:4;left:0;right:0;bottom:calc(100% + 38px);margin:0 auto;width:min(560px,100%);display:grid;grid-template-columns:minmax(0,1fr);gap:9px;visibility:hidden;opacity:0}
+#sheet.dialogue.vn-pret .card-actions:has(button:nth-child(2)){visibility:visible;opacity:1}
+#sheet.dialogue .card-actions:has(button:nth-child(2)) button{min-height:52px;padding:8px 20px;border:1px solid #e9b9f59e;border-radius:17px;background:linear-gradient(110deg,#402557f2,#2a183ff5);box-shadow:0 6px 20px #0a041499,inset 0 1px #ffffff1f;color:#fff6fc;font-size:clamp(15px,2.3dvh,18px);line-height:1.25;text-align:center}
+#sheet.dialogue .card-actions:has(button:nth-child(2)) button:is(:hover,:focus-visible){border-color:#ffd7f3;background:linear-gradient(110deg,#87407e,#583080)}
+#sheet.dialogue button:focus-visible{outline:2px solid #ffe6b7;outline-offset:2px}
+
+.studio-portrait.visage{background-image:url(assets/dialogue/visages.webp);background-size:900% 800%}
+.studio-portrait.visage-seul{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 30%,#8a6794,#47304f)}
+.studio-portrait.visage-seul img{position:absolute;top:4%;left:50%;height:520%;width:auto;max-width:none;transform:translateX(calc(var(--axe)*-100%))}
+
+@media(prefers-reduced-motion:no-preference){
+ #sheet.dialogue .vn-decor{animation:vnDecor .5s both}
+ #sheet.dialogue .vn-corps{animation:vnEntre .42s cubic-bezier(.2,.8,.3,1) both,vnSouffle 5.2s 1s ease-in-out infinite}
+ .vn-perso.est-hana .vn-corps{--cote:1;animation-delay:0s,2.4s}
+ .vn-perso.signale .vn-signe{animation:vnSigne 1.5s both}
+ #sheet.dialogue.vn-pret .card-actions button:only-child:after{animation:vnSuite 1s ease-in-out infinite}
+ #sheet.dialogue.vn-pret .card-actions:has(button:nth-child(2)) button{animation:vnChoix .3s both}
+ #sheet.dialogue.vn-pret .card-actions:has(button:nth-child(2)) button:nth-child(2){animation-delay:.05s}
+ #sheet.dialogue.vn-pret .card-actions:has(button:nth-child(2)) button:nth-child(n+3){animation-delay:.1s}
+}
+@keyframes vnDecor{from{opacity:0}}
+@keyframes vnEntre{from{opacity:0;transform:translateX(calc(var(--cote,-1)*5vw))}}
+@keyframes vnSouffle{0%,100%{scale:1}50%{scale:1 1.004}}
+@keyframes vnSigne{0%{transform:scale(.3)}18%{transform:scale(1.15)}30%,82%{transform:none;opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+@keyframes vnSuite{50%{transform:translateX(4px)}}
+@keyframes vnChoix{from{opacity:0;transform:translateY(9px)}}
+
+/* --- Téléphone couché --- */
+@media(max-height:520px) and (orientation:landscape){
+ #sheet.dialogue{--tete:11dvh;--bas:max(8px,env(safe-area-inset-bottom))}
+ #sheet.dialogue .card{min-height:112px;padding:19px 16px 8px 14px;border-radius:16px}
+ #sheet.dialogue .card-head>div{top:-18px;left:14px;padding:2px 14px 3px;border-radius:12px}
+ #sheet.dialogue .card-head h2{font-size:20px}
+ #sheet.dialogue #sheetBody{gap:12px}
+ .vn-visage .studio-portrait{height:66px;border-radius:10px}
+ #sheetBody .vn-texte{font-size:16px;line-height:1.38}
+ #sheet.dialogue .card-actions{margin:0}
+ #sheet.dialogue .card-actions:has(button:nth-child(2)){bottom:calc(100% + 26px);width:min(600px,100%);gap:6px}
+ #sheet.dialogue .card-actions:has(button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #sheet.dialogue .card-actions:has(button:nth-child(2)) button{min-height:44px;padding:4px 12px;font-size:15px;border-radius:14px}
+ .vn-lieu{font-size:12px;padding:4px 11px}
+ .vn-lignes p{font-size:14px;margin-bottom:9px}
+}
+/* Très petit écran couché : la boîte se resserre pour laisser les réponses sous les commandes. */
+@media(max-height:350px) and (orientation:landscape){
+ #sheet.dialogue .card:has(.card-actions button:nth-child(3)){min-height:84px;padding-bottom:5px}
+ #sheet.dialogue .card:has(.card-actions button:nth-child(3)) .studio-portrait{height:56px}
+ #sheet.dialogue .card-actions:has(button:nth-child(2)){bottom:calc(100% + 22px);gap:4px}
+}
+
+/* --- Téléphone debout : une personne à la fois, au centre --- */
+@media(max-aspect-ratio:4/5){
+ #sheet.dialogue{--corps:min(126dvh,265vw);--tete:max(86px,12dvh)}
+ .vn-troupe,.vn-troupe.a-deux{--place-1:50%;--place-2:50%;--place-hana:50%}
+ .vn-perso{transition:none}
+ .vn-perso:not(.devant) img.chargee.vue{opacity:0}
+ .vn-recit .vn-perso.est-hana img.chargee.vue{opacity:1}
+ #sheet.dialogue .card{min-height:186px;padding:27px 16px 12px}
+ #sheet.dialogue #sheetBody{gap:12px}
+ .vn-visage .studio-portrait{height:76px}
+ #sheetBody .vn-texte{font-size:17px}
+ .vn-lieu{top:calc(max(10px,env(safe-area-inset-top)) + 52px)}
+ .vn-outils{left:var(--bord);right:auto}
+ #sheet.dialogue .card-actions{margin-top:10px}
+ #sheet.dialogue .card-actions:has(button:nth-child(2)) button{min-height:48px}
+}

@@ -155,14 +155,14 @@
     {id:'danpatppang',name:'Danpatppang',ko:'단팥빵',description:'Brioche aux haricots rouges sucrés · Thé',position:'100%'}
   ];
   const cafeLines = [
-    ['Yuna','Voilà ta commande ! Au fait, tu te souviens que tu m’avais parlé des danses traditionnelles que ta mère t’avait apprises ?'],
-    ['Hana','Oui… Pourquoi ?'],
-    ['Yuna','Une habituée du café prépare un spectacle pour le festival des chamans. Une des danseuses ne pourra finalement pas participer. J’ai tout de suite pensé à toi.'],
-    ['Hana','Moi ? Ça fait des années que je n’ai pas dansé devant quelqu’un.'],
-    ['Yuna','Tu pourrais au moins assister à une répétition au Dream Dance Studio. Ça ne t’engage à rien.'],
-    ['Hana','Ma mère adorait ces fêtes traditionnelles… Ça me ferait plaisir de retrouver cette ambiance. D’accord, je vais passer les voir.'],
-    ['Yuna','Super ! Et si tu as envie de donner un coup de main, le Seoul Market et le Kimchi House cherchent aussi des bénévoles pour les préparatifs.'],
-    ['Hana','Je vais aller me renseigner. Ça me fera du bien de m’investir un peu dans la vie du quartier.']
+    ['Yuna','Voilà ta commande ! Au fait, tu te souviens que tu m’avais parlé des danses traditionnelles que ta mère t’avait apprises ?','sourire'],
+    ['Hana','Oui… Pourquoi ?','neutre'],
+    ['Yuna','Une habituée du café prépare un spectacle pour le festival des chamans. Une des danseuses ne pourra finalement pas participer. J’ai tout de suite pensé à toi.','sourire'],
+    ['Hana','Moi ? Ça fait des années que je n’ai pas dansé devant quelqu’un.','inquiete'],
+    ['Yuna','Tu pourrais au moins assister à une répétition au Dream Dance Studio. Ça ne t’engage à rien.','pensive'],
+    ['Hana','Ma mère adorait ces fêtes traditionnelles… Ça me ferait plaisir de retrouver cette ambiance. D’accord, je vais passer les voir.','emue'],
+    ['Yuna','Super ! Et si tu as envie de donner un coup de main, le Seoul Market et le Kimchi House cherchent aussi des bénévoles pour les préparatifs.','rire'],
+    ['Hana','Je vais aller me renseigner. Ça me fera du bien de m’investir un peu dans la vie du quartier.','sourire']
   ];
   const savedCafe = loadJson(cafeOrderKey, {order:null,stage:'order',line:0});
   let cafeTutorial = {
@@ -741,7 +741,9 @@
     [.704,.255,.88,.551],[.314,.603,.864,.729],[.761,.323,.896,.565],
     [.562,.233,.366,.785],[.566,.315,.906,.738],[.814,.27,.603,.449],[.391,.173,.862,.645]
   ];
-  const staff=['service','sage','tan','coal','sage','tan','coal','coat','tan','sage'];
+  // Silhouette choisie par le joueur, ou rien quand il joue Hana Moon. Le commerçant porte toujours une autre apparence.
+  const playerLook=()=>['coat','tan','sage','coal'][portraitIndex()];
+  const clerkOf=(shop=currentShop)=>KoreaCommercants.de(shop.id,playerLook());
   const preloadedArt=new Map();
   function roomAssets(id){
     if(id==='arcade')return DreamStudio.resources;
@@ -750,8 +752,9 @@
       return preloadedArt.get(path);
     };
     if(id==='cafe')return [...SakuraExpansion.resources,art('quests/sakura-breakfast')];
-    if(id==='fashion')return festivalCostumes.map(c=>art('festival/'+c.image.slice(0,-4)));
-    return [];
+    const clerk=KoreaCommercants.resources(KoreaCommercants.de(id,playerLook()));
+    if(id==='fashion')return [...clerk,...festivalCostumes.map(c=>art('festival/'+c.image.slice(0,-4)))];
+    return clerk;
   }
   function roomIndex(){return shops.indexOf(currentShop);}
   function roomTargets(){
@@ -786,7 +789,7 @@
     else ShopInteriors.draw(ctx,id,image,idx,segmentW,h,camera,viewW,light,t,lens);
     if(id==='cafe'){
       SakuraExpansion.paint(ctx,segmentW,h,light,t);
-      SakuraExpansion.guide(ctx,segmentW,h,player.x+player.w/2,player.y+player.h,t);
+      if(!decorSeul)SakuraExpansion.guide(ctx,segmentW,h,player.x+player.w/2,player.y+player.h,t);
     }
     const lightingAt=x=>{
       const base=(currentShop.custom?Venues:ShopInteriors).lighting(id,x,segmentW,h,camera,viewW,light);
@@ -797,10 +800,7 @@
     const staffX=id==='cafe'?.835*segmentW:lens.project((currentShop.spots||stations[idx])[3]*segmentW,lens.feet);
     const selected=nearestInteriorTarget();
     const clerk=()=>{
-      const look=portraitIndex();
-      const model=currentShop.model||staff[idx];
-      const same=['coat','tan','sage','coal'][look]===model;
-      const key=same?['sage','coal','coat','tan'][look]:model;
+      if(decorSeul)return;
       const dir=px<staffX?-1:1;
       const attention=clamp(1-Math.abs(staffX-px)/350,0,1);
       if(id==='cafe'){
@@ -818,10 +818,10 @@
         tint.behindCounter=true;
         ctx.beginPath();ctx.rect(0,0,segmentW,lens.counter);ctx.clip();
       }
-      life.stand(ctx,key,staffX,lens.feet,roomHeight(lens.feet),dir,t,tint,dir*attention*.018);
+      KoreaCommercants.dessine(ctx,clerkOf(),staffX,lens.feet,roomHeight(lens.feet),dir,t,tint,dir*attention*.018);
       ctx.restore();
     };
-    if(id==='arcade'){for(const npc of DreamStudio.dancers)DreamStudio.draw(ctx,npc,lens.project(npc.x*segmentW,lens.feet),lens.feet,roomHeight(lens.feet)*.96,t);}
+    if(id==='arcade'){if(!decorSeul)for(const npc of DreamStudio.dancers)DreamStudio.draw(ctx,npc,lens.project(npc.x*segmentW,lens.feet),lens.feet,roomHeight(lens.feet)*.96,t);}
     else if(id==='cafe'||lens.counter||foot>=lens.feet)clerk();
     const cafeGuests=id==='cafe'?SakuraExpansion.actors(segmentW,h,reducedMotion.matches):[];
     const drawGuest=g=>SakuraExpansion.drawActor(ctx,g,h,reducedMotion.matches);
@@ -830,7 +830,7 @@
     const staffClip=id==='cafe'&&SakuraExpansion.clipStaff(ctx,segmentW,h,px,foot);
     const cafePose=id==='cafe'?cafeSequence?.pose:null;
     const poseMove=cafePose?{...movement,weight:0,turn:0,depth:0,cafeAction:cafePose}:movement;
-    life.drawPerson(ctx,portrait,px,foot,roomHeight(foot),player.dir,player.walk,player.anim!=='idle',lightingAt(px),t,avatar,false,player.anim==='run',null,poseMove);
+    if(!decorSeul)life.drawPerson(ctx,portrait,px,foot,roomHeight(foot),player.dir,player.walk,player.anim!=='idle',lightingAt(px),t,avatar,false,player.anim==='run',null,poseMove);
     if(staffClip)ctx.restore();
     if(id==='cafe'){
       if(cafePose?.kind==='coffee')SakuraExpansion.coffeeEffect(ctx,segmentW,h,cafePose.time);
@@ -842,7 +842,7 @@
       if(currentShop.custom)RoomDepth.foreground(ctx,id,image,segmentW,h,camera,viewW,px,lens);
       else ShopInteriors.foreground(ctx,id,image,idx,segmentW,h,camera,viewW,px,lens);
     }
-    for(const item of roomTargets()){
+    if(!decorSeul)for(const item of roomTargets()){
       if(item.type==='exit'||item.prop?.type==='bar-passage'||(id==='cafe'&&cafeSequence))continue;
       const isStaff=item.type==='npc',active=selected?.x===item.x;
       if(id==='cafe'&&!active&&Math.abs(item.x-px)>h*.24)continue;
@@ -938,7 +938,7 @@
         life.enqueue(ground+80,paintBus);
         life.pedestrians(ctx,time,worldW,viewH,camera,visibleWidth,foot+(movement.depth||0),false);
       }
-      if(!HongdaeBus.busy)drawHero();
+      if(!HongdaeBus.busy&&!decorSeul)drawHero();
       if(district){district.ahead(ctx,HongdaeWeather.evening(time),ground,camera,visibleWidth);paintBus();}
       if(district)district.foreground(ctx,time,camera,visibleWidth,ground,x,streetSpan,walkLine);
       else{
@@ -1365,6 +1365,7 @@
   }
 
   function enterShop(shop) {
+    KoreaDialogue.prepare(shop.id==='arcade'?DreamStudio.dancers.map(d=>d.name):[shop.room.npc.name],clerkOf(shop));
     returnScene=scene;returnStreetX = clamp(shopWorldX(shop) - player.w / 2, 0, activeWorldWidth() - player.w);
     startTransition({shop,room:shop.custom?Venues.load(shop):interiors[shops.indexOf(shop)>>1],extra:roomAssets(shop.id)}, () => {
       cafeSequence=null; currentShop = shop; scene = 'interior'; if(shop.id==='cafe'){SakuraExpansion.reset();stage.classList.add('sakura-room');} refreshTrackedQuest(); player.x = viewH * (shop.custom?.195:.306); player.y = roomBottom - viewH*.1;
@@ -1381,9 +1382,9 @@
     });
   }
 
-  const sheetModes=['cafe-dialogue','studio-dialogue','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','bilan-ouvert'];
+  const sheetModes=['dialogue','vn-pret','vn-recit','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','bilan-ouvert'];
   function openSheet(title, tag, body, actions = []) {
-    DreamStudio.stop();KoreaAteliers.stop();
+    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();
     clearTimeout(toastTimer);$('#toast').classList.remove('show');
     sheet.classList.remove(...sheetModes);
     resetKeys();
@@ -1408,7 +1409,7 @@
     sheet.classList.add('open');
   }
 
-  function closeSheet() { DreamStudio.stop();KoreaAteliers.stop();sheet.classList.remove('open',...sheetModes); }
+  function closeSheet() { DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();sheet.classList.remove('open',...sheetModes); }
 
   function interact() {
     if (transition || menu.open || !welcome.hidden || sheet.classList.contains('open')) return;
@@ -1434,8 +1435,7 @@
     if(target.prop?.questId&&!story.completed.includes(target.prop.questId)&&!availableJournalMissions().some(m=>m.id===target.prop.questId)){openSheet(target.prop.name,'EXPLORATION','<p>Tu pourras retrouver cette activité lorsque les préparatifs auront avancé.</p>');return;}
     if (target.type === 'npc') {
       const npc = target.npc;
-      if(currentShop.custom){openSheet(npc.name,npc.role+' · '+currentShop.name,'<p>'+npc.line+'</p>',[['Merci',{}]]);return}
-      openSheet(npc.name, `${npc.role.toUpperCase()} · ${currentShop.name.toUpperCase()}`, `<p>${npc.line}</p><p><strong>Pour la fête :</strong> ${currentShop.purpose}</p>`, [['Continuer la conversation', { message: `${npc.name} te sourit et retourne à son activité.` }]]);
+      studioTalk(npc.name,npc.line,closeSheet,currentShop.custom?'Merci !':'À bientôt');
       return;
     }
     const prop = target.prop;
@@ -1451,29 +1451,26 @@
     if(!cafeActive()){
       if(target.type!=='npc'&&type!=='counter')return false;
       if(festivalNeedsBriefing()){openFestivalBriefing();return true;}
-      openSheet('Yuna','BARISTA · SAKURA CAFÉ','<div class="studio-dialogue-content">'+DreamStudio.portrait('Yuna')+'<p>'+(chapitre.parole('Yuna')||'Installe-toi, la table près de la fenêtre est à toi.')+'</p></div>');
-      if(!SakuraExpansion.hasAccess()){
-        const practice=document.createElement('button');practice.type='button';practice.className='primary';practice.textContent='Découvrir le métier de barista';
-        practice.onclick=()=>{SakuraExpansion.authorize();openSheet('Yuna','INITIATION BARISTA','<p>Repère les flèches et « Accès comptoir » au bout du bar. Approche-toi puis sélectionne Entrer au bar. Je te montrerai le poste espresso.</p>',[['Merci Yuna !',{}]]);};
-        $('#sheetActions').appendChild(practice);
-      }
+      dialogue('Yuna',chapitre.parole('Yuna')||'Installe-toi, la table près de la fenêtre est à toi.');
+      if(!SakuraExpansion.hasAccess())studioButton('Découvrir le métier de barista',()=>{
+        SakuraExpansion.authorize();
+        studioTalk('Yuna','Repère les flèches et « Accès comptoir » au bout du bar. Approche-toi puis sélectionne Entrer au bar. Je te montrerai le poste espresso.',closeSheet,'Merci Yuna !',{humeur:'sourire'});
+      });
       for(const [label,action] of chapitre.propositions('Yuna'))studioButton(label,action);
-      const replay=document.createElement('button');replay.type='button';replay.textContent='Rejouer la rencontre';
-      replay.addEventListener('click',()=>{
+      studioButton('Rejouer la rencontre',()=>{
         cafeBeforeReplay=cafeTutorial;
         cafeReplay=true;
         cafeTutorial={order:null,stage:'order',line:0};
-        openCafeMenu();
+        greetAtCafe();
       });
-      $('#sheetActions').appendChild(replay);
+      studioButton('À bientôt',closeSheet);
       return true;
     }
     if(target.type==='npc'||type==='counter'){
       if(cafeTutorial.stage==='dialogue'){
-        toast('Yuna : Retrouvons-nous à la table près de la fenêtre.');
-      }else{
-        openCafeMenu();
-      }
+        studioTalk('Yuna','Retrouvons-nous à la table près de la fenêtre.',closeSheet,'J’arrive',{humeur:'sourire'});
+      }else if(cafeTutorial.order)openCafeMenu();
+      else greetAtCafe();
       return true;
     }
     if(type==='table'){
@@ -1513,13 +1510,14 @@
     return false;
   }
 
+  function greetAtCafe(){studioTalk('Yuna','Salut Hana ! Tu prends quoi aujourd’hui ?',openCafeMenu,'Regarder la carte',{humeur:'rire'});}
   function openCafeMenu(){
     let selected=cafeTutorial.order;
     const cards=cafeMenu.map(meal=>`<button type="button" class="cafe-meal" data-meal="${meal.id}" aria-pressed="${selected===meal.id}">
       <span class="cafe-meal-photo" style="--meal-position:${meal.position}" aria-hidden="true"></span>
       <span class="cafe-meal-copy"><strong>${meal.name}</strong><span class="meal-ko" lang="ko">${meal.ko}</span><span class="meal-description">${meal.description}</span></span>
     </button>`).join('');
-    openSheet('Sakura Café','PETIT-DÉJEUNER',`<div class="cafe-menu"><p class="cafe-greeting"><strong>Yuna</strong> · Salut Hana ! Tu prends quoi aujourd’hui ?</p><div class="cafe-meals" role="group" aria-label="Choisir le petit-déjeuner">${cards}</div></div>`);
+    openSheet('Sakura Café','PETIT-DÉJEUNER',`<div class="cafe-menu"><div class="cafe-meals" role="group" aria-label="Choisir le petit-déjeuner">${cards}</div></div>`);
     const confirm=document.createElement('button');
     confirm.type='button';confirm.className='primary';confirm.textContent='Commander';confirm.disabled=!selected;
     const meals=$('#sheetBody').querySelectorAll('[data-meal]');
@@ -1532,8 +1530,7 @@
       if(!cafeMenu.some(meal=>meal.id===selected))return;
       cafeTutorial={order:selected,stage:'table',line:0};
       saveCafeTutorial();
-      closeSheet();
-      toast('Yuna : Installe-toi à la table près de la fenêtre, je t’apporte ta commande.');
+      studioTalk('Yuna','Installe-toi à la table près de la fenêtre, je t’apporte ta commande.',closeSheet,'Merci Yuna !',{humeur:'sourire'});
     });
     $('#sheetActions').appendChild(confirm);
   }
@@ -1541,12 +1538,8 @@
   function openCafeDialogue(){
     if(!cafeActive()||!cafeTutorial.order)return;
     const index=cafeTutorial.line;
-    const [speaker,line]=cafeLines[index];
-    openSheet(speaker,'',`<p class="cafe-dialogue-line" aria-live="polite">${line}</p>`);
-    sheet.classList.add('cafe-dialogue');
-    const next=document.createElement('button');
-    next.type='button';next.className='primary';next.textContent=index===cafeLines.length-1?'Terminer':'Continuer';
-    next.addEventListener('click',()=>{
+    const [speaker,line,humeur]=cafeLines[index];
+    studioTalk(speaker,line,()=>{
       if(index!==cafeTutorial.line||!cafeActive())return;
       if(index===cafeLines.length-1){
         closeSheet();
@@ -1561,10 +1554,8 @@
         cafeTutorial.line=index+1;
         saveCafeTutorial();
         openCafeDialogue();
-        $('#sheetActions').querySelector('button')?.focus({preventScroll:true});
       }
-    });
-    $('#sheetActions').appendChild(next);
+    },index===cafeLines.length-1?'Terminer':'Continuer',{humeur});
   }
 
   // Rehearsal progress and calendar are independent of the ambient day/night cycle.
@@ -1576,10 +1567,26 @@
   function studioButton(label,action,primary=true){
     const button=document.createElement('button');button.type='button';button.textContent=label;if(primary)button.className='primary';button.onclick=action;$('#sheetActions').appendChild(button);return button;
   }
-  function studioTalk(speaker,line,action,label='Continuer'){
-    openSheet(speaker,DreamStudio.byName[speaker]?.role||'',`<div class="studio-dialogue-content">${DreamStudio.portrait(speaker)}<p aria-live="polite">${KoreaCarnet.typo(line)}</p></div>`);
-    sheet.classList.add('studio-dialogue');studioButton(label,action);
+  // Une réplique dans la scène de dialogue. Les réponses s'ajoutent ensuite avec studioButton.
+  function dialogue(speaker,line,options){
+    if(KoreaDialogue.actif)$('#sheetActions').replaceChildren();
+    else{openSheet('','','');sheet.classList.add('dialogue');}
+    KoreaDialogue.dit(speaker,line,options);
   }
+  function studioTalk(speaker,line,action,label='Continuer',options){dialogue(speaker,line,options);studioButton(label,action);}
+  // Photographie du lieu où se trouve Hana, pour le fond de la conversation.
+  let decorSeul=false;
+  function photoDecor(toile){
+    decorSeul=true;
+    try{
+      draw();toile.width=960;toile.height=Math.max(1,Math.round(960*canvas.height/canvas.width));
+      toile.getContext('2d').drawImage(canvas,0,0,toile.width,toile.height);
+    }finally{decorSeul=false;draw();}
+  }
+  KoreaDialogue.installe({sheet,decor:photoDecor,
+    avatar:playerLook,
+    interlocuteur:()=>scene==='interior'?{role:currentShop.room.npc.role,couleur:currentShop.room.accent,qui:clerkOf()}:{},
+    lieu:()=>(scene==='interior'?currentShop.name:'Hongdae')+(festival.day<=festivalDays?' · J-'+daysBeforeFestival():chapitre.fini?'':' · Le grand soir')});
   function interactStudio(npc){
     if(!story.completed.includes('cafe')){studioTalk(npc.name,'Salut ! On prépare le festival. Passe d’abord voir Yuna au Sakura Café.',closeSheet,'À bientôt');return;}
     if(!story.completed.includes('arcade')){
@@ -1588,20 +1595,20 @@
       if(studio.stage==='after')return studioDialogue(true);
       studioDialogue(false);return;
     }
-    studioTalk(npc.name,chapitre.parole(npc.name,npc.line),()=>studioPracticeMenu(true),'S’entraîner');
+    dialogue(npc.name,chapitre.parole(npc.name,npc.line));studioButton('S’entraîner',()=>studioPracticeMenu(true));
     for(const [label,action] of chapitre.propositions(npc.name))studioButton(label,action,false);
     studioButton('À bientôt',closeSheet,false);
   }
   function studioDialogue(after){
     const lines=after?DreamStudio.after:DreamStudio.lines;
     const index=Math.min(lines.length-1,studio.line);
-    const [speaker,line]=lines[index];
+    const [speaker,line,humeur]=lines[index];
     studioTalk(speaker,line,()=>{
       if(index===lines.length-1){
         if(after){studio.stage='done';studio.line=0;studio.joined=true;saveStudio();closeSheet();completeQuest('arcade','Hana a rejoint la troupe. Seoul Style est disponible !');}
         else {studio.stage='rhythm';studio.line=0;saveStudio();studioPracticeMenu(false);}
       }else {studio.line=index+1;saveStudio();studioDialogue(after);}
-    },index===lines.length-1?(after?'Terminer':'Commencer'): 'Continuer');
+    },index===lines.length-1?(after?'Terminer':'Commencer'):'Continuer',{humeur});
   }
   function studioPracticeMenu(free){
     openSheet(free?'Entraînement libre':'Première répétition','DREAM DANCE STUDIO',`<p>Une courte initiation : suis les mouvements au bon moment. ${free?'Teste ton rythme et améliore ton record.':'Le résultat ne bloque pas la mission.'}</p><div class="studio-summary"><span>Danse · ${studio.xp||0} XP</span><span>Record · ${studio.best||0}%</span></div>`);
@@ -1635,15 +1642,15 @@
   let fittingIntroduced=loadJson(fashionFittingKey,{introduced:false}).introduced===true;
   const fittingAvailable=()=>story.completed.includes('fashion')||availableJournalMissions().some(m=>m.id==='fashion');
   const fashionDialogue=[
-    ['Minji','Salut Hana ! Seo-jin m’a prévenue de ta venue. J’ai préparé trois costumes pour le spectacle.'],
-    ['Hana','Super ! Je peux les essayer ?'],
+    ['Minji','Salut Hana ! Seo-jin m’a prévenue de ta venue. J’ai préparé trois costumes pour le spectacle.','sourire'],
+    ['Hana','Super ! Je peux les essayer ?','sourire'],
     ['Minji','Bien sûr. Prends ton temps et choisis celui dans lequel tu te sens le mieux.']
   ];
   function fashionObjective(){return fittingIntroduced?'Essayer les costumes et choisir sa tenue de scène.':'Retrouver Minji chez Seoul Style.';}
   function interactFestivalCostumes(target){
     if(target.type!=='npc'&&!['rack','counter'].includes(target.prop?.type))return false;
     if(!fittingAvailable()){
-      openSheet('Minji','SEOUL STYLE','<p>Bienvenue ! Reviens me voir après ta rencontre avec Seo-jin au studio. On choisira ton costume ensemble.</p>',[['À bientôt',{}]]);
+      studioTalk('Minji','Bienvenue ! Reviens me voir après ta rencontre avec Seo-jin au studio. On choisira ton costume ensemble.',closeSheet,'À bientôt');
       return true;
     }
     if(fittingIntroduced||chosenFestivalCostume()||story.completed.includes('fashion'))openFestivalFitting();
@@ -1651,14 +1658,11 @@
     return true;
   }
   function openFashionDialogue(index){
-    const [speaker,line]=fashionDialogue[index];
-    const image=speaker==='Hana'?DreamStudio.portrait('Hana'):'';
-    openSheet(speaker,speaker==='Minji'?'CONSEILLÈRE · SEOUL STYLE':'',`<div class="studio-dialogue-content">${image}<p aria-live="polite">${line}</p></div>`);
-    sheet.classList.add('studio-dialogue');
-    studioButton(index===fashionDialogue.length-1?'Essayer les costumes':'Continuer',()=>{
+    const [speaker,line,humeur]=fashionDialogue[index];
+    studioTalk(speaker,line,()=>{
       if(index+1<fashionDialogue.length){openFashionDialogue(index+1);return;}
       fittingIntroduced=true;saveJson(fashionFittingKey,{introduced:true});refreshTrackedQuest();openFestivalFitting();
-    });
+    },index===fashionDialogue.length-1?'Essayer les costumes':'Continuer',{humeur});
   }
   function costumeArt(costume){
     return `<img src="assets/festival/${costume.image}" alt="Hana portant ${costume.name}" width="1024" height="1536" decoding="async" draggable="false">`;
@@ -1693,8 +1697,9 @@
     confirm.textContent=previouslyChosen?.id===selected.id?'Conserver cette tenue':'Réserver cette tenue';
   }
   function openCostumeConfirmation(costume){
-    openSheet('Confirmer la tenue','SEOUL STYLE',`<div class="costume-confirmation"><div class="costume-confirmation-art">${costumeArt(costume)}</div><div><h3>${costume.name}</h3><p>Minji : Parfait ! Je te la mets de côté pour le festival.</p></div></div>`);
-    studioButton('Confirmer',()=>{
+    // Hana porte la tenue pendant que Minji donne son avis.
+    dialogue('Minji','Parfait ! Je te la mets de côté pour le festival.',{humeur:'sourire',tenue:costume.id,tous:true});
+    studioButton('Réserver « '+costume.name+' »',()=>{
       if(!fittingAvailable()||!festivalCostumes.some(c=>c.id===costume.id))return;
       story.festivalCostume=costume.id;
       saveJson('koreaboo-hongdae-story',story);
@@ -1744,7 +1749,7 @@
     return null;
   }
   function openFestivalRest(){
-    openSheet('Sodam Residence','FIN DE JOURNÉE',festival.day===festivalDays?'<p>Tout est prêt. Demain soir, Hana montera sur scène avec la troupe.</p>':'<p>Une journée de préparatifs bien remplie. Hana peut se reposer et reprendre demain.</p>');
+    dialogue(null,festival.day===festivalDays?'Tout est prêt. Demain soir, Hana montera sur scène avec la troupe.':'Une journée de préparatifs bien remplie. Hana peut se reposer et reprendre demain.');
     studioButton('Se reposer jusqu’à demain',()=>{
       if(!festivalRestReady())return;
       festival.day++;
@@ -1757,12 +1762,12 @@
   function openFestivalBriefing(){
     const day=festival.day;
     const line=day===1?'Ta tenue est réservée ? Parfait ! Ara a besoin d’aide au Seoul Market, et Dae prépare les repas au Kimchi House. Commence où tu veux.':day===2?'Salut Hana ! Les organisateurs ont besoin d’aide dans la rue résidentielle. Passe chez Dream Books et Bloom & Love quand tu veux. Et n’oublie pas la répétition avec Seo-jin au studio !':'Salut Hana ! Le festival, c’est demain ! Passe chez Glow Beauty pour les derniers essayages, puis retrouvez-vous chez Seoul Memories pour la photo. Et ce soir, rendez-vous au Moon Karaoke !';
-    studioTalk('Yuna',line,()=>{if(day===1)festival.organized=true;else festival.briefed.push(day);saveFestival();markJournalNews();refreshTrackedQuest();closeSheet();toast('Nouvelles missions disponibles dans le journal.');},'Merci Yuna !');
+    studioTalk('Yuna',line,()=>{if(day===1)festival.organized=true;else festival.briefed.push(day);saveFestival();markJournalNews();refreshTrackedQuest();closeSheet();toast('Nouvelles missions disponibles dans le journal.');},'Merci Yuna !',{humeur:day===1?'sourire':'rire'});
   }
 
   // Carnet de Hana, activités jouables et soir du festival : voir chapitre.js.
   const chapitre=KoreaChapitre({sheet,studio,loadJson,saveJson,toast,openSheet,closeSheet,completeQuest,past,
-    bouton:studioButton,parle:studioTalk,essayer:openFestivalFitting,rafraichir:refreshTrackedQuest,
+    bouton:studioButton,parle:studioTalk,dialogue,essayer:openFestivalFitting,rafraichir:refreshTrackedQuest,
     costume:chosenFestivalCostume,costumes:()=>festivalCostumes,jour:()=>festival.day,piece:()=>currentShop,audio:()=>audio,
     mission:id=>hanaJournalMissions.find(m=>m.id===id),disponible:id=>availableJournalMissions().some(m=>m.id===id)});
 
@@ -2166,7 +2171,7 @@
     // street on every frame during a download or a network error.
     const covered=transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready;
     update(dt);
-    if(!covered&&(!chapitre.enCours||(hiddenFrames=(hiddenFrames+1)%15)===0))draw();
+    if(!covered&&(!(chapitre.enCours||KoreaDialogue.actif)||(hiddenFrames=(hiddenFrames+1)%15)===0))draw();
     requestAnimationFrame(frame);
   }
 

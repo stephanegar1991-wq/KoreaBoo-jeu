@@ -1,0 +1,268 @@
+// Conversations en « visual novel » : grands personnages, texte qui s'écrit, choix, historique, lecture automatique.
+// game.js et chapitre.js donnent les répliques et les boutons. Ce fichier ne s'occupe que de la mise en scène.
+(() => {
+  'use strict';
+  const Commerce=window.KoreaCommercants;
+  const calme=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const cle='koreaboo-dialogue';
+
+  // --- Personnages ----------------------------------------------------------
+  // Chaque pose : [fichier, axe de la tête sur la largeur de l'image, taille par rapport à un corps entier].
+  // Pour donner un dessin dédié à quelqu'un, il suffit de changer sa ligne ici.
+  const troupe=(id,axe)=>[['dialogue/'+id,axe,.76]];
+  const fixes={
+    'Hana':{couleur:'#eebcff',poses:[['dialogue/hana',.533,.5]]},
+    'Yuna':{couleur:'#f6c096',role:'Barista',poses:Commerce.poses('yuna')},
+    'Seo-jin':{couleur:'#f5ca94',role:'Directrice du studio',poses:troupe('seo-jin',.515)},
+    'Na-ri':{couleur:'#ff9fcb',role:'K-pop',poses:troupe('na-ri',.39)},
+    'Ji-won':{couleur:'#f6c68c',role:'Danse traditionnelle',poses:troupe('ji-won',.495)},
+    'So-yeon':{couleur:'#cdb0ff',role:'Danse contemporaine',poses:troupe('so-yeon',.478)},
+    'Hye-jin':{couleur:'#ff8fa6',role:'Street dance',poses:troupe('hye-jin',.444)},
+    'Yu-jin':{couleur:'#c8f27a',role:'Hip-hop / breakdance',poses:troupe('yu-jin',.433)}
+  };
+  // Les commerçants viennent de commercants.js : chacun a sa propre silhouette, la même que dans sa boutique.
+  const tenues={'lune-mystique':.485,'cinq-couleurs':.526,'voile-defunts':.474};
+
+  // --- Expressions ----------------------------------------------------------
+  // Une ligne de visages.webp par personnage, dans l'ordre des colonnes.
+  const visages={
+    'Hana':'neutre determinee sourire emue pensive inquiete douce',
+    'Yuna':'sourire rire pensive',
+    'Seo-jin':'neutre sourire rire surprise colere pensive douce inquiete taquine',
+    'Na-ri':'rire surprise inquiete taquine timide colere triste ravie sourire',
+    'Ji-won':'neutre rire surprise colere pensive douce',
+    'So-yeon':'neutre rire surprise pensive timide douce inquiete triste taquine',
+    'Hye-jin':'neutre rire surprise taquine colere fiere pensive crie ravie',
+    'Yu-jin':'neutre rire surprise colere ravie pensive crie emue'
+  };
+  for(const nom of Object.keys(visages))visages[nom]=visages[nom].split(' ');
+  const COLONNES=9,RANGS=8;
+  // Quand une expression n'a pas été dessinée, la plus proche la remplace.
+  const proches={
+    neutre:'sourire',sourire:'ravie douce fiere rire',rire:'ravie sourire',ravie:'rire sourire',douce:'emue sourire',emue:'douce triste pensive',
+    pensive:'inquiete douce',inquiete:'triste pensive surprise',triste:'inquiete pensive',surprise:'inquiete pensive',timide:'rire sourire',
+    taquine:'sourire rire',fiere:'taquine sourire ravie',determinee:'fiere colere',colere:'determinee pensive',crie:'rire sourire'
+  };
+  const signes={surprise:'!',crie:'!',rire:'♪',ravie:'♪',pensive:'…',inquiete:'…',emue:'♥',timide:'♥'};
+  // Sans indication, le ton se lit dans la phrase.
+  const devine=texte=>/…/.test(texte)?'pensive':/!\s*»?\s*$/.test(texte)?'sourire':'neutre';
+  function visage(nom,humeur='neutre'){
+    const liste=visages[nom],choix=[humeur,...(proches[humeur]||'').split(' '),'neutre','sourire'].find(h=>liste.includes(h));
+    return [Math.max(0,liste.indexOf(choix)),Object.keys(visages).indexOf(nom)];
+  }
+  const cadrage=([colonne,rang])=>'background-position:'+(colonne/(COLONNES-1)*100).toFixed(3)+'% '+(rang/(RANGS-1)*100).toFixed(3)+'%';
+  const joyeux=ton=>['sourire','rire','ravie'].includes(ton);
+  // qui : commerçant ou silhouette du joueur, dont le visage est pris directement sur son dessin.
+  function portrait(nom,humeur,qui){
+    const debut='<div class="studio-portrait ',titre='" role="img" aria-label="'+nom+'" style="--accent:'+(fixes[nom]?.couleur||'#e0a9db');
+    if(!qui)return debut+'visage'+titre+';'+cadrage(visage(nom,humeur))+'"></div>';
+    const poses=Commerce.poses(qui),[fichier,axe]=poses[joyeux(humeur)?poses.length-1:0];
+    return debut+'visage-seul'+titre+'"><img alt="" src="assets/'+fichier+'.webp" style="--axe:'+axe+'"></div>';
+  }
+
+  // --- Réglages -------------------------------------------------------------
+  const vitesses={lente:27,normale:48,rapide:100,directe:0};
+  const reglage={vitesse:calme?.matches?'directe':'normale'};
+  try{const v=JSON.parse(localStorage.getItem(cle)||'{}').vitesse;if(v in vitesses)reglage.vitesse=v;}catch{}
+
+  // --- Scène ----------------------------------------------------------------
+  let api=null,vue=null,actif=false,pret=false,pretA=0,auto=false,passe=false,image=0,suite=0,ordre=0;
+  let phrase='',places=[null,null];
+  const silhouettes=new Map(),connus=new Set(),journal=[];
+  const $=s=>vue.querySelector(s),fiche=s=>api.sheet.querySelector(s);
+  const boutons=()=>[...fiche('#sheetActions').children];
+  // Seules les simples suites s'enchaînent sans le joueur. Une réponse de Hana attend toujours son geste.
+  const enchaine=()=>{const b=boutons();return b.length===1&&b[0].textContent==='Continuer';};
+
+  function silhouette(id,poses,retourne){
+    if(!silhouettes.has(id)){
+      const n=document.createElement('div');n.className='vn-perso'+(retourne?' retourne':'');
+      n.innerHTML='<div class="vn-corps">'+poses.map(()=>'<img alt="" draggable="false" decoding="async">').join('')+'</div><i class="vn-signe"></i>';
+      [...n.querySelectorAll('img')].forEach((img,i)=>{
+        const [fichier,axe,taille]=poses[i];
+        img.style.cssText='--axe:'+axe+';--taille:'+taille;img.onload=()=>img.classList.add('chargee');img.src='assets/'+fichier+'.webp';
+      });
+      silhouettes.set(id,n);
+    }
+    return silhouettes.get(id);
+  }
+  function heroine(tenue){
+    if(tenue in tenues)return silhouette('hana-'+tenue,[['festival/scene/'+tenue,tenues[tenue],1.04]]);
+    const autre=api.avatar();
+    return autre?silhouette('avatar-'+autre,Commerce.poses(Commerce.avatars[autre]),true):silhouette('hana',fixes.Hana.poses);
+  }
+  function interlocuteur(nom,ici){
+    return fixes[nom]?silhouette(nom,fixes[nom].poses):silhouette('commerce-'+ici.qui,Commerce.poses(ici.qui));
+  }
+  // Prépare les dessins pendant le trajet vers une boutique.
+  function prepare(noms,qui){
+    heroine();for(const nom of noms)if(fixes[nom]||qui)interlocuteur(nom,{qui});
+    prepare.visages??=Object.assign(new Image(),{src:'assets/dialogue/visages.webp'});
+  }
+  function place(n){
+    if(places.includes(n))return;
+    // Un nouveau venu prend la place libre, ou celle de la personne qui n'a pas parlé depuis le plus longtemps.
+    let i=places.indexOf(null);
+    if(i<0){i=places[0].ordre<places[1].ordre?0:1;places[i].remove();}
+    places[i]=n;n.style.setProperty('--place','var(--place-'+(i+1)+')');$('.vn-troupe').append(n);
+  }
+
+  function monte(){
+    vue=document.createElement('div');vue.className='vn';
+    vue.innerHTML='<canvas class="vn-decor" aria-hidden="true"></canvas><div class="vn-voile"></div><div class="vn-troupe" aria-hidden="true"></div><p class="vn-lieu"></p>'+
+      '<div class="vn-outils"><button type="button" data-vn="historique" aria-keyshortcuts="H">Historique</button><button type="button" data-vn="auto" aria-pressed="false">Auto</button><button type="button" data-vn="passer" aria-pressed="false">Passer</button></div>'+
+      '<section class="vn-historique" aria-label="Historique de la conversation" hidden><div class="vn-lignes" tabindex="0"></div><button type="button" class="primary" data-vn="reprendre">Reprendre</button></section>';
+    api.sheet.prepend(vue);
+  }
+  function ouvre(){
+    actif=true;places=[null,null];connus.clear();$('.vn-troupe').replaceChildren();$('.vn-lieu').textContent=api.lieu();
+    api.decor($('.vn-decor'));
+  }
+  function ferme(){
+    if(!actif)return;
+    actif=false;pret=false;regle('passer',false);cancelAnimationFrame(image);
+    $('.vn-troupe').replaceChildren();$('.vn-historique').hidden=true;
+  }
+
+  // options : humeur, tenue (costume de Hana), tous (personne dans l'ombre).
+  function dit(nom,texte,{humeur,tenue=null,tous=false}={}){
+    if(!actif)ouvre();
+    cancelAnimationFrame(image);clearTimeout(suite);
+    phrase=window.KoreaCarnet.typo(texte);pret=false;
+    const ici=api.interlocuteur(),ton=humeur||devine(texte),hana=nom==='Hana',qui=fixes[nom]||ici;
+    // Une voix sans dessin connu garde son nom, sans prendre l'apparence de quelqu'un d'autre.
+    const dessine=fixes[nom]||ici.qui,elle=heroine(tenue),lui=nom&&!hana&&dessine?interlocuteur(nom,ici):null;
+    for(const n of $('.vn-troupe').querySelectorAll('.est-hana'))if(n!==elle)n.remove();
+    if(!elle.isConnected){elle.classList.add('est-hana');$('.vn-troupe').append(elle);}
+    if(lui)place(lui);
+    const parle=hana?elle:lui;
+    for(const n of $('.vn-troupe').children){
+      n.classList.toggle('parle',tous||n===parle);n.classList.toggle('devant',n===parle);n.classList.remove('signale');
+      // Un commerçant salue d'abord, puis se tourne vers Hana. Il sourit de nouveau quand le ton est joyeux.
+      const poses=n.querySelectorAll('img'),salue=poses.length>1&&n===parle&&(!connus.has(n)||joyeux(ton));
+      if(n===parle||!n.querySelector('.vue'))poses.forEach((img,i)=>img.classList.toggle('vue',i===(salue?1:0)));
+      if(n===parle)connus.add(n);
+    }
+    $('.vn-troupe').classList.toggle('a-deux',places.every(Boolean));$('.vn-troupe').classList.toggle('seule',!places.some(Boolean));
+    if(parle){
+      parle.ordre=++ordre;
+      if(humeur&&signes[humeur]){parle.querySelector('.vn-signe').textContent=signes[humeur];parle.classList.add('signale');}
+      if(!calme?.matches)parle.firstElementChild.animate?.([{transform:'none'},{transform:'translateY(-1.1%)'},{transform:'none'}],{duration:300,easing:'ease-out'});
+    }
+    api.sheet.classList.toggle('vn-recit',!nom);api.sheet.classList.remove('vn-pret');
+    api.sheet.style.setProperty('--vn-couleur',nom?qui.couleur||'#eebcff':'#eebcff');
+    fiche('#sheetTitle').textContent=nom||api.lieu();fiche('#sheetTag').textContent=nom&&!hana?qui.role||'':'';
+    const corps=fiche('#sheetBody');
+    if(!corps.querySelector('.vn-texte'))corps.innerHTML='<div class="vn-visage"></div><p class="vn-texte" aria-hidden="true"><span></span><span class="vn-reste"></span></p><p class="vn-lecture" aria-live="polite"></p>';
+    corps.querySelector('.vn-visage').innerHTML=nom&&dessine?portrait(nom,ton,hana?Commerce.avatars[api.avatar()]:fixes[nom]?null:ici.qui).replace('role="img"','aria-hidden="true"'):'';
+    corps.querySelector('.vn-lecture').textContent=phrase;
+    journal.push({nom,texte:phrase,couleur:qui.couleur});if(journal.length>120)journal.shift();
+    ecrit();
+    // Les boutons arrivent juste après, dans le même geste.
+    clearTimeout(suite);suite=setTimeout(apres,0);
+  }
+  function montre(n){const t=fiche('.vn-texte');t.firstElementChild.textContent=phrase.slice(0,n);t.lastElementChild.textContent=phrase.slice(n);}
+  function ecrit(){
+    const v=vitesses[reglage.vitesse];
+    if(!v||passe){finit();return;}
+    // Le texte respire à la ponctuation. Sa place est réservée : les lignes ne bougent pas pendant l'écriture.
+    const instants=[];let t=.12;
+    for(let i=0;i<phrase.length;i++){instants.push(t);t+=1/v+(i+1<phrase.length?/[.!?…]/.test(phrase[i])&&/\s/.test(phrase[i+1])?9/v:/[,;:]/.test(phrase[i])?3.5/v:0:0);}
+    let ecoule=0,avant=null,n=0;montre(0);
+    const tour=now=>{
+      if(avant!==null)ecoule+=Math.min(.12,(now-avant)/1000);avant=now;
+      const debut=n;while(n<phrase.length&&instants[n]<=ecoule)n++;
+      if(n>=phrase.length){finit();return;}
+      if(n!==debut)montre(n);image=requestAnimationFrame(tour);
+    };
+    image=requestAnimationFrame(tour);
+  }
+  function finit(){
+    cancelAnimationFrame(image);montre(phrase.length);pret=true;pretA=performance.now();
+    api.sheet.classList.add('vn-pret');clearTimeout(suite);suite=setTimeout(apres,0);
+  }
+  // Une fois la réplique et ses boutons en place : le focus, puis la lecture automatique.
+  function apres(){
+    if(!actif)return;
+    const b=boutons(),garde=document.activeElement?.closest?.('.vn-outils,.vn-historique');
+    if(!garde&&b[0]&&!b.includes(document.activeElement)&&(b.length===1||pret))b[0].focus({preventScroll:true});
+    if(!pret||!$('.vn-historique').hidden)return;
+    if(passe){if(enchaine())suite=setTimeout(()=>avance(true),70);else regle('passer',false);}
+    else if(auto&&enchaine())suite=setTimeout(()=>avance(true),1000+phrase.length*42);
+  }
+  function avance(seul=false){
+    if(!actif)return;
+    if(!seul&&passe){regle('passer',false);if(!pret)finit();return;}
+    if(!pret){finit();return;}
+    const b=boutons();if(b.length===1)b[0].click();
+  }
+  function regle(quoi,etat){
+    if(quoi==='passer')passe=etat;else auto=etat;
+    if(etat){if(quoi==='passer')regle('auto',false);else passe=false;}
+    $('[data-vn="passer"]').setAttribute('aria-pressed',String(passe));$('[data-vn="auto"]').setAttribute('aria-pressed',String(auto));
+    clearTimeout(suite);
+    if(passe&&!pret)finit();else if(etat)suite=setTimeout(apres,0);
+  }
+  function historique(ouvert){
+    const h=$('.vn-historique');if(h.hidden!==ouvert)return;
+    if(ouvert){
+      regle('passer',false);clearTimeout(suite);
+      const liste=$('.vn-lignes');
+      liste.replaceChildren(...journal.map(({nom,texte,couleur,choix})=>{
+        const p=document.createElement('p');p.className=choix?'choix':nom?'':'recit';
+        if(nom){const b=document.createElement('strong');b.textContent=nom;b.style.color=couleur||'';p.append(b,' ');}
+        p.append(texte);return p;
+      }));
+      h.hidden=false;liste.scrollTop=liste.scrollHeight;liste.focus({preventScroll:true});
+    }else{h.hidden=true;boutons()[0]?.focus({preventScroll:true});suite=setTimeout(apres,0);}
+  }
+
+  // --- Commandes --------------------------------------------------------------
+  function clic(e){
+    if(!actif)return;
+    const outil=e.target.closest('[data-vn]')?.dataset.vn;
+    if(outil==='historique'||outil==='reprendre')historique(outil==='historique');
+    else if(outil)regle(outil,!(outil==='auto'?auto:passe));
+    else if(!e.target.closest('button,.vn-historique'))avance();
+  }
+  // Un appui pendant l'écriture montre d'abord la fin de la phrase.
+  function clicBouton(e){
+    const b=e.target.closest('button');if(!actif||!b)return;
+    if(!pret){e.stopPropagation();e.preventDefault();finit();return;}
+    if(passe&&e.isTrusted)regle('passer',false);
+    if(boutons().length>1)journal.push({nom:'Hana',texte:b.textContent,couleur:fixes.Hana.couleur,choix:true});
+  }
+  function touche(e){
+    if(!actif||e.ctrlKey||e.metaKey||e.altKey)return;
+    const k=e.key,b=boutons(),ouvert=!$('.vn-historique').hidden,ici=document.activeElement,pris=()=>{e.preventDefault();e.stopImmediatePropagation();};
+    if(k==='Tab'){
+      const zone=[...(ouvert?$('.vn-historique').querySelectorAll('[tabindex],button'):api.sheet.querySelectorAll('.vn-outils button,.card button'))].filter(x=>x.offsetParent&&getComputedStyle(x).visibility!=='hidden');
+      pris();zone[(zone.indexOf(ici)+(e.shiftKey?-1:1)+zone.length)%zone.length]?.focus();return;
+    }
+    if(ouvert){if(k==='Escape'||k==='h'||k==='H'){pris();if(!e.repeat)historique(false);}return;}
+    if(k==='h'||k==='H'){pris();if(!e.repeat)historique(true);return;}
+    const choix=b.length>1&&pret;
+    if(choix&&(k==='ArrowDown'||k==='ArrowUp')){pris();b[(b.indexOf(ici)+(k==='ArrowDown'?1:b.includes(ici)?-1:0)+b.length)%b.length].focus();return;}
+    if(choix&&b[+k-1]&&/^[1-9]$/.test(k)){pris();if(!e.repeat)b[+k-1].click();return;}
+    const valide=k==='Enter'||k===' ';
+    if(!valide&&!['e','E','ArrowRight'].includes(k))return;
+    if(valide&&ici?.closest?.('.vn-outils,.close'))return;
+    pris();if(e.repeat)return;
+    // Un court délai évite de choisir sans avoir lu.
+    if(choix){if(valide&&b.includes(ici)&&performance.now()-pretA>350)ici.click();return;}
+    avance();
+  }
+  // Certains navigateurs valident un bouton au relâchement de la barre d'espace.
+  function relache(e){if(actif&&e.key===' '&&!document.activeElement?.closest?.('.vn-outils,.vn-historique,.close'))e.preventDefault();}
+
+  function installe(outils){
+    api=outils;monte();
+    api.sheet.addEventListener('click',clic);fiche('#sheetActions').addEventListener('click',clicBouton,true);
+    api.sheet.addEventListener('wheel',e=>{if(actif&&e.deltaY<0&&!e.ctrlKey&&!e.target.closest('.vn-historique,.card-actions'))historique(true);},{passive:true});
+    window.addEventListener('keydown',touche,true);window.addEventListener('keyup',relache,true);
+    const choix=document.querySelector('#textSpeed');
+    if(choix){choix.value=reglage.vitesse;choix.onchange=()=>{reglage.vitesse=choix.value;try{localStorage.setItem(cle,JSON.stringify(reglage));}catch{}};}
+  }
+
+  window.KoreaDialogue={installe,dit,ferme,prepare,portrait,visage,devine,visages,personnages:Object.keys(fixes),get actif(){return actif;}};
+})();
