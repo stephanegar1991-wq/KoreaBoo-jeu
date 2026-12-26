@@ -4,7 +4,7 @@
 // positives devant lui, comme dans hana.js et walkers.js.
 (() => {
   'use strict';
-  const {ankle,stride}=window.HanaMoon,tau=Math.PI*2,SOL=383;
+  const {ankle,stride,gaits:[MARCHE,COURSE]}=window.HanaMoon,tau=Math.PI*2,SOL=383;
   const repos={pres:12,loin:-11},noms=['pres','loin'];
   const borne=(v,a,b)=>Math.min(b,Math.max(a,v));
   const doux=t=>{t=borne(t,0,1);return t*t*(3-2*t);};
@@ -49,13 +49,13 @@
   }
   // Chemin qui reste pour que le corps finisse au-dessus du pied d'appui.
   function distanceArret({phase}){
-    const c=cycle(phase/tau)%.5,devant=78-400*stride(0)*c;
+    const c=cycle(phase/tau)%.5,devant=MARCHE.x-400*stride(0)*c;
     return c<.4?Math.max(26,devant-6):400*stride(0)*(.5-c)+70;
   }
 
   // --- Pieds -----------------------------------------------------------------
-  const finAppui=pace=>mix(.6,.342,doux(pace*3));
-  const contact=(c,pace,m)=>m*mix(78-400*stride(0)*c,63-400*stride(1)*c,pace);
+  const finAppui=pace=>mix(MARCHE.duty,COURSE.duty,doux(pace*3));
+  const contact=(c,pace,m)=>m*mix(MARCHE.x-400*stride(0)*c,COURSE.x-400*stride(1)*c,pace);
   const cycleDe=(etat,nom)=>cycle(etat.phase/tau+(nom==='pres'?0:.5));
   function vise(etat,nom,pace){
     const [x,y,r]=ankle(etat.phase+(nom==='pres'?0:Math.PI),pace),m=etat.ampleur;
@@ -64,7 +64,7 @@
   // Reprend la marche depuis la position réelle des pieds : celui de devant porte, l'autre part.
   function depart(etat,pace){
     const libres=noms.filter(n=>etat[n].y>SOL-3),choix=(libres.length?libres:noms).sort((a,b)=>etat[b].x-etat[a].x)[0];
-    const c=borne((78-etat[choix].x/etat.ampleur)/(400*stride(0)),.02,.46);
+    const c=borne((MARCHE.x-etat[choix].x/etat.ampleur)/(400*stride(0)),.02,.46);
     let phase=tau*(choix==='pres'?c:c-.5);
     phase+=tau*Math.ceil(Math.max(0,etat.phase-phase)/tau);
     etat.phase=phase;etat.mode='marche';
@@ -129,7 +129,7 @@
         }else{
           f.a=null;
           const depuis=Math.max(avant[i],fin),reste=Math.max(0,(1-c)/Math.max(.0001,1-depuis));
-          f.ex*=reste**1.6;f.ey*=reste**2.2;f.er*=reste**2.2;
+          f.ex*=reste**1.6;f.ey*=reste**3.6;f.er*=reste**2.6;
         }
         f.x=tx+f.ex;f.r=tr+f.er;f.y=Math.min(pose(f.r),ty+f.ey);f.vol=null;
       });

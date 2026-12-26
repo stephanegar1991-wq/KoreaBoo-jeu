@@ -221,9 +221,13 @@
     if(light?.room)ShopInteriors.reflect(ctx,light,source,sx,sy,sw,sh,pivot,x,foot,height,dir,tilt,lift);
     ctx.save();ctx.translate(x,foot);ctx.scale(dir,1);
     if(shadow&&!light?.airborne&&!light?.room){
+      // Between two running steps, the contact shadow shrinks and fades with the height.
+      const flight=light?.flight||0,near=1-.38*flight,wide=1-.16*flight;
+      ctx.save();ctx.globalAlpha*=1-.5*flight;
       ctx.fillStyle='#101e2b61';ctx.beginPath();
-      ctx.ellipse(0,0,bodyHeight*.154,bodyHeight*.019,0,0,tau);ctx.fill();
-      ctx.fillStyle='#1b172336';ctx.beginPath();ctx.ellipse(6,1,bodyHeight*.25,bodyHeight*.038,0,0,tau);ctx.fill();
+      ctx.ellipse(0,0,bodyHeight*.154*near,bodyHeight*.019*near,0,0,tau);ctx.fill();
+      ctx.fillStyle='#1b172336';ctx.beginPath();ctx.ellipse(6,1,bodyHeight*.25*wide,bodyHeight*.038*wide,0,0,tau);ctx.fill();
+      ctx.restore();
     }
     ctx.rotate(tilt);
     ctx.drawImage(source,sx,sy,sw,sh,-pivot*height/sh,-height-lift,sw*height/sh,height);
@@ -302,6 +306,11 @@
   function drawPerson(ctx,image,x,foot,height,dir,phase,walking,light,time=0,look=null,airborne=false,running=false,cover=null,movement=null){
     if(!ready(image))return false;
     const t=clock(time),key=image===hana?.sheet?'hana':avatars[people.indexOf(image)];
+    // Indoors, or when she runs, she stays in profile and turns round by narrowing for an instant.
+    if(movement?.flanc&&movement.pivot>0&&!motion.matches){
+      const u=movement.pivot/(2*movement.moitie);
+      dir*=(u>.5?-1:1)*(1-.45*Math.sin(Math.PI*u));
+    }
     if(movement?.depth){
       foot+=movement.depth;
       height*=1+movement.depth*.00094;
@@ -326,7 +335,9 @@
       }
       if(rain){rain.hip=pose.hip;rain.lean=pose.lean;}
       if(rain&&moving)weather()?.splash(ctx,x+dir*height*(run?.25:.17),foot,loop(phase/Math.PI,1),height*.139,wetness);
-      return figure(ctx,key,0,x,foot,height,dir,0,0,{...light,portrait:pose.image,airborne,rain});
+      // A step towards the front of a room lands below her: show the bottom of the drawing too.
+      const [bx,by,bw,bh,pivot]=hana.box,below=movement?.vue&&!motion.matches?80:0;
+      return figure(ctx,key,0,x,foot,height*(bh+below)/bh,dir,0,-height*below/bh,{...light,portrait:pose.image,airborne,rain,flight:pose.flight,poseBox:[bx,by,bw,bh+below,pivot]});
     }
     const animated=(walking||movement?.weight>.01)&&!airborne&&!motion.matches;
     const sheet=animated&&(running||!window.HongdaeWalkers)&&sheets['move_'+key]?.naturalWidth?'move_'+key:key;

@@ -5,7 +5,7 @@
   const sheet=new Image();
   sheet.src='assets/hana/rig-jacket.webp';
   const surface=document.createElement('canvas'),p=surface.getContext('2d');
-  surface.width=920;surface.height=800;
+  surface.width=920;surface.height=880;
   const box=[0,0,920,800,460],tau=Math.PI*2;
   const {sin,cos,PI}=Math;
   let tinted,signature;
@@ -27,6 +27,11 @@
       a[i+3]=Math.min(255,Math.max(0,(a[i+3]-116)*2.12));
       if(!a[i+3])continue;
       const x=i/4%1536,y=Math.floor(i/6144);
+      if(x>300&&x<480&&y>150&&y<650){
+        // The finest tips of the hair keep a trace of the pale paper they were drawn on.
+        const pale=.28*a[i]+.59*a[i+1]+.13*a[i+2],high=Math.max(a[i],a[i+1],a[i+2]),low=Math.min(a[i],a[i+1],a[i+2]);
+        if(pale>88&&high-low<50)for(let k=0;k<3;k++)a[i+k]*=46/pale;
+      }
       const face=x<430&&y<350&&x<295&&a[i]>85&&a[i]-a[i+1]>21;
       const hand=x>510&&x<790&&y>700||x>1150&&x<1256;
       const lock=x<430&&(y<315||x>328&&y<604);
@@ -42,31 +47,30 @@
     c.putImageData(pixels,0,0);signature=id;return tinted;
   }
   let source;
-  function part(x,y,w,h,ox,oy,dx,dy,angle,scale,sy=scale,top=0,bottom=0){
-    p.save();p.translate(dx,dy);p.rotate(angle);p.scale(-scale,sy);
-    if(top||bottom){
-      p.beginPath();p.roundRect(x-ox,y-oy,w,h,[top,top,bottom,bottom]);p.clip();
-    }
-    p.drawImage(source,x,y,w,h,x-ox,y-oy,w,h);p.restore();
-  }
   // Ankle targets in local space. The planted foot moves back exactly as
   // far as the player travels. Swing clearance peaks just after toe-off.
   const mix=(a,b,t)=>a+(b-a)*t;
-  // The heel, then the forefoot, stay fixed in world space during support.
-  const walkStride=.82;
-  const stride=pace=>mix(walkStride,1.18,pace);
+  // One entry per gait: stride length, where the foot lands ahead of the hip, share of the
+  // cycle spent on the ground, then heel strike, heel rise and toe-off (cycle, cycle, angles).
+  // At 1.68 m this gives 118 steps a minute walking at 1.35 m/s, 170 running at 3.1 m/s, with
+  // 0.26 s on the ground and 0.09 s in the air between two steps.
+  const gaits=[
+    {stride:.82,x:76,duty:.6,heel:.09,push:.33,strike:-.3,off:1,snap:2.6},
+    {stride:1.3,x:62,duty:.37,heel:.045,push:.18,strike:-.16,off:1.05,snap:2.3}
+  ];
+  const stride=pace=>mix(gaits[0].stride,gaits[1].stride,pace);
   function curve(t,a,b,va,vb){
     return mix(a,b,t*t*(3-2*t))+t*(1-t)*((1-t)*va-t*vb);
   }
+  // The heel, then the forefoot, stay fixed in world space during support.
   function support(c,run=false){
-    const contact=(run?63:78)-400*stride(run?1:0)*c;
-    const heel=run?.058:.1,push=run?.186:.405,end=run?.342:.6;
-    if(c<heel){
-      const angle=curve(c/heel,run?-.115:-.21,0,0,0);
+    const g=gaits[run?1:0],contact=g.x-400*g.stride*c;
+    if(c<g.heel){
+      const angle=curve(c/g.heel,g.strike,0,-.9*g.strike,0);
       return [contact-14*(1-cos(angle))+16*sin(angle),383+16*(1-cos(angle))+14*sin(angle),angle];
     }
-    if(c<push)return [contact,383,0];
-    const angle=curve((c-push)/(end-push),0,run?.59:.82,0,run?.7956:1.52);
+    if(c<g.push)return [contact,383,0];
+    const angle=curve((c-g.push)/(g.duty-g.push),0,g.off,0,g.snap);
     return [contact+36*(1-cos(angle))+16*sin(angle),383+16*(1-cos(angle))-36*sin(angle),angle];
   }
   function swing(c,keys){
@@ -80,16 +84,18 @@
   function walkingAnkle(c){
     return c<=.6?support(c):swing(c,swingKeys);
   }
-  // Time, ankle x/y, shoe pitch and tangents per gait cycle. The first
-  // and last positions come directly from the supporting shoe.
+  // Time, ankle x/y, shoe pitch and tangents per gait cycle. They come from the hip, knee and
+  // ankle angles of a real stride, through a 41 cm thigh and a 41 cm shin.
   const swingKeys=[
-    [.60,...support(.60),-37,-100,7.79],
-    [.67,-81,351,.91,585,-83,-2.4],
-    [.75,-22,357,.48,868,151,-6.8],
-    [.82,32,368,.07,635,126,-4],
-    [.90,72,372,-.15,320,25,-1.7],
-    [.95,83,373,-.22,0,86,-.6],
-    [1,...support(0),-400*walkStride,0,0]
+    [0.6,...support(0.6),47,-58,9.63],
+    [0.65,-85.2,349.7,1.152,169,-217,-0.8],
+    [0.7,-72.4,345.3,1.047,382,40,-3.58],
+    [0.75,-46.8,352.2,0.785,612,209,-6.87],
+    [0.8,-12.7,363.9,0.401,750,242,-7.69],
+    [0.85,26.1,374,0.052,759,128,-6.34],
+    [0.9,58.9,376.3,-0.209,513,-15,-3.61],
+    [0.95,74.9,375.9,-0.314,115,47,-1.21],
+    [1,...support(0),-270,26,3]
   ];
   function ankle(phase,pace){
     const cycle=(phase/tau%1+1)%1;
@@ -98,24 +104,31 @@
     if(pace===1)return sprint;
     return walkingAnkle(cycle).map((v,i)=>mix(v,sprint[i],pace));
   }
-  // Brief double flight, heel recovery, then reach under the hip. The
-  // Hermite tangents match the velocities of the toe and heel at contact.
+  // Push off behind the hip, fold the shin as the thigh comes through, reach forward, then
+  // pull the foot back so that it lands almost under the body.
   const sprintKeys=[
-    [.342,...support(.342,true),-302,-107,5.1],
-    [.425,-106,331,1.00,-106,-447,3.8],
-    [.535,-92,292,1.17,391,-67,-1.34],
-    [.65,-33,303,.76,650,293,-5.24],
-    [.76,39,337,.21,605,259,-4.18],
-    [.865,84,356,-.096,180,145,-1.3],
-    [.91,88,364,-.135,0,221,-.35],
-    [1,...support(0,true),-400*stride(1),0,0]
+    [0.37,...support(0.37,true),-46,-49,12.1],
+    [0.4,-111,348.7,1.187,-510,-489,1.61],
+    [0.44,-123.7,332.5,1.292,-187,-349,2.46],
+    [0.48,-127.9,320.2,1.361,-12,-251,1.64],
+    [0.52,-124.5,312.6,1.431,177,-139,1.45],
+    [0.56,-114.6,308.7,1.466,305,-58,0.42],
+    [0.6,-101.1,308,1.466,351,21,-0.53],
+    [0.65,-83.2,312.3,1.396,371,170,-2.35],
+    [0.7,-62.3,325.8,1.204,496,369,-5.78],
+    [0.75,-32.1,346.6,0.838,711,418,-8.04],
+    [0.8,8,363.6,0.436,873,229,-8.15],
+    [0.85,49.8,369.1,0.052,710,15,-6.48],
+    [0.9,74.5,368,-0.175,277,-27,-2.58],
+    [0.95,77.1,370.8,-0.227,-182,193,0.06],
+    [1,...support(0,true),-462,36,3.21]
   ];
   function runningAnkle(cycle){
-    return cycle<=.342?support(cycle,true):swing(cycle,sprintKeys);
+    return cycle<=.37?support(cycle,true):swing(cycle,sprintKeys);
   }
   // Skin the full denim texture from the belt to the sole. Each row is
   // shared by both adjacent faces, so the weave and side seam stay aligned.
-  const denimRows=[66,90,112,134,156,178,200,222,244,268,298,376,406,433,460,487,514,540,566,593,620,647,674,704,804,838,871,903,925,942,1022];
+  const waistRows=[66,90,112,134,156,178,200,222,244,268,298],kneeRows=[-1,-.72,-.5,-.33,-.17,0,.17,.33,.5,.72,1],hemRows=[804,838,871,903,925,942,1022];
   function fabricFace(p,source,a,b,firstX,lastX,fromLeft,flat=false){
     // Affine map from one texture triangle to its three deformed vertices.
     const u=fromLeft?firstX:lastX,w=fromLeft?lastX-firstX:firstX-lastX;
@@ -153,47 +166,57 @@
       fabricFace(p,source,b,a,middle,right,false);
     }
   }
-  function leg(target,hip,offset,lean){
+  // depth: how a stride taken towards the back or the front of a room is seen from the side.
+  function leg(target,hip,offset,lean,depth){
     const [x,y,roll]=target,dx=x-offset,dy=y-hip;
     const distance=Math.hypot(dx,dy);
     // Ease into full extension instead of snapping the knee straight.
-    const reach=195+Math.log1p(Math.exp((distance-195)/1.15))*1.15;
+    const reach=195+Math.log1p(Math.exp(Math.min(40,(distance-195)/.5)))*.5;
     const bend=Math.acos(Math.min(1,distance/reach));
     const axis=Math.atan2(dx,dy),thigh=axis+bend,shin=axis-bend;
     const length=reach/2;
     const kx=offset+length*sin(thigh),ky=hip+length*cos(thigh);
     const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
     const thighX=sin(thigh),thighY=cos(thigh),shinX=sin(shin),shinY=cos(shin);
+    // The thigh and the shin stay straight. Only the cloth around the joint turns, over a
+    // short length that grows with the bend, and the kneecap pushes it forward.
+    const half=46+68*bend,cap=.42*(1/cos(Math.min(bend,.8))-1);
+    const rows=[...waistRows,...(half<150?[298+(242-half)/2]:[]),...kneeRows.map(k=>540+k*half),...(half<190?[804-(264-half)/2]:[]),...hemRows];
     let previous;
-    for(const v of denimRows){
+    p.save();
+    if(depth)p.transform(depth[0],depth[1],0,1,0,0);
+    for(const v of rows){
       const waist=1-smooth((v-99)/199);
-      const knee=smooth((v-376)/328),shoe=smooth((v-804)/138);
-      const angle=mix(mix(mix(thigh,shin,knee),-lean,waist),-roll,shoe);
+      const knee=smooth((v-540+half)/(2*half)),shoe=smooth((v-804)/138);
+      const turn=mix(thigh,shin,knee),angle=mix(mix(turn,-lean,waist),-roll,shoe);
       const d=(v-540)*length/402;
-      let cx=kx+d*mix(thighX,shinX,knee);
-      let cy=ky+d*mix(thighY,shinY,knee);
+      const front=cap*4*knee*(1-knee);
+      let cx=kx+d*mix(thighX,shinX,knee)+19*front*cos(turn);
+      let cy=ky+d*mix(thighY,shinY,knee)-19*front*sin(turn);
       // Bring both legs to the same waistband under the jacket.
       const beltY=(v-154)*.26;
       cx=mix(cx,4*cos(lean)-beltY*sin(lean),waist);
       cy=mix(cy,hip+4*sin(lean)+beltY*cos(lean),waist);
       cx=mix(cx,x-(v-942)*.236*sin(roll),shoe);
       cy=mix(cy,y+(v-942)*.236*cos(roll),shoe);
-      const width=.236+.112*Math.exp((66-v)/42);
+      const width=(.236+.112*Math.exp((66-v)/42))*(1+front);
       const pivot=997-15*Math.exp((66-v)/46);
       const xx=-width*cos(angle),xy=width*sin(angle);
       const row={v,xx,xy,cx,cy,pivot};
       if(previous)fabricBand(p,source,previous,row,v>900?805:879,1116,984);
       previous=row;
     }
+    p.restore();
   }
   // The sleeve, cuff and fingers share one surface. Blend both rotations
   // through the elbow and keep the cuff and hand rigid past that joint.
   const sleeveRows=[90,300,330,359,389,419,448,478,507,536,566,596,868];
-  function arm(angle,bend,far,twist){
-    p.save();p.translate(far?7+twist:-11-twist,88);p.rotate(angle);
+  function arm(angle,bend,x,y){
+    if(bend>1.02){runningArm(angle,bend,x,y);return;}
+    p.save();p.translate(x,y);p.rotate(angle);
     let previous;
     for(const v of sleeveRows){
-      const t=Math.max(0,Math.min(1,(v-300)/296)),w=t*t*(3-2*t);
+      const t=Math.max(0,Math.min(1,(v-352)/192)),w=t*t*(3-2*t);
       const d=(v-448)*.221;
       const row={v,pivot:670,cx:d*w*sin(bend),cy:61+d*mix(1,cos(bend),w),
         xx:-.226*cos(w*bend),xy:.226*sin(w*bend)};
@@ -201,6 +224,78 @@
       previous=row;
     }
     p.restore();
+  }
+  // The bent arm of the atlas, with its closed fist. The sleeve and the forearm turn around
+  // the drawn elbow and share the round of leather that covers it.
+  const elbow=[1446,383],shoulder=[1434,172],armScale=.25;
+  let sleeves;
+  const cutSleeves=()=>({upper:new Path2D('M1360 96H1510V383A46 46 0 0 1 1446 431A48 48 0 0 1 1412 417L1446 383L1396 338Z'),
+    open:new Path2D('M1360 96H1510V383A46 46 0 0 1 1446 431A48 48 0 0 1 1412 417L1446 383L1360 383V330Z'),
+    forearm:new Path2D('M1160 306H1392L1404 340L1446 335A48 48 0 0 1 1494 383A48 48 0 0 1 1446 431H1160Z')});
+  function runningArm(angle,bend,x,y){
+    sleeves??=cutSleeves();
+    const open=PI/2-bend,s=armScale;
+    // The fist comes in front of the chest: the forearm is then seen slightly from the front.
+    const across=1-.16*Math.max(0,Math.min(1,(bend-1.5)/.4));
+    p.save();p.translate(x,y);p.rotate(angle);p.scale(-s,s);p.translate(-shoulder[0],-shoulder[1]);
+    p.save();p.clip(open>0?sleeves.open:sleeves.upper);p.drawImage(source,1360,96,150,340,1360,96,150,340);p.restore();
+    p.translate(elbow[0],elbow[1]);p.rotate(-open);p.scale(across,1);p.translate(-elbow[0],-elbow[1]);
+    p.clip(sleeves.forearm);p.drawImage(source,1160,300,340,136,1160,300,340,136);
+    p.restore();
+  }
+  // The torso bends along the spine: the chest follows the stride while the head stays level.
+  // The long hair is cut out once, so that it can swing behind the jacket.
+  const torsoRows=[8,90,150,196,240,275,310,345,391,440,490,540,590,640,700,817],PX=.241;
+  let body,mane,cutKey;
+  function cutHair(){
+    if(cutKey===(signature??'atlas'))return;
+    cutKey=signature??'atlas';
+    const cut=(path,keep)=>{
+      const [tile,mask]=[0,0].map(()=>Object.assign(document.createElement('canvas'),{width:500,height:830}));
+      const c=tile.getContext('2d'),m=mask.getContext('2d');
+      // Only the blurred shadow of the outline falls on the mask: the locks get a soft edge.
+      m.shadowColor='#000';m.shadowBlur=keep?16:9;m.shadowOffsetX=2000;m.translate(-2000,0);m.fill(new Path2D(path));
+      c.drawImage(source,0,0,500,830,0,0,500,830);
+      c.globalCompositeOperation=keep?'destination-in':'destination-out';c.drawImage(mask,0,0);
+      return tile;
+    };
+    const locks=cut('M330 150L318 236L326 300L338 350L346 430L344 520L346 560L352 596L362 618H520V120H350Z',true);
+    // The locks continue under the jacket: no gap opens when they swing away from her back.
+    mane=locks.cloneNode();
+    const c=mane.getContext('2d');for(const x of [-54,-36,-18,0])c.drawImage(locks,x,0);
+    body=cut('M392 176L372 250L362 320L360 430L354 520L338 584L332 650H520V150H420Z',false);
+  }
+  // Position and rotation of each row of the drawing, from the belt up to the crown.
+  function spine(chest,head){
+    const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t),turn=v=>mix(mix(head,chest,ease((v-250)/110)),0,ease((v-430)/300));
+    const rows=[];let x=0,y=188,last=808;
+    for(const v of [...torsoRows].reverse()){
+      const a=turn((v+last)/2),d=(last-v)*.24;
+      x+=d*sin(a);y-=d*cos(a);last=v;
+      const r=turn(v);rows.unshift({v,cx:x,cy:y,turn:r,xx:-PX*cos(r),xy:-PX*sin(r),pivot:250});
+    }
+    return rows;
+  }
+  function torso(rows,drag,rise){
+    cutHair();
+    let previous,lock;
+    for(const row of rows){
+      if(row.v<150||row.v>640)continue;
+      const t=(row.v-150)/490,sway=drag*t**1.5;
+      const next={...row,cx:row.cx-sway*cos(row.turn),cy:row.cy-sway*sin(row.turn)-(rise+.16*Math.abs(drag))*t*t};
+      if(lock)fabricBand(p,mane,lock,next,262,478);
+      lock=next;
+    }
+    for(const row of rows){
+      if(previous)fabricBand(p,body,previous,row,72,467);
+      previous=row;
+    }
+  }
+  // Follow a point of the drawing, given in the same space as the rigid torso.
+  function attach(rows,x,y){
+    const v=808-(188-y)/.24;let i=1;while(i<rows.length-1&&rows[i].v<v)i++;
+    const a=rows[i-1],b=rows[i],t=(v-a.v)/(b.v-a.v),r=mix(a.turn,b.turn,t);
+    return [mix(a.cx,b.cx,t)+x*cos(r),mix(a.cy,b.cy,t)+x*sin(r),r];
   }
   // Three extra views of the original Perfecto-v2 turnaround. The gait
   // projects two articulated legs onto the ground plane, with opposite
@@ -315,17 +410,17 @@
     const collect=action.kind==='coffee'?pulse(4.65,6.45,.35):0;
     const reach=Math.max(set,extract*.36,collect*.82);
     const turn=.035*sin(t*4)*reach;
-    const hip=mix(190,action.stool?245:295,amount)+breathe*.55;
+    const hip=mix(188.6,action.stool?245:295,amount)+breathe*.55;
     const lean=mix(.025,.055,amount)+reach*.045;
     leg([mix(-11,67,amount),383,0],hip,-3,lean);
     function upper(){p.save();p.translate(0,hip);p.rotate(lean);p.translate(0,-188);}
-    upper();arm(mix(.05,-.38,amount)-reach*(.52+turn),mix(.09,.85,amount)+reach*.55,true,0);p.restore();
+    upper();arm(mix(.05,-.38,amount)-reach*(.52+turn),mix(.09,.85,amount)+reach*.55,7,88);p.restore();
     p.globalCompositeOperation='source-atop';p.fillStyle='#150e2091';p.fillRect(-230,0,460,400);p.globalCompositeOperation='source-over';
     leg([mix(12,89,amount),383,0],hip,3,lean);
-    upper();part(72,10,395,807,250,808,0,188,0,.241,.240);
+    upper();torso(spine(0,0),0,0);
     const nearAngle=mix(.04,-.42,amount)-reach*(1.04+turn)-.27*set+.16*collect;
     const bend=mix(.09,.84,amount)+reach*(.54+.08*sin(t*4))+.28*collect;
-    arm(nearAngle,bend,false,0);p.restore();
+    arm(nearAngle,bend,-11,88);p.restore();
     return {image:surface,hip,lean};
   }
   function pose({look,dyes,skins,phase,moving,run,jump,rain,time,vertical,movement,action}){
@@ -338,12 +433,16 @@
     const pace=movement?.pace??Number(run);
     const air=movement?.air??Number(jump);
     const impact=movement?.landing??0;
-    const beat=weight*cos(phase-.19),breath=sin(time*1.93);
-    const pelvis=(4.5-pace)*cos(phase-.08)*weight*(1-air);
-    const twist=(3.6+pace*1.6)*beat*(1-air);
-    const walkHip=192+3.6*cos(phase*2-.52);
-    const runHip=191+15*cos(phase-1.0)**2;
-    let hip=mix(mix(190+.85*breath,mix(walkHip,runHip,pace),weight),196,air)+12*impact;
+    const {foulee:size=1,vue}=movement||{},grow=Math.min(1,size*size);
+    const breath=sin(time*1.93),double=2*phase;
+    const beat=weight*cos(phase-.19);
+    const pelvis=(3.8-.3*pace)*cos(phase-.08)*weight*(1-air);
+    const twist=mix(4,8,pace)*Math.min(1,size)*beat*(1-air);
+    // Walking, the hips are highest over the straight leg. Running, they are lowest there:
+    // the bent leg stores the landing, then throws the body into its short flight.
+    const rest=188.4+.5*breath;
+    const walkHip=193.7+3.9*cos(double-.377),runHip=198.7+7.1*cos(double-2.073);
+    let hip=mix(mix(rest,rest+(mix(walkHip,runHip,pace)-rest)*grow,weight),196,air)+12*impact;
     const tuck=1-vertical**2;
     function foot(angle,rest,flight){
       const step=ankle(angle,pace);
@@ -355,40 +454,50 @@
     const near=pieds?pieds.near.map((n,i)=>mix(n,leap[0][i],air)):foot(phase,[12,383,0],leap[0]);
     const far=pieds?pieds.far.map((n,i)=>mix(n,leap[1][i],air)):foot(phase+PI,[-11,383,0],leap[1]);
     // Lower the pelvis when the feet are far apart, so that neither leg stretches.
-    if(pieds)for(const [x,y] of [near,far])hip=Math.max(hip,Math.min(hip+18*(1-air),y-Math.sqrt(Math.max(0,41209-x*x))));
-    const drive=(movement?.drive||0)*(1-air);
-    const lean=mix(mix(.006*breath,.026+.114*pace+(.007+.009*pace)*sin(phase*2-.39),weight),.13-.06*vertical,air)+.076*impact+.057*drive;
-    const pulse=phase-.17+.23*pace;
-    const swing=mix((1-weight)*(.054+.024*sin(time*1.5))+mix(.285,.596,pace)*weight*(.96*cos(pulse)+.04*cos(3*pulse)),.59-.19*vertical,air);
-    const flex=mix(.08+weight*(.16+1.05*pace),1.01,air);
-    const elbowLag=(.077+.062*pace)*weight*sin(phase-.32)*(1-air);
+    if(pieds)for(const [x,y] of [[near[0]-pelvis,near[1]],[far[0]+pelvis,far[1]]])hip=Math.max(hip,Math.min(hip+18*(1-air),y-Math.sqrt(Math.max(0,38300-x*x))));
+    // She leans into an acceleration and sits back to brake, like anyone who has to push the ground.
+    const drive=Math.max(-.1,Math.min(.17,.55*(movement?.drive||0)))*(1-air);
+    const lean=mix(mix(.006*breath,mix(.035,.2,pace)+mix(.006,.022,pace)*sin(double-.39),weight),.13-.06*vertical,air)+.076*impact+drive;
+    // Each arm answers the leg on its side: back when that leg reaches forward. Running, the
+    // elbow stays folded and the upper arm never swings ahead of the chest.
+    function reach(angle,still,flight){
+      const w=Math.min(1,size),step=cos(angle+.1),dash=cos(angle+.35);
+      const walk=[.05+.3*w*step,.27-.13*w*step],run=[.36+.46*w*dash,1.67-.22*w*cos(angle+.15)];
+      const gait=walk.map((n,i)=>mix(n,run[i],pace));
+      return gait.map((n,i)=>mix(mix(still[i],n,weight),flight[i],air));
+    }
+    const idle=.024*sin(time*1.5),aloft=mix(.95,1.5,pace);
+    const nearArm=reach(phase,[.074+idle,.1],[.84-.19*vertical,aloft]);
+    const farArm=reach(phase+PI,[.036-idle,.1],[-.27+.19*vertical,aloft]);
+    // The neck absorbs the lean and the bounce. The eyes stay on the horizon.
+    const back=spine(.12*lean,-.74*lean+weight*mix(.006,.014,pace)*sin(double-1.1));
+    // The hair trails behind her and keeps falling when she already rises.
+    const drag=.6*sin(time*1.3)+weight*mix(1+1.3*cos(double-1.3),8.5+4.5*cos(double-1.2),pace)*(1-air)+7*air+30*Math.max(-.05,drive);
+    const rise=-weight*mix(.6,4.2,pace)*grow*sin(double-2.4)*(1-air)+13*air*vertical;
     // Shadow the limbs behind the pelvis before drawing the near side.
-    leg(far,hip,-pelvis,lean);
+    leg(far,hip,-pelvis,lean,vue);
     function upper(){
       p.save();p.translate(0,hip);p.rotate(lean);p.translate(0,-188);
     }
     if(!rain){
-      upper();arm(-swing+mix(.25,.21,pace)*flex+.07,flex+mix(.2,.24,pace)*swing-elbowLag,true,twist);p.restore();
+      const [x,y]=attach(back,7+twist,88);
+      upper();arm(...farArm,x,y);p.restore();
     }
     p.globalCompositeOperation='source-atop';p.fillStyle='#150e2091';
-    p.fillRect(-230,0,460,400);p.globalCompositeOperation='source-over';
-    leg(near,hip,pelvis,lean);
+    p.fillRect(-230,0,460,440);p.globalCompositeOperation='source-over';
+    leg(near,hip,pelvis,lean,vue);
     upper();
-    // Keep head, neckline and belt aligned during the whole stride.
-    part(72,10,395,807,250,808,0,188,0,.241,.240);
-    // A small silver hoop and the fine locks break the silhouette in motion.
-    const flick=1+weight*(5+6*pace)+2.4*sin(time*2.7)+beat*2.7+air*(6-8*vertical)+4*drive+weight*1.9*sin(2*phase-.84);
-    p.save();p.lineCap='round';
-    for(let i=0;i<3;i++){
-      p.lineWidth=1.7-.41*i;p.strokeStyle=i===1?'#573240':'#291420';
-      p.beginPath();p.moveTo(-26,52+i*5);
-      p.bezierCurveTo(-39,80,-43-flick*.54,101+i*6,-31-flick,117+i*6);p.stroke();
-    }
+    torso(back,drag,rise);
+    // A small silver hoop follows the head.
+    const [ex,ey,er]=attach(back,-6,41.7);
     p.strokeStyle='#e7c1ad';p.lineWidth=.68;p.beginPath();
-    p.ellipse(-6,41.7,1.3,2.1,beat*.17,0,tau);p.stroke();p.restore();
-    arm(swing+mix(.25,.21,pace)*flex,flex-mix(.2,.24,pace)*swing+elbowLag,false,twist);
+    p.ellipse(ex,ey,1.3,2.1,er+beat*.17,0,tau);p.stroke();
+    const [x,y]=attach(back,-11-twist,88);
+    arm(...nearArm,x,y);
     p.restore();
-    return {image:surface,hip,lean};
+    // Height of the lower sole above the ground, for the shadow.
+    const sole=([,y,r])=>399-y-(r<0?-14:36)*sin(r)-16*cos(r);
+    return {image:surface,hip,lean,flight:Math.max(0,Math.min(1,Math.min(sole(near),sole(far))/13))};
   }
-  window.HanaMoon={sheet,angles,pose,box,stride,ankle,fabricBand};
+  window.HanaMoon={sheet,angles,pose,box,gaits,stride,ankle,fabricBand};
 })();
