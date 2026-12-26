@@ -505,9 +505,12 @@
   function activeWorldWidth() { return streets[scene]?.width ?? (scene === 'street' ? worldW : currentShop?.id==='cafe'?segmentW*SakuraExpansion.factor:segmentW); }
   function questCount() { return story.completed.length; }
 
+  // « ⚡ » devient l'éclair dessiné du jeu.
+  function dessineEclairs(node){if(node.textContent.includes('⚡'))node.innerHTML=KoreaBoutique.enDessin(KoreaCarnet.typo(node.innerHTML));}
   function toast(message) {
     const node = $('#toast');
     node.textContent = message;
+    dessineEclairs(node);
     node.classList.add('show');
     clearTimeout(toastTimer);
     // Le temps de lire : une annonce longue reste plus longtemps.
@@ -1727,7 +1730,7 @@
   studio.line=Math.max(0,Math.trunc(Number(studio.line))||0);
   function saveStudio(){saveJson(studioKey,studio);refreshTrackedQuest();}
   function studioButton(label,action,primary=true){
-    const button=document.createElement('button');button.type='button';button.textContent=label;if(primary)button.className='primary';button.onclick=label==='À bientôt'?()=>{action();aurevoir();}:action;$('#sheetActions').appendChild(button);return button;
+    const button=document.createElement('button');button.type='button';button.textContent=label;dessineEclairs(button);if(primary)button.className='primary';button.onclick=label==='À bientôt'?()=>{action();aurevoir();}:action;$('#sheetActions').appendChild(button);return button;
   }
   // Une réplique dans la scène de dialogue. Les réponses s'ajoutent ensuite avec studioButton.
   function dialogue(speaker,line,options){
@@ -1775,27 +1778,27 @@
   function studioPracticeMenu(free){
     openSheet(free?'Entraînement libre':'Première répétition','DREAM DANCE STUDIO',`<p>Une courte initiation : suis les mouvements au bon moment. ${free?'Teste ton rythme et améliore ton record.':'Le résultat ne bloque pas la mission.'}</p><div id="equipe"></div><div class="studio-summary"><span>Danse · ${studio.xp||0} XP</span><span>Record · ${studio.best||0}%</span></div>`);
     sheet.classList.add('atelier-ouvert');
-    const paye=coute(free),fatiguee=paye&&!chapitre.etoiles();
-    chapitre.equipe($('#equipe'),fatiguee?'Hana est trop fatiguée pour s’entraîner. Un repas ou une bonne nuit lui rendra des ★.':paye?'S’entraîner coûte une ★. Tu progresses à chaque fois.':free&&!chapitre.fini?'La répétition de la troupe ne coûte pas d’énergie.':'Ici, chaque ★ rattrape un pas raté.');
-    for(const [label,slow] of [['Commencer'+(paye?' · 1 ★':''),false],['Mode lent',true]])studioButton(label,()=>startStudioRhythm(free,slow),!slow).disabled=fatiguee;
+    const paye=coute(free),fatiguee=paye&&!chapitre.eclairs();
+    chapitre.equipe($('#equipe'),fatiguee?'Hana est trop fatiguée pour s’entraîner. '+chapitre.repos()+' lui rendra des éclairs.':paye?'S’entraîner coûte un éclair. Tu progresses à chaque fois.':free&&!chapitre.fini?'La répétition de la troupe ne coûte pas d’énergie.':'Ici, chaque éclair rattrape un pas raté.');
+    for(const [label,slow] of [['Commencer'+(paye?' · 1 ⚡':''),false],['Mode lent',true]])studioButton(label,()=>startStudioRhythm(free,slow),!slow).disabled=fatiguee;
     if(fatiguee)studioButton('À bientôt',closeSheet,false);
   }
-  // Un entraînement libre coûte une étoile. La première répétition et celle de la troupe font partie de l'histoire.
+  // Un entraînement libre coûte un éclair. La première répétition et celle de la troupe font partie de l'histoire.
   const coute=free=>free&&!rehearsalPending()&&!chapitre.fini;
   function startStudioRhythm(free,slow){
     if(currentShop?.id==='arcade')player.dir=1;
     openSheet('Répétition','DREAM DANCE STUDIO','<div id="dance-game"></div>');
     sheet.classList.add('studio-rhythm');
     studioButton('Quitter la répétition',()=>{closeSheet();toast('Tu peux reprendre l’entraînement auprès de Seo-jin.');},false);
-    DreamStudio.rhythm($('#dance-game'),{slow,window:KoreaCarnet.aisance(0),onStep:({lane})=>{if(lane!==null&&Math.random()<.3)audio.joue('crissement',{vol:.7,pan:(lane-1.5)*.15});},aides:chapitre.aides(),etoiles:chapitre.etoiles(),volume:audio.enabled?audio.levels.music*.8:0,onFinish:result=>{
-      // L'étoile se paie à la fin : quitter en cours de route ne coûte rien.
+    DreamStudio.rhythm($('#dance-game'),{slow,window:KoreaCarnet.aisance(0),onStep:({lane})=>{if(lane!==null&&Math.random()<.3)audio.joue('crissement',{vol:.7,pan:(lane-1.5)*.15});},aides:chapitre.aides(),eclairs:chapitre.eclairs(),volume:audio.enabled?audio.levels.music*.8:0,onFinish:result=>{
+      // L'éclair se paie à la fin : quitter en cours de route ne coûte rien.
       const paye=coute(free);if(paye)chapitre.depense();
       studio.xp=(studio.xp||0)+10+Math.round(result.accuracy/5);studio.best=Math.max(studio.best||0,result.accuracy);studio.practice=(studio.practice||0)+1;
       if(free&&rehearsalPending()){festival.rehearsed=true;if(festivalRestReady())markJournalNews();saveFestival();}
       if(!free){studio.stage='after';studio.line=0; }
       saveStudio();
       if(result.accuracy>=55)audio.touche('amis');
-      openSheet('Répétition terminée','DREAM DANCE STUDIO',`<div class="dance-result"><strong>${result.rank}</strong><span>${result.accuracy}% de précision</span></div><div class="studio-summary"><span>${result.score} points</span><span>Combo max : ${result.best}</span><span>Danse : ${studio.xp} XP</span>${[...chapitre.apports(result),...(paye?['Énergie −1 ★']:[])].map(x=>`<span class="apport">${KoreaCarnet.typo(x)}</span>`).join('')}${chapitre.gains().map(g=>`<span>${g}</span>`).join('')}</div><p>${free?'Bien joué ! Tu peux revenir quand tu veux.':'Seo-jin est ravie de t’avoir fait danser avec les filles.'}</p>`);
+      openSheet('Répétition terminée','DREAM DANCE STUDIO',`<div class="dance-result"><strong>${result.rank}</strong><span>${result.accuracy}% de précision</span></div><div class="studio-summary"><span>${result.score} points</span><span>Combo max : ${result.best}</span><span>Danse : ${studio.xp} XP</span>${[...chapitre.apports(result),...(paye?['Énergie −1 '+KoreaBoutique.eclair]:[])].map(x=>`<span class="apport">${KoreaCarnet.typo(x)}</span>`).join('')}${chapitre.gains().map(g=>`<span>${g}</span>`).join('')}</div><p>${free?'Bien joué ! Tu peux revenir quand tu veux.':'Seo-jin est ravie de t’avoir fait danser avec les filles.'}</p>`);
       sheet.classList.add('atelier-ouvert');
       studioButton(free?'Terminer':'Retrouver Seo-jin',()=>free?closeSheet():studioDialogue(true));
     }});
@@ -1923,21 +1926,21 @@
     return null;
   }
   function openFestivalRest(){
-    dialogue(null,festival.day===festivalDays?'Tout est prêt. Demain soir, Hana montera sur scène avec la troupe.':'Une journée de préparatifs bien remplie. Hana peut se reposer et reprendre demain.'+(chapitre.etoiles()?KoreaCarnet.typo(' Il lui reste '+chapitre.etoiles()+' ★ : assez pour aider quelqu’un ou s’entraîner avant de dormir.'):''));
+    dialogue(null,festival.day===festivalDays?'Tout est prêt. Demain soir, Hana montera sur scène avec la troupe.':'Une journée de préparatifs bien remplie. Hana peut se reposer et reprendre demain.'+(chapitre.eclairs()?KoreaCarnet.typo(' Il lui reste '+KoreaCarnet.enEclairs(chapitre.eclairs())+' : assez pour aider quelqu’un ou s’entraîner avant de dormir.'):''));
     studioButton('Se reposer jusqu’à demain',()=>{
       if(!festivalRestReady())return;
       audio.touche('nuit');festival.day++;
       // Le grand soir est la seule mission restante : la suivre guide Hana jusqu'à la scène.
       if(festival.day>festivalDays){followedJournalQuest='grand-soir';saveJson(followKey,{id:'grand-soir'});}
       saveFestival();markJournalNews();refreshTrackedQuest();closeSheet();
-      if(festival.day>festivalDays)passeLaNuit('Le grand soir est arrivé','La troupe t’attend devant la scène · Énergie '+'★'.repeat(chapitre.etoiles()));
-      else passeLaNuit('Le lendemain matin','J-'+daysBeforeFestival()+' avant le festival · Énergie '+'★'.repeat(chapitre.etoiles()));
+      if(festival.day>festivalDays)passeLaNuit('Le grand soir est arrivé','La troupe t’attend devant la scène',true);
+      else passeLaNuit('Le lendemain matin','J-'+daysBeforeFestival()+' avant le festival',true);
     });studioButton('Continuer à explorer',closeSheet,false);
   }
   // Hana dort : l'écran s'éteint un instant, et la lumière a changé quand il se rallume. Rien n'est bloqué.
-  function passeLaNuit(titre,texte){
+  function passeLaNuit(titre,texte,energie=false){
     const voile=$('#nuit');
-    voile.firstElementChild.textContent=titre;voile.lastElementChild.textContent=texte;
+    voile.firstElementChild.textContent=titre;voile.lastElementChild.textContent=texte;if(energie)voile.lastElementChild.insertAdjacentHTML('beforeend',' · '+KoreaBoutique.eclairsHtml(chapitre.eclairs()));
     voile.classList.remove('passe');void voile.offsetWidth;voile.classList.add('passe');
   }
   function openFestivalBriefing(){
@@ -2012,15 +2015,15 @@
   let etatVu=null;
   function afficheEtat(){
     const n=$('#etatHana');n.hidden=!past('cafe');if(n.hidden)return;
-    const e={etoiles:chapitre.fini?null:chapitre.etoiles(),argent:chapitre.bourse()},somme=KoreaCarnet.typo(KoreaCarnet.wons(e.argent));
-    n.innerHTML=(e.etoiles===null?'':KoreaBoutique.etoilesHtml(e.etoiles))+'<b>'+somme+'</b>';
-    n.setAttribute('aria-label','Ouvrir le carnet · '+(e.etoiles===null?'':'Énergie '+e.etoiles+' sur '+KoreaCarnet.energieMax+' · ')+somme);
+    const e={eclairs:chapitre.fini?null:chapitre.eclairs(),argent:chapitre.bourse()},somme=KoreaCarnet.typo(KoreaCarnet.wons(e.argent));
+    n.innerHTML=(e.eclairs===null?'':KoreaBoutique.eclairsHtml(e.eclairs))+'<b>'+somme+'</b>';
+    n.setAttribute('aria-label','Ouvrir le carnet · '+(e.eclairs===null?'':'Énergie '+e.eclairs+' sur '+KoreaCarnet.energieMax+' · ')+somme);
     // Un changement se voit au retour dans la rue, pas derrière une fiche.
     if(sheet.classList.contains('open'))return;
     const bruit=(k,plus,moins)=>{if(etatVu&&e[k]!==null&&etatVu[k]!==null&&e[k]!==etatVu[k]){const nom=e[k]>etatVu[k]?plus:moins;if(nom)HongdaeAudio.touche(nom,nom==='sourd'?{vol:.5}:{delai:.35});}};
-    bruit('etoiles','energie','sourd');bruit('argent','pieces');
+    bruit('eclairs','energie','sourd');bruit('argent','pieces');
     const bouge=(k,noeud)=>{if(etatVu&&etatVu[k]!==e[k]&&noeud&&!reducedMotion.matches)noeud.animate([{transform:'none',filter:'none'},{transform:'scale(1.22)',filter:e[k]>etatVu[k]?'brightness(1.6) drop-shadow(0 0 7px #ffe29a)':'brightness(.65)',offset:.35},{transform:'none',filter:'none'}],{duration:900,easing:'ease-out'});};
-    bouge('etoiles',n.querySelector('.etoiles'));bouge('argent',n.querySelector('b'));etatVu=e;
+    bouge('eclairs',n.querySelector('.eclairs'));bouge('argent',n.querySelector('b'));etatVu=e;
   }
   $('#etatHana').onclick=()=>{showJournal();renderJournal('book');};
   function refreshTrackedQuest() {
@@ -2055,7 +2058,7 @@
   // Les conseils arrivent un par un, quand Hana se promène. Voir conseils.js.
   const conseils=KoreaConseils({loadJson,saveJson,
     libre:()=>welcome.hidden&&!transition&&!menu.open&&!sheet.classList.contains('open')&&!scenette&&!cafeSequence&&!HongdaeBus.busy&&!KoreaRecit.actif&&!$('#accomplie.show')&&!$('#nuit').getAnimations().some(a=>a.playState==='running'),
-    situation:()=>({fait:past,dehors:scene!=='interior',jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,etoiles:chapitre.etoiles(),suivie:!!trackedMission(),missions:availableJournalMissions().length,
+    situation:()=>({fait:past,dehors:scene!=='interior',jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,eclairs:chapitre.eclairs(),suivie:!!trackedMission(),missions:availableJournalMissions().length,
       services:chapitre.annexes().length,...chapitre.amities()})});
   $('#aideButton').onclick=()=>{menu.close();openSheet('Comment jouer','PETIT RAPPEL',conseils.html());sheet.classList.add('atelier-ouvert');studioButton('J’ai compris',closeSheet);};
 

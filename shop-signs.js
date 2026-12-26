@@ -14,15 +14,11 @@
   ];
   // Keep the mission ids accessible to rooms and quests. Only the current
   // Hongdae tenant contributes to outdoor light, reflections and rain sounds.
-  const relocated = {
-    stationery: {crop:[44,790],door:441},
-    flowers: {crop:[1505,616],door:1838}
-  };
+  const ailleurs=['stationery','flowers'];
   const tenants = [
     {id:'respawn',name:'RESPAWN',ko:'리스폰 PC방',panel:2,rect:[.068,.339,.244,.109],color:'#5aebcf',kind:'rhythm',shop:[154,246,522,318],door:[441,116]},
     {id:'kverse',name:'K-VERSE',ko:'케이벌스',panel:2,rect:[.741,.337,.215,.111],color:'#ffa9dc',kind:'sparkle',shop:[1604,246,461,318],door:[1838,106]}
   ];
-  const former = Object.assign(new Image(),{src:'assets/layers/facades-2.webp'});
   for(const tenant of tenants){
     tenant.image=Object.assign(new Image(),{src:'assets/additions/'+tenant.id+'.webp'});
   }
@@ -31,10 +27,11 @@
   try { soft = localStorage.getItem(storageKey) === '1'; } catch {}
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const byId = Object.fromEntries(signs.map(sign => [sign.id, sign]));
-  for(const id of Object.keys(relocated))Object.defineProperty(byId,id,{enumerable:false});
+  for(const id of ailleurs)Object.defineProperty(byId,id,{enumerable:false});
   for(const tenant of tenants)byId[tenant.id]=tenant;
   const clamp = value => Math.max(0, Math.min(1, value));
   for (const sign of signs) {
+    if(ailleurs.includes(sign.id))continue;
     sign.mark = new Path2D(sign.icon);
     sign.letters = new Image();
     sign.letters.src = 'assets/signs/' + sign.id + '.png';
@@ -206,30 +203,6 @@
     ctx.restore();
   }
 
-  function bookBracket(ctx,sign,x,y){
-    ctx.save();
-    ctx.translate(x,y);ctx.scale(.72,.72);
-    ctx.strokeStyle='#222630';ctx.lineWidth=10;ctx.lineJoin='round';
-    const arm=new Path2D('M-8 -25V51M-8 0H118M-8 38L39 0M28 0V30M96 0V30');
-    ctx.stroke(arm);
-    ctx.strokeStyle='#b29569';ctx.lineWidth=2;ctx.stroke(arm);
-    ctx.translate(62,88);
-    ctx.transform(.93,-.1,0,1,0,0);
-    const burnish=ctx.createLinearGradient(-53,-56,42,62);
-    burnish.addColorStop(0,'#526658');
-    burnish.addColorStop(.52,'#233c36');
-    burnish.addColorStop(1,'#182621');
-    ctx.fillStyle=burnish;
-    ctx.strokeStyle='#302723';ctx.lineWidth=10;
-    ctx.beginPath();ctx.roundRect(-53,-60,106,120,21);ctx.stroke();ctx.fill();
-    ctx.lineWidth=3;ctx.strokeStyle='#e9cb8d';ctx.stroke();
-    ctx.save();ctx.translate(-30,-45);ctx.scale(2.5,2.5);
-    ctx.lineWidth=1.5;ctx.stroke(sign.mark);ctx.restore();
-    ctx.fillStyle='#ffedbd';ctx.font='bold 23px Georgia';ctx.textAlign='center';
-    ctx.fillText('BOOKS',0,40);
-    ctx.restore();
-  }
-
   function board(ctx,sign,index,left,width,height,time){
       const [rx, ry, rw, rh] = sign.rect;
       const x = left + rx * width, y = ry * height, w = rw * width, h = rh * height;
@@ -247,59 +220,6 @@
       ctx.drawImage(sign.plate, x, y, w, h);
       ctx.restore();
       effects(ctx, sign, x, y, w, h, height, time, index);
-      if(sign.id==='stationery')bookBracket(ctx,sign,x+w-5,y+22);
-  }
-
-  // Draw only the moved building, preserving the original art, signage,
-  // animated highlights and projecting book sign. Coordinates track the door.
-  // Tint just the blooms in the eastern planter. Leave the leaves, stone,
-  // glazing unchanged, and reuse the result at night.
-  function bookPlanter(source){
-    const tile=document.createElement('canvas');
-    tile.width=156;tile.height=131;
-    const p=tile.getContext('2d');
-    p.drawImage(source,678,435,156,131,0,0,156,131);
-    if(location.protocol!=='file:'){
-      const pixels=p.getImageData(0,0,156,131),a=pixels.data;
-      for(let i=0;i<a.length;i+=4){
-        const r=a[i],g=a[i+1],b=a[i+2];
-        const mix=Math.min(1,Math.max(0,Math.min(r-g,b-g)/44))*Math.min(1,r/165);
-        a[i]-=mix*(r-g)*.85;a[i+1]+=mix*(b-g)*.35;a[i+2]+=mix*18;
-      }
-      p.putImageData(pixels,0,0);
-    }
-    return tile;
-  }
-  function moved(ctx,id,centerX,groundY,width,light,eye,view){
-    const time=light.time;
-    const building=relocated[id];
-    if(!building || !former.naturalWidth)return;
-    const source=window.KoreaDreamsAtmosphere?.movedArt?.()||former;
-    const [left,w]=building.crop,scale=width/w;
-    ctx.save();
-    ctx.translate(centerX,groundY);
-    ctx.scale(scale,scale);
-    ctx.translate(-building.door,-564);
-    ctx.drawImage(source,left,0,w,582,left,0,w,582);
-    if(id==='stationery'){
-      if(!building.planter||building.source!==source)building.planter=bookPlanter(source);
-      ctx.drawImage(building.planter,678,435);
-    }
-    // Shade the masonry only, preserving the transparency of the roofline.
-    if(!building.shade||building.source!==source){
-      const tile=document.createElement('canvas');tile.width=w;tile.height=582;
-      const p=tile.getContext('2d');p.drawImage(source,left,0,w,582,0,0,w,582);
-      if(building.planter)p.drawImage(building.planter,678-left,435);
-      p.globalCompositeOperation='source-atop';
-      const tint=p.createLinearGradient(0,0,0,582);
-      for(const [a,alpha] of [[0,.66],[.35,.49],[.6,.37],[.76,.11],[1,.54]])tint.addColorStop(a,'rgba(22,25,53,'+alpha+')');
-      p.fillStyle=tint;p.fillRect(0,0,w,582);building.shade=tile;building.source=source;
-    }
-    ctx.save();ctx.globalAlpha=light.night*.90+light.over*.09;
-    ctx.drawImage(building.shade,left,0);ctx.restore();
-    StreetGlass.relocated(ctx,id,building.door+(eye-centerX-view/2)/scale,view/scale,light,source);
-    board(ctx,byId[id],signs.indexOf(byId[id]),0,2172,724,time);
-    ctx.restore();
   }
 
   // Keep the doorway scale independent of the width of the display cases.
@@ -384,6 +304,6 @@
     try { localStorage.setItem(storageKey, soft ? '1' : '0'); } catch {}
     return soft;
   }
-  window.KoreaSigns = {draw,moved,byId,toggle,isSoft:()=>soft,
-    images:[...signs.map(sign=>sign.letters),former,...tenants.map(shop=>shop.image)]};
+  window.KoreaSigns = {draw,byId,toggle,isSoft:()=>soft,
+    images:[...signs.filter(sign=>sign.letters).map(sign=>sign.letters),...tenants.map(shop=>shop.image)]};
 })();

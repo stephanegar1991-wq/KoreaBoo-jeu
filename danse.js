@@ -1,4 +1,4 @@
-// Règles de la danse : les pas, les points, les étoiles d'énergie et l'aide des amies.
+// Règles de la danse : les pas, les points, les éclairs d'énergie et l'aide des amies.
 // Aucun affichage ici. studio.js s'en sert à l'entraînement et sur la scène du festival.
 (() => {
   'use strict';
@@ -7,15 +7,15 @@
   // debut : les premiers pas, montrés par Seo-jin. fin : les derniers, où So-yeon suit Hana. doubles : les pas « étoile » de Na-ri.
   // milieu : le passage du solo, pour Hye-jin. refrain : la figure de Yu-jin.
   const debut=10,fin=19,doubles=[11,22],milieu=[13.4,18.2],refrain=18.45;
-  // rattrape : ce que vaut un pas sauvé par une étoile. cri : par Yuna, qui en sauve deux. figure : les points de Yu-jin.
+  // rattrape : ce que vaut un pas sauvé par un éclair d'énergie. cri : par Yuna, qui en sauve deux. figure : les points de Yu-jin.
   const valeurs={rattrape:65,cri:100,cris:2,figure:200,soutien:85};
   const total=temps.length*100;
   const note=ecart=>ecart<=.05?100:ecart<=.10?85:ecart<=.16?65:40;
 
-  function creer({marge=.22,aides=[],etoiles=0}={}){
+  function creer({marge=.22,aides=[],eclairs=0}={}){
     const avec=nom=>aides.includes(nom);
     const pas=temps.map((at,i)=>({i,at,lane:couloirs[i],status:null,double:avec('Na-ri')&&doubles.includes(i)}));
-    const d={pas,score:0,combo:0,best:0,perfect:0,good:0,miss:0,etoiles,sauves:0,apports:{},suivi:null};
+    const d={pas,score:0,combo:0,best:0,perfect:0,good:0,miss:0,eclairs,sauves:0,apports:{},suivi:null};
     let cris=avec('Yuna')?valeurs.cris:0,figure=!avec('Yu-jin');
     const reussis=()=>d.perfect+d.good;
     const doux=n=>(avec('So-yeon')&&n.i>=fin)||d.suivi===n;
@@ -46,7 +46,7 @@
         if(n.status!==null||t<=n.at+portee(n))continue;
         const possible=reussis()>d.sauves;
         if(possible&&cris){cris--;d.sauves++;n.status='sauve';ajoute(valeurs.cri,'Yuna');faits.push('Yuna');}
-        else if(possible&&d.etoiles){d.etoiles--;d.sauves++;n.status='sauve';ajoute(valeurs.rattrape,'etoiles');faits.push('etoile');}
+        else if(possible&&d.eclairs){d.eclairs--;d.sauves++;n.status='sauve';ajoute(valeurs.rattrape,'eclairs');faits.push('eclair');}
         else{n.status='miss';d.miss++;d.combo=0;faits.push('rate');}
         d.suivi=avec('Ji-won')?pas.find(x=>x.status===null)||null:null;
       }

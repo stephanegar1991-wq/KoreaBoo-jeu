@@ -71,17 +71,9 @@
   shop(1,.38,[1803,367,1908,367,1908,548,1808,548,1803,474],
     [1920,381,1974,546],[1985,367,2089,550]);
   pendants(main[1],...[1837,1881,1942,2006,2035,2061].map(cx=>[cx,cx===1942?394:380,7.6,8.6]));
-  // Bookshop and florist. Terrace balustrades, foliage and bouquets stay clear.
+  // Upstairs windows above RESPAWN and K-VERSE. The two shops below are listed as tenants.
   shop(2,.97,...grid([[258,281],[285,307],[367,405],[412,451],[534,571],[578,618]],[[137,158],[162,183]]));
-  shop(2,.94,[203,365,372,365,372,507,195,507,203,403],
-    [381,365,499,378],[390,394,432,541],[450,394,492,541],[508,365,661,507]);
-  pendants(main[2],[255,385,8.4,8.4],[311,381,12.5,12.5],[552,381,12.7,12.7],[617,385,8.8,8.8]);
   shop(2,.8,...grid([[1704,1737],[1745,1781],[1938,1972],[1979,2013]],[[140,160],[164,187]]));
-  shop(2,.8,[1633,364,1778,364,1778,424,1756,414,1738,418,1722,428,1690,419,1695,390,1683,399,1680,379,1662,399,1647,387,1633,412],
-    [1787,364,1892,379],[1793,394,1832,394,1832,536,1802,536,1802,485,1793,464],
-    [1846,394,1885,536],[1901,364,1961,364,1961,442,1925,438,1901,451],
-    [1970,364,2000,364,2000,441,1970,455],[2006,364,2043,364,2043,446,2006,458]);
-  pendants(main[2],[1717,385,11,11],[1988,390,12,11]);
   // Open arch at the far end of the Moon lobby, in moon.webp pixels.
   // There is no pane of glass across the entrance or on the upper wall.
   const arch=bay(club,0,[[566,953,695,1100,64]]);
@@ -105,12 +97,7 @@
   doorway(1,'karaoke',681,383,795,536);
   doorway(1,'arcade',1453,394,1529,557,[[1478,451,4,62],[1502,451,4,62]]);
   doorway(1,'photo',1920,381,1974,546,[[1971,451,3,33]]);
-  doorway(2,'stationery',390,394,492,541,[[430,453,3,44],[450,453,3,44]]);
-  doorway(2,'flowers',1793,394,1885,536);
 
-  const movedPanes=main[2].splice(0);
-  // Only the upstairs panes remain over the two replacement storefronts.
-  main[2].push(movedPanes[0],movedPanes[2]);
   const tenants=[];
   for(const [x,a,b,r] of [[154,383,499,676],[1604,1785,1891,2065]]){
     const pane=bay(tenants,.45,[[x+9,349,a-6,500],[a+6,361,(a+b)/2-3,548],
@@ -119,7 +106,18 @@
     const mid=(a+b)/2;
     for(const dx of [-9,4])pane.hardware.rect(mid+dx,440,5,50);
   }
-  const relocated={stationery:movedPanes.slice(0,2),flowers:movedPanes.slice(2)};
+  // Dream Books et Bloom & Love, mesurés sur passage-printemps.webp. Le chariot de livres et la plante restent dehors.
+  const passage=[],vitre=(t,...panes)=>bay(passage,t,panes,ResidentialBlocks.passage.debut);
+  vitre(.6,...grid([[156,197],[204,245],[251,292]],[[213,286]])).room=2;
+  vitre(.6,...grid([[419,459],[466,506],[514,554]],[[213,286]])).room=3;
+  vitre(.9,[132,405,184,500],[192,405,240,405,240,508,213,508,213,500,192,500],[247,405,298,508]);
+  vitre(.9,[323,411,389,521]);
+  vitre(.9,[412,405,467,508],[474,405,526,508],[534,405,588,405,588,496,556,506,534,508]);
+  vitre(.6,...grid([[942,983],[990,1031],[1039,1079]],[[200,262]])).room=5;
+  vitre(.6,...grid([[1202,1243],[1251,1290],[1298,1338]],[[200,262]])).room=4;
+  vitre(.9,[917,405,969,507],[977,405,1028,507],[1037,405,1088,507]);
+  vitre(.9,[1117,411,1183,549]);
+  vitre(.9,[1211,405,1274,507],[1282,405,1345,507]);
   // The two residential inserts retain their own source grids.
   const [west,east]=ResidentialBlocks.inserts;
   const home=(t,...panes)=>bay(homes,t,panes);
@@ -243,8 +241,7 @@
     hall:['#285559','#ffe6c4',.92,.97]
   };
   function material(bays,x,y){
-    if(bays===relocated.stationery)return finishes.books;
-    if(bays===relocated.flowers)return finishes.florist;
+    if(bays===passage)return y<330?finishes.flat:x<ResidentialBlocks.passage.debut+750?finishes.books:finishes.florist;
     if(bays===tenants)return x<900?finishes.studio:finishes.beauty;
     if(bays===main[0])return x<540?finishes.cafe:x<990?finishes.fashion:x<1500?finishes.beauty:finishes.kitchen;
     if(bays===main[1])return x<550?finishes.market:x<1000?finishes.karaoke:x<1720?finishes.studio:finishes.photo;
@@ -333,7 +330,7 @@
         stop(pool,'#ffd582','#ffb9564c','#ffa24000');
         c.globalAlpha=.17+.23*night;c.fillStyle=pool;
         c.fillRect(cx-4*rx,cy-4*rx,8*rx,8*rx);
-        if(residential||(bays===main[1]&&door?.id!=='photo')||bays===relocated.stationery||bays===relocated.flowers)continue;
+        if(residential||(bays===main[1]&&door?.id!=='photo'))continue;
         c.globalCompositeOperation='source-over';c.globalAlpha=.78;
         c.fillStyle='#37241e';c.fillRect(cx-.74,0,1.48,cy-ry+1);
         c.fillRect(cx-2.2,cy-ry-2,4.4,3);
@@ -419,11 +416,7 @@
     tenantDepth(c,id,eye,light,art){
       FacadeDepth.facade(c,id,tenants[id==='respawn'?0:1],eye,light,art);
     },
-    relocated(c,id,cam,view,light,art){
-      const pane=relocated[id][1];
-      pane.projected=FacadeDepth.facade(c,id,pane,cam+view*.5,light,art);
-      paint(c,relocated[id],KoreaDreamsAtmosphere.skyline(),cam,view,light);
-    },
+    passage(c,cam,view,light,source){paint(c,passage,source,cam,view,light,true)},
     behind(c,name,draw){
       c.save();clipPane(c,rooms[name]);draw();c.restore();
     },

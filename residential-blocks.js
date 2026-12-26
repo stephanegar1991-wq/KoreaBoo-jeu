@@ -10,12 +10,17 @@
   const west=block('commerces-ouest-printemps',881,1961,680,722,0);
   const east=block('commerces-est-printemps',1334,1474,862,928,-4);
   const inserts=[west,east];
+  // Dream Books et Bloom & Love, avec leurs arbres : un seul dessin entre Sodam et le parc.
+  // « debut » : sa place dans la rue. Les deux noms sont posés par residential-details.js.
+  const passage={image:new Image(),src:'assets/residential/passage-printemps.webp',cut:881,top:0,ratio:1,
+    width:1406,debut:west.cut+west.width,at:x=>x,
+    pools:[[215,112,.40],[355,58,.34],[500,112,.40],[1000,112,.40],[1150,58,.34],[1282,96,.38]]};
   const garden=west.width,homes=west.width+east.width;
   // Survey marks only. No handlers, prompts or targets in the interaction system.
   // All positions are in street art pixels, before world scaling. The villa
   // has no proposed access point.
   const places=[
-    ['furniture','온기 가구',290,'Ongi Furniture'],['apartments','공동주택',660],
+    ['furniture','온기 가구',290,'Ongi Furniture'],['apartments','홍대 레지던스',660,'Résidence Hongdae'],
     ['realty','다온 부동산',west.cut+west.at(298),'Daon Realty'],
     ['market','하루 마트',west.cut+west.at(700),'Haru Mart'],
     ['gym','코어핏',west.cut+west.at(1206),'Core Fit'],
@@ -37,7 +42,7 @@
     c.globalCompositeOperation='destination-out';c.fillStyle=blend;c.fillRect(0,583,w,46);
     // Lay two native runs of paving. Both ends meet the very next pixel
     // of the existing road. The overlap falls in the middle of the block.
-    const join=b===west?1150:507;
+    const join=b===west?1150:b===passage?860:507;
     const floor=document.createElement('canvas');
     floor.width=w;floor.height=144;
     const p=floor.getContext('2d');
@@ -73,6 +78,46 @@
     }
     c.restore();
   }
+  // Le ciel de deux dessins n'a jamais tout à fait le même bleu : le voisin se fond sur quelques pas.
+  function memeCiel(c,bord,source,sx,large,bas){
+    const a=document.createElement('canvas');a.width=large;a.height=bas;
+    const p=a.getContext('2d');
+    p.save();p.translate(large,0);p.scale(-1,1);p.drawImage(source,sx,0,large,bas,0,0,large,bas);p.restore();
+    p.globalCompositeOperation='destination-in';
+    for(const fin of [[large,0,0,0],[0,bas-16,0,bas]]){
+      const g=p.createLinearGradient(...fin);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');
+      p.fillStyle=g;p.fillRect(0,0,large,bas);
+    }
+    c.drawImage(a,bord-large,0);
+  }
+  // Deux dessins d'arbres se rejoignent sous des touffes de feuilles, prises dans leur propre feuillage.
+  // Le hasard est toujours le même : chaque côté du raccord dessine la moitié des mêmes touffes.
+  function couture(c,x,source,zone,debut,fin,graine){
+    let n=graine;const hasard=()=>(n=n*16807%2147483647)/2147483647;
+    for(let y=debut;y<fin;y+=8)for(let i=0;i<3;i++){
+      const r=6.5+5.5*hasard(),cx=x+(i<2?(hasard()-.5)*5:(hasard()-.5)*25),cy=y+hasard()*8,tour=hasard()*6.3;
+      // Sans zone, chaque touffe copie le feuillage voisin, à sa propre hauteur : fleurs, ombres et branches se suivent.
+      const [sx,sy,sw,sh]=zone||[2,cy-1.7*r-7,3.4*r+30,3.4*r+14];
+      const u=sx+hasard()*(sw-3.4*r),v=sy+hasard()*(sh-3.4*r),touffe=new Path2D();
+      touffe.ellipse(cx,cy,r*.86,r*.74,tour,0,7);
+      for(let k=0;k<8;k++){
+        const a=tour+k*.785+.3*hasard(),d=r*(.78+.3*hasard()),lx=cx+d*Math.cos(a),ly=cy+d*Math.sin(a)*.9;
+        touffe.moveTo(lx,ly);touffe.ellipse(lx,ly,r*.46,r*.2,a+.5,0,7);
+      }
+      c.save();c.translate(.6,1.8);c.fillStyle='#17301a4a';c.fill(touffe);c.restore();
+      c.save();c.clip(touffe);c.drawImage(source,u,v,3.4*r,3.4*r,cx-1.7*r,cy-1.7*r,3.4*r,3.4*r);c.restore();
+    }
+  }
+  const raccords={
+    sodam:(c,x)=>couture(c,x,passage.image,null,102,532,71),
+    fleuriste:(c,x,original)=>couture(c,x,original,[908,122,104,104],138,446,23),
+    animalerie:(c,x,original)=>couture(c,x,original,[908,122,104,104],114,470,47)
+  };
+  // Les deux bords du parc, dessinés sur le grand panorama.
+  function parc(c,original){
+    c.save();c.beginPath();c.rect(881,0,453,580);c.clip();
+    raccords.fleuriste(c,881,original);raccords.animalerie(c,1334,original);c.restore();
+  }
   function gardenEdges(c,b,original){
     const w=b.width;
     // Feather the new tree line into the existing foliage, retaining the
@@ -89,11 +134,21 @@
       c.restore();
     }
     if(b===west){
-      feather(true,42,136,444,false);
-      c.drawImage(original,881,527,19,53,w-19,527,19,53);
+      // Les arbres de la librairie débordent sur ceux de Sodam ; plus bas, les deux murets se touchent.
+      c.drawImage(passage.image,0,536,9,44,w-9,536,9,44);memeCiel(c,w,passage.image,0,48,100);raccords.sodam(c,w);
     }else{
-      feather(false,26,91,432,true);
-      feather(true,26,108,472,true);
+      raccords.animalerie(c,0,original);
+      // Les vrais arbres de la maison de briques dépassent en touffes pleines devant le restaurant, sans voile transparent.
+      const large=26,bas=350,a=document.createElement('canvas');a.width=large;a.height=bas;
+      const q=a.getContext('2d');let n=83;const hasard=()=>(n=n*16807%2147483647)/2147483647;
+      q.fillRect(large-5,0,5,bas);
+      for(let y=2;y<bas;y+=5)for(let i=0;i<3;i++){
+        const u=hasard()**1.6,r=3.4+3.2*hasard()*(1-u);
+        q.beginPath();q.ellipse(large-4-u*(large-11),y+5*hasard(),r*1.3,r*.8,3.1*hasard(),0,7);q.fill();
+      }
+      q.globalCompositeOperation='source-in';q.drawImage(original,b.cut-large,122,large,bas,0,0,large,bas);
+      c.save();c.shadowColor='#14281870';c.shadowBlur=2;c.shadowOffsetX=-1;c.drawImage(a,w-large,122);c.restore();
+      feather(true,16,470,110,true);
       c.save();c.beginPath();c.moveTo(0,476);c.lineTo(13,482);c.lineTo(15,501);
       c.lineTo(10,519);c.lineTo(26,532);c.lineTo(32,545);c.lineTo(32,578);
       c.lineTo(0,579);c.closePath();c.clip();
@@ -101,7 +156,23 @@
     }
   }
 
-  function paint(c,b,original,bordure){
+  // Les fils passent derrière les deux maisons et rejoignent ceux des voisins à la même hauteur.
+  const ciel=new Path2D('M0 0H1406V629H0Z M84 172L148 91H570L632 172V580H84Z M874 118H891V97H1338V118H1388V580H874Z');
+  function paintPassage(c,original){
+    const w=passage.width;
+    c.drawImage(passage.image,0,0,w,629);
+    streetSurface(c,passage,original);
+    memeCiel(c,w,original,881,72,94);raccords.sodam(c,0);raccords.fleuriste(c,w,original);
+    c.save();c.clip(ciel,'evenodd');
+    [114,117.5,132.5].forEach((y,i)=>{
+      c.lineWidth=i?1.05:1.45;c.strokeStyle=i?'#382e2cb8':'#372c2ada';c.beginPath();c.moveTo(0,y);
+      for(const [a,b] of [[0,355],[355,1150],[1150,w]])c.quadraticCurveTo((a+b)/2,y+(b-a)*.03,b,y);
+      c.stroke();
+    });
+    c.restore();
+  }
+  function paint(c,b,original){
+    if(b===passage)return paintPassage(c,original);
     const {image,width:w,threshold,kerb,top}=b;
     const sw=image.naturalWidth;
     // Keep windows, signs and doors in the same proportions as their source.
@@ -109,7 +180,7 @@
     c.drawImage(image,0,threshold,sw,kerb-threshold,0,580,w,49);
     streetSurface(c,b,original);
     skyline(c,b);
-    gardenEdges(c,b,original);bordure();
+    gardenEdges(c,b,original);
     // The power lines meet the two ends of the cut at identical heights.
     const wire=b===west?[114,117.5,132.5]:[96.5,107,117.5,134];
     c.save();
@@ -126,7 +197,24 @@
     // Work on the native facade grid for exact jambs and mullions.
     c.save();
     c.translate(0,b.top);c.scale(b.ratio,b.ratio);
-    if(b===west){
+    if(b===passage){
+      // Une lampe reste allumée à l'étage de la librairie. En bas, les deux vitrines éclairent leurs livres et leurs bouquets.
+      const haut=[[213,286]],vitrine=[[405,508]];
+      glazing([[156,197],[204,245],[251,292]],haut,236,250,88,62,late?.12:.74);
+      glazing([[419,459],[466,506],[514,554]],haut,480,256,80,58,late?.42:.2);
+      for(const x of [262,359,456])wash(x,341,92,27,.5,'#ffe7bd');wash(355,470,300,118,.2);
+      glazing([[132,184],[192,240],[247,298]],vitrine,214,452,128,92,.95,'#ffe3b0');
+      glazing([[412,467],[474,526],[534,588]],vitrine,500,452,128,92,.95,'#ffe3b0');
+      glazing([[323,389]],[[411,521]],356,458,56,92,.92,'#ffe3b0');
+      wash(150,540,70,48,.2);wash(592,520,44,48,.22);
+      glazing([[942,983],[990,1031],[1039,1079]],[[200,286]],1004,238,86,62,late?.06:.26);
+      glazing([[1202,1243],[1251,1290],[1298,1338]],[[200,286]],1272,238,88,64,late?.5:.7);
+      for(const x of [1034,1131,1228])wash(x,341,92,27,.48,'#fff0d4');wash(1131,470,280,118,.2);
+      glazing([[917,969],[977,1028],[1037,1088]],vitrine,1004,452,126,92,.95,'#ffe9c6');
+      glazing([[1211,1274],[1282,1345]],vitrine,1278,452,112,92,.95,'#ffe9c6');
+      glazing([[1117,1183]],[[411,549]],1150,470,58,104,.92,'#ffe9c6');
+      wash(1044,545,72,46,.3);wash(1276,545,82,46,.3);
+    }else if(b===west){
       // Estate agent. Listing cards are backlit through the glass.
       glazing([[110,167],[174,207],[212,243],[251,285],[289,318],[325,367]],
         [[256,288],[294,336],[341,373]],281,309,170,102,.83);
@@ -225,5 +313,5 @@
     if(b===east&&x>=826)return '#ffb462';
     return '#ffc586';
   }
-  window.ResidentialBlocks={inserts,places,paint,lighting,temperature,addedWidth:homes};
+  window.ResidentialBlocks={inserts,passage,places,paint,parc,lighting,temperature,addedWidth:homes};
 })();

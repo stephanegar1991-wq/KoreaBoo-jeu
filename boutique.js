@@ -64,8 +64,12 @@
   };
   const icone=id=>'<svg viewBox="0 0 48 48" aria-hidden="true">'+dessins[id]+'</svg>';
 
-  // Les étoiles d'énergie, pleines puis vides.
-  const etoilesHtml=n=>'<span class="etoiles" role="img" aria-label="Énergie '+n+' sur '+C.energieMax+'">'+'★'.repeat(n)+'<i>'+'★'.repeat(C.energieMax-n)+'</i></span>';
+  // L'éclair d'énergie du jeu. Dans une phrase affichée, « ⚡ » devient ce dessin : le même partout, sur tous les appareils.
+  const eclair='<svg class="eclair" viewBox="0 0 13 20" role="img" aria-label="éclair"><path d="M8.300.8 1.200 11.200h4.500L4 19.200 12 7.900H7.300L10.200.8Z"/></svg>',muet=eclair.replace('role="img" aria-label="éclair"','aria-hidden="true"');
+  const enDessin=html=>html.replace(/⚡/g,eclair);
+  // Les éclairs pleins, puis les vides.
+  const rangee=(n,total)=>muet.repeat(n)+'<i>'+muet.repeat(Math.max(0,total-n))+'</i>';
+  const eclairsHtml=n=>'<span class="eclairs" role="img" aria-label="Énergie '+n+' sur '+C.energieMax+'">'+rangee(n,C.energieMax)+'</span>';
 
   window.KoreaBoutique=({api,carnet,suite,sauve,gains,contexte})=>{
     // 5 : après le festival.
@@ -74,8 +78,8 @@
     const bourse=()=>C.bourse(carnet,contexte());
     // Un cadeau n'est en rayon que si Hana a déjà rencontré la personne à qui il fera plaisir.
     const rayon=lieu=>C.articles.filter(a=>a.lieu===lieu&&(!a.ami||connue(a.ami)));
-    const etats={offert:'Déjà offert',sac:'Dans ton sac',goute:'Déjà goûté aujourd’hui'};
-    // Les étoiles rendues par le dernier plat.
+    const etats={offert:'Déjà offert',sac:'Dans ton sac',goute:'Déjà goûté aujourd’hui',repas:'Un repas par jour',encas:'Un encas par jour'};
+    // Les éclairs rendus par le dernier plat.
     let recu=0;
     function achete(id){
       if(C.refus(carnet,id,jour(),contexte()))return false;
@@ -89,17 +93,17 @@
       function affiche(message=comptoirs[lieu.id].texte){
         const ligne=a=>{
           const non=C.refus(carnet,a.id,jour(),contexte());
-          return '<div class="at-article bo-article'+(non==='sac'||non==='offert'?' pris':'')+'" data-article="'+a.id+'">'+icone(a.id)+'<div><strong>'+a.nom+(a.ami?'':(jour()<5?' <span class="bo-energie" role="img" aria-label="Rend '+a.force+' d’énergie">+'+a.force+' ★</span>':''))+'</strong><p>'+C.typo(a.texte)+'</p></div>'+
+          return '<div class="at-article bo-article'+(non==='sac'||non==='offert'?' pris':'')+'" data-article="'+a.id+'">'+icone(a.id)+'<div><strong>'+a.nom+(a.ami?'':(jour()<5?' <span class="bo-energie">'+(C.genre(a)==='repas'?'Repas':'Encas')+' +'+a.force+eclair+'</span>':''))+'</strong><p>'+C.typo(a.texte)+'</p></div>'+
             '<button type="button" data-achat="'+a.id+'"'+(non?' disabled':'')+'>'+(ami?'<s>'+C.typo(C.wons(a.prix))+'</s>':'')+'<b>'+C.typo(C.wons(C.prixDe(carnet,a)))+'</b>'+(non==='cher'?'Pas assez':etats[non]||(a.ami?'Acheter':'Goûter'))+'</button></div>';
         };
-        host.innerHTML='<div class="atelier at-boutique"><p class="bo-bourse" aria-live="polite">'+(jour()<5?etoilesHtml(C.etoiles(carnet,jour()))+' ':'')+'<b>'+C.typo(C.wons(bourse()))+'</b></p><p class="at-consigne"><strong>'+nom+'</strong> · '+C.typo(message)+'</p><p class="bo-ami'+(ami?' oui':'')+'">'+(ami?'Prix d’amie : '+nom+' te connaît bien, maintenant.':'Discute un moment avec '+nom+' pour avoir un prix d’amie.')+'</p>'+rayon(lieu.id).map(ligne).join('')+'</div>';
+        host.innerHTML='<div class="atelier at-boutique"><p class="bo-bourse" aria-live="polite">'+(jour()<5?eclairsHtml(C.eclairs(carnet,jour()))+' ':'')+'<b>'+C.typo(C.wons(bourse()))+'</b></p><p class="at-consigne"><strong>'+nom+'</strong> · '+C.typo(message)+'</p><p class="bo-ami'+(ami?' oui':'')+'">'+(ami?'Prix d’amie : '+nom+' te connaît bien, maintenant.':'Discute un moment avec '+nom+' pour avoir un prix d’amie.')+'</p>'+rayon(lieu.id).map(ligne).join('')+'</div>';
         host.querySelectorAll('[data-achat]').forEach(b=>b.onclick=()=>{
           const a=C.article(b.dataset.achat);
           if(!achete(a.id))return;
           // La monnaie sur le comptoir, puis ce que le commerçant a en main.
           const son=window.HongdaeAudio,service=window.KoreaBanque?.pieces[lieu.id]?.service;son?.touche('pieces');if(service)son?.joue(service,{delai:.5});
           if(a.ami){affiche('Et voilà ! Il est dans ton sac. Tu sais déjà à qui l’offrir ?');document.querySelector('#sheetActions button')?.focus({preventScroll:true});return;}
-          api.scene(facons[a.id]||'mange',a.id,()=>api.parle(null,moments[a.id],()=>{api.closeSheet();api.toast(recu?'Énergie +'+recu+' ★':jour()<5?'Hana a déjà toute son énergie · Une saveur de plus dans le carnet':'Encore une saveur à noter dans le carnet.');},'Miam !'));
+          api.scene(facons[a.id]||'mange',a.id,()=>api.parle(null,moments[a.id],()=>{api.closeSheet();api.toast(recu?'Énergie +'+recu+' ⚡':jour()<5?'Hana a déjà toute son énergie · Une saveur de plus dans le carnet':'Encore une saveur à noter dans le carnet.');},'Miam !'));
         });
       }
       affiche();api.bouton('Terminer',api.closeSheet);
@@ -127,8 +131,8 @@
     // Dans le carnet de Hana.
     function carnetHtml(){
       const plein=C.sac(carnet),goutees=C.saveurs(carnet),total=C.articles.filter(a=>!a.ami).length;
-      return '<h3>'+(jour()<5?'Porte-monnaie et énergie':'Porte-monnaie')+'</h3><p class="carnet-bourse"><b>'+C.typo(C.wons(bourse()))+'</b>'+(jour()<5?etoilesHtml(C.etoiles(carnet,jour())):'')+'</p>'+
-        '<p class="carnet-note">Les commerçants remercient Hana pour son aide. Chaque espresso préparé au Sakura Café lui rapporte aussi un pourboire de '+C.typo(C.wons(C.pourboire))+(carnet.fin?'.':C.typo(' : '+C.pourboiresParJour+' par jour, et ceux qu’elle n’a pas encore pris l’attendent. Offrir ou se régaler : il faudra choisir !'))+(jour()<5?'<br>'+C.typo('S’entraîner ou rendre un service coûte une ★. Manger en redonne, et une nuit de sommeil la remonte à '+C.energieNuit+'. Pendant une danse, chaque ★ rattrape un pas raté.'):'')+'</p>'+
+      return '<h3>'+(jour()<5?'Porte-monnaie et énergie':'Porte-monnaie')+'</h3><p class="carnet-bourse"><b>'+C.typo(C.wons(bourse()))+'</b>'+(jour()<5?eclairsHtml(C.eclairs(carnet,jour())):'')+'</p>'+
+        '<p class="carnet-note">Les commerçants remercient Hana pour son aide. Chaque espresso préparé au Sakura Café lui rapporte aussi un pourboire de '+C.typo(C.wons(C.pourboire))+(carnet.fin?'.':C.typo(' : '+C.pourboiresParJour+' par jour, et ceux qu’elle n’a pas encore pris l’attendent. Offrir ou se régaler : il faudra choisir !'))+(jour()<5?'<br>'+C.typo('S’entraîner ou rendre un service coûte un éclair. Chaque jour, un repas en rend deux et un encas un seul. Une nuit en rend deux, sans dépasser '+C.energieMatin+'. Pendant une danse, chaque éclair rattrape un pas raté.'):'')+'</p>'+
         (plein.length?'<h3>Dans son sac</h3><ul class="carnet-sac">'+plein.map(a=>'<li>'+icone(a.id)+'<span>'+a.nom+'</span></li>').join('')+'</ul>':'')+
         (goutees.length?'<h3>Saveurs · '+goutees.length+' sur '+total+'</h3><ul class="carnet-sac">'+goutees.map(a=>'<li>'+icone(a.id)+'<span>'+a.nom+'</span></li>').join('')+'</ul>':'');
     }
@@ -136,5 +140,5 @@
     const cherche=nom=>C.amis.includes(nom)&&connue(nom)&&!carnet.achats.some(x=>C.article(x.id).ami===nom);
     return {vente,offrir,carnetHtml,cherche,bourse};
   };
-  Object.assign(window.KoreaBoutique,{etoilesHtml,dessins,comptoirs,facons,moments,mercis,pistes});
+  Object.assign(window.KoreaBoutique,{eclairsHtml,eclair,rangee,enDessin,dessins,comptoirs,facons,moments,mercis,pistes});
 })();

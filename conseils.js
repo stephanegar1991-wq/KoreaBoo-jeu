@@ -4,7 +4,6 @@
   'use strict';
   const cle='koreaboo-hana-conseils',$=s=>document.querySelector(s);
   const C=window.KoreaCarnet;
-  const nuits='★'.repeat(C.energieNuit),maximum=['zéro','une','deux','trois','quatre','cinq'][C.energieMax];
   // si : le moment où le conseil devient utile. fini : le joueur a compris tout seul. cible : ce que le conseil montre.
   // dehors : le conseil attend la rue. Dans une pièce, il passerait devant les gens.
   // haut : le conseil reste en haut de l'écran, pour ne pas cacher Hana.
@@ -17,22 +16,22 @@
       si:s=>s.dehors&&!s.fait('cafe')&&s.vu('marcher'),fini:s=>!s.dehors},
     {id:'parler',titre:'Parler aux gens',texte:'Approche-toi de quelqu’un et appuie sur E. Avec ↑ et ↓, Hana avance ou recule dans la pièce.',tactile:'Approche-toi de quelqu’un, puis touche « Parler ». Avec ↑ et ↓, Hana avance ou recule dans la pièce.',presse:true,
       si:s=>!s.dehors&&!s.fait('cafe'),fini:s=>s.conversations>0||s.dehors},
-    {id:'fatigue',titre:'Hana est fatiguée',texte:'Un repas ou une bonne nuit lui rendra des ★. En attendant, les missions principales restent possibles.',cible:'#etatHana',presse:true,
-      si:s=>s.etoiles===0&&!s.fini},
+    {id:'fatigue',titre:'Hana est fatiguée',texte:'Un repas rend deux éclairs, un encas un seul, une bonne nuit deux. En attendant, les missions principales restent possibles.',cible:'#etatHana',presse:true,
+      si:s=>s.eclairs===0&&!s.fini},
     {id:'aide',titre:s=>s.inseparables.length>1?'Tes amies vont t’aider à danser':s.inseparables[0]+' va t’aider à danser',
       texte:s=>(s.inseparables.length>1?'Chacune aide à sa façon.':C.aides[s.inseparables[0]])+' Avant chaque danse, tu choisis deux amies.',generique:'À cinq cœurs, une amie peut t’aider pendant une danse. Tu en choisis deux avant de commencer.',generiqueTitre:'L’aide des amies',cible:'#mapButton',presse:true,
       si:s=>s.inseparables.length>0},
-    {id:'soir',titre:'Avant d’entrer en scène',texte:'Ce soir, chaque ★ rattrapera un pas raté. Un bon repas peut t’en donner jusqu’à '+maximum+'.',cible:'#etatHana',presse:true,
+    {id:'soir',titre:'Avant d’entrer en scène',texte:'Ce soir, chaque éclair rattrapera un pas raté. Prends un repas et un encas avant de danser : tu peux monter jusqu’à cinq.',cible:'#etatHana',presse:true,
       si:s=>s.jour===4&&!s.danse&&!s.fini},
     {id:'choisir',titre:'À toi de choisir',texte:s=>s.missions>1?'Plusieurs missions t’attendent. Ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.':'Une mission t’attend. Ouvre le journal et choisis de la suivre : le losange doré t’y mènera.',generique:'Quand plusieurs missions t’attendent, ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.',cible:'#mapButton',presse:true,dehors:true,
       si:s=>s.fait('cafe')&&s.missions>(s.suivie?1:0)},
-    {id:'energie',titre:'L’énergie de Hana',texte:'S’entraîner ou rendre un service coûte une ★. Manger en redonne, et chaque matin commence avec '+nuits+'.',cible:'#etatHana',dehors:true,
+    {id:'energie',titre:'L’énergie de Hana',texte:'S’entraîner ou rendre un service coûte un éclair. Une nuit en rend deux, sans dépasser trois. Pour en avoir plus, il faut manger.',cible:'#etatHana',dehors:true,
       si:s=>s.fait('cafe')&&!s.fini},
     {id:'ferveur',titre:'La ferveur du public',texte:'Chaque préparatif donne envie de venir au festival. Plus la ferveur est haute, plus la fin sera belle. Elle se trouve dans le journal, onglet Carnet.',cible:'#mapButton',dehors:true,
       si:s=>s.fait('arcade')&&!s.danse&&!s.fini},
     {id:'services',titre:'Quelqu’un a besoin de toi',texte:'Un « ! » au-dessus d’une personne ? Elle a quelque chose à te demander. Tu y gagnes des cœurs, de l’argent ou du public.',cible:'#mapButton',
       si:s=>s.fait('fashion')&&s.services>0&&!s.fini},
-    {id:'argent',titre:'Ton porte-monnaie',texte:'Un repas rend des ★, un cadeau touche une amie. Discute un moment avec un commerçant : il te fera un prix d’amie.',cible:'#etatHana',dehors:true,
+    {id:'argent',titre:'Ton porte-monnaie',texte:'Chaque jour, un repas et un encas te redonnent de l’énergie. Un cadeau, lui, touche une amie. Discute avec un commerçant : il te fera un prix d’amie.',cible:'#etatHana',dehors:true,
       si:s=>(s.fait('market')||s.fait('restaurant'))&&!s.fini},
     {id:'cadeau',titre:'Le dernier cœur',texte:s=>s.amie+' tient à toi. Un cadeau bien choisi ouvrira son dernier cœur, et elle pourra t’aider à danser.',generique:'Le cinquième cœur d’une amie s’ouvre avec un cadeau bien choisi. Elle peut alors t’aider à danser.',cible:'#mapButton',dehors:true,
       si:s=>!!s.amie&&!s.fini}

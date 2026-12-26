@@ -103,6 +103,8 @@
       668,493,146,153,1,'#fff1c3');
     wash(662,479,54,57,.41);
     wash(545,501,43,82,.29);wash(796,505,52,103,.28);
+    // La lumière cachée derrière les lettres de la Résidence Hongdae.
+    for(const x of [632,678,724]){wash(x,354,54,18,.72,'#ffe2b4');wash(x,378,52,13,.5,'#ffe2b4');}
     paving(668,578,150,60,.62);
 
     // Garden. Preserve the painted luminous glass. Small local scatter and
@@ -228,23 +230,14 @@
     const {a,e}=ctx.getTransform();
     return a?(Math.round(x*a+e)-e)/a:x;
   }
-  function paintStrip(ctx,layer,sy,h,y,dh,camera,view){
-    for(const {panel,left,x,w} of paintOrder){
+  function paintStrip(ctx,layer,sy,h,y,dh,camera,view,bandes=paintOrder){
+    for(const {panel,left,x,w} of bandes){
       if(left*scale>camera+view+2||(left+w)*scale<camera-2)continue;
       if(!panel.day){
         const c=buffer(H,panel.width);
-        if(panel===original){c.drawImage(image,0,0);lisiere(c,881,90,1);}
-        else blocks.paint(c,panel,image,()=>{
-          if(panel===blocks.inserts[0])lisiere(c,panel.width,52,-1);
-        });
+        if(panel===original){c.drawImage(image,0,0);blocks.parc(c,image);}
+        else blocks.paint(c,panel,image);
         ResidentialDetails.dress(c,panel,panel===original?image:panel.image);
-        if(panel===original){
-          // Restore just the old painted stripes using adjacent asphalt at
-          // the same depth. Preserve the tactile paving and bevel above it.
-          for(const [x,y,w,h] of [[45,650,233,9],[26,663,258,10],[6,679,284,14],[0,699,300,17]]){
-            c.drawImage(image,493+x,y,w,h,x,y,w,h);
-          }
-        }
         panel.day=c.canvas;
       }
       if(layer==='night')panel.night??=nightLighting(panel);
@@ -286,19 +279,19 @@
     }
     ctx.globalAlpha=1;
   }
-  function scenery(ctx,ground,light,camera,view,post=false){
+  function scenery(ctx,ground,light,camera,view,post=false,bandes=paintOrder){
     const {night,wet,over,damp,gold,day,morning}=light;
     // HongdaeWeather already interpolates clock and manual weather changes.
     const shade=night+(1-night)*(.36*(1-day)*(1-.5*morning)+.21*over);
     ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
     if(post)ctx.clip(lamp);
-    if(shade<1)paintStrip(ctx,'day',0,H,0,H,camera,view);
+    if(shade<1)paintStrip(ctx,'day',0,H,0,H,camera,view,bandes);
     if(shade>0){
-      ctx.globalAlpha=shade;paintStrip(ctx,'night',0,H,0,H,camera,view);ctx.globalAlpha=1;
-      if(!post)rooms(ctx,light.late*shade,camera,view);
+      ctx.globalAlpha=shade;paintStrip(ctx,'night',0,H,0,H,camera,view,bandes);ctx.globalAlpha=1;
+      if(!post&&bandes===paintOrder)rooms(ctx,light.late*shade,camera,view);
     }
-    if(!post)StreetGlass.residentialDepth(ctx,camera/scale,view/scale,light,strips,shade);
-    if(!post&&!quiet.matches)life.breeze(ctx,light,camera,view,shade,strips);
+    if(!post&&bandes===paintOrder)StreetGlass.residentialDepth(ctx,camera/scale,view/scale,light,strips,shade);
+    if(!post&&!quiet.matches)life.breeze(ctx,light,camera,view,shade,bandes===paintOrder?strips:bandes);
     if(over>0){
       const clouds=ctx.createLinearGradient(0,0,0,325);
       clouds.addColorStop(0,'#201936');clouds.addColorStop(1,'#30284200');
@@ -313,7 +306,7 @@
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     }
     // Continue the asphalt below the painted strip for tall viewports.
-    const suite=layer=>basDeRoute(ctx,(...lignes)=>paintStrip(ctx,layer,...lignes,camera,view));
+    const suite=layer=>basDeRoute(ctx,(...lignes)=>paintStrip(ctx,layer,...lignes,camera,view,bandes));
     suite(shade===1?'night':'day');
     if(shade>0&&shade<1){ctx.globalAlpha=shade;suite('night');ctx.globalAlpha=1;}
     const edge=ctx.createLinearGradient(0,694,0,804);
@@ -325,7 +318,7 @@
       ctx.fillRect(0,580,W,283);
       ctx.globalAlpha=moisture*(.35+.65*shade);
       ctx.globalCompositeOperation='screen';
-      paintStrip(ctx,'wet',0,H-578,578,H-578,camera,view);
+      paintStrip(ctx,'wet',0,H-578,578,H-578,camera,view,bandes);
     }
     ctx.restore();
   }
@@ -346,107 +339,22 @@
   }
   // The new section separates Sodam and the park. Keep the approved
   // panorama in native coordinates on both sides of the extension.
-  const cut=881+blocks.inserts[0].width, extra=1406;
-  // Fond de parc derrière la librairie et la fleuriste, avec le trottoir. L'image est
-  // un peu plus large que le passage : ce qui dépasse déborde en fondu sur les arbres
-  // des deux voisins, et les fils électriques passent d'un poteau caché à l'autre.
-  const arbres=new Image(),parc={width:extra},marge=110,fils=[114,117.5,132.5];
-  const plante=(c,x)=>c.drawImage(arbres,x-marge,0,extra+2*marge,580);
-  function cables(c,points){
-    fils.forEach((y,i)=>{
-      c.lineWidth=i?1.05:1.45;c.strokeStyle=i?'#382e2cb8':'#372c2ada';
-      c.beginPath();c.moveTo(points[0],y);
-      for(let k=1;k<points.length;k++){
-        const l=points[k]-points[k-1];
-        c.quadraticCurveTo(points[k-1]+l/2,y+l*.03,points[k],y);
-      }
-      c.stroke();
-    });
-  }
-  function lisiere(c,x,large,vers){
-    if(!arbres.naturalWidth)return;
-    const p=buffer(528,large),debut=vers>0?0:large;
-    plante(p,vers>0?-extra:large);
-    if(vers>0)cables(p,[0,large]);
-    const fondu=p.createLinearGradient(debut,0,large-debut,0);
-    fondu.addColorStop(0,'#000');fondu.addColorStop(.16,'#000');fondu.addColorStop(1,'#0000');
-    p.globalCompositeOperation='destination-in';p.fillStyle=fondu;p.fillRect(0,0,large,528);
-    c.drawImage(p.canvas,vers>0?x:x-large,0);
-  }
-  function fondDeParc(){
-    if(parc.day||!arbres.naturalWidth)return parc.day;
-    const c=buffer(H,extra),step=extra/4;
-    plante(c,0);cables(c,[0,355,1150,extra]);
-    for(let i=0;i<4;i++){
-      c.save();c.translate(step*(i+i%2),0);c.scale(i%2?-1:1,1);
-      c.drawImage(image,485,580,step,144,0,580,step+1,144);c.restore();
-    }
-    return parc.day=c.canvas;
-  }
+  const passage=blocks.passage,cut=passage.debut,extra=passage.width;
+  // La librairie et la fleuriste sont un morceau de rue comme les autres : mêmes lumières de nuit,
+  // même pluie, même trottoir. Le passage se peint en dernier, au pixel près, sur le bord des voisins.
+  const bande=[{panel:passage,left:cut,x:0,w:extra}];
   function neighbourhood(ctx,ground,l,camera,view){
-    for(const delta of [0,extra]){
-      const a=delta?cut+extra:0,b=delta?W+extra:cut;
+    for(const [a,b,delta,bandes] of [[0,cut,0,paintOrder],[cut+extra,W+extra,extra,paintOrder],[cut,cut+extra,0,bande]]){
       if(a*scale>camera+view||b*scale<camera)continue;
-      // Un pixel de plus sous le parc, peint ensuite par-dessus.
-      const px=1/(ctx.getTransform().a||1),de=cale(ctx,a*scale)-px,vers=cale(ctx,b*scale)+px;
+      const px=bandes===bande?0:1/(ctx.getTransform().a||1),de=cale(ctx,a*scale)-px,vers=cale(ctx,b*scale)+px;
       ctx.save();ctx.beginPath();ctx.rect(de,-1000,vers-de,4000);ctx.clip();
-      ctx.translate(delta*scale,0);scenery(ctx,ground,l,camera-delta*scale,view);
+      ctx.translate(delta*scale,0);scenery(ctx,ground,l,camera-delta*scale,view,false,bandes);
+      if(bandes===bande){
+        ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
+        StreetGlass.passage(ctx,camera/scale,view/scale,l,image);
+      }
       ctx.restore();
     }
-    if(camera>(cut+extra)*scale||camera+view<cut*scale)return;
-    ctx.save();ctx.translate(cut*scale,ground-pathY*scale);ctx.scale(scale,scale);
-    const debut=cale(ctx,0),fin=cale(ctx,extra);
-    ctx.beginPath();ctx.rect(debut,-120,fin-debut,1060);ctx.clip();
-    const shade=l.night+(1-l.night)*(.36*(1-l.day)*(1-.5*l.morning)+.21*l.over);
-    const fond=fondDeParc();
-    if(fond){
-      ctx.drawImage(fond,0,0,extra,H,debut,0,fin-debut,H);
-      basDeRoute(ctx,(sy,h,y,dh)=>ctx.drawImage(fond,0,sy,extra,h,debut,y,fin-debut,dh));
-    }
-    for(const [x,w] of [[355,690],[1150,537]]){
-      const shadow=ctx.createRadialGradient(x,578,1,x,578,w*.51);
-      shadow.addColorStop(0,'#2d1f24a0');shadow.addColorStop(1,'#291d2800');
-      ctx.save();ctx.translate(0,578);ctx.scale(1,.052);ctx.translate(0,-578);
-      ctx.fillStyle=shadow;ctx.fillRect(x-w,578-w,w*2,w*2);ctx.restore();
-    }
-    const tone=ctx.createLinearGradient(0,0,0,724);
-    for(const [p,col] of [[0,'#252d58'],[.16,'#3d4974'],[.34,'#525e8d'],[.64,'#47527c'],[.8,'#455174'],[.87,'#535c86'],[1,'#3a4167']])tone.addColorStop(p,col);
-    ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=shade;
-    ctx.fillStyle=tone;ctx.fillRect(-2,0,extra+4,863);ctx.restore();
-    for(const [strength,color,h,operation] of [[l.over*.37,'#201936',325,'source-over'],[l.gold*.39,'#ffa16d',352,'multiply']]){
-      if(!strength)continue;
-      ctx.save();ctx.globalAlpha=strength;ctx.globalCompositeOperation=operation;
-      const tint=ctx.createLinearGradient(0,0,0,h);tint.addColorStop(0,operation==='multiply'?'#b069ac':color);
-      if(operation==='multiply')tint.addColorStop(.52,color);
-      tint.addColorStop(1,operation==='multiply'?'#ffa76f00':'#30284200');
-      ctx.fillStyle=tint;ctx.fillRect(-2,0,extra+4,h);ctx.restore();
-    }
-    const edge=ctx.createLinearGradient(0,694,0,804);
-    edge.addColorStop(0,'#26223400');edge.addColorStop(1,'#272633');
-    ctx.fillStyle=edge;ctx.fillRect(-2,694,extra+4,169);
-    const moisture=.65*l.damp+.35*l.wet;
-    ctx.fillStyle='rgba(16,14,36,'+moisture*.17+')';ctx.fillRect(-2,580,extra+4,283);
-    const eye=(camera+.5*view)/scale-cut;
-    for(const [id,x,w] of [['stationery',355,690],['flowers',1150,537]]){
-      if(Math.abs(x-eye)>view/(2*scale)+w*.6)continue;
-      KoreaSigns.moved(ctx,id,x,580,w,l,eye,view/scale);
-      for(const dx of [-.26,0,.26]){
-        const cx=x+w*dx;
-        ctx.save();ctx.globalCompositeOperation='screen';
-        const g=ctx.createRadialGradient(cx,578,0,cx,578,98);
-        g.addColorStop(0,'#ffb57387');g.addColorStop(1,'#ff9b4500');
-        ctx.fillStyle=g;ctx.globalAlpha=.075+.29*shade;
-        ctx.fillRect(cx-98,480,196,196);
-        ctx.globalAlpha=moisture*(.09+.25*shade);
-        ctx.fillStyle='#ffbe77';
-        for(let i=0;i<32;i++){
-          const y=586+4.1*i;if(y>626&&y<647)continue;
-          ctx.fillRect(cx+Math.sin(i*37+cx)*31-14,y,16+15*Math.cos(i*13),1.2);
-        }
-        ctx.restore();
-      }
-    }
-    ctx.restore();
   }
   // Isolate only clear sky from the approved panorama. Read a narrow strip
   // once per source, never the active frame or the animated street layers.
@@ -478,7 +386,7 @@
       if(!panel.day||at+w<start||at>start+width)continue;
       c.drawImage(skyMask(panel),x,0,w,band,at,0,w,band);
     }
-    if(parc.day&&start<cut+extra&&start+width>cut)c.drawImage(skyMask(parc),cut,0);
+    if(passage.day&&start<cut+extra&&start+width>cut)c.drawImage(skyMask(passage),cut,0);
     c.restore();
     // The mask supplies coverage only, including the fine gaps in branches.
     const art=skyArt;
@@ -540,11 +448,11 @@
     lightStreet(ctx,ground,light,camera,view);
     if(available)highlightSign(ctx,ground,light);
     HongdaeBus.stop(ctx,ground,light);
-    // Keep the flower delivery bicycle beside the park, outside doorways,
-    // and water the left-hand bouquet immediately next to Bloom & Love.
+    // Le vélo de livraison attend devant la jardinière du parc, à côté de Bloom & Love, sans cacher le banc.
+    // Mira arrose les tulipes posées devant sa vitrine.
     ctx.save();ctx.translate(cut*scale,ground-pathY*scale);ctx.scale(scale,scale);
-    if((cut+extra+80)*scale>camera-140&&(cut+extra+80)*scale<camera+view+140)
-      KoreaDreamsAtmosphere.floristBike(ctx,extra+103,585,71);
+    if((cut+extra+42)*scale>camera-140&&(cut+extra+42)*scale<camera+view+140)
+      KoreaDreamsAtmosphere.floristBike(ctx,extra+42,586,71);
     if((cut+966)*scale>camera-140&&(cut+966)*scale<camera+view+140)
       HongdaeWeather.litPose(ctx,962,585,162,134,q=>{
         HongdaeDistrict.florist(q,light.time,962,585,121,quiet.matches,light);
@@ -585,8 +493,7 @@
     places:[...blocks.places.map(({id,ko,en,x})=>({id,ko,en,x:(x+(x>=cut?extra:0))*scale})),
       {id:'stationery',x:(cut+355)*scale},{id:'flowers',x:(cut+1150)*scale}],
     get resources(){
-      if(!arbres.src)arbres.src='assets/residential/parc-printemps.webp';
-      return [arbres,...ResidentialDetails.resources(),...life.resources(),...blocks.inserts.map(panel=>{
+      return [...ResidentialDetails.resources(),...life.resources(),...[...blocks.inserts,passage].map(panel=>{
         if(!panel.image.src)panel.image.src=panel.src;
         return panel.image;
       })];

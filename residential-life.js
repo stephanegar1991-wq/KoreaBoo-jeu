@@ -25,7 +25,7 @@
   function tile(w,h){
     const a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d');
   }
-  const people=new Image(),foliage=new Image(),coureurs=new Image();
+  const people=new Image(),foliage=new Image(),coureurs=new Image(),voisins=new Image();
   let crown;
   function prepareCrown(){
     const p=tile(940,940);
@@ -45,7 +45,7 @@
     return tints.get(img);
   }
   function sprite(c,img,box,x,y,w,h,tone){
-    if(!img.naturalWidth)return; // Une image absente ne doit jamais figer le jeu.
+    if(!(img.naturalWidth??img.width))return; // Une image absente ne doit jamais figer le jeu. Une toile, elle, n'a que « width ».
     c.drawImage(img,...box,x,y,w,h);
     if(tone>.012){
       c.save();c.globalAlpha*=tone;
@@ -56,6 +56,12 @@
     const b=crops[id],w=h*b[2]/b[3];
     c.save();c.translate(x,y);c.scale(dir,1);c.rotate(lean);
     sprite(c,people,b,-w/2,-h,w,h,tone);c.restore();
+  }
+  // Les voisins de passage : six dessins, tous à la même échelle, posés sur la pointe de leurs pieds.
+  const appuis=[336,338,253,268,268,239];
+  function voisin(c,i,x,y,dir=1,tone=0,penche=0){
+    c.save();c.translate(x,y);c.rotate(penche);c.scale(dir*.264,.264);
+    sprite(c,voisins,[i%3*512,Math.floor(i/3)*512,512,512],-appuis[i],-488,512,512,tone);c.restore();
   }
   function shade(c,x,y,r){
     oval(c,x,y,r*1.2,3,'#20122a28');oval(c,x,y,r*.79,1.9,'#17122361');
@@ -86,6 +92,27 @@
     p.fillStyle=mask;p.fillRect(-1,-1,2,2);
     return p.canvas;
   }
+  // Entre le jour et la nuit, les deux copies s'additionnent sur une petite toile avant d'être posées.
+  // Posées l'une après l'autre, leurs bords adoucis laissaient un halo de jour autour des feuilles.
+  let melange;
+  function fondu(c,jour,nuit,part,x,y){
+    if(part<=0||part>=1)return c.drawImage(part>=1?nuit:jour,x,y);
+    const w=jour.width,h=jour.height;melange??=tile(1,1);
+    const a=melange.canvas;
+    if(a.width<w||a.height<h){a.width=Math.max(a.width,w);a.height=Math.max(a.height,h);}
+    melange.globalCompositeOperation='source-over';melange.globalAlpha=1;melange.clearRect(0,0,w,h);
+    melange.globalCompositeOperation='lighter';
+    melange.globalAlpha=1-part;melange.drawImage(jour,0,0);melange.globalAlpha=part;melange.drawImage(nuit,0,0);
+    c.drawImage(a,0,0,w,h,x,y,w,h);
+  }
+  // Les fils passent devant la colline : elle glisse avec le regard, pas eux.
+  const fils=[[112.3,102.6,-9],[117.6,113.2,3.5],[131.6,124,-8.5]],surFil=(f,x)=>f[0]+(f[1]-f[0])*(x-1084)/157;
+  function retend(c,encre){for(const f of fils)line(c,1040,surFil(f,1040),1270,surFil(f,1270),encre,2);}
+  function colline(source){
+    const p=tile(300,246);p.drawImage(source,1000,56,300,246,0,0,300,246);
+    for(const f of fils)for(let x=0;x<300;x+=2){const y=surFil(f,x+1000);p.drawImage(source,x+1000,y+f[2],2,6,x,y-59,2,6);}
+    return p.canvas;
+  }
   const hill=path('M1084 62H1236L1241 152L1231 180L1217 205L1198 219L1180 263L1156 289L1097 279L1064 235L1074 210L1056 172Z');
   function wind(x,t,l){
     const a=t-x*.0017;
@@ -98,10 +125,17 @@
       if(!people.src)people.src='assets/residential/habitants.webp';
       if(!foliage.src)foliage.src='assets/residential/feuillage-printemps.webp';
       if(!coureurs.src)coureurs.src='assets/residential/coureurs.webp';
-    return [people,foliage,coureurs,...road.resources()];
+      if(!voisins.src)voisins.src='assets/residential/voisins.webp';
+    return [people,foliage,coureurs,voisins,...road.resources()];
     };
     const pieces=anchors.map(([x,y,w,h,power])=>({x,y,w,h,power}));
-    let original;
+    // Les arbres, les vignes et les fleurs de la librairie et de la fleuriste.
+    const passage=ResidentialBlocks.passage;
+    const buissons=[[38,222,36,72,2],[82,318,17,26,1.4],[34,480,34,30,1.6],[78,505,22,22,1.4],[722,196,72,62,2.4],[812,182,58,60,2.3],
+      [676,356,42,40,1.7],[690,506,50,24,1.7],[815,506,38,24,1.8],[128,222,18,30,1.2],[392,250,20,44,1.4],[593,512,26,23,1.5],
+      [946,146,34,34,1.3],[1312,140,24,36,1.3],[1012,275,60,14,1],[1272,275,60,14,1],[1022,532,24,18,1.1],[1280,520,40,22,1.1]
+    ].map(([x,y,w,h,power])=>({x:x+passage.debut,y,w,h,power}));
+    let original,ombre=0,grise={};
     // Each clipping path follows the fabric inside its own pane. The top
     // stays pinned. Bars, window frames, pegs and balcony rails are fixed.
     const cloth=[
@@ -127,24 +161,26 @@
       }
     }
     function breeze(c,l,cam,view,shade,strips){
-      original=strips[0].panel;
+      const ici=strips[0].panel===passage;
       const left=cam/scale,right=left+view/scale,eye=(left+right)*.5;
       const t=l.time;
-      fabric(c,l,left,right,shade,strips);
+      if(!ici){original=strips[0].panel;ombre=shade;fabric(c,l,left,right,shade,strips);}
       // The mountain sits behind the opening in the trees. Limit its
       // travel to the overscan hidden behind the near crowns.
-      if(right>2722&&left<2923){
-        const dx=31*Math.tanh((eye-2820)/312);
+      if(!ici&&right>2722&&left<2923){
+        // La nuit, elle reste en place : la lune et les étoiles suivent déjà la silhouette de la tour.
+        const dx=31*Math.tanh((eye-2820)/312)*(1-l.night);
         c.save();c.translate(1673,0);c.clip(hill);
         for(const [key,a] of [['day',1],['night',shade]]){
           if(!original[key]||!a)continue;
           c.globalAlpha=a;
           // Use one continuous sample for the ridge and Namsan tower.
-          c.drawImage(original[key],1040-dx,56,223,246,1040,56,223,246);
+          c.drawImage(grise[key]??=colline(original[key]),40-dx,0,223,246,1040,56,223,246);
+          retend(c,key==='day'?'#8292a1':'#1b2238');
         }
         c.restore();
       }
-      for(const p of pieces){
+      for(const p of ici?buissons:pieces){
         const {x,y,w,h,power}=p;
         if(x+w<left||x-w>right)continue;
         const s=p.strip??=strips.find(a=>x>=a.left&&x<a.left+a.w);
@@ -152,10 +188,10 @@
         const dx=wind(x,t,l)*power,dy=.19*power*sin(t*2.15-x*.003);
         c.save();c.translate(x+dx,y+dy);c.transform(1,dx*.003,-dx*.009,1,0,0);
         const u=x-s.left+s.x;
-        if(shade<1)c.drawImage(p.day??=tuft(s.panel,'day',u,y,w,h),-w,-h);
-        if(shade>0&&s.panel.night){
-          c.globalAlpha=shade;c.drawImage(p.night??=tuft(s.panel,'night',u,y,w,h),-w,-h);
-        }
+        const part=s.panel.night?shade:0;
+        if(part<1)p.day??=tuft(s.panel,'day',u,y,w,h);
+        if(part>0)p.night??=tuft(s.panel,'night',u,y,w,h);
+        fondu(c,p.day,p.night,part,-w,-h);
         c.restore();
       }
     }
@@ -189,7 +225,7 @@
         const rim=c.createLinearGradient(0,-12*size,0,0);
         rim.addColorStop(0,'rgb('+(87-39*tone)+','+(69-28*tone)+',55)');
         rim.addColorStop(1,'#191826');
-        c.fillStyle=rim;c.beginPath();c.ellipse(0,0,w*.85,10*size,0,0,tau);c.fill();
+        c.fillStyle=rim;c.beginPath();c.ellipse(0,0,w*.5,8*size,0,0,tau);c.fill();
         c.restore();
         for(const dir of [-1,1]){
           c.save();c.translate(cx,bottom+w*.48);c.scale(dir,1);
@@ -257,6 +293,7 @@
       shade(c,x,326,13);
       c.drawImage(coureurs,pose*200,i*280,200,280,x-w/2,327-h*.976-saut+.6,w,h);
     }
+    const balcon=path('M646 173.6H790V176.8H646Z M646 176L661 169L673 157L681 157L688 163L696 168V190L702 185L709 187L716 190L722 191.5L729 196L734 199L731 174L733 169L740 165L749 161L769 161L790 175V206H646Z');
     function windows(c,l,left,right,t){
       const sees=(x,w=180)=>x+w>left&&x-w<right;
       const night=l.night,tone=unit(night*.71+l.over*.18),fair=1-ease(l.wet*3);
@@ -286,32 +323,38 @@
         panes(c,'ongi',()=>tv(332,462,28,17,43));
         steam(c,389,241,night*.52,t,.6);
       }
-      for(const [room,x,y,w,h,dir,delay] of [
-        ['flatWest',493,140,112,73,1,12],['flatEast',669,253,94,82,-1,4],
-        ['villa',4041,185,98,62,1,19],['hanok',4729,241,34,67,-1,7]
+      // Quelqu'un traverse la pièce, puis revient. Dans l'ombre de la maison, mais avec un vrai corps et de vrais pas.
+      for(const [room,x,y,w,h,qui,taille,pied,delay] of [
+        ['flatWest',493,140,112,73,'coat',63,214,12],['flatEast',669,253,94,82,'sage',69,336,4],
+        ['villa',4041,185,98,62,'tan',72,266,19],['hanok',4729,241,34,67,'coal',72,322,7]
       ]){
         if(!sees(x,137))continue;
-        const a=phase(t+delay,31+x%7)/12;
-        if(a>=1)continue;
+        const tour=31+x%7,u=t+delay,pas=phase(u,tour)*taille*.62;
+        if(pas>w+44)continue;
+        const dir=Math.floor(u/tour)%2?-1:1;
         panes(c,room,()=>{
           c.beginPath();c.rect(x,y,w,h);c.clip();
           // Let the jambs hide each end of the crossing.
-          const cx=x-16+(w+32)*(dir>0?a:1-a),cy=y+h*.3+1.6*sin(a*52);
-          const ink='rgb('+[99-30*night,84-30*night,88-20*night].join(',')+')';
-          oval(c,cx,cy,7.5,10,ink);
-          oval(c,cx,cy+35,15,28,ink);
+          KoreaStreetLife.walk(c,qui,dir>0?x-22+pas:x+w+22-pas,pied,taille,dir,pas,{alpha:.24+.05*night,color:'#33242f'});
         });
       }
       if(sees(660)){
-        // A neighbour watering the balcony plants behind the rail.
-        const visit=event(t,61,6,17,2);
-        if(visit>0&&present('balcony',fair>.5&&night<.65)){
-          panes(c,'flatEast',()=>person(c,2,723+82*(1-visit),224,89,tone,.035*sin(t*1.57)));
-          c.save();c.globalAlpha=ease((visit-.95)*20)*fair;
-          for(let k=0;k<7;k++){
-            const a=phase(t*1.7+k/7);line(c,697-a*6,171+14*a,696-a*6,174+14*a,'#e1f6ffe0',.75);
-          }
-          c.restore();
+        // Une voisine sort arroser son balcon : d'abord derrière la vitre, puis dehors, entre ses plantes et la rambarde.
+        const visit=event(t,61,6,17,3);
+        if(visit>0&&original?.day&&present('balcony',fair>.5&&night<.65)){
+          const dehors=visit>.5,x=716+46*(1-ease(visit*2));
+          const elle=()=>person(c,2,x,208,67,dehors?tone:unit(tone+.22),dehors?.03*sin(t*1.57):0);
+          if(dehors){
+            c.save();c.beginPath();c.rect(650,120,136,86);c.clip();elle();
+            c.globalAlpha=ease((visit-.95)*20)*fair;
+            for(let k=0;k<7;k++){const a=phase(t*1.7+k/7);line(c,695-a*5,184+9*a,694-a*5,187+9*a,'#e1f6ffe0',.7);}
+            c.globalAlpha=1;
+            for(let b=697;b<730;b+=6.1)line(c,b,176,b,206,'#3a2c28',1);
+            // Ce qui est devant elle vient du décor : les plantes et la rambarde.
+            c.clip(balcon);c.drawImage(original.day,646,120,146,88,646,120,146,88);
+            if(ombre>0&&original.night){c.globalAlpha=ombre;c.drawImage(original.night,646,120,146,88,646,120,146,88);}
+            c.restore();
+          }else panes(c,'flatEast',elle);
         }
       }
       if(sees(1450,270)){
@@ -632,7 +675,53 @@
         c.restore();
       }
     }
+    // Une grand-mère balaie les pétales devant le hanok pendant que sa petite-fille souffle des bulles.
+    function famille(c,t,l,see){
+      const sec=l.wet<.16,x=4690,y=591,tone=unit(l.night*.5+l.over*.14);
+      if(!see(x+20,190))return;
+      if(present('balayeuse',sec&&l.night<.6)){
+        const u=phase(t,2.3)/2.3,pousse=u<.55,elan=pousse?ease(u/.5):1-ease((u-.55)/.42);
+        shade(c,x,y,22);shade(c,x-62,y,17);
+        for(let i=0;i<22;i++){
+          const a=i*2.39,r=2+(i*7%13),px=x-73-4*elan+r*1.35*cos(a),py=y-.6-Math.abs(sin(a))*r*.34;
+          oval(c,px,py,2.7,1.35,i%3?'#f3adc6':'#ffdbe7');
+        }
+        HongdaeWeather.litPose(c,x,y,190,130,q=>voisin(q,pousse?0:1,x+1.4*(elan-.5),y,1,tone,.012*sin(t*2.7)),(x+1406)*scale);
+        for(let i=0;i<4;i++){
+          const a=phase(t/2.3+i*.05),h=sin(PI*unit(a*1.7));
+          if(a<.58)oval(c,x-82-a*26-i*4,y-3-h*(6+3*i),2.3,1.2,'#ffcfdf');
+        }
+      }
+      if(present('bulles',sec&&l.night<.34)){
+        const g=x+66,souffle=ease(phase(t,13)/.8)*(1-ease((phase(t,13)-8.4)/.8));
+        shade(c,g,y+1,11);
+        HongdaeWeather.litPose(c,g,y+1,90,100,q=>voisin(q,2,g,y+1,1,tone,-.018*souffle+.008*sin(t*1.9)),(g+1406)*scale);
+        for(let i=0;i<11;i++){
+          // Chaque bulle part de l'anneau, grossit, dérive avec le vent puis éclate.
+          const a=phase(t*.15+i/11),ne=t-a/.15,vit=ease(phase(ne,13)/.8)*(1-ease((phase(ne,13)-8.4)/.8));
+          if(vit<.3)continue;
+          const r=(1.5+(i*5%7)*.42)*min(1,.35+a*4),bx=g+22+a*(74+i*5%31)+5*sin(t*1.1+i*2),by=y-68-a*(28+i*11%43)+4*sin(t*1.7+i);
+          c.save();c.globalAlpha=.86*(1-ease((a-.86)/.14));
+          c.strokeStyle=['#ffffffd9','#dff3ffd9','#ffe3f2d9'][i%3];c.lineWidth=.75;c.fillStyle='#e9f7ff2e';
+          c.beginPath();c.ellipse(bx,by,r,r*(1+.05*sin(t*5+i)),0,0,tau);c.fill();c.stroke();
+          oval(c,bx-r*.34,by-r*.38,r*.24,r*.17,'#fffffff0');c.restore();
+        }
+      }
+    }
+    // Devant la librairie et chez Mira : un lecteur qui tourne ses pages, une cliente et son bouquet.
+    function clientele(c,t,l,see){
+      const sec=l.wet<.2,tone=unit(l.night*.5+l.over*.14),lit=passage.debut+254,sent=passage.debut+1368;
+      if(see(lit,60)&&present('lecteur',sec&&l.late<.2&&l.night<.75)){
+        shade(c,lit,591,16);
+        HongdaeWeather.litPose(c,lit,591,110,130,q=>voisin(q,phase(t+3,8.5)<1.15?4:3,lit,591,1,tone,.006*sin(t*1.35)),lit*scale);
+      }
+      if(see(sent,60)&&present('cliente',sec&&l.night<.5)){
+        shade(c,sent,592,14);
+        HongdaeWeather.litPose(c,sent,592,100,130,q=>voisin(q,5,sent,592,-1,tone,.014*sin(t*1.1)),sent*scale);
+      }
+    }
     function neighbours(c,t,l,see){
+      famille(c,t,l,see);
       if(see(3231,40)){
         c.save();c.translate(3231,585);c.scale(.49,.49);c.translate(-3231,-585);
         // Glazed water bowl just left of the pet shop door.
@@ -654,8 +743,9 @@
       const open=ease((beat-3)/.6)-ease((beat-7)/.5);
       const pull=ease((beat-4)/1.2);
       const x=2221-5*reach;
-      HongdaeWeather.litPose(c,x,580,142,143,q=>{
-        KoreaStreetLife.figure(q,'waiting',reach>.34?3:2,x,580,128,1,-.04*reach+.007*sin(t*2));
+      shade(c,x,591,17);
+      HongdaeWeather.litPose(c,x,591,142,143,q=>{
+        KoreaStreetLife.figure(q,'waiting',reach>.34?3:2,x,591,128,1,-.04*reach+.007*sin(t*2));
       },x*scale);
       if(open>0){
         c.save();c.translate(2190+8*pull,470+10*pull);
@@ -725,6 +815,9 @@
         if(!quiet){garden(c,t,l,visible);pets(c,t,l,visible);details(c,t,l,visible)}
         neighbours(c,t,l,visible);
         c.restore();
+      }
+      if(right>passage.debut&&left<passage.debut+passage.width){
+        c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);clientele(c,t,l,see);c.restore();
       }
       if(quiet)return;
       c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);

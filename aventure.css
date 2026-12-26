@@ -280,10 +280,10 @@ html{-webkit-tap-highlight-color:transparent}
 .bo-bourse b{margin-left:5px;color:#ffe3b0;font-size:19px;font-weight:800}
 #sheetBody .at-boutique>p{margin:0}
 .bo-article{grid-template-columns:58px minmax(0,1fr) 132px;column-gap:14px;padding:11px 13px}
-.bo-article svg{width:58px;height:58px;grid-row:auto}
+.bo-article>svg{width:58px;height:58px;grid-row:auto}
 #sheetBody .bo-article strong{display:block;font-size:16px;line-height:1.25}
 #sheetBody .bo-article p{margin:3px 0 0;font-size:14px;line-height:1.4;color:#e6cfe8}
-.bo-energie{margin-left:5px;color:#a9e6bd;font-size:12px;font-weight:700;white-space:nowrap}
+.bo-energie{margin-left:5px;color:#ffe3a6;font-size:12px;font-weight:700;white-space:nowrap}
 .bo-article button{min-height:52px;padding:6px 8px;border-radius:11px;border:1px solid #ffd6a28c;background:#8c568066;display:grid;justify-items:center;gap:1px}
 .bo-article button b{font-size:16px;color:#ffe3b0}
 .bo-article button:disabled{opacity:.62;cursor:default;border-color:#d6abed3d;background:#1a102a88}
@@ -293,7 +293,7 @@ html{-webkit-tap-highlight-color:transparent}
 .carnet-sac{list-style:none;margin:0 0 17px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .carnet-sac li{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 7px;border:1px solid #ad79bd52;border-radius:12px;background:#2c1b3c70;font-size:13px;color:#ecd9f6}
 .carnet-sac svg{width:34px;height:34px}
-@media(max-width:560px){.bo-article{grid-template-columns:46px minmax(0,1fr)}.bo-article svg{width:46px;height:46px}.bo-article button{grid-column:1/-1;grid-auto-flow:column;justify-content:center;gap:8px;min-height:44px;margin-top:8px}}
+@media(max-width:560px){.bo-article{grid-template-columns:46px minmax(0,1fr)}.bo-article>svg{width:46px;height:46px}.bo-article button{grid-column:1/-1;grid-auto-flow:column;justify-content:center;gap:8px;min-height:44px;margin-top:8px}}
 /* Un passant parle : la bulle suit la personne, sans jamais gêner un clic. */
 #bulle{position:absolute;top:0;left:0;max-width:min(236px,46vw);width:max-content;pointer-events:none;opacity:0;transition:opacity .28s ease;--bec:50%}
 #bulle.visible{opacity:1}
@@ -310,10 +310,13 @@ html{-webkit-tap-highlight-color:transparent}
 
 /* --- Énergie, aides des amies et conseils --- */
 #aideButton{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23ffd0e7'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M9.300%209.500a2.700%202.700%200%201%201%204%202.400c-1%20.6-1.300%201.100-1.300%202.100M12%2017v.2'/%3E%3C/svg%3E")}
-.etoiles{color:#ffd98a;letter-spacing:1.5px;white-space:nowrap;text-shadow:0 0 6px #ffb86b66}
-.etoiles i{color:#8a6f95;font-style:normal;text-shadow:none}
+/* L'éclair d'énergie : plein et lumineux, ou vide. Sa taille suit celle du texte. */
+svg.eclair.eclair{height:1.12em;width:auto;vertical-align:-.17em;fill:#ffd84d;stroke:#7c4313;stroke-width:1.1;stroke-linejoin:round;paint-order:stroke;overflow:visible}
+.eclairs{display:inline-flex;align-items:center;gap:.14em;white-space:nowrap;filter:drop-shadow(0 0 4px #ffc23d73)}
+.eclairs i,#dance-eclairs i{display:inline-flex;gap:.14em}
+:is(.eclairs,#dance-eclairs) i .eclair{fill:#4a3558;stroke:#8f78a0}
 #etatHana{display:flex;align-items:center;gap:10px;min-height:32px;margin-left:5px;padding:3px 13px;border-radius:16px;border:1px solid #ffdca57a;background:#281932d9;color:#ffe9c6;box-shadow:0 3px 12px #160b283b;backdrop-filter:blur(5px);font:800 14px/1.2 Nunito,sans-serif;pointer-events:auto}
-#etatHana .etoiles{font-size:17px;line-height:1}#etatHana :is(.etoiles,b){display:inline-block}
+#etatHana .eclairs{font-size:18px;line-height:1}#etatHana b{display:inline-block}
 #etatHana[hidden],body:has(#sheet.open) #etatHana,body:has(#menu[open]) #etatHana,.stage:has(#streetLoading) #etatHana{display:none}
 #repere{position:absolute;left:0;top:0;width:34px;height:34px;pointer-events:none;will-change:transform}
 #repere[hidden],body:has(#sheet.open) #repere,.stage.title #repere{display:none}
@@ -332,22 +335,22 @@ html{-webkit-tap-highlight-color:transparent}
 .conseils-liste{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:9px}
 .conseils-liste li{padding:10px 13px;border:1px solid #ad79bd52;border-radius:12px;background:#2c1b3c70}
 .conseils-liste strong{color:#ffe1a2;font-size:15px}#sheetBody .conseils-liste p{margin:3px 0 0;font-size:14px;line-height:1.42}
-.bo-bourse .etoiles{font-size:16px;margin-right:6px}
+.bo-bourse .eclairs{font-size:19px;margin-right:6px}
 #sheetBody .bo-ami{margin:-5px 0 10px;font-size:13.5px;color:#d9c4e6}#sheetBody .bo-ami.oui{color:#c9f5d6;font-weight:700}
 .bo-article button s{font-size:12px;color:#c9aed0}
-.carnet-bourse .etoiles{font-size:18px;padding:0!important;border:0!important;background:none!important;color:#ffd98a!important}
+.carnet-bourse .eclairs{font-size:20px;padding:0!important;border:0!important;background:none!important}
 #sheetBody .mission-gain{color:#ffe1a2;font-size:13px;font-weight:700}
 .carnet-liens li{flex-wrap:wrap}.carnet-liens li>div:not(.studio-portrait){flex:1;min-width:0}
 #sheetBody .lien-aide{flex-basis:100%;margin:0;font-size:12.5px;line-height:1.35;color:#c5aed0}#sheetBody .lien-aide b{color:#dcc3e4}
 #sheetBody .lien-aide.ouverte{color:#ffe6bd}#sheetBody .lien-aide.ouverte:before{content:"★ ";color:#ffd98a}
 .carnet-voisins small{font-size:11px;color:#c9f5d6;text-align:center;line-height:1.15}
-#sheetBody .eq-energie{display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:9px 13px;border:1px solid #ffd98a59;border-radius:12px;background:#ffd98a14;font-size:14.5px;line-height:1.35}.eq-energie .etoiles{font-size:20px}
+#sheetBody .eq-energie{display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:9px 13px;border:1px solid #ffd98a59;border-radius:12px;background:#ffd98a14;font-size:14.5px;line-height:1.35}.eq-energie .eclairs{font-size:20px}
 .at-equipe h3{margin:0 0 8px;color:#ffd6ea;font-size:15px}
 .eq-amies{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:9px;margin-bottom:10px}
 .eq-amies button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;min-height:44px;border:1px solid #d2a6e14a;border-radius:12px;background:#1a102a88;font-weight:600;font-size:13px;line-height:1.35}
 .eq-amies button:disabled{opacity:1;cursor:default}
 .eq-amies .studio-portrait{height:52px;border-radius:10px}.eq-amies strong{display:block;color:#ffe9f5;font-size:15px}
-#dance-etoiles{color:#ffd98a;letter-spacing:1px}#dance-etoiles i{color:#7a6286;font-style:normal}
+#dance-eclairs{display:inline-flex;align-items:center;gap:.14em;font-size:1.1em}
 .dance-amies{display:flex;gap:6px}.dance-amies i{display:block}.dance-amies .studio-portrait{height:38px;border-radius:50%}
 .spectacle .dance-amies{margin-top:3px}
 .dance-note.double{border:3px solid #fff3c4;box-shadow:0 0 0 3px #ffb347,0 0 20px 5px #ffd36e}
@@ -355,8 +358,8 @@ html{-webkit-tap-highlight-color:transparent}
 .dance-pad.montre{outline:4px solid #fff6d8;outline-offset:2px;filter:brightness(1.2)}
 .studio-summary .apport{border-color:#ffd98a80;background:#ffd98a1f;color:#ffe9c6}
 #sheetBody .bilan .bilan-aides{font-size:13.5px;color:#ffe1a2;font-weight:700}
-@media(max-height:550px),(max-width:660px){#etatHana{min-height:28px;margin-left:1px;padding:2px 10px;font-size:12.5px;gap:8px}#etatHana .etoiles{font-size:14px}#repere{width:28px;height:28px}#repere:before{inset:6px}#conseil{padding:9px 12px;max-width:min(300px,calc(100vw - 20px))}#conseil strong{font-size:14px}#conseil p{font-size:13px;margin-bottom:6px;line-height:1.35}#conseil button{min-height:34px}}
-@media(orientation:landscape) and (max-height:540px){.eq-amies button{padding:5px 8px;font-size:12px;line-height:1.25}.eq-amies .studio-portrait{height:42px}#sheetBody .eq-energie{padding:5px 11px;margin-bottom:7px;font-size:13px}.eq-energie .etoiles{font-size:16px}.dance-amies .studio-portrait{height:30px}#sheetBody .bo-ami{margin:-3px 0 6px;font-size:12.5px}#sheetBody .lien-aide{font-size:11.5px}}
+@media(max-height:550px),(max-width:660px){#etatHana{min-height:28px;margin-left:1px;padding:2px 10px;font-size:12.5px;gap:8px}#etatHana .eclairs{font-size:14px}#repere{width:28px;height:28px}#repere:before{inset:6px}#conseil{padding:9px 12px;max-width:min(300px,calc(100vw - 20px))}#conseil strong{font-size:14px}#conseil p{font-size:13px;margin-bottom:6px;line-height:1.35}#conseil button{min-height:34px}}
+@media(orientation:landscape) and (max-height:540px){.eq-amies button{padding:5px 8px;font-size:12px;line-height:1.25}.eq-amies .studio-portrait{height:42px}#sheetBody .eq-energie{padding:5px 11px;margin-bottom:7px;font-size:13px}.eq-energie .eclairs{font-size:16px}.dance-amies .studio-portrait{height:30px}#sheetBody .bo-ami{margin:-3px 0 6px;font-size:12.5px}#sheetBody .lien-aide{font-size:11.5px}}
 @media(prefers-reduced-motion:reduce){#conseil{transition:none}.vise{animation:none}}
 .cluster.vise{border-radius:18px}
 .dance-note.double:after{content:"★";position:absolute;top:-9px;right:-7px;font-size:17px;line-height:1;color:#ffd36e;text-shadow:0 0 3px #2a1330,0 1px 3px #000}

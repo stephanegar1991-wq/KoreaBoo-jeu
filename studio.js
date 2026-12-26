@@ -45,25 +45,25 @@
   }
   // Targets are aligned to detected transients in the existing studio soundtrack.
   const moves=['←','↓','↑','→'];
-  // Les pas, les points, les étoiles et l'aide des amies sont dans danse.js.
+  // Les pas, les points, l'énergie et l'aide des amies sont dans danse.js.
   let active=null;
   function stop(){
     if(!active)return;
     active.stop();active=null;
   }
-  function rhythm(host,{slow=false,volume=0,window:margin=.22,aides=[],etoiles=0,onStep,onTime,onFinish,onCancel}){
+  function rhythm(host,{slow=false,volume=0,window:margin=.22,aides=[],eclairs=0,onStep,onTime,onFinish,onCancel}){
     stop();
     const media=new Audio('assets/audio/arcade.mp3');
     media.preload='auto';media.volume=Math.max(0,Math.min(1,volume));media.playbackRate=slow?.8:1;
-    const danse=window.KoreaDanse.creer({marge:margin,aides,etoiles}),notes=danse.pas;
-    host.innerHTML='<div class="dance-stats"><span id="dance-time">0:30</span><strong id="dance-score">0 pts</strong><span id="dance-combo">Combo 0</span><span id="dance-etoiles" role="img"></span>'+(aides.length?'<span class="dance-amies" role="group" aria-label="Avec toi : '+aides.join(' et ')+'">'+aides.map(nom=>'<i data-aide="'+nom+'">'+portrait(nom)+'</i>').join('')+'</span>':'')+'</div><div class="dance-track" aria-label="Piste de rythme"><div class="dance-hit"></div><div class="dance-notes"></div></div><p class="dance-feedback" aria-live="polite">Prépare-toi…</p><div class="dance-controls">'+moves.map((m,i)=>'<button type="button" class="dance-pad lane-'+i+'" data-lane="'+i+'" aria-label="Mouvement '+m+'">'+m+'</button>').join('')+'</div><p class="dance-tip">Appuie sur les flèches quand les symboles atteignent la ligne lumineuse (clavier, écran ou manette).</p>';
+    const danse=window.KoreaDanse.creer({marge:margin,aides,eclairs}),notes=danse.pas;
+    host.innerHTML='<div class="dance-stats"><span id="dance-time">0:30</span><strong id="dance-score">0 pts</strong><span id="dance-combo">Combo 0</span><span id="dance-eclairs" role="img"></span>'+(aides.length?'<span class="dance-amies" role="group" aria-label="Avec toi : '+aides.join(' et ')+'">'+aides.map(nom=>'<i data-aide="'+nom+'">'+portrait(nom)+'</i>').join('')+'</span>':'')+'</div><div class="dance-track" aria-label="Piste de rythme"><div class="dance-hit"></div><div class="dance-notes"></div></div><p class="dance-feedback" aria-live="polite">Prépare-toi…</p><div class="dance-controls">'+moves.map((m,i)=>'<button type="button" class="dance-pad lane-'+i+'" data-lane="'+i+'" aria-label="Mouvement '+m+'">'+m+'</button>').join('')+'</div><p class="dance-tip">Appuie sur les flèches quand les symboles atteignent la ligne lumineuse (clavier, écran ou manette).</p>';
     let frame=0,ended=false,montree=-1,started=performance.now(),sync=false,attente=true,pausedAt=null,pausedTotal=0;const padHeld=[false,false,false,false];
     const rate=slow?.8:1;
-    const track=host.querySelector('.dance-notes'),feedback=host.querySelector('.dance-feedback'),pads=[...host.querySelectorAll('[data-lane]')],jauge=host.querySelector('#dance-etoiles');
-    const peintEtoiles=()=>{jauge.innerHTML='★'.repeat(danse.etoiles)+'<i>'+'★'.repeat(etoiles-danse.etoiles)+'</i>';jauge.setAttribute('aria-label','Étoiles d’énergie : '+danse.etoiles);};peintEtoiles();
+    const track=host.querySelector('.dance-notes'),feedback=host.querySelector('.dance-feedback'),pads=[...host.querySelectorAll('[data-lane]')],jauge=host.querySelector('#dance-eclairs');
+    const peintEclairs=()=>{jauge.innerHTML=window.KoreaBoutique.rangee(danse.eclairs,eclairs);jauge.setAttribute('aria-label','Énergie : '+danse.eclairs);};peintEclairs();
     // Le portrait d'une amie s'illumine quand elle aide Hana.
     const salue=nom=>host.querySelector('[data-aide="'+nom+'"]')?.animate?.([{transform:'none',filter:'none'},{transform:'scale(1.28)',filter:'brightness(1.5) drop-shadow(0 0 7px #ffd98a)',offset:.3},{transform:'none',filter:'none'}],{duration:620,easing:'ease-out'});
-    const secours={rate:'Continue, tu vas y arriver !',etoile:'★ Ton énergie rattrape ce pas !',Yuna:'Yuna crie ton nom : pas rattrapé !','Yu-jin':'Yu-jin s’élance : +'+window.KoreaDanse.valeurs.figure+' points !'};
+    const secours={rate:'Continue, tu vas y arriver !',eclair:'Ton énergie rattrape ce pas !',Yuna:'Yuna crie ton nom : pas rattrapé !','Yu-jin':'Yu-jin s’élance : +'+window.KoreaDanse.valeurs.figure+' points !'};
     // Les notes attendent la musique. Si elle tarde trop, la danse commence sans elle et garde son propre temps.
     const sansMusique=()=>{if(ended||!attente||pausedAt!==null)return;attente=false;sync=false;started=performance.now();pausedTotal=0;};
     const syncStart=()=>{
@@ -101,13 +101,13 @@
     function finish(){
       cleanup();active=null;const accuracy=danse.precision();
       const rank=accuracy>=95?'S':accuracy>=85?'A':accuracy>=70?'B':accuracy>=55?'C':accuracy>=40?'D':'E';
-      onFinish({score:danse.score,accuracy,rank,best:danse.best,perfect:danse.perfect,good:danse.good,miss:danse.miss,apports:danse.apports,rattrapes:etoiles-danse.etoiles});
+      onFinish({score:danse.score,accuracy,rank,best:danse.best,perfect:danse.perfect,good:danse.good,miss:danse.miss,apports:danse.apports,rattrapes:eclairs-danse.eclairs});
     }
     function tick(){
       if(ended)return;
       const t=clock();onTime?.(t);
       const pad=navigator.getGamepads?.()?.find?.(p=>p?.connected);if(pad){const map=[[14,2],[13,0],[12,3],[15,1]];map.forEach((ids,i)=>{const held=ids.some(id=>pad.buttons[id]?.pressed);if(held&&!padHeld[i])hit(i);padHeld[i]=held;});}
-      for(const fait of danse.avance(t)){feedback.textContent=secours[fait];if(fait==='etoile')peintEtoiles();else if(fait!=='rate')salue(fait);window.HongdaeAudio.joue(fait==='rate'?'sourd':fait==='etoile'?'energie':'amis',{vol:fait==='rate'?.4:.6});if(fait!=='rate')onStep?.({lane:null,score:danse.score});}
+      for(const fait of danse.avance(t)){feedback.textContent=secours[fait];if(fait==='eclair')peintEclairs();else if(fait!=='rate')salue(fait);window.HongdaeAudio.joue(fait==='rate'?'sourd':fait==='eclair'?'energie':'amis',{vol:fait==='rate'?.4:.6});if(fait!=='rate')onStep?.({lane:null,score:danse.score});}
       // Seo-jin montre la touche à l'instant où il faut appuyer.
       const guide=notes.find(n=>n.status===null&&danse.montre(n)&&Math.abs(n.at-t)<.17)?.lane??-1;
       if(guide!==montree){pads[montree]?.classList.remove('montre');pads[guide]?.classList.add('montre');montree=guide;}

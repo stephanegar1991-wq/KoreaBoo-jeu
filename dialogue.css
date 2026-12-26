@@ -40,7 +40,7 @@
 
 /* --- Boîte de dialogue --- */
 #sheet.dialogue .card{position:absolute;z-index:3;left:50%;bottom:var(--bas);width:min(1080px,calc(100% - 2*var(--bord)));max-height:none;box-sizing:border-box;margin-left:calc(min(1080px,100% - 2*var(--bord))/-2);
- min-height:clamp(116px,23dvh,176px);padding:27px 26px 14px 22px;display:flex;flex-direction:column;overflow:visible;animation:none;border-radius:20px;
+ min-height:clamp(116px,23dvh,176px);padding:31px clamp(24px,3.4vw,44px) 15px;display:flex;flex-direction:column;overflow:visible;animation:none;border-radius:20px;
  border:1px solid color-mix(in srgb,var(--vn-couleur) 62%,transparent);background:linear-gradient(160deg,#35204bf0,#1d1130f5 62%,#2a1737f2);box-shadow:0 14px 46px #0a0414b8,inset 0 1px #ffffff24}
 #sheet.dialogue .card-head{position:static;display:block;margin:0;padding:0;border:0;min-height:0}
 #sheet.dialogue .card-head>div{position:absolute;top:-23px;left:20px;max-width:calc(100% - 40px);display:flex;align-items:baseline;gap:11px;padding:4px 20px 6px;box-sizing:border-box;border-radius:15px;
@@ -49,12 +49,10 @@
 #sheet.dialogue .card-head .tag{font:750 12px/1.2 var(--text);letter-spacing:.01em;color:#eadbf3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sheet.dialogue .card-head .tag:empty{display:none}
 #sheet.dialogue #closeSheet{position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));right:var(--bord);background:#1a0f2bb3;border:1px solid #ffd6f045;box-shadow:none}
-#sheet.dialogue #sheetBody{flex:1;display:flex;align-items:flex-start;gap:18px;min-height:0}
-.vn-visage .studio-portrait{height:clamp(76px,14.5dvh,112px);border-color:var(--vn-couleur)}
+#sheet.dialogue #sheetBody{flex:1;display:flex;align-items:flex-start;min-height:0}
 #sheetBody .vn-texte{flex:1;margin:0;min-width:0;color:#fffafd;font-size:clamp(17px,2.75dvh,23px);line-height:1.48;font-weight:650;text-wrap:pretty}
 .vn-reste{opacity:0}
 .vn-lecture{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
-.vn-recit .vn-visage{display:none}
 #sheet.dialogue.vn-recit .card-head>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}
 #sheetBody .vn-texte:is(.vn-recit *){font-style:italic;color:#f8e8ff}
 
@@ -96,11 +94,9 @@
 /* --- Téléphone couché --- */
 @media(max-height:520px) and (orientation:landscape){
  #sheet.dialogue{--tete:11dvh;--bas:max(8px,env(safe-area-inset-bottom))}
- #sheet.dialogue .card{min-height:112px;padding:19px 16px 8px 14px;border-radius:16px}
+ #sheet.dialogue .card{min-height:112px;padding:21px 22px 8px;border-radius:16px}
  #sheet.dialogue .card-head>div{top:-18px;left:14px;padding:2px 14px 3px;border-radius:12px}
  #sheet.dialogue .card-head h2{font-size:20px}
- #sheet.dialogue #sheetBody{gap:12px}
- .vn-visage .studio-portrait{height:66px;border-radius:10px}
  #sheetBody .vn-texte{font-size:16px;line-height:1.38}
  #sheet.dialogue .card-actions{margin:0}
  #sheet.dialogue .card-actions:has(button:nth-child(2)){bottom:calc(100% + 26px);width:min(600px,100%);gap:6px}
@@ -112,7 +108,6 @@
 /* Très petit écran couché : la boîte se resserre pour laisser les réponses sous les commandes. */
 @media(max-height:350px) and (orientation:landscape){
  #sheet.dialogue .card:has(.card-actions button:nth-child(3)){min-height:84px;padding-bottom:5px}
- #sheet.dialogue .card:has(.card-actions button:nth-child(3)) .studio-portrait{height:56px}
  #sheet.dialogue .card-actions:has(button:nth-child(2)){bottom:calc(100% + 22px);gap:4px}
 }
 
@@ -123,9 +118,7 @@
  .vn-perso{transition:none}
  .vn-perso:not(.devant) img.chargee.vue{opacity:0}
  .vn-recit .vn-perso.est-hana img.chargee.vue{opacity:1}
- #sheet.dialogue .card{min-height:186px;padding:27px 16px 12px}
- #sheet.dialogue #sheetBody{gap:12px}
- .vn-visage .studio-portrait{height:76px}
+ #sheet.dialogue .card{min-height:172px;padding:29px 19px 12px}
  #sheetBody .vn-texte{font-size:17px}
  .vn-lieu{top:calc(max(10px,env(safe-area-inset-top)) + 52px)}
  .vn-outils{left:var(--bord);right:auto}

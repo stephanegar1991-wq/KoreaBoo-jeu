@@ -37,7 +37,7 @@
   ];
   const wons=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,' ')+' ₩';
   // Un « ? » ou un « % » ne passe jamais seul à la ligne suivante.
-  const typo=texte=>String(texte).replace(/ ([?!;:»%₩★])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
+  const typo=texte=>String(texte).replace(/ ([?!;:»%₩⚡])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
   function panier(choix={}){
     let total=0;const acquis={ruban:0,piles:0,boissons:0},extras=[];
     for(const article of rayon){
@@ -130,16 +130,16 @@
   const poche=8000,parPlat=1000,pourboire=1000,pourboiresParJour=2;
   const salaires={market:5000,restaurant:5000,stationery:6000,flowers:6000,photo:6000};
   const mercis={barista:3000,chat:4000,soiree:6000,invitations:4000};
-  // force : les étoiles d'énergie qu'il rend, une pour un encas, deux pour un vrai repas ou une boisson préparée.
+  // force : les éclairs d'énergie qu'il rend, un pour un encas ou une boisson, deux pour un vrai repas.
   // lieu : la boutique. ami : à qui ce cadeau fera plaisir, Hana doit le deviner. Tout le reste se mange ou se boit sur place.
   // avant : le prix jusqu'à la version 53. Un cadeau déjà acheté garde le prix payé ce jour-là.
   const articles=[
-    {id:'latte',lieu:'cafe',nom:'Latte à la fleur de cerisier',prix:4500,force:2,texte:'Mousse rose et sirop de Yuna. À boire en regardant passer la rue.'},
+    {id:'latte',lieu:'cafe',nom:'Latte à la fleur de cerisier',prix:3000,force:1,texte:'Mousse rose et sirop de Yuna. À boire en regardant passer la rue.'},
     {id:'gimbap',lieu:'restaurant',nom:'Gimbap de Dae',prix:3500,force:2,texte:'Riz, légumes croquants et sésame. Coupé en dix, parti en cinq minutes.'},
     {id:'hotteok',lieu:'market',nom:'Hotteok tout chaud',prix:2000,force:1,texte:'Une galette fourrée au sucre brun et aux noix. Attention, ça brûle !'},
     {id:'samgak',lieu:'local-market',nom:'Samgak gimbap',prix:1500,force:1,texte:'Un triangle de riz au thon. Le repas des gens en retard.'},
     {id:'soupe',lieu:'local-restaurant',nom:'Soupe du jour',prix:4500,force:2,texte:'Légumes de saison et bouillon du matin. Eunji sert toujours trop.'},
-    {id:'cocktail',lieu:'club',nom:'Cocktail du Moon',prix:4500,force:2,texte:'Raisin et citron vert, sans alcool. Violet jusqu’aux glaçons.'},
+    {id:'cocktail',lieu:'club',nom:'Cocktail du Moon',prix:3000,force:1,texte:'Raisin et citron vert, sans alcool. Violet jusqu’aux glaçons.'},
     {id:'cadre',lieu:'photo',ami:'Yuna',nom:'Cadre « montagne au matin »',prix:10000,avant:6000,texte:'Une photo de Bomi, avec de la brume et un peu de soleil. Pour un mur trop vide.'},
     {id:'cahier',lieu:'stationery',ami:'Seo-jin',nom:'Cahier à grandes pages',prix:8000,avant:5000,texte:'Assez de place pour des pas, des flèches et beaucoup de ratures.'},
     {id:'porte-cartes',lieu:'kverse',ami:'Na-ri',nom:'Porte-cartes à étoiles',prix:9000,avant:6000,texte:'Quarante pochettes pour ranger ses photocards sans les corner.'},
@@ -158,36 +158,48 @@
   const vendeurs={restaurant:'dae',market:'ara','local-market':'jisoo','local-restaurant':'eunji',club:'minho',photo:'bomi',stationery:'eun',kverse:'yeri',flowers:'mira',fashion:'minji'};
   const prixAmi=(c,lieu)=>lieu==='cafe'?!!reponseDe(c,'Yuna'):!!c.voisins[vendeurs[lieu]];
   const prixDe=(c,a)=>prixAmi(c,a.lieu)?Math.round(a.prix*.8/500)*500:a.prix;
-  // Ce qu'un voisin apporte à Hana après une vraie conversation : un prix d'amie, ou une étoile s'il ne vend rien.
-  const apportDe=qui=>Object.values(vendeurs).includes(qui)?'prix':'etoile';
+  // Ce qu'un voisin apporte à Hana après une vraie conversation : un prix d'amie, ou un éclair d'énergie s'il ne vend rien.
+  const apportDe=qui=>Object.values(vendeurs).includes(qui)?'prix':'eclair';
   // Les cadeaux achetés qui attendent dans le sac, et les plats déjà goûtés.
   const sac=c=>articles.filter(a=>a.ami&&c.achats.some(x=>x.id===a.id)&&!c.cadeaux.includes(a.ami));
   const saveurs=c=>articles.filter(a=>!a.ami&&c.achats.some(x=>x.id===a.id));
-  // Énergie de la journée. Une nuit de sommeil la remonte à trois étoiles, manger peut la monter jusqu'à cinq.
-  // Rendre un service ou s'entraîner coûte une étoile. L'histoire principale ne coûte jamais rien : personne n'est bloqué.
-  // Pendant une danse, chaque étoile qui reste rattrape un pas raté.
-  const energieMax=5,energieNuit=3;
-  function etoiles(c,jour){
+  // L'énergie de Hana, en éclairs. Elle commence avec trois. Une nuit de sommeil en rend deux, sans jamais dépasser trois :
+  // pour aller jusqu'à cinq, il faut manger. Chaque jour, un seul repas et un seul encas redonnent des forces, et la gentillesse
+  // d'un voisin une seule fois. Rendre un service ou s'entraîner coûte un éclair. L'histoire principale ne coûte jamais rien :
+  // personne n'est bloqué. Pendant une danse, chaque éclair qui reste rattrape un pas raté.
+  const energieMax=5,energieMatin=3,energieNuit=2;
+  const enEclairs=n=>n===1?'un éclair':(['aucun','un','deux','trois','quatre','cinq'][n]||n)+(n?' éclairs':' éclair');
+  function eclairs(c,jour){
     if(jour>=5)return energieMax;
-    if(!c.energie)return Math.min(energieMax,energieNuit+c.achats.filter(x=>x.jour===jour).reduce((s,x)=>s+(article(x.id).force||0),0));
-    return c.energie.jour===jour?c.energie.reste:Math.max(energieNuit,c.energie.reste);
+    if(!c.energie)return Math.min(energieMax,energieMatin+c.achats.filter(x=>x.jour===jour).reduce((s,x)=>s+(article(x.id).force||0),0));
+    let n=c.energie.reste;for(let j=c.energie.jour;j<jour;j++)n=Math.max(n,Math.min(energieMatin,n+energieNuit));
+    return n;
   }
   // Faux si Hana est trop fatiguée. Après le festival, plus rien ne se compte.
   function depense(c,jour){
     if(jour>=5)return true;
-    const n=etoiles(c,jour);if(!n)return false;
-    c.energie={jour,reste:n-1};return true;
+    const n=eclairs(c,jour);if(!n)return false;
+    c.energie={...c.energie,jour,reste:n-1};return true;
   }
-  // Le nombre d'étoiles vraiment gagnées.
+  // Le nombre d'éclairs vraiment gagnés.
   function regagne(c,jour,n){
     if(jour>=5)return 0;
-    const avant=etoiles(c,jour);c.energie={jour,reste:Math.min(energieMax,avant+n)};return c.energie.reste-avant;
+    const avant=eclairs(c,jour);c.energie={...c.energie,jour,reste:Math.min(energieMax,avant+n)};return c.energie.reste-avant;
   }
+  // Un voisin qui ne vend rien redonne du courage à Hana, une fois par jour.
+  function reconforte(c,jour){
+    if(jour>=5||c.energie?.voisin===jour)return 0;
+    const n=regagne(c,jour,1);if(n)c.energie.voisin=jour;return n;
+  }
+  // Ce que Hana peut encore manger aujourd'hui : « repas », « encas », les deux, ou rien.
+  const genre=a=>a.force>1?'repas':'encas';
+  const faim=(c,jour)=>['repas','encas'].filter(g=>!c.achats.some(x=>x.jour===jour&&article(x.id).force&&genre(article(x.id))===g));
   // Pourquoi un article n'est pas en vente pour Hana en ce moment, ou null. Jour 5 : après le festival, plus de limite par jour.
   function refus(c,id,jour,contexte){
     const a=article(id);
     if(a.ami&&c.achats.some(x=>x.id===id))return c.cadeaux.includes(a.ami)?'offert':'sac';
     if(!a.ami&&jour<5&&c.achats.some(x=>x.id===id&&x.jour===jour))return 'goute';
+    if(!a.ami&&jour<5&&!faim(c,jour).includes(genre(a)))return genre(a);
     return bourse(c,contexte)<prixDe(c,a)?'cher':null;
   }
 
@@ -275,7 +287,7 @@
     }
     if(Array.isArray(d.cadeaux))c.cadeaux=amis.filter(nom=>d.cadeaux.includes(nom)&&c.achats.some(x=>article(x.id).ami===nom));
     if(Array.isArray(d.equipe))c.equipe=[...new Set(d.equipe)].filter(nom=>amis.includes(nom)).slice(-placesEquipe);
-    const e=objet(d.energie);if(e&&[1,2,3,4].includes(e.jour))c.energie={jour:e.jour,reste:borne(e.reste,0,energieMax)};
+    const e=objet(d.energie);if(e&&[1,2,3,4].includes(e.jour)){c.energie={jour:e.jour,reste:borne(e.reste,0,energieMax)};if(e.voisin===e.jour)c.energie.voisin=e.jour;}
     // Une fin déjà obtenue reste acquise, même si les seuils ont changé depuis.
     const g=objet(d.soir);if(g){const f=borne(g.ferveur,0,100);c.soir={ferveur:f,precision:borne(g.precision,0,100),fin:parmi(fins,g.fin,f>=85?'inoubliable':f>=60?'triomphe':'soiree')};}
     return c;
@@ -481,5 +493,5 @@
     return true;
   }
 
-  window.KoreaCarnet={articles,article,salaires,mercis,poche,parPlat,pourboire,pourboiresParJour,pourboireDu,gagne,bourse,sac,saveurs,vendeurs,prixAmi,prixDe,apportDe,energieMax,energieNuit,etoiles,depense,regagne,aides,placesEquipe,equipe,choisitAmie,refus,recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,invites,chats,confidences,reponseDe,secrets,secretDe,charger,liens,niveau,prochesDe,inseparables,preparation,curieux,avantDanse,danse,elan,ferveur,fins,nomFin,suivante,journees,heure,issue,aisance,reactions,bavardage,apres,nomDe};
+  window.KoreaCarnet={articles,article,salaires,mercis,poche,parPlat,pourboire,pourboiresParJour,pourboireDu,gagne,bourse,sac,saveurs,vendeurs,prixAmi,prixDe,apportDe,energieMax,energieMatin,energieNuit,enEclairs,reconforte,genre,faim,eclairs,depense,regagne,aides,placesEquipe,equipe,choisitAmie,refus,recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,invites,chats,confidences,reponseDe,secrets,secretDe,charger,liens,niveau,prochesDe,inseparables,preparation,curieux,avantDanse,danse,elan,ferveur,fins,nomFin,suivante,journees,heure,issue,aisance,reactions,bavardage,apres,nomDe};
 })();

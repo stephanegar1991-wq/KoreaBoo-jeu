@@ -28,7 +28,7 @@
 
   window.KoreaQuartier=({api,carnet,suite,change,propose,reussit,sauve})=>{
     const etat=id=>carnet.secondaires[id];
-    // Accepter un service coûte une étoile d'énergie : voir propose dans chapitre.js.
+    // Accepter un service coûte un éclair d'énergie : voir propose dans chapitre.js.
     const lance=(id,repliques,label)=>()=>propose(id,repliques[0][0],repliques,label);
     // Une question ouverte. Les réponses maladroites disparaissent après la réaction qu'elles méritent.
     function convainc(nom,[texte,humeur],choix,fin,merci){

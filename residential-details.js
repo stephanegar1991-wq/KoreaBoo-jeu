@@ -2,12 +2,13 @@
 // street furniture and shadows together through camera motion and resizing.
 (() => {
   'use strict';
-  const props=new Image(),letters=new Image(),lobby=new Image();
+  const props=new Image(),letters=new Image(),lobby=new Image(),enseignes=new Image();
   function resources(){
     if(!props.src)props.src='assets/residential/mobilier-printemps.webp';
     if(!letters.src)letters.src='assets/residential/lettrage.webp';
     if(!lobby.src)lobby.src='assets/rooms/gosiwon.webp';
-    return [props,letters,lobby];
+    if(!enseignes.src)enseignes.src='assets/residential/enseignes.webp';
+    return [props,letters,lobby,enseignes];
   }
   const sprites=[
     [19,75,459,375],[525,106,499,351],[1114,78,357,382],
@@ -42,6 +43,9 @@
       c.drawImage(source,sx,y,sw,h,x,y,w,h);
       c.drawImage(letters,0,row*152,720,152,cx-180*scale,cy-38*scale,360*scale,76*scale);
     }
+    // Les noms dessinés par Tests/enseignes-rue.cjs, trois fois plus grands que dans la rue.
+    const nom=(ligne,haut,x,y)=>c.drawImage(enseignes,0,(ligne-haut/2)*3,1080,haut*3,x-180,y-haut/2,360,haut);
+    const plaque=(ligne,x,y)=>c.drawImage(enseignes,(ligne-24)*3,360,144,60,x-24,y-10,48,20);
     function plate(x,y,n,k=1){
       c.save();c.translate(x,y);c.scale(k,k);
       rect(-1,1,29,19,'#2c1917a0');rect(0,0,28,18,'#e1cfaa');
@@ -166,6 +170,11 @@
       c.save();c.translate(1605,0);c.scale(-1,1);item(0,0,588,130);c.restore();
       item(1,418,586,132);wayfinder();
       shade(161,582,87,5,.44);shade(738,580,73,4,.34);
+      // Résidence Hongdae : lettres de bronze debout sur l'auvent, le nom français sur sa tranche.
+      rect(612,363.4,132,1.3,'#3b291f');nom(77,24,678,353.8);nom(103,18,678,377.3);
+      plaque(60,1509,408);plaque(140,2055,494);
+    }else if(panel===ResidentialBlocks.passage){
+      nom(14,28,359,341.5);nom(44,28,1131,341.5);
     }else if(west){
       fascia(1,139,420,209,44,104,41,267,442,.94);
       c.drawImage(source,146,424,60,37,110,424,60,37);
