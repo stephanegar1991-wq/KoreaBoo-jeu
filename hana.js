@@ -209,14 +209,17 @@
   // The sleeve, cuff and fingers share one surface. Blend both rotations
   // through the elbow and keep the cuff and hand rigid past that joint.
   const sleeveRows=[90,300,330,359,389,419,448,478,507,536,566,596,868];
-  function arm(angle,bend,x,y){
-    if(bend>1.02){runningArm(angle,bend,x,y);return;}
+  // geste: how far a gesture owns the arm. The sleeve then shortens towards the length of the bent
+  // drawing, so that the elbow and the cuff stay in place when one drawing takes over from the other.
+  function arm(angle,bend,x,y,geste=0,ouverte=false){
+    if(bend>1.02){runningArm(angle,bend,x,y,ouverte);return;}
+    const court=1-.135*geste*Math.max(0,Math.min(1,(bend-.1)/.9));
     p.save();p.translate(x,y);p.rotate(angle);
     let previous;
     for(const v of sleeveRows){
       const t=Math.max(0,Math.min(1,(v-352)/192)),w=t*t*(3-2*t);
       const d=(v-448)*.221;
-      const row={v,pivot:670,cx:d*w*sin(bend),cy:61+d*mix(1,cos(bend),w),
+      const row={v,pivot:670,cx:d*w*sin(bend)*court,cy:(61+d*mix(1,cos(bend),w))*court,
         xx:-.226*cos(w*bend),xy:.226*sin(w*bend)};
       if(previous)fabricBand(p,source,previous,row,565,767,670);
       previous=row;
@@ -229,8 +232,14 @@
   let sleeves;
   const cutSleeves=()=>({upper:new Path2D('M1360 96H1510V383A46 46 0 0 1 1446 431A48 48 0 0 1 1412 417L1446 383L1396 338Z'),
     open:new Path2D('M1360 96H1510V383A46 46 0 0 1 1446 431A48 48 0 0 1 1412 417L1446 383L1360 383V330Z'),
-    forearm:new Path2D('M1160 306H1392L1404 340L1446 335A48 48 0 0 1 1494 383A48 48 0 0 1 1446 431H1160Z')});
-  function runningArm(angle,bend,x,y){
+    forearm:new Path2D('M1160 306H1392L1404 340L1446 335A48 48 0 0 1 1494 383A48 48 0 0 1 1446 431H1160Z'),
+    cuff:new Path2D('M1257 306H1392L1404 340L1446 335A48 48 0 0 1 1494 383A48 48 0 0 1 1446 431H1249V398Z')});
+  // Where the hand holds something, in the space of the torso, for the same two angles.
+  function grip(angle,bend,x,y,reach=59){
+    const across=1-.16*Math.max(0,Math.min(1,(bend-1.5)/.4)),f=bend-angle,upper=52.75,l=reach*across;
+    return [x-upper*sin(angle)+l*sin(f)+6*cos(f),y+upper*cos(angle)+l*cos(f)-6*sin(f)];
+  }
+  function runningArm(angle,bend,x,y,ouverte=false){
     sleeves??=cutSleeves();
     const open=PI/2-bend,s=armScale;
     // The fist comes in front of the chest: the forearm is then seen slightly from the front.
@@ -238,7 +247,12 @@
     p.save();p.translate(x,y);p.rotate(angle);p.scale(-s,s);p.translate(-shoulder[0],-shoulder[1]);
     p.save();p.clip(open>0?sleeves.open:sleeves.upper);p.drawImage(source,1360,96,150,340,1360,96,150,340);p.restore();
     p.translate(elbow[0],elbow[1]);p.rotate(-open);p.scale(across,1);p.translate(-elbow[0],-elbow[1]);
-    p.clip(sleeves.forearm);p.drawImage(source,1160,300,340,136,1160,300,340,136);
+    if(ouverte){
+      // The open hand of the straight arm, slipped under the same cuff.
+      p.save();p.translate(1256,369);p.rotate(PI/2);p.scale(.9,.84);p.translate(-631,-716);
+      p.drawImage(source,582,704,81,152,582,704,81,152);p.restore();
+      p.clip(sleeves.cuff);
+    }else p.clip(sleeves.forearm);p.drawImage(source,1160,300,340,136,1160,300,340,136);
     p.restore();
   }
   // The torso bends along the spine: the chest follows the stride while the head stays level.
@@ -378,9 +392,25 @@
     p.restore();
     return {image:surface,hip:190+bob*.54,lean:0};
   }
+  // What the hands hold, and the light of the phone on her face. See gestes.js.
+  function tient(g,near,x,y){
+    if(!g?.objet)return;
+    if(g.objet.id==='cadeau'){
+      const [nx,ny]=grip(near[0],Math.max(near[1],.3),x,y,72);
+      window.KoreaGestes.objet(p,g.objet,nx+2,ny-13);return;
+    }
+    window.KoreaGestes.objet(p,g.objet,...grip(...near,x,y));
+  }
+  function lueur(g,rows){
+    if(!(g?.lueur>.01))return;
+    const [x,y]=attach(rows,33,57),glow=p.createRadialGradient(x,y,1,x,y,30);
+    glow.addColorStop(0,'#bfe2ff');glow.addColorStop(1,'#bfe2ff00');
+    p.save();p.globalCompositeOperation='source-atop';p.globalAlpha=.2*g.lueur*(g.nuit??0);p.fillStyle=glow;p.fillRect(x-36,y-36,72,72);p.restore();
+  }
+  const pris=(g,nom,valeur)=>g?valeur.map((n,i)=>mix(n,g[nom][i],g.tient[nom])):valeur;
   // Cafe actions use the exact same textured limbs, hair, outfit and
   // recolouring as the walking rig. Local feet remain planted through poses.
-  function cafePose(action){
+  function cafePose(action,g=null){
     const sitting=action.kind==='sit',amount=sitting?Math.max(0,Math.min(1,action.amount)):0;
     const t=action.time||0,breathe=sin(t*1.7);
     const pulse=(from,to,fade)=>Math.max(0,Math.min(1,(t-from)/fade,(to-t)/fade));
@@ -396,17 +426,21 @@
     upper();arm(mix(.05,-.38,amount)-reach*(.52+turn),mix(.09,.85,amount)+reach*.55,7,88);p.restore();
     p.globalCompositeOperation='source-atop';p.fillStyle='#150e2091';p.fillRect(-230,0,460,400);p.globalCompositeOperation='source-over';
     leg([mix(12,89,amount),383,0],hip,3,lean);
-    upper();torso(spine(0,0),0,0);
+    const back=spine(0,g?g.tete*g.poids:0);
+    upper();torso(back,0,0);lueur(g,back);
     const nearAngle=mix(.04,-.42,amount)-reach*(1.04+turn)-.27*set+.16*collect;
     const bend=mix(.09,.84,amount)+reach*(.54+.08*sin(t*4))+.28*collect;
-    arm(nearAngle,bend,-11,88);p.restore();
+    const near=pris(g,'pres',[nearAngle,bend]);
+    tient(g,near,-11,88);arm(...near,-11,88,g?.tient.pres,g?.main==='ouverte');p.restore();
     return {image:surface,hip,lean};
   }
   function pose({look,dyes,skins,phase,moving,run,jump,rain,time,vertical,movement,action}){
     source=material(look,dyes,skins);
     p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,surface.width,surface.height);
     p.setTransform(2,0,0,2,460,0);
-    if(action)return cafePose(action);
+    // A gesture only plays on the ground, in profile. It fades as soon as she does something else.
+    const g=movement?.geste&&!(movement.air>.01)?movement.geste:null;
+    if(action)return cafePose(action,g);
     if(movement?.turn>.5&&angles.naturalWidth)return depthPose(movement,phase,rain,look,dyes,skins);
     const weight=movement?.weight??Number(moving);
     const pace=movement?.pace??Number(run);
@@ -415,7 +449,7 @@
     const {foulee:size=1,elan=0,frein:brake=0,bras:open=0,bascule=0,meche=0,souffle=0,respire=time*1.93}=movement||{},grow=Math.min(1,size*size);
     const breath=sin(respire),double=2*phase;
     // Setting off, the hips go ahead of the feet. Braking, they stay behind and sink.
-    const shift=20*(elan-brake)*(1-air);
+    const shift=20*(elan-brake)*(1-air)+(g?g.bassin*g.poids:0);
     const beat=weight*cos(phase-.19);
     const pelvis=(3.8-.3*pace)*cos(phase-.08)*weight*(1-air);
     const twist=mix(4,8,pace)*Math.min(1,size)*beat*(1-air);
@@ -434,11 +468,18 @@
     const leap=[[50+22*tuck,366-30*tuck,-.12+.19*vertical],[-69-29*tuck,356-44*tuck,.51+.27*tuck]];
     const near=pieds?pieds.near.map((n,i)=>mix(n,leap[0][i],air)):foot(phase,[12,383,0],leap[0]);
     const far=pieds?pieds.far.map((n,i)=>mix(n,leap[1][i],air)):foot(phase+PI,[-11,383,0],leap[1]);
+    if(g){
+      // Heel or toe up: the sole rolls on the part that stays down, like every planted foot.
+      hip-=g.haut*g.poids;
+      const still=g.poids*(1-weight),roll=(foot,r)=>{if(Math.abs(r*=still)<.001)return;foot[2]+=r;foot[0]+=(r<0?-14:36)*(1-cos(r))+16*sin(r);foot[1]+=16*(1-cos(r))+(r<0?14:-36)*sin(r);};
+      roll(near,g.talon);roll(far,g.talonLoin);
+      hip-=Math.min(36*sin(Math.max(0,g.talon)*still),36*sin(Math.max(0,g.talonLoin)*still));
+    }
     // Lower the pelvis when the feet are far apart, so that neither leg stretches.
     if(pieds)for(const [x,y] of [[near[0]-pelvis-shift,near[1]],[far[0]+pelvis-shift,far[1]]])hip=Math.max(hip,Math.min(hip+18*(1-air),y-Math.sqrt(Math.max(0,38300-x*x))));
     // She leans into an acceleration and sits back to brake, like anyone who has to push the ground.
     const drive=(Math.max(-.1,Math.min(.17,.55*(movement?.drive||0)))*(1-Math.max(elan,brake))+bascule)*(1-air);
-    const lean=mix(mix(.006*breath,mix(.035,.2,pace)+mix(.006,.022,pace)*sin(double-.39),weight),.13-.06*vertical,air)+.076*impact+drive;
+    const lean=mix(mix(.006*breath,mix(.035,.2,pace)+mix(.006,.022,pace)*sin(double-.39),weight),.13-.06*vertical,air)+.076*impact+drive+(g?g.buste*g.poids:0);
     // Each arm answers the leg on its side: back when that leg reaches forward. Running, the
     // elbow stays folded and the upper arm never swings ahead of the chest.
     function reach(angle,still,flight,balance){
@@ -450,10 +491,12 @@
       return gait.map((n,i)=>mix(mix(still[i],n,weight),flight[i],air));
     }
     const idle=.024*sin(time*1.5),aloft=mix(.95,1.5,pace);
-    const nearArm=reach(phase,[.074+idle,.1],[.84-.19*vertical,aloft],[.4,.6]);
-    const farArm=reach(phase+PI,[.036-idle,.1],[-.27+.19*vertical,aloft],[-.14,.66]);
+    const nearArm=pris(g,'pres',reach(phase,[.074+idle,.1],[.84-.19*vertical,aloft],[.4,.6]));
+    let farArm=reach(phase+PI,[.036-idle,.1],[-.27+.19*vertical,aloft],[-.14,.66]);
+    // Walking and waving, the other arm keeps its swing.
+    if(g&&weight<.5)farArm=pris(g,'loin',farArm);
     // The neck absorbs the lean and the bounce. The eyes stay on the horizon.
-    const back=spine(.12*lean-.02*souffle*breath,-.74*lean+weight*mix(.006,.014,pace)*sin(double-1.1));
+    const back=spine(.12*lean-.02*souffle*breath,-.74*lean+weight*mix(.006,.014,pace)*sin(double-1.1)+(g?g.tete*g.poids:0));
     // The hair trails behind her and keeps falling when she already rises.
     const drag=.6*sin(time*1.3)+weight*mix(1+1.3*cos(double-1.3),8.5+4.5*cos(double-1.2),pace)*(1-air)+7*air+16*Math.max(-.05,drive-bascule)+meche;
     const rise=-weight*mix(.6,4.2,pace)*grow*sin(double-2.4)*(1-air)+13*air*vertical;
@@ -465,7 +508,9 @@
     const heave=1.7*souffle*breath;
     if(!rain){
       const [x,y]=attach(back,7+twist,88-heave);
-      upper();arm(...farArm,x,y);p.restore();
+      upper();arm(...farArm,x,y,g?.tient.loin,g?.main==='ouverte');
+      if(g?.bol)window.KoreaGestes.objet(p,{id:'bol',alpha:g.bol,t:time},...grip(...farArm,x,y));
+      p.restore();
     }
     p.globalCompositeOperation='source-atop';p.fillStyle='#150e2091';
     p.fillRect(-230,0,460,400);p.globalCompositeOperation='source-over';
@@ -476,8 +521,10 @@
     const [ex,ey,er]=attach(back,-6,41.7);
     p.strokeStyle='#e7c1ad';p.lineWidth=.68;p.beginPath();
     p.ellipse(ex,ey,1.3,2.1,er+beat*.17,0,tau);p.stroke();
+    lueur(g,back);
     const [x,y]=attach(back,-11-twist,88-heave);
-    arm(...nearArm,x,y);
+    tient(g,nearArm,x,y);
+    arm(...nearArm,x,y,g?.tient.pres,g?.main==='ouverte');
     p.restore();
     // Height of the lower sole above the ground, for the shadow.
     const sole=([,y,r])=>399-y-(r<0?-14:36)*sin(r)-16*cos(r);

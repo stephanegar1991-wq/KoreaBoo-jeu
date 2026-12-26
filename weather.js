@@ -593,7 +593,8 @@
   // An alpha silhouette is projected around the planted foot. For rim light,
   // subtract a shifted copy from the original to isolate the illuminated edge.
   const cut=canvas(320,352),p=cut.getContext('2d');
-  function silhouette(c,src,crop,x,foot,w,h,pivot,dir,tilt,lift,l,onGround=true,local=null){
+  // glow: 0 for everyone, up to 1 for Hana at night. A second, softer edge then closes her outline.
+  function silhouette(c,src,crop,x,foot,w,h,pivot,dir,tilt,lift,l,onGround=true,local=null,glow=0){
     if(!l||h<24||h>410||foot>1230||foot<540)return;
     const beam=lighting(l,x,local),a=beam.amount;
     if(a<.03)return;
@@ -623,7 +624,15 @@
     p.fillStyle=beam.color;p.fillRect(0,0,W,H);
     return ()=>{
     c.save();c.translate(x,foot);c.scale(dir,1);c.rotate(tilt);c.globalCompositeOperation='screen';
-    c.globalAlpha*=(h<100?.30:.49)*a;c.drawImage(cut,0,0,W,H,-pivot,-h-lift,w,h);c.restore();
+    const alpha=c.globalAlpha;
+    c.globalAlpha=alpha*Math.min(1,(h<100?.30:.49)*a+.2*glow);c.drawImage(cut,0,0,W,H,-pivot,-h-lift,w,h);
+    if(glow>.01){
+      p.globalCompositeOperation='source-over';p.clearRect(0,0,320,352);p.drawImage(src,...crop,0,0,W,H);
+      p.globalCompositeOperation='destination-out';p.drawImage(src,...crop,-d*dir*2,1.6,W,H);
+      p.globalCompositeOperation='source-in';p.fillStyle='#c4b4ff';p.fillRect(0,0,W,H);
+      c.globalAlpha=alpha*.3*glow;c.drawImage(cut,0,0,W,H,-pivot,-h-lift,w,h);
+    }
+    c.restore();
     };
   }
   function windowRain(c,w,h,t,l,seed,strength=1){

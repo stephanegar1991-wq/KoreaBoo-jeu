@@ -871,7 +871,7 @@
       if(currentShop.custom)RoomDepth.foreground(ctx,id,image,segmentW,h,camera,viewW,px,lens);
       else ShopInteriors.foreground(ctx,id,image,idx,segmentW,h,camera,viewW,px,lens);
     }
-    if(!decorSeul)for(const item of roomTargets()){
+    if(!decorSeul&&!scenette)for(const item of roomTargets()){
       if(item.type==='exit'||item.prop?.type==='bar-passage'||(id==='cafe'&&cafeSequence))continue;
       const isStaff=item.type==='npc',active=selected?.x===item.x;
       if(id==='cafe'&&!active&&Math.abs(item.x-px)>h*.24)continue;
@@ -999,13 +999,13 @@
     const passage=!street&&currentShop?.id==='cafe'&&target?.prop?.type==='bar-passage';
     const inBack=passage&&(SakuraExpansion.behind(x,player.y+player.h,segmentW,viewH)||SakuraExpansion.inPassage(x,player.y+player.h,segmentW,viewH));
     const passageText=inBack?'Sortir du comptoir':SakuraExpansion.hasAccess()?'Passer derrière le comptoir':'Accès réservé · demander à Yuna';
-    const prompt=cafeAction?(cafeAction.phase==='seated'?hint+'Se lever':cafeAction.label):!target?'':hint+(passage?passageText:cafeTable?'S’installer à table':cafeCounter?'Commander auprès de Yuna':street?target.name:target.type==='exit'?'Retour dans la rue':target.type==='npc'?target.npc.name:target.prop.name);
+    const prompt=scenette?hint+'Continuer':cafeAction?(cafeAction.phase==='seated'?hint+'Se lever':cafeAction.label):!target?'':hint+(passage?passageText:cafeTable?'S’installer à table':cafeCounter?'Commander auprès de Yuna':street?target.name:target.type==='exit'?'Retour dans la rue':target.type==='npc'?target.npc.name:target.prop.name);
     nearbyNode.hidden=street||(!cafeAction&&target?.type==='exit');
     if(nearbyNode.textContent!==prompt)nearbyNode.textContent=prompt;
-    floatButton.hidden=!cafeAction&&(!target||(!touch&&(street||target.type==='exit')));
-    const actionDisabled=cafeAction?cafeAction.phase!=='seated':!target;
+    floatButton.hidden=!cafeAction&&!scenette&&(!target||(!touch&&(street||target.type==='exit')));
+    const actionDisabled=scenette?false:cafeAction?cafeAction.phase!=='seated':!target;
     if(floatButton.disabled!==actionDisabled)floatButton.disabled=actionDisabled;
-    const actionLabel = cafeAction?(cafeAction.phase==='seated'?'Se lever':'Patiente…'):passage?(inBack?'Sortir du bar':SakuraExpansion.hasAccess()?'Entrer au bar':'Accès'):cafeTable?'S’installer':cafeCounter?'Commander':street ? 'Entrer' : target?.type === 'exit' ? 'Sortir' : target?.type === 'npc' ? 'Parler' : 'Interagir';
+    const actionLabel = scenette?'Continuer':cafeAction?(cafeAction.phase==='seated'?'Se lever':'Patiente…'):passage?(inBack?'Sortir du bar':SakuraExpansion.hasAccess()?'Entrer au bar':'Accès'):cafeTable?'S’installer':cafeCounter?'Commander':street ? 'Entrer' : target?.type === 'exit' ? 'Sortir' : target?.type === 'npc' ? 'Parler' : 'Interagir';
     if(floatButton.textContent!==actionLabel)floatButton.textContent=actionLabel;
     if (transition) {
       const duration=transitionLength();
@@ -1160,8 +1160,83 @@
     }
     return true;
   }
+  // --- Les gestes de Hana (gestes.js) ---
+  // Elle ne fait rien de spécial pendant une conversation, un voyage ou un trajet en bus.
+  const geste=KoreaGestes.creer();
+  let scenette=null,visite=null;
+  const enGestes=()=>portraitIndex()===4&&!reducedMotion.matches;
+  const danseuse=nom=>nom==='Yuna'||DreamStudio.dancers.some(d=>d.name===nom);
+  // La personne la plus proche d'elle dans la pièce, et si elles se sont déjà parlé.
+  function presence(){
+    if(scene!=='interior'||!currentShop)return null;
+    const px=player.x+player.w/2;let proche=null;
+    for(const t of roomTargets())if(t.type==='npc'&&(!proche||Math.abs(t.x-px)<Math.abs(proche.x-px)))proche=t;
+    if(!proche)return null;
+    const nom=proche.npc.name,amie=danseuse(nom);
+    return {x:proche.x,ecart:proche.x-px,amie,connue:amie?past(nom==='Yuna'?'cafe':'arcade'):past(currentShop.id)||!!chapitre.carnet.voisins[clerkOf()]};
+  }
+  // Ce qu'elle peut faire en attendant : cela dépend du lieu, de l'heure et de la météo.
+  function gestesPossibles(){
+    if(cafeSequence)return ['telephone','meche','regarde','telephone'];
+    const l=HongdaeWeather.evening(lastFrame/1000),dehors=scene!=='interior';
+    // Sous le parapluie, une main est prise.
+    if(dehors&&HongdaeBus.cover>.001&&l.umbrellaWet>.015)return ['appui','regarde','cheville'];
+    if(!dehors&&['arcade','club','karaoke','kverse'].includes(currentShop.id))return ['mesure','mesure','cheville','appui','meche'];
+    return ['meche','telephone','appui','regarde','cheville',...(dehors?['regarde']:[]),...(l.night>.5?['telephone','mesure']:[])];
+  }
+  function animeGestes(dt){
+    const occupe=menu.open||sheet.classList.contains('open');
+    if(!enGestes()||transition||HongdaeBus.busy||movement.turn>.01||cafeSequence&&cafeSequence.phase!=='seated'){
+      KoreaGestes.oublie(geste);movement.geste=null;scenette=null;
+      if(transition)visite=null;return;
+    }
+    if(occupe){if(!scenette)KoreaGestes.oublie(geste);movement.geste=scenette?movement.geste:null;return;}
+    // Elle salue une fois en arrivant près de quelqu'un qu'elle connaît : la main pour une amie, la tête pour un commerçant.
+    if(scene==='interior'&&!cafeSequence&&!scenette&&visite!==currentShop){
+      const p=presence(),d=p?Math.abs(p.ecart)/viewH:9;
+      if(p&&d<.2)visite=currentShop;
+      else if(p?.connue&&d<.62&&p.ecart*player.dir>0&&player.anim!=='run'){visite=currentShop;KoreaGestes.joue(geste,p.amie?'salue':'hoche');}
+    }
+    const immobile=!!cafeSequence||player.anim==='idle'&&player.onGround&&movement.weight<.03&&KoreaDemarche.posee(allure);
+    movement.geste=KoreaGestes.avance(geste,dt,{immobile,court:player.anim==='run',choix:scenette?null:gestesPossibles});
+    if(movement.geste)movement.geste.nuit=scene==='interior'?.25:clamp(HongdaeWeather.evening(lastFrame/1000).night,0,1);
+  }
+  // En partant, elle s'incline devant un commerçant et fait signe à une amie. Trop près d'elle, un signe de tête suffit.
+  function aurevoir(){
+    if(!enGestes()||cafeSequence||scenette||transition||menu.open||sheet.classList.contains('open'))return;
+    const p=presence();if(!p)return;
+    if(Math.abs(p.ecart)>viewH*.03)face(Math.sign(p.ecart));
+    KoreaGestes.joue(geste,!p.amie?'incline':Math.abs(p.ecart)<viewH*.18?'hoche':'salue');
+  }
+  // Une courte action jouée dans la pièce avant la suite de l'histoire : goûter un plat, tendre un cadeau.
+  // Un appui ou une touche passe directement à la suite.
+  function joueScene(nom,article,suite){
+    closeSheet();
+    if(!enGestes()||cafeSequence||transition||HongdaeBus.busy){suite();return;}
+    const p=presence();
+    // Pour offrir ou manger, il faut un peu de place entre elles. Elle recule d'un petit pas, sans se retourner.
+    let recul=0;
+    const place=viewH*(nom==='offre'?.25:.2);
+    if(p&&currentShop.id!=='cafe'&&(nom==='offre'||Math.abs(p.ecart)<place)){
+      const sens=Math.abs(p.ecart)>viewH*.02?Math.sign(p.ecart):player.dir,vise=clamp(p.x-sens*place,viewH*.12,activeWorldWidth()-viewH*.12);
+      recul=clamp(vise-(player.x+player.w/2),-viewH*.24,viewH*.24);face(sens);
+    }else if(p&&Math.abs(p.ecart)>viewH*.03)face(Math.sign(p.ecart));
+    scenette={nom,article,recul,attente:0,suite};KoreaGestes.oublie(geste);resetKeys();
+  }
+  function finScene(){const s=scenette;if(!s)return;scenette=null;KoreaGestes.cesse(geste);geste.fin=null;s.suite();}
+  function avanceScene(dt){
+    const s=scenette;
+    player.vx=player.vy=0;player.anim='idle';
+    if(keys.left||keys.right||keys.up||keys.down){finScene();return;}
+    if(Math.abs(s.recul)>.5){
+      const pas=Math.sign(s.recul)*Math.min(Math.abs(s.recul),viewH*.16*dt);
+      player.x+=pas;movement.chemin+=pas;s.recul-=pas;
+    }else if(!geste.nom&&(s.attente+=dt)>.12&&(KoreaDemarche.posee(allure)||s.attente>.7))KoreaGestes.joue(geste,s.nom,{article:s.article,fin:finScene});
+    finitSonPas(dt);
+  }
   function update(dt) {
     player.idle += dt;
+    animeGestes(dt);
     if(!menu.open&&!sheet.classList.contains('open')&&!transition?.bus){
       HongdaeBus.advance(dt,scene,player,movement,(to,arrive)=>{
         resetKeys();
@@ -1175,6 +1250,7 @@
       if(!transition&&!cafeSequence&&!HongdaeBus.busy)finitSonPas(dt);
       updateTransition(dt); return;
     }
+    if(scenette){avanceScene(dt);updateTransition(dt);return;}
     // Keep acceleration, jump height and foot contacts stable on slower screens.
     if(scene==='interior'&&currentShop?.id==='cafe'&&stepCafe(dt)){
       SakuraExpansion.tick(dt,segmentW,viewH,player.x+player.w/2,player.y+player.h,reducedMotion.matches);
@@ -1484,6 +1560,7 @@
   function interact() {
     if (transition || menu.open || !welcome.hidden || sheet.classList.contains('open')) return;
     if(cafeSequence){if(cafeSequence.phase==='seated')standCafe();return;}
+    if(scenette){finScene();return;}
     if(HongdaeBus.busy)return;
     if(HongdaeBus.board(scene,player)){resetKeys();return}
     const route=crossingHere();
@@ -1635,7 +1712,7 @@
   studio.line=Math.max(0,Math.trunc(Number(studio.line))||0);
   function saveStudio(){saveJson(studioKey,studio);refreshTrackedQuest();}
   function studioButton(label,action,primary=true){
-    const button=document.createElement('button');button.type='button';button.textContent=label;if(primary)button.className='primary';button.onclick=action;$('#sheetActions').appendChild(button);return button;
+    const button=document.createElement('button');button.type='button';button.textContent=label;if(primary)button.className='primary';button.onclick=label==='À bientôt'?()=>{action();aurevoir();}:action;$('#sheetActions').appendChild(button);return button;
   }
   // Une réplique dans la scène de dialogue. Les réponses s'ajoutent ensuite avec studioButton.
   function dialogue(speaker,line,options){
@@ -1846,7 +1923,7 @@
 
   // Carnet de Hana, activités jouables et soir du festival : voir chapitre.js.
   const chapitre=KoreaChapitre({sheet,studio,loadJson,saveJson,toast,openSheet,closeSheet,completeQuest,accomplie,past,
-    bouton:studioButton,parle:studioTalk,dialogue,essayer:openFestivalFitting,rafraichir:refreshTrackedQuest,
+    bouton:studioButton,parle:studioTalk,dialogue,scene:joueScene,essayer:openFestivalFitting,rafraichir:refreshTrackedQuest,
     costume:chosenFestivalCostume,costumes:()=>festivalCostumes,jour:()=>festival.day,piece:()=>currentShop,audio:()=>audio,
     mission:id=>hanaJournalMissions.find(m=>m.id===id),disponible:id=>availableJournalMissions().some(m=>m.id===id)});
 

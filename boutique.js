@@ -20,11 +20,11 @@
   };
   // Le mot du commerçant, et le nom du bouton dans sa conversation.
   const comptoirs={
-    cafe:{label:'Commander un café',texte:'Assieds-toi où tu veux, je te l’apporte !'},
+    cafe:{label:'Commander un café',texte:'Je te le prépare tout de suite ! Attention, c’est chaud.'},
     restaurant:{label:'Commander à manger',texte:'On ne danse pas le ventre vide. Règle de la maison.'},
     market:{label:'Faire une petite course',texte:'Cette fois, c’est ton argent à toi. Prends ton temps !'},
     'local-market':{label:'Acheter quelque chose',texte:'Le micro-ondes est à droite, si tu manges sur place.'},
-    'local-restaurant':{label:'Commander à manger',texte:'Assieds-toi. Une soupe, ça ne se mange pas debout.'},
+    'local-restaurant':{label:'Commander à manger',texte:'Attention, le bol est brûlant. Souffle dessus !'},
     club:{label:'Commander à boire',texte:'Sans alcool, comme toute la carte de la semaine. On danse mieux.'},
     photo:{label:'Regarder les cadres',texte:'Celles-là, je les ai prises en me levant très tôt. Ça n’arrive pas souvent.'},
     stationery:{label:'Acheter quelque chose',texte:'Un cahier vide, c’est toujours pour quelqu’un.'},
@@ -32,6 +32,8 @@
     flowers:{label:'Acheter quelque chose',texte:'Celles-ci n’ont plus besoin d’eau. Juste d’un bel endroit.'},
     fashion:{label:'Acheter quelque chose',texte:'Il me restait du fil orange. Voilà ce que ça a donné.'}
   };
+  // Comment Hana goûte chaque chose. Voir gestes.js.
+  const facons={latte:'boit',cocktail:'boit',soupe:'soupe'};
   // Un petit moment après chaque dégustation.
   const moments={
     latte:'La mousse laisse une moustache rose à Hana. Yuna fait semblant de n’avoir rien vu.',
@@ -89,7 +91,7 @@
           const a=C.article(b.dataset.achat),premier=!C.enForme(carnet,jour());
           if(!achete(a.id))return;
           if(a.ami){affiche('Et voilà ! Il est dans ton sac. Tu sais déjà à qui l’offrir ?');document.querySelector('#sheetActions button')?.focus({preventScroll:true});return;}
-          api.parle(null,moments[a.id],()=>{api.closeSheet();api.toast(premier?'Un bon repas, et Hana est en forme · La danse sera plus facile aujourd’hui':'Encore une saveur à noter dans le carnet.');},'Miam !');
+          api.scene(facons[a.id]||'mange',a.id,()=>api.parle(null,moments[a.id],()=>{api.closeSheet();api.toast(premier?'Un bon repas, et Hana est en forme · La danse sera plus facile aujourd’hui':'Encore une saveur à noter dans le carnet.');},'Miam !'));
         });
       }
       affiche();api.bouton('Terminer',api.closeSheet);
@@ -107,10 +109,11 @@
       // Hana garde le cadeau s'il convient mieux à quelqu'un d'autre : rien n'est jamais gâché.
       if(a.ami!==nom){api.parle(nom,pistes[a.id],api.closeSheet,'Merci du conseil',{humeur:'sourire'});return;}
       const [debut,fin,label]=mercis[nom];
-      suite([[nom,...debut],[nom,...fin]],()=>{
+      // Elle tend le cadeau à deux mains, puis la conversation reprend.
+      api.scene('offre',a.id,()=>suite([[nom,...debut],[nom,...fin]],()=>{
         carnet.cadeaux=C.amis.filter(x=>x===nom||carnet.cadeaux.includes(x));sauve();gains();
         api.closeSheet();api.toast('Ton lien avec '+nom+' se renforce');
-      },label);
+      },label));
     }
     // Dans le carnet de Hana.
     function carnetHtml(){
@@ -125,5 +128,5 @@
     const cherche=nom=>C.amis.includes(nom)&&connue(nom)&&!carnet.achats.some(x=>C.article(x.id).ami===nom);
     return {vente,offrir,carnetHtml,enForme,cherche,bourse};
   };
-  Object.assign(window.KoreaBoutique,{dessins,comptoirs,moments,mercis,pistes});
+  Object.assign(window.KoreaBoutique,{dessins,comptoirs,facons,moments,mercis,pistes});
 })();

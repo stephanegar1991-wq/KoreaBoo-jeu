@@ -204,7 +204,9 @@
       pen.fillStyle=tint;pen.globalAlpha=light.alpha*2.6;pen.fillRect(0,0,w,h);
       source=tintCanvas;pivot*=w/sw;sx=sy=0;sw=w;sh=h;
     }
-    const rim=outside&&shadow&&climate&&weather()?.silhouette(ctx,source,[sx,sy,sw,sh],x,foot,sw*height/sh,height,pivot*height/sh,dir,tilt,lift,climate,!light?.airborne,light?.pool);
+    // At night, the signs catch Hana's hair and jacket: her dark clothes stay readable against the street.
+    const glow=key==='hana'&&outside?unit(climate?.night||0):0;
+    const rim=outside&&shadow&&climate&&weather()?.silhouette(ctx,source,[sx,sy,sw,sh],x,foot,sw*height/sh,height,pivot*height/sh,dir,tilt,lift,climate,!light?.airborne,light?.pool,glow);
     // Ground reflections only. No figures are composited onto glass.
     if(outside&&foot>=846&&climate?.damp>.015&&!light?.airborne){
       // Project the same posed image, including hand, canopy, lean and lift.
@@ -231,6 +233,15 @@
     }
     ctx.rotate(tilt);
     ctx.drawImage(source,sx,sy,sw,sh,-pivot*height/sh,-height-lift,sw*height/sh,height);
+    if(glow>.01){
+      // Brighter on the hair and the jacket, fading down to the hips. The trousers keep their depth.
+      ctx.globalCompositeOperation='screen';
+      const bright=ctx.globalAlpha*.4*glow,rows=12;
+      for(let i=0;i<rows;i++){
+        ctx.globalAlpha=bright*(1-i/rows)**.6;
+        ctx.drawImage(source,sx,sy+sh*.55*i/rows,sw,sh*.55/rows,-pivot*height/sh,-height-lift+height*.55*i/rows,sw*height/sh,height*.55/rows);
+      }
+    }
     ctx.restore();if(rim)rim();return true;
   }
   // Walking is articulated. Retain the original running art and a fallback
