@@ -841,7 +841,7 @@
     const portrait=life.people[portraitIndex()];
     const staffClip=id==='cafe'&&SakuraExpansion.clipStaff(ctx,segmentW,h,px,foot);
     const cafePose=id==='cafe'?cafeSequence?.pose:null;
-    const poseMove=cafePose?{...movement,weight:0,turn:0,depth:0,pivot:0,vue:null,cafeAction:cafePose}:movement;
+    const poseMove=cafePose?{...movement,weight:0,turn:0,depth:0,pivot:0,cafeAction:cafePose}:movement;
     if(!decorSeul)life.drawPerson(ctx,portrait,px,foot,roomHeight(foot),player.dir,player.walk,player.anim!=='idle',lightingAt(px),t,avatar,false,player.anim==='run',null,poseMove);
     if(staffClip)ctx.restore();
     if(id==='cafe'){
@@ -1000,7 +1000,7 @@
   }
 
   const roomHeight=foot=>currentShop.id==='cafe'?SakuraExpansion.adultHeight(foot,viewH):currentShop.custom?RoomDepth.height(currentShop.id,foot,viewH):ShopInteriors.height(currentShop.id,foot,viewH);
-  const movement={weight:0,pace:0,air:0,vertical:0,landing:0,turn:0,drive:0,pivot:0,chemin:0,cap:{lat:1,prof:0,pente:0}};
+  const movement={weight:0,pace:0,air:0,vertical:0,landing:0,turn:0,drive:0,pivot:0,chemin:0,lat:1};
   // Two steps per cycle. Keep the same cadence at every shop depth.
   const walkingSpeed=height=>height*window.HanaMoon.stride(0)*118/120;
   let landingTime=1,allure=KoreaDemarche.creer();
@@ -1010,6 +1010,7 @@
   }
   function advancePose(dt,distance,height,walkSpeed,runSpeed,landed=false){
     if(dt<=0)return;
+    movement.pivot=Math.max(0,movement.pivot-dt);
     const speed=distance/dt;
     const weight=clamp(speed/walkSpeed,0,1);
     const pace=clamp((speed-walkSpeed)/(runSpeed-walkSpeed),0,1);
@@ -1027,12 +1028,13 @@
     // A cutscene may have moved the cycle on its own: start again from its pose.
     if(Math.abs(player.walk-allure.phase)>1e-6){allure=KoreaDemarche.creer();allure.phase=player.walk;}
     // Indoors the path also goes in depth: the feet follow its length, not only its width.
-    const cote=scene==='interior',dir=movement.flanc&&movement.pivot>movement.moitie?-player.dir:player.dir;
+    const cote=scene==='interior',dir=movement.pivot>movement.moitie?-player.dir:player.dir;
     movement.chemin+=distance*dir;
     KoreaDemarche.avance(allure,{dt,distance,vitesse:speed,marche:walkSpeed,pace:movement.pace,air:movement.air,
-      x:cote?movement.chemin:player.x+player.w/2,dir,k:height/400,tourne:movement.turn>.26,ampleur:cote?1-.2*movement.pace:1});
-    player.walk=allure.phase;movement.pieds=KoreaDemarche.pieds(allure);movement.foulee=allure.ampleur;
-    const {lat,pente}=movement.cap;movement.vue=cote&&Math.abs(pente)>.004?[.66+.34*lat,pente*.74]:null;
+      x:cote?movement.chemin:player.x+player.w/2,dir,k:height/400,tourne:movement.turn>.5,ampleur:cote?1-.2*movement.pace:1});
+    // Going up or down a room she keeps the same flat profile, with a narrower step.
+    const part=Math.hypot(movement.lat,.62*Math.sqrt(1-movement.lat**2));
+    player.walk=allure.phase;movement.pieds=KoreaDemarche.pieds(allure,part);movement.foulee=allure.ampleur*part;
   }
   movement.pas=(dt,distance)=>{const height=viewH*KoreaStreetLife.adultHeight;advancePose(dt,distance,height,walkingSpeed(height),370);};
   // Un menu ou une conversation s'ouvre : Hana finit son pas au lieu de rester un pied en l'air.
@@ -1167,51 +1169,27 @@
     if(scene==='interior'&&currentShop?.id==='cafe')SakuraExpansion.tick(dt,segmentW,viewH,player.x+player.w/2,player.y+player.h,reducedMotion.matches);
     updateTransition(dt);
   }
-  // Show the intermediate angles of a change of direction as the old
-  // supporting foot unloads. Crossing and bus movement own their own poses.
+  // She is always seen from the side. To turn round, her profile narrows, then opens on the
+  // other side. Crossing the road and boarding the bus own their front and back views.
   const PIVOT=.24;
   movement.moitie=PIVOT/2;
+  function face(dir){
+    if(dir===player.dir)return;
+    // Changing her mind halfway plays the same turn backwards.
+    movement.pivot=PIVOT-movement.pivot;player.dir=dir;
+  }
   function steer(dt,dx,depth,oldSpeed,speed){
-    const lateral=Math.sign(dx),distance=Math.hypot(dx,depth),cote=scene==='interior';
-    if(lateral&&lateral!==player.dir){
-      if(player.onGround&&!movement.back&&movement.turn<.26&&(!cote||Math.abs(dx)>distance*.2)){
-        movement.pivot=PIVOT;movement.flanc=cote||movement.court;
-        const pieds=[allure.pres.x,allure.loin.x];movement.ecart=[Math.max(...pieds),Math.min(...pieds)];
-      }
-      player.dir=lateral;
-    }
+    const distance=Math.hypot(dx,depth);
+    if(dx)face(Math.sign(dx));
     const accel=clamp((speed-oldSpeed)/(dt*viewH*2.35),-1,1);
     movement.drive+=(accel-movement.drive)*(1-Math.exp(-dt*13));
-    movement.pivot=Math.max(0,movement.pivot-dt);
-    if(!movement.pivot)movement.ecart=null;
-    if(distance>0&&(cote||!movement.pivot)){
-      // How much of each step is seen from the side, and how much in depth.
-      const suit=1-Math.exp(-dt*18);
-      movement.cap.lat+=(Math.abs(dx)/distance-movement.cap.lat)*suit;
-      movement.cap.prof+=(Math.abs(depth)/distance*.43-movement.cap.prof)*suit;
-      movement.cap.pente+=(depth/distance*.43-movement.cap.pente)*suit;
-    }else if(cote){
-      // At rest both feet come back level, side by side.
-      const calme=Math.exp(-dt*7);movement.cap.pente*=calme;movement.cap.lat=1-(1-movement.cap.lat)*calme;
-    }
-    if(cote||(movement.flanc&&movement.pivot>0)){
-      // Indoors she is always seen from the side, whichever way she goes. So is a running turn.
-      movement.turn=0;movement.back=false;
-    }else if(movement.pivot>0){
-      movement.elan=smooth((movement.pivot/PIVOT-.5)*2.2);
-      movement.turn=.32+.68*Math.sin(Math.PI*movement.pivot/PIVOT);
-      movement.back=false;
-      // Turning on the spot still takes one small step.
-      movement.weight=Math.max(movement.weight,.42*Math.sin(Math.PI*movement.pivot/PIVOT));
-      allure.phase=player.walk+=Math.PI*.8*dt/PIVOT;
-    }else{
-      movement.turn*=Math.exp(-dt*29);
-      if(movement.turn<.02){movement.turn=0;movement.back=false}
-    }
+    // Share of the way that goes sideways: 1 along the street, 0 straight up or down a room.
+    movement.lat+=((distance?Math.abs(dx)/distance:1)-movement.lat)*(1-Math.exp(-dt*(distance?18:4)));
+    movement.turn*=Math.exp(-dt*29);
+    if(movement.turn<.02){movement.turn=0;movement.back=false}
   }
   function movePlayer(dt) {
     const running = keys.run || !!(sprintHold && keys[sprintHold.action]);
-    movement.court=running;
     if (scene !== 'interior') {
       const input = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       const height=viewH*window.KoreaStreetLife.adultHeight;
@@ -1302,7 +1280,7 @@
     player.x=walk.start+(walk.center-walk.start)*p;
     const distance=Math.abs(player.x-last);
     if(distance>.001){
-      player.dir=Math.sign(player.x-last);
+      face(Math.sign(player.x-last));
       player.anim='walk';
     }
     const height=viewH*KoreaStreetLife.adultHeight;
@@ -1322,7 +1300,7 @@
     if(streets[scene]){
       const dx=walk.edge-walk.pavement,last=player.x,height=viewH*KoreaStreetLife.adultHeight;
       player.x=walk.pavement+dx*progress;
-      player.dir=back?1:-1;
+      if(back){player.dir=1;movement.pivot=0}else face(-1);
       movement.depth=movement.turn=0;
       movement.back=false;
       player.anim=smooth(p/.24)>.08?'walk':'idle';
@@ -1330,7 +1308,7 @@
       if(distance<height)advancePose(dt,distance,height,walkingSpeed(height),370);
       return;
     }
-    movement.depth=149*progress;movement.cap.lat=0;movement.cap.prof=.46;
+    movement.depth=149*progress;movement.pivot=0;
     movement.back=back;movement.turn=smooth(p/.26);
     movement.weight=smooth(p/.21);
     player.anim=movement.weight>.08?'walk':'idle';

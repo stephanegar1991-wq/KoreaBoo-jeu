@@ -88,7 +88,7 @@
     }
     etat.ampleur+=(m-etat.ampleur)*(1-Math.exp(-dt*5));
     const longueur=400*stride(pace)*etat.ampleur;
-    // De face, de dos ou en plein demi-tour, un autre dessin prend le relais : les pieds repartiront du repos.
+    // De face ou de dos, un autre dessin prend le relais : les pieds repartiront du repos.
     if(tourne||air>.02){
       etat.phase+=tau*distance/(k*longueur);etat.dir=dir;
       const suit=1-Math.exp(-dt/.045);
@@ -160,7 +160,9 @@
     }
     return etat;
   }
-  const pieds=etat=>({near:[etat.pres.x,etat.pres.y,etat.pres.r],far:[etat.loin.x,etat.loin.y,etat.loin.r]});
+  // part : ce qu'on voit du pas de profil, moins large quand Hana monte ou descend dans une pièce.
+  const vu=({x,y,r},part)=>part===1?[x,y,r]:[x*part,Math.min(pose(r*part),SOL+(y-SOL)*part),r*part];
+  const pieds=(etat,part=1)=>({near:vu(etat.pres,part),far:vu(etat.loin,part)});
   const posee=etat=>etat.mode!=='marche'&&noms.every(n=>!etat[n].vol&&Math.abs(etat[n].x-repos[n])<9.5);
 
   // --- Passants --------------------------------------------------------------

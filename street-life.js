@@ -306,8 +306,8 @@
   function drawPerson(ctx,image,x,foot,height,dir,phase,walking,light,time=0,look=null,airborne=false,running=false,cover=null,movement=null){
     if(!ready(image))return false;
     const t=clock(time),key=image===hana?.sheet?'hana':avatars[people.indexOf(image)];
-    // Indoors, or when she runs, she stays in profile and turns round by narrowing for an instant.
-    if(movement?.flanc&&movement.pivot>0&&!motion.matches){
+    // Always in profile: to turn round, the drawing narrows for an instant and opens on the other side.
+    if(movement?.pivot>0&&!motion.matches){
       const u=movement.pivot/(2*movement.moitie);
       dir*=(u>.5?-1:1)*(1-.45*Math.sin(Math.PI*u));
     }
@@ -324,20 +324,16 @@
         vertical:airborne?Math.max(-1,Math.min(1,cover.vy/1080)):0,
         dye:dyes[look?.dye],skin:skins[look?.skin]
       }:null;
-      if(movement)movement.sens=!rain&&(movement.back||movement.turn>=.69)?dir:1;
       const vertical=movement?.vertical??(airborne?Math.max(-1,Math.min(1,(cover?.vy||0)/1080)):0);
       const pose=hana.pose({look,dyes,skins,phase,moving,run,jump:airborne,rain,time:t,vertical,movement:motion.matches?null:movement,action:movement?.cafeAction});
-      // Start on the old three-quarter view. Preserve the side of the
-      // satchel when facing the camera, then finish on the new profile.
-      if(!motion.matches&&movement?.turn>.26&&hana.angles?.naturalWidth){
-        if(movement.pivot>(movement.moitie??.08))dir=-dir;
-        if(!rain&&(movement.back||movement.turn>=.69))dir=1;
+      // To face the road, the profile narrows and the front or back view opens. The satchel keeps its side.
+      if(!motion.matches&&movement?.turn>0){
+        const face=movement.turn>.5&&hana.angles?.naturalWidth;
+        dir=(face&&!rain?1:dir)*(1-.9*(face?1-movement.turn:Math.min(.5,movement.turn)));
       }
       if(rain){rain.hip=pose.hip;rain.lean=pose.lean;}
       if(rain&&moving)weather()?.splash(ctx,x+dir*height*(run?.25:.17),foot,loop(phase/Math.PI,1),height*.139,wetness);
-      // A step towards the front of a room lands below her: show the bottom of the drawing too.
-      const [bx,by,bw,bh,pivot]=hana.box,below=movement?.vue&&!motion.matches?80:0;
-      return figure(ctx,key,0,x,foot,height*(bh+below)/bh,dir,0,-height*below/bh,{...light,portrait:pose.image,airborne,rain,flight:pose.flight,poseBox:[bx,by,bw,bh+below,pivot]});
+      return figure(ctx,key,0,x,foot,height,dir,0,0,{...light,portrait:pose.image,airborne,rain,flight:pose.flight,poseBox:hana.box});
     }
     const animated=(walking||movement?.weight>.01)&&!airborne&&!motion.matches;
     const sheet=animated&&(running||!window.HongdaeWalkers)&&sheets['move_'+key]?.naturalWidth?'move_'+key:key;

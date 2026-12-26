@@ -5,7 +5,7 @@
   const sheet=new Image();
   sheet.src='assets/hana/rig-jacket.webp';
   const surface=document.createElement('canvas'),p=surface.getContext('2d');
-  surface.width=920;surface.height=880;
+  surface.width=920;surface.height=800;
   const box=[0,0,920,800,460],tau=Math.PI*2;
   const {sin,cos,PI}=Math;
   let tinted,signature;
@@ -166,8 +166,7 @@
       fabricFace(p,source,b,a,middle,right,false);
     }
   }
-  // depth: how a stride taken towards the back or the front of a room is seen from the side.
-  function leg(target,hip,offset,lean,depth){
+  function leg(target,hip,offset,lean){
     const [x,y,roll]=target,dx=x-offset,dy=y-hip;
     const distance=Math.hypot(dx,dy);
     // Ease into full extension instead of snapping the knee straight.
@@ -183,8 +182,6 @@
     const half=46+68*bend,cap=.42*(1/cos(Math.min(bend,.8))-1);
     const rows=[...waistRows,...(half<150?[298+(242-half)/2]:[]),...kneeRows.map(k=>540+k*half),...(half<190?[804-(264-half)/2]:[]),...hemRows];
     let previous;
-    p.save();
-    if(depth)p.transform(depth[0],depth[1],0,1,0,0);
     for(const v of rows){
       const waist=1-smooth((v-99)/199);
       const knee=smooth((v-540+half)/(2*half)),shoe=smooth((v-804)/138);
@@ -206,7 +203,6 @@
       if(previous)fabricBand(p,source,previous,row,v>900?805:879,1116,984);
       previous=row;
     }
-    p.restore();
   }
   // The sleeve, cuff and fingers share one surface. Blend both rotations
   // through the elbow and keep the cuff and hand rigid past that joint.
@@ -297,9 +293,8 @@
     const a=rows[i-1],b=rows[i],t=(v-a.v)/(b.v-a.v),r=mix(a.turn,b.turn,t);
     return [mix(a.cx,b.cx,t)+x*cos(r),mix(a.cy,b.cy,t)+x*sin(r),r];
   }
-  // Three extra views of the original Perfecto-v2 turnaround. The gait
-  // projects two articulated legs onto the ground plane, with opposite
-  // shoulder motion and weight transfer to the support foot.
+  // Front and back views of the original Perfecto-v2 turnaround, only to cross the road or
+  // to board the bus. Everywhere else she is drawn in profile. There is no view in between.
   const angles=new Image();angles.src='assets/hana/angles.webp';
   const views=[
     [44,138,[
@@ -308,12 +303,6 @@
       'M200 146 Q217 147 219 218 L232 268 L246 364 L240 366 L245 404 L221 421 L225 399 L222 406 L222 363 L197 283 L189 190Z',
       'M87 306 L61 362 L64 438 L55 600 L61 654 Q43 695 74 719 L72 746 L115 747 L122 716 Q140 699 128 648 L137 371 L138 309Z',
       'M137 309 L139 399 L144 647 Q132 697 151 719 L161 746 L204 746 L199 720 Q229 704 214 645 L207 486 L216 367 L195 310Z']],
-    [414,131,[
-      'M72 152 L82 137 L86 99 L80 77 Q74 28 117 19 Q160 8 179 82 L186 123 L198 152 L196 231 L183 273 L204 344 L192 370 L57 369 L77 251 L57 223 Q49 204 72 169Z',
-      'M77 164 L59 214 L55 253 L32 363 L37 365 L30 397 L48 418 L47 402 L51 410 L51 363 L72 257Z',
-      'M181 148 Q208 145 206 223 L215 365 L211 366 L216 397 L187 421 L193 396 L186 406 L191 363 L174 281 L166 198Z',
-      'M72 303 L57 356 L57 441 L64 626 Q48 693 71 709 L44 727 L44 742 L111 742 L129 711 L126 318Z',
-      'M106 311 L119 422 L129 641 Q117 685 130 711 L118 731 L121 748 L187 748 L195 716 L206 682 L202 641 L198 479 L193 350 L169 317Z']],
     [1120,141,[
       'M76 148 L92 140 L99 76 Q111 13 140 15 Q175 13 186 78 L196 140 L211 150 L190 233 L193 282 L214 342 L198 361 L69 359 L91 259 L88 205Z',
       'M80 146 Q60 151 57 225 L47 277 L32 365 L37 366 L33 404 L55 420 L51 403 L56 410 L55 365 L83 279 L91 194Z',
@@ -327,7 +316,7 @@
     const id=[look.hair,look.skin,look.dye].join('/');
     if(crossingKey!==id){crossingLooks=[];crossingKey=id}
     if(crossingLooks[view])return crossingLooks[view];
-    const [left,cx,masks]=views[view];
+    const [left,cx,masks]=views[view],behind=view===1;
     const tile=document.createElement('canvas');tile.width=262;tile.height=767;
     const c=tile.getContext('2d',{willReadFrequently:true});
     c.drawImage(angles,left,0,350,1024,0,0,262,767);
@@ -336,8 +325,8 @@
       const hair=[null,[1.29,.87,.61],[2,1.55,.9],[1.5,1.11,1.9],[1.96,1.04,1.34]][look.hair];
       for(let i=0;i<a.length;i+=4){
         const x=i/4%262,y=Math.floor(i/1048),hand=y>=364&&y<425&&(x<57||x>217);
-        const skin=hand||view!==2&&y<145&&a[i]>85&&a[i]-a[i+1]>20;
-        const lock=y<142||y<(view===2?222:184)&&Math.abs(x-cx)<44&&a[i]<68;
+        const skin=hand||!behind&&y<145&&a[i]>85&&a[i]-a[i+1]>20;
+        const lock=y<142||y<(behind?222:184)&&Math.abs(x-cx)<44&&a[i]<68;
         const tone=skin?skins[look.skin]:lock?hair:y<306?dyes[look.dye]:null;
         if(tone){
           const lum=.28*a[i]+.59*a[i+1]+.13*a[i+2]+11;
@@ -353,30 +342,18 @@
     return crossingLooks[view]={cx,parts};
   }
   function depthPose(move,phase,rain,look,dyes,skins){
-    const {turn,back,weight}=move,quarter=!back&&turn<.69;
-    // Share of the stride seen from the side and in depth. In the quarter view the
-    // drawing is mirrored, elsewhere it always faces the same way.
-    const cap=move.cap||{lat:0,prof:.3},flank=move.pivot>0&&!quarter?0:cap.lat*(quarter?1:.72);
-    const across=(quarter?-1:move.sens||1)*flank*U,deep=cap.prof*U;
-    const {cx,parts}=cutView(quarter?1:back?2:0,look,dyes,skins);
-    const pace=move.pace||0;
+    const {back,weight}=move,deep=.46*U,pace=move.pace||0,forward=back?-1:1;
+    const {cx,parts}=cutView(back?1:0,look,dyes,skins);
     const bob=weight*(2.9+pace*3)*(1+cos(phase*2-.45)),shift=weight*(5-pace)*sin(phase-.24);
-    p.save();p.translate(0,0);p.scale(400/730,400/730);p.translate(-cx,-17);
-    if(quarter){p.translate(cx*2,0);p.scale(-1,1)}
-    const forward=back?-1:1;
+    p.save();p.scale(400/730,400/730);p.translate(-cx,-17);
     function step(side){
       const theta=phase+(side<0?PI:0),swing=cos(theta)*weight;
-      const swingTime=Math.max(0,sin(theta));
-      // The same planted feet as in profile, projected onto the ground plane.
+      // The same planted feet as in profile, seen along the line of travel.
       const [ax,ay]=ankle(theta,pace);
-      const lift=(383-ay)*U*.55*weight,knee=swingTime**2*weight*(1+pace*.6);
-      // At the start of an about-turn the feet are still where the last step left them.
-      const reste=move.ecart?(side<0?move.ecart[0]-20:move.ecart[1]+20)*U*(move.elan||0)*(quarter?-1:0):0;
-      // Seen from the side, both feet land closer to the line of travel.
-      const footX=ax*across*weight-side*27*flank*weight+reste,footY=forward*ax*deep*weight-lift;
-      const pivot=cx+side*43,bendX=knee*24*across/U;
-      const rows=[[296,shift,bob],[351,shift+footX*.14,bob],[483,shift*.5+footX*.49+bendX-side*knee*4,bob*.5+footY*.42-knee*17],
-        [555,shift*.28+footX*.67+bendX*.8-side*knee*4.6,footY*.62-knee*12],[680,footX,footY],[751,footX,footY]];
+      const knee=Math.max(0,sin(theta))**2*weight*(1+pace*.6);
+      const footY=forward*ax*deep*weight-(383-ay)*U*.55*weight,pivot=cx+side*43;
+      const rows=[[296,shift,bob],[351,shift,bob],[483,shift*.5-side*knee*4,bob*.5+footY*.42-knee*17],
+        [555,shift*.28-side*knee*4.6,footY*.62-knee*12],[680,0,footY],[751,0,footY]];
       let prev;
       for(const [v,dx,dy] of rows){
         const row={pivot,v,cx:pivot+dx,cy:v+dy,xx:1+forward*.037*swing*Math.max(0,(v-346)/400),xy:0};
@@ -389,7 +366,7 @@
     p.translate(shift,bob);p.translate(cx,299);p.rotate(.018*weight*sin(phase));p.translate(-cx,-299);
     p.drawImage(parts[0],0,0);
     for(const side of [-1,1]){
-      if(rain&&side===(quarter?-1:1))continue;
+      if(rain&&side===1)continue;
       const swing=side*weight*cos(phase-.15)*forward;
       const sx=cx+side*62;
       p.save();p.translate(sx,164);p.rotate(-side*(.053+.03*pace)*swing);
@@ -428,12 +405,12 @@
     p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,surface.width,surface.height);
     p.setTransform(2,0,0,2,460,0);
     if(action)return cafePose(action);
-    if(movement?.turn>.26&&angles.naturalWidth)return depthPose(movement,phase,rain,look,dyes,skins);
+    if(movement?.turn>.5&&angles.naturalWidth)return depthPose(movement,phase,rain,look,dyes,skins);
     const weight=movement?.weight??Number(moving);
     const pace=movement?.pace??Number(run);
     const air=movement?.air??Number(jump);
     const impact=movement?.landing??0;
-    const {foulee:size=1,vue}=movement||{},grow=Math.min(1,size*size);
+    const {foulee:size=1}=movement||{},grow=Math.min(1,size*size);
     const breath=sin(time*1.93),double=2*phase;
     const beat=weight*cos(phase-.19);
     const pelvis=(3.8-.3*pace)*cos(phase-.08)*weight*(1-air);
@@ -475,7 +452,7 @@
     const drag=.6*sin(time*1.3)+weight*mix(1+1.3*cos(double-1.3),8.5+4.5*cos(double-1.2),pace)*(1-air)+7*air+30*Math.max(-.05,drive);
     const rise=-weight*mix(.6,4.2,pace)*grow*sin(double-2.4)*(1-air)+13*air*vertical;
     // Shadow the limbs behind the pelvis before drawing the near side.
-    leg(far,hip,-pelvis,lean,vue);
+    leg(far,hip,-pelvis,lean);
     function upper(){
       p.save();p.translate(0,hip);p.rotate(lean);p.translate(0,-188);
     }
@@ -484,8 +461,8 @@
       upper();arm(...farArm,x,y);p.restore();
     }
     p.globalCompositeOperation='source-atop';p.fillStyle='#150e2091';
-    p.fillRect(-230,0,460,440);p.globalCompositeOperation='source-over';
-    leg(near,hip,pelvis,lean,vue);
+    p.fillRect(-230,0,460,400);p.globalCompositeOperation='source-over';
+    leg(near,hip,pelvis,lean);
     upper();
     torso(back,drag,rise);
     // A small silver hoop follows the head.
