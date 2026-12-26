@@ -48,6 +48,25 @@
     'Hye-jin':'D’accord, tu m’as impressionnée. Ne t’y habitue pas.',
     'Yu-jin':'Tu as vu la foule ? Elle sautait plus haut que moi !'
   };
+  // Les amies inséparables parlent du cadeau de Hana, juste avant d'entrer en scène.
+  const enCoulisses={
+    'Seo-jin':['Notre danse est à la première page de ton cahier. Ce soir, je n’ai pas besoin de la relire.','douce'],
+    'Na-ri':['J’ai glissé notre photo dans la page aux étoiles. Elle monte sur scène avec nous !','ravie'],
+    'Ji-won':['J’ai bu une tasse de ton thé avant de venir. Je n’ai plus froid du tout.','douce'],
+    'So-yeon':['J’ai glissé une fleur de ta couronne dans ma manche. Elle me calme.','douce'],
+    'Hye-jin':['L’écusson est cousu à l’intérieur. Le tigre danse avec nous. Chut.','taquine'],
+    'Yu-jin':['Il reste un lait à la banane. On le partage après le spectacle, promis !','ravie']
+  };
+  // Ce que l'une d'elles fait pendant la danse.
+  const surScene={
+    'Yuna':'Dans la foule, Yuna crie ton nom plus fort que la musique.',
+    'Seo-jin':'Seo-jin croise ton regard et sourit. C’est rare, sur scène.',
+    'Na-ri':'Na-ri chante ton prénom entre deux pas.',
+    'Ji-won':'Ji-won cale sa respiration sur la tienne.',
+    'So-yeon':'So-yeon ferme les yeux. Elle te suit sans te regarder.',
+    'Hye-jin':'Hye-jin tape dans ta main au passage. Personne d’autre n’y a droit.',
+    'Yu-jin':'Yu-jin saute plus haut chaque fois qu’elle te croise.'
+  };
   const bilans={
     soiree:'Les applaudissements sont chaleureux. Des voisins vous rejoignent pour danser au pied de la scène.',
     triomphe:'Toute la rue applaudit par-dessus la musique. On vous réclame un rappel !',
@@ -147,11 +166,14 @@
     // --- Missions secondaires -----------------------------------------------
     function change(id,valeur){carnet.secondaires[id]=valeur;sauve();}
     const secondaire=id=>C.secondaires.find(m=>m.id===id);
-    // Une mission du festival n'est plus proposée une fois la fête passée.
-    const permise=id=>{const m=secondaire(id);return api.past(m.apres)&&!(m.festival&&carnet.fin);};
+    // Une mission du festival n'est plus proposée une fois le spectacle dansé.
+    const permise=id=>{const m=secondaire(id);return api.past(m.apres)&&!(m.festival&&(carnet.fin||carnet.soir));};
+    const lien=nom=>C.liens(carnet,contexte())[nom];
+    // Le lien ne « se renforce » que si un cœur s'est vraiment ouvert. Sinon, le dernier attend un cadeau.
+    const renforce=(nom,avant)=>lien(nom)>avant?'Ton lien avec '+nom+' se renforce':nom+' s’en souviendra'+(carnet.cadeaux.includes(nom)?'':' · Le dernier cœur attend un cadeau');
     function reussit(id){
-      const mission=secondaire(id);
-      change(id,'fait');api.closeSheet();api.accomplie(mission.nom,mission.effet||'Ton lien avec '+mission.ami+' se renforce.');
+      const mission=secondaire(id),avant=mission.ami&&lien(mission.ami);
+      change(id,'fait');api.closeSheet();api.accomplie(mission.nom,mission.effet||renforce(mission.ami,avant)+'.');
     }
     // Répliques : [nom, texte, expression]. options.autre ajoute une seconde réponse à la dernière.
     function suite(repliques,fin,label='Continuer',options={},i=0){
@@ -167,7 +189,7 @@
         api.parle(nom,r.reaction[0],()=>{api.closeSheet();api.toast(message);},adieu,{humeur:r.reaction[1]});
       });
     }
-    function retient(quoi,nom,id){carnet[quoi][nom]=id;sauve();gains();return 'Ton lien avec '+nom+' se renforce';}
+    function retient(quoi,nom,id){const avant=lien(nom);carnet[quoi][nom]=id;sauve();gains();return renforce(nom,avant);}
     function confie(nom){const {question,reponses}=C.confidences[nom];questionne(nom,question,reponses,'À bientôt',id=>retient('reponses',nom,id));}
     // Un moment à deux, réservé aux amitiés déjà solides.
     function seConfie(nom){
@@ -244,6 +266,7 @@
     function espresso(){
       if(etat('barista')==='demande'){change('barista','trouve');api.toast('L’espresso de Yuna est prêt. Va le lui servir !');return true;}
       if(!api.past('cafe'))return false;
+      if(!C.pourboireDu(carnet,carnet.fin?5:api.jour())){api.toast('Espresso servi · Plus de pourboires pour aujourd’hui');return true;}
       // Un client passe toujours par là. Yuna laisse les pourboires à la personne qui a préparé le café.
       carnet.pourboires++;sauve();gains();api.toast('Espresso servi · Pourboire de '+C.typo(C.wons(C.pourboire)));return true;
     }
@@ -283,10 +306,10 @@
       if(carnet.flowers)souvenirs.push('<figure><canvas data-souvenir="fleurs" width="400" height="340"></canvas><figcaption>Bouquets de la scène</figcaption></figure>');
       const soir=carnet.soir?'<p class="carnet-soir"><strong>'+C.issue(carnet.soir.ferveur).titre+'</strong> Festival des chamans · ferveur '+carnet.soir.ferveur+' %</p>':'';
       const liste=C.preparation(carnet,contexte()),elan=Math.min(100,C.elan(liste));
-      const ferveur=carnet.fin?'':'<h3>Ferveur du festival</h3><div class="carnet-ferveur"><div role="img" aria-label="'+elan+' % avant la danse"><i style="width:'+elan+'%"></i></div><b>'+elan+' %</b></div><p class="carnet-note">'+(liste.length?liste.map(x=>x.texte+' <b>+'+x.points+'</b>').join(' · '):'Chaque préparatif donne envie au quartier de venir vous voir danser.')+'</p>';
+      const ferveur=carnet.fin?'':'<h3>Ferveur du festival</h3><div class="carnet-ferveur"><div role="img" aria-label="'+elan+' % avant la danse"><i style="width:'+elan+'%"></i></div><b>'+elan+' %</b></div><p class="carnet-note">'+C.typo('Les préparatifs et tes amies apportent jusqu’à '+C.avantDanse+' %. La danse fera le reste.')+(liste.length?'<br>'+liste.map(x=>x.texte+' <b>+'+x.points+'</b>').join(' · '):'')+'</p>';
       const connus=V.noms.filter(qui=>carnet.voisins[qui]);
       const voisinage='<h3>Voisins · '+connus.length+' sur '+V.noms.length+'</h3>'+(connus.length?'<ul class="carnet-voisins">'+connus.map(qui=>'<li>'+KoreaDialogue.portrait(V.gens[qui].nom,'neutre',Commerce.poses(qui))+'<span>'+V.gens[qui].nom+'</span></li>').join('')+'</ul>':'<p class="carnet-note">Discute un moment avec les commerçants et les habitants : ils se souviendront de toi.</p>');
-      return '<div class="carnet">'+soir+ferveur+'<h3>Liens</h3><ul class="carnet-liens">'+C.amis.map(nom=>'<li>'+portrait(nom)+'<div><strong>'+nom+'</strong><span class="coeurs" role="img" aria-label="Lien '+liens[nom]+' sur 5">'+'♥'.repeat(liens[nom])+'<i>'+'♥'.repeat(5-liens[nom])+'</i></span><small>'+C.niveau(liens[nom])+'</small></div></li>').join('')+'</ul>'+boutique.carnetHtml()+voisinage+(souvenirs.length?'<h3>Souvenirs</h3><div class="carnet-souvenirs">'+souvenirs.join('')+'</div>':'')+'</div>';
+      return '<div class="carnet">'+soir+ferveur+'<h3>Liens</h3><ul class="carnet-liens">'+C.amis.map(nom=>'<li>'+portrait(nom)+'<div><strong>'+nom+'</strong><span class="coeurs" role="img" aria-label="Lien '+liens[nom]+' sur 5">'+'♥'.repeat(liens[nom])+'<i>'+'♥'.repeat(5-liens[nom])+'</i></span><small>'+C.niveau(liens[nom])+(liens[nom]===4&&!carnet.cadeaux.includes(nom)?C.typo(' · un cadeau ?'):'')+'</small></div></li>').join('')+'</ul><p class="carnet-note">Le dernier cœur s’ouvre avec un cadeau bien choisi.'+(carnet.fin||carnet.soir?'':' Le soir du festival, chaque amie proche fait monter la ferveur.')+'</p>'+boutique.carnetHtml()+voisinage+(souvenirs.length?'<h3>Souvenirs</h3><div class="carnet-souvenirs">'+souvenirs.join('')+'</div>':'')+'</div>';
     }
     function peindreCarnet(){
       const toiles=[...document.querySelectorAll('[data-souvenir]')];if(!toiles.length)return;
@@ -313,7 +336,11 @@
         api.dialogue(null,'Les planches gardent la trace des pas. Il suffit de fermer les yeux pour entendre la foule.');
         api.bouton('Revivre le spectacle',()=>spectacle());api.bouton('Revoir le lendemain',lendemain,false);api.bouton('Repartir',api.closeSheet,false);return;
       }
-      if(carnet.soir){apres();return;}
+      if(carnet.soir){
+        // Hana peut remonter sur scène avant de finir la soirée.
+        api.dialogue(null,'Yuna te fait de grands signes. Sur scène, les lumières sont encore allumées.');
+        api.bouton('Retrouver Yuna',apres);api.bouton('Danser encore',()=>spectacle(),false);return;
+      }
       if(!api.costume()){
         api.parle('Seo-jin','Minji a apporté les trois costumes en coulisses. Choisis le tien, et reviens vite me voir !',()=>api.essayer(),'Choisir mon costume',{humeur:'surprise'});return;
       }
@@ -321,6 +348,9 @@
     }
     function coulisses(){
       const id=tenue().id,duo=carnet.karaoke?.duo;
+      // Deux inséparables au plus, parmi celles qui n'ont pas déjà quelque chose à dire.
+      const parlent=['Yuna',duo,...C.secondaires.filter(m=>m.ami&&etat(m.id)==='fait').map(m=>m.ami)];
+      const complices=C.inseparables(carnet,contexte()).filter(nom=>!parlent.includes(nom)).slice(0,2);
       suite([
         ['Seo-jin','Vous entendez ? Toute la rue est là. On a travaillé pour ça, alors respirez et profitez.','sourire'],
         ['Seo-jin',C.reactions[id]['Seo-jin'],'surprise'],
@@ -328,22 +358,26 @@
         ...(etat('geste')==='fait'?[['Ji-won','On ouvre avec le geste de ta mère. Je te suis, Hana.','douce']]:[]),
         ...(etat('tapis')==='fait'?[['Yu-jin','Les tapis de Taeho sont en place. Au refrain, garde un œil en l’air !','ravie']]:[]),
         ...(etat('defi')==='fait'?[['Hye-jin','Le solo du milieu est à toi. Montre-leur.','fiere']]:[]),
+        ...complices.map(nom=>[nom,...enCoulisses[nom]]),
         ...(duo&&duo!=='Yuna'?[[duo,'Après notre duo d’hier soir, plus rien ne me fait peur.','rire']]:[]),
         ['Hana','Ma mère adorait ces fêtes. Ce soir, je danse aussi pour elle.','emue'],
         ['Seo-jin','C’est à nous !','taquine']
       ],()=>{
-        api.dialogue(null,'Suis les mouvements quand ils atteignent la ligne lumineuse. Tout ce que tu as préparé ces trois derniers jours porte déjà le public : quoi qu’il arrive, le spectacle ira jusqu’au bout.',{tenue:id});
-        api.bouton('Entrer en scène',()=>spectacle());api.bouton('Mode lent',()=>spectacle(true),false);
+        // Hana peut encore reculer s'il lui reste quelque chose à préparer : ensuite, il sera trop tard.
+        const reste=C.secondaires.filter(m=>m.festival&&permise(m.id)&&etat(m.id)!=='fait').length;
+        api.dialogue(null,'Suis les mouvements quand ils atteignent la ligne lumineuse. Tout ce que tu as préparé ces trois derniers jours porte déjà le public : quoi qu’il arrive, le spectacle ira jusqu’au bout.'+(reste?' Une fois sur scène, tu ne pourras plus finir les missions du festival. Il t’en reste '+reste+'.':''),{tenue:id});
+        api.bouton('Entrer en scène',()=>spectacle());api.bouton('Mode lent',()=>spectacle(true),false);if(reste)api.bouton('Pas encore',api.closeSheet,false);
       },'En place !',{tenue:id});
     }
     function spectacle(lent=false){
       const costume=tenue().id,liste=C.preparation(carnet,contexte()),elan=C.elan(liste),d=decor(),audio=api.audio();
+      const proches=C.inseparables(carnet,contexte()),complice=proches.includes('Yuna')?'Yuna':proches.at(-1);
       api.openSheet('Le festival des chamans','HONGDAE','<div class="spectacle"><canvas class="spectacle-scene" aria-label="Hana et la troupe sur la scène du festival"></canvas><div class="spectacle-jauge" role="img" aria-label="Ferveur du public"><span>Ferveur</span><div><i></i></div></div><p class="spectacle-voix" aria-live="polite"></p><div id="dance-game"></div></div>');
       api.sheet.classList.add('grand-soir');
       const canvas=$('.spectacle-scene'),voix=$('.spectacle-voix'),jauge=$('.spectacle-jauge i'),zone=$('.spectacle');
       let cible=elan/100,chaleur=.08,pas=null,horloge=0,derniereVoix='',envol=null;
-      const annonce=[[0,'Les lumières s’éteignent. La rue se tait.'],[2.2,etat('geste')==='fait'?'Le geste de ta mère ouvre la danse.':'La troupe s’élance.'],[7,C.reactions[costume].public],...(etat('invitations')==='fait'?[[10.8,'Au premier rang, M. Baek bat la mesure avec sa canne.']]:[]),
-        [13.4,etat('defi')==='fait'?'Hye-jin s’efface. Le solo est à toi !':'La foule tape dans ses mains.'],...(etat('tapis')==='fait'?[[17.2,'Yu-jin compte jusqu’à deux…']]:[]),[20,d.lanternes?'Les lanternes se balancent au rythme de la musique.':'Les derniers rangs dansent aussi.'],...(etat('soiree')==='fait'?[[23.2,'Le Moon After Dark a coupé sa musique pour vous écouter.']]:[]),[26,'Encore quelques pas !']];
+      const annonce=[[0,'Les lumières s’éteignent. La rue se tait.'],[2.2,etat('geste')==='fait'?'Le geste de ta mère ouvre la danse.':'La troupe s’élance.'],...(complice?[[4.6,surScene[complice]]]:[]),[7,C.reactions[costume].public],...(etat('invitations')==='fait'?[[10.8,'Au premier rang, M. Baek bat la mesure avec sa canne.']]:[]),
+        [13.4,etat('defi')==='fait'?'Hye-jin s’efface. Le solo est à toi !':'La foule tape dans ses mains.'],...(etat('tapis')==='fait'?[[17.2,'Yu-jin compte jusqu’à deux…']]:[]),[20,d.lanternes?'Les lanternes se balancent au rythme de la musique.':'Les derniers rangs dansent aussi.'],...(etat('soiree')==='fait'?[[23.2,'Le Moon After Dark a coupé sa musique pour vous écouter.']]:[]),[26,proches.length>4?'Tes amies dansent toutes pour toi. Encore quelques pas !':'Encore quelques pas !']];
       S.preparer(costume);
       A.boucle(t=>{
         horloge=t;chaleur+=(cible-chaleur)*.035;
@@ -355,7 +389,7 @@
         jauge.style.width=Math.round(chaleur*100)+'%';
       });
       DreamStudio.rhythm($('#dance-game'),{slow:lent,volume:audio.enabled?Math.min(1,audio.levels.music*1.1):0,window:C.aisance(api.studio.xp,boutique.enForme()),
-        onStep:({lane,score})=>{pas={lane,t:horloge};cible=Math.min(1,(elan+score/29*.5)/100);},
+        onStep:({lane,score})=>{pas={lane,t:horloge};cible=Math.min(1,(elan+score/29*C.danse)/100);},
         onTime:t=>{if(envol===null&&t>=18.45&&etat('tapis')==='fait')envol=horloge;const v=annonce.filter(([a])=>a<=t).at(-1)?.[1]||'';if(v!==derniereVoix){derniereVoix=v;voix.textContent=v;}},
         onFinish:r=>{
           const f=C.ferveur(liste,r.accuracy);
@@ -364,8 +398,13 @@
         }});
     }
     function bilan(f,r,liste,costume){
-      const issue=C.issue(f);
-      api.openSheet(issue.titre,'LE FESTIVAL DES CHAMANS','<div class="bilan"><canvas class="bilan-scene" aria-label="La scène à la fin du spectacle"></canvas><div class="bilan-texte"><div class="dance-result"><strong>'+f+' %</strong><span>de ferveur<br><small>Danse : '+r.accuracy+' % de précision</small></span></div><p>'+bilans[issue.id]+'</p><h3>Ce que tu as apporté</h3><ul>'+(liste.map(x=>'<li><span>'+x.texte+'</span><b>+'+x.points+'</b></li>').join('')||'<li><span>Ton courage</span><b>+10</b></li>')+'</ul></div></div>');
+      const issue=C.issue(f),plus=C.suivante(f),proches=C.inseparables(carnet,contexte());
+      // Ce qui manque pour une plus belle fin, et le moyen le plus proche d'y arriver.
+      const manque=plus?'Encore '+(plus.des-f)+' % pour « '+plus.titre+' ». '+(C.ferveur(liste,95)>=plus.des?'Une danse plus précise peut suffire.':'La danse seule ne suffira pas : il faut aussi des amies proches et tout un quartier dans le public.'):'';
+      const apports=[{texte:'Ta danse',points:f-C.elan(liste)},...liste,{texte:'Le public venu par curiosité',points:C.curieux}];
+      api.openSheet(issue.titre,'LE FESTIVAL DES CHAMANS','<div class="bilan"><canvas class="bilan-scene" aria-label="La scène à la fin du spectacle"></canvas><div class="bilan-texte"><div class="dance-result"><strong>'+f+' %</strong><span>de ferveur<br><small>Danse : '+r.accuracy+' % de précision</small></span></div><p>'+bilans[issue.id]+'</p>'+(manque?'<p class="bilan-manque">'+C.typo(manque)+'</p>':'')+
+        (proches.length?'<div class="bilan-amies" role="group" aria-label="Inséparables : '+proches.join(', ')+'">'+proches.map(portrait).join('')+'<span>Inséparable'+(proches.length>1?'s':'')+'</span></div>':'')+
+        '<h3>Ce que vous avez apporté</h3><ul>'+apports.map(x=>'<li><span>'+x.texte+'</span><b>+'+x.points+'</b></li>').join('')+'</ul></div></div>');
       api.sheet.classList.add('bilan-ouvert');
       const canvas=$('.bilan-scene'),d=decor();
       A.boucle(t=>{const {c,w,h}=S.toile(canvas);S.festival(c,w,h,t,{...d,costume,ferveur:f/100,bas:.86,haut:.82});});

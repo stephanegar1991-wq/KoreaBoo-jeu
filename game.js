@@ -1682,7 +1682,7 @@
     },index===lines.length-1?(after?'Terminer':'Commencer'):'Continuer',{humeur});
   }
   function studioPracticeMenu(free){
-    openSheet(free?'Entraînement libre':'Première répétition','DREAM DANCE STUDIO',`<p>Une courte initiation : suis les mouvements au bon moment. ${free?'Teste ton rythme et améliore ton record.':'Le résultat ne bloque pas la mission.'}${chapitre.enForme()?' Hana a bien mangé : ses gestes sont plus sûrs aujourd’hui.':''}</p><div class="studio-summary"><span>Danse · ${studio.xp||0} XP</span><span>Record · ${studio.best||0}%</span></div>`);
+    openSheet(free?'Entraînement libre':'Première répétition','DREAM DANCE STUDIO',`<p>Une courte initiation : suis les mouvements au bon moment. ${free?'Teste ton rythme et améliore ton record.':'Le résultat ne bloque pas la mission.'}${['',' Hana a grignoté : ses gestes sont un peu plus sûrs aujourd’hui.',' Hana a bien mangé : ses gestes sont plus sûrs aujourd’hui.'][chapitre.enForme()]}</p><div class="studio-summary"><span>Danse · ${studio.xp||0} XP</span><span>Record · ${studio.best||0}%</span></div>`);
     studioButton('Commencer',()=>startStudioRhythm(free,false));studioButton('Mode lent',()=>startStudioRhythm(free,true),false);
   }
   function startStudioRhythm(free,slow){

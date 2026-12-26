@@ -74,7 +74,7 @@
     const etats={offert:'Déjà offert',sac:'Dans ton sac',goute:'Déjà goûté aujourd’hui'};
     function achete(id){
       if(C.refus(carnet,id,jour(),contexte()))return false;
-      carnet.achats.push({id,jour:jour()});sauve();gains();return true;
+      carnet.achats.push({id,jour:jour(),prix:C.article(id).prix});sauve();gains();return true;
     }
     function ouvre(lieu){
       const nom=lieu.room.npc.name;
@@ -83,15 +83,15 @@
       function affiche(message=comptoirs[lieu.id].texte){
         const ligne=a=>{
           const non=C.refus(carnet,a.id,jour(),contexte());
-          return '<div class="at-article bo-article'+(non==='sac'||non==='offert'?' pris':'')+'" data-article="'+a.id+'">'+icone(a.id)+'<div><strong>'+a.nom+'</strong><p>'+C.typo(a.texte)+'</p></div>'+
+          return '<div class="at-article bo-article'+(non==='sac'||non==='offert'?' pris':'')+'" data-article="'+a.id+'">'+icone(a.id)+'<div><strong>'+a.nom+(a.ami?'':' <span class="bo-energie" role="img" aria-label="Énergie '+C.energie(a)+' sur 2">Énergie '+'★'.repeat(C.energie(a))+'</span>')+'</strong><p>'+C.typo(a.texte)+'</p></div>'+
             '<button type="button" data-achat="'+a.id+'"'+(non?' disabled':'')+'><b>'+C.typo(C.wons(a.prix))+'</b>'+(non==='cher'?'Pas assez':etats[non]||(a.ami?'Acheter':'Goûter'))+'</button></div>';
         };
         host.innerHTML='<div class="atelier at-boutique"><p class="bo-bourse" aria-live="polite">Porte-monnaie <b>'+C.typo(C.wons(bourse()))+'</b></p><p class="at-consigne"><strong>'+nom+'</strong> · '+C.typo(message)+'</p>'+rayon(lieu.id).map(ligne).join('')+'</div>';
         host.querySelectorAll('[data-achat]').forEach(b=>b.onclick=()=>{
-          const a=C.article(b.dataset.achat),premier=!C.enForme(carnet,jour());
+          const a=C.article(b.dataset.achat),avant=C.enForme(carnet,jour());
           if(!achete(a.id))return;
           if(a.ami){affiche('Et voilà ! Il est dans ton sac. Tu sais déjà à qui l’offrir ?');document.querySelector('#sheetActions button')?.focus({preventScroll:true});return;}
-          api.scene(facons[a.id]||'mange',a.id,()=>api.parle(null,moments[a.id],()=>{api.closeSheet();api.toast(premier?'Un bon repas, et Hana est en forme · La danse sera plus facile aujourd’hui':'Encore une saveur à noter dans le carnet.');},'Miam !'));
+          api.scene(facons[a.id]||'mange',a.id,()=>api.parle(null,moments[a.id],()=>{api.closeSheet();const force=C.enForme(carnet,jour());api.toast(force<=avant?'Encore une saveur à noter dans le carnet.':force>1?'Hana est en pleine forme · La danse sera plus facile aujourd’hui':'Un petit encas, un peu d’énergie · La danse sera un peu plus facile aujourd’hui');},'Miam !'));
         });
       }
       affiche();api.bouton('Terminer',api.closeSheet);
@@ -111,15 +111,16 @@
       const [debut,fin,label]=mercis[nom];
       // Elle tend le cadeau à deux mains, puis la conversation reprend.
       api.scene('offre',a.id,()=>suite([[nom,...debut],[nom,...fin]],()=>{
-        carnet.cadeaux=C.amis.filter(x=>x===nom||carnet.cadeaux.includes(x));sauve();gains();
-        api.closeSheet();api.toast('Ton lien avec '+nom+' se renforce');
+        carnet.cadeaux=C.amis.filter(x=>x===nom||carnet.cadeaux.includes(x));sauve();
+        const ferveur=/^Ferveur\D*(\+\d+)/.exec(gains().find(g=>g.startsWith('Ferveur'))||'')?.[1];
+        api.closeSheet();api.toast((C.inseparables(carnet,contexte()).includes(nom)?nom+' et Hana sont inséparables':'Ton lien avec '+nom+' se renforce')+(ferveur?' · Ferveur '+ferveur:''));
       },label));
     }
     // Dans le carnet de Hana.
     function carnetHtml(){
       const plein=C.sac(carnet),goutees=C.saveurs(carnet),total=C.articles.filter(a=>!a.ami).length;
-      return '<h3>Porte-monnaie</h3><p class="carnet-bourse"><b>'+C.typo(C.wons(bourse()))+'</b>'+(C.enForme(carnet,jour())&&!carnet.fin?'<span>En forme aujourd’hui</span>':'')+'</p>'+
-        '<p class="carnet-note">Les commerçants remercient Hana pour son aide. Chaque espresso préparé au Sakura Café lui rapporte aussi un pourboire de '+C.typo(C.wons(C.pourboire))+'.</p>'+
+      return '<h3>Porte-monnaie</h3><p class="carnet-bourse"><b>'+C.typo(C.wons(bourse()))+'</b>'+(C.enForme(carnet,jour())&&!carnet.fin?'<span>'+(C.enForme(carnet,jour())>1?'En pleine forme aujourd’hui':'Un peu d’énergie aujourd’hui')+'</span>':'')+'</p>'+
+        '<p class="carnet-note">Les commerçants remercient Hana pour son aide. Chaque espresso préparé au Sakura Café lui rapporte aussi un pourboire de '+C.typo(C.wons(C.pourboire))+(carnet.fin?'.':C.typo(' : '+C.pourboiresParJour+' par jour, et ceux qu’elle n’a pas encore pris l’attendent. Offrir ou se régaler : il faudra choisir !'))+'</p>'+
         (plein.length?'<h3>Dans son sac</h3><ul class="carnet-sac">'+plein.map(a=>'<li>'+icone(a.id)+'<span>'+a.nom+'</span></li>').join('')+'</ul>':'')+
         (goutees.length?'<h3>Saveurs · '+goutees.length+' sur '+total+'</h3><ul class="carnet-sac">'+goutees.map(a=>'<li>'+icone(a.id)+'<span>'+a.nom+'</span></li>').join('')+'</ul>':'');
     }
