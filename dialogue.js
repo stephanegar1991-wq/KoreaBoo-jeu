@@ -56,7 +56,7 @@
     return [Math.max(0,liste.indexOf(choix)),Object.keys(visages).indexOf(nom)];
   }
   const cadrage=([colonne,rang])=>'background-position:'+(colonne/(COLONNES-1)*100).toFixed(3)+'% '+(rang/(RANGS-1)*100).toFixed(3)+'%';
-  const joyeux=ton=>['sourire','rire','ravie'].includes(ton);
+  const joyeux=ton=>['sourire','rire','ravie'].includes(ton),songeur=ton=>['pensive','inquiete','triste'].includes(ton);
   // dessins : poses d'un commerçant ou de la silhouette du joueur, dont le visage est pris directement sur son dessin.
   function portrait(nom,humeur,dessins){
     const debut='<div class="studio-portrait ',titre='" role="img" aria-label="'+nom+'" style="--accent:'+(fixes[nom]?.couleur||'#e0a9db');
@@ -144,8 +144,10 @@
     for(const n of $('.vn-troupe').children){
       n.classList.toggle('parle',tous||n===parle);n.classList.toggle('devant',n===parle);n.classList.remove('signale');
       // Un commerçant salue d'abord, puis se tourne vers Hana. Il sourit de nouveau quand le ton est joyeux.
+      // Yuna a une troisième pose pour réfléchir.
       const poses=n.querySelectorAll('img'),salue=poses.length>1&&n===parle&&(!connus.has(n)||joyeux(ton));
-      if(n===parle||!n.querySelector('.vue'))poses.forEach((img,i)=>img.classList.toggle('vue',i===(salue?1:0)));
+      const pose=salue?1:poses.length>2&&n===parle&&songeur(ton)?2:0;
+      if(n===parle||!n.querySelector('.vue'))poses.forEach((img,i)=>img.classList.toggle('vue',i===pose));
       if(n===parle)connus.add(n);
     }
     $('.vn-troupe').classList.toggle('a-deux',places.every(Boolean));$('.vn-troupe').classList.toggle('seule',!places.some(Boolean));

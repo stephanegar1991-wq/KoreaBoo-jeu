@@ -763,8 +763,8 @@
       if(!preloadedArt.has(path)){const img=new Image();img.src='assets/'+path+'.png';preloadedArt.set(path,img)}
       return preloadedArt.get(path);
     };
-    if(id==='cafe')return [...SakuraExpansion.resources,art('quests/sakura-breakfast')];
-    const clerk=KoreaCommercants.resources(KoreaCommercants.de(id));
+    if(id==='cafe')return [...SakuraExpansion.resources,...KoreaCommercants.resources('yuna'),art('quests/sakura-breakfast')];
+    const clerk=[...KoreaCommercants.resources(KoreaCommercants.de(id)),...Venues.nuits(id)];
     if(id==='fashion')return [...clerk,...festivalCostumes.map(c=>art('festival/'+c.image.slice(0,-4)))];
     return clerk;
   }
@@ -819,7 +819,7 @@
         const f=h*.699,customer=SakuraExpansion.staffAttention(segmentW);
         const facing=customer&&Math.abs(staffX-px)>h*.16?(customer.x<staffX?-1:1):dir;
         const clipped=SakuraExpansion.clipStaff(ctx,segmentW,h,staffX,f);
-        life.figure(ctx,'service',customer?.serving?3:Math.floor(t/3)%3===1?3:0,staffX,f,roomHeight(f),facing,facing*attention*.012,0,lightingAt(staffX),false);
+        KoreaCommercants.dessine(ctx,'yuna',staffX,f,roomHeight(f),facing,t,lightingAt(staffX),facing*attention*.012,customer?.serving?KoreaCommercants.SERVICE:0);
         if(clipped)ctx.restore();
         SakuraExpansion.mask(ctx,image,segmentW,h,staffX,f,light);
         return;

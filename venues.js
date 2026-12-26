@@ -20,26 +20,49 @@ window.Venues=(()=>{
     return {id,name,ko,street,world:x,custom:true,spots:[p,0,0,n],
       room:{npc:{name:person,role,line},props:[{name:label,description,action:'Observer'}]}};
   }
+  // Ces deux pièces ont leur propre dessin de nuit : le soleil est peint sur leurs murs et leur sol.
+  const nocturnes=['villa','house'],soirs=new Map();
+  function nuit(id){
+    if(!soirs.has(id))soirs.set(id,Object.assign(new Image(),{src:'assets/rooms/'+id+'-nuit.webp'}));
+    return soirs.get(id);
+  }
   function load(shop){
+    if(nocturnes.includes(shop.id))shop.nuit??=nuit(shop.id);
     if(!shop.image)shop.image=Object.assign(new Image(),{src:'assets/rooms/'+(shop.art||shop.id)+'.webp'});
     return shop.image;
   }
+  const nuits=id=>nocturnes.includes(id)?[nuit(id)]:[];
+  let fondu;
+  function piece(shop,nuit){
+    const part=Math.round(nuit*60)/60;
+    if(!part)return shop.image;
+    if(part===1)return shop.nuit;
+    if(fondu?.shop!==shop||fondu.part!==part){
+      const toile=fondu?.toile||document.createElement('canvas'),c=toile.getContext('2d');
+      toile.width=shop.image.naturalWidth;toile.height=shop.image.naturalHeight;
+      c.drawImage(shop.image,0,0);c.globalAlpha=part;c.drawImage(shop.nuit,0,0,toile.width,toile.height);
+      fondu={shop,part,toile};
+    }
+    return fondu.toile;
+  }
   // Painted rooms use a 384 x 128 grid. Store the emitting point and
   // spread of each fixture and just the recesses with a view outside.
-  function rig(hue,polish,lights,glass=[]){
-    return {grid:384,hue,sky:'#afdcff',polish,lights,glass};
+  // The last list holds small panes, a door or a round mirror (centre and
+  // radius), that go dark at night without lighting the room.
+  function rig(hue,polish,lights,glass=[],small=[]){
+    return {grid:384,hue,sky:'#afdcff',polish,lights,glass,small};
   }
   const rigs={
-    furniture:rig('#ffc784',.087,[[86,54,13],[154,40,13],[164,27,19],[291,52,14],[339,74,10],[375,35,13]]),
+    furniture:rig('#ffc784',.087,[[86,54,13],[154,40,13],[164,27,19],[291,52,14],[339,74,10],[375,35,13]],[],[[262,20,282,55,280,37,13.4]]),
     apartments:rig('#ffe1ac',.146,[[21,6,16],[76,6,19],[136,25,11],[150,32,12],[324,6,15],[363,6,14]],[[183,5,265,89]]),
     realty:rig('#fff2cd',.126,[[205,15,34],[315,15,32]],[[39,4,152,93]]),
     'local-market':rig('#ebfaff',.16,[[27,4,27],[136,4,27],[235,4,27],[327,30,15,'#ffb078'],[370,30,15,'#ffb078']]),
     gym:rig('#c5e1ff',.061,[[73,24,17],[131,24,15],[166,24,14]],[[198,16,384,78],[137,36,190,75]]),
     gosiwon:rig('#ffe0af',.103,[[50,11,17],[161,11,17],[263,11,17],[365,11,17],[49,56,10],[144,34,11],[202,34,11],[259,34,11],[323,34,11]],[[346,28,380,83]]),
-    pets:rig('#ffe6ae',.095,[[162,6,16],[241,6,16],[277,17,14],[324,17,14]]),
+    pets:rig('#ffe6ae',.095,[[162,6,16],[241,6,16],[277,17,14],[324,17,14]],[],[[10,22,33,56]]),
     'local-restaurant':rig('#ff9a54',.126,[[65,10,19],[143,10,19],[224,10,19],[303,30,14,'#ffdb93'],[350,30,14,'#ffdb93']],[[7,27,31,76]]),
     villa:rig('#ffc17a',.106,[[240,76,21,'#ff8b38'],[93,56,12]],[[78,0,184,91],[11,22,34,61]]),
-    house:rig('#ffcb7a',.129,[[56,74,14],[342,36,13]],[[138,24,269,75]]),
+    house:rig('#ffcb7a',.129,[[56,74,14],[342,36,13]],[[138,22,269,75],[111,22,128,75]]),
     club:rig('#ec6ade',.175,[[132,5,20],[178,13,16,'#a5a6ff'],[270,10,18],[296,13,18,'#8ba9ff'],[374,4,19,'#95c8ff']]),
     respawn:rig('#70e8ea',.144,[75,117,185,228,284,328,365].map(x=>[x,56,21])),
     kverse:rig('#ffa6db',.134,[62,96,164,218,276,310,345].map(x=>[x,10,16]))
@@ -62,8 +85,9 @@ window.Venues=(()=>{
       const x=(i/4%tile.width)/scale,y=Math.floor(i/4/tile.width)/scale;
       const r=d[i],g=d[i+1],b=d[i+2],lum=.25*r+.62*g+.13*b;
       let cover=0;
-      for(const rect of a.glass){
+      for(const rect of [...a.glass,...a.small]){
         let pane=softBox(x,y,...rect,villa&&rect[0]===78?11:3);
+        if(rect.length>4)pane*=unit(.5+(rect[6]-Math.hypot(x-rect[4],y-rect[5]))/1.4);
         if(!pane)continue;
         if(gym){
           // Reflected skyline, behind the free weights and the cable pulley.
@@ -105,10 +129,11 @@ window.Venues=(()=>{
   function paint(c,shop,w,h,t,l,cam,view,lens){
     const id=shop.id,a=rigs[id],club=id==='club',screens=id==='respawn';
     const {shaft,halo}=HongdaeWeather;
-    RoomDepth.plate(c,shop.image,w,h,lens);
+    const night=shop.nuit?.naturalWidth?0:l.night,cover=l.over*(shop.nuit?.naturalWidth?1-l.night:1);
+    RoomDepth.plate(c,night===l.night?shop.image:piece(shop,l.night),w,h,lens);
     c.save();c.scale(w/384,h/128);
     // Windowless rooms receive only a small change near the entrance.
-    const shade=l.night*(1-.38*l.flash)+.34*l.over;
+    const shade=night*(1-.38*l.flash)+.34*cover;
     const reach=a.glass.length?348:94;
     const ambient=c.createLinearGradient(0,0,reach,0);
     ambient.addColorStop(0,'#1a2149');ambient.addColorStop(1,a.glass.length?'#26264788':'#26264700');
@@ -116,11 +141,11 @@ window.Venues=(()=>{
     c.globalAlpha=shade*(a.glass.length?.31:.14);c.fillStyle=ambient;c.fillRect(0,0,384,128);
     c.restore();
     halo(c,18,57,51,82,a.sky,.055*l.direct+.072*l.flash);
-    if(a.glass.length){
+    if(a.glass.length||a.small.length){
       const mask=glazing(shop,a);
       if(mask){
         c.save();c.globalCompositeOperation='multiply';
-        c.globalAlpha=Math.min(.91,.78*l.night+.29*l.over)*(1-.42*l.flash);
+        c.globalAlpha=Math.min(.91,.78*night+.29*cover)*(1-.42*l.flash);
         c.drawImage(mask,0,0,384,128);c.restore();
       }
     }
@@ -164,5 +189,5 @@ window.Venues=(()=>{
     const rig=rigs[shop.id];
     return rig.glass.length?glazing(shop,rig,true):null;
   }
-  return {create,load,paint,lighting,previewMask};
+  return {create,load,nuits,paint,lighting,previewMask};
 })();

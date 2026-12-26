@@ -159,11 +159,26 @@
     if(y>322&&y<366&&x>1600&&x<2063)return sage;
     return x<1555?iron:stone;
   }
+  // Une fois les murs débarrassés du violet, le lierre olive paraissait doré, comme en
+  // automne. On reconnaît les feuilles (ni très claires, ni orangées comme les lampes) et
+  // on leur rend un vert de printemps. Les boutiques redessinées gardent leurs couleurs.
+  const pente=(v,de,vers)=>Math.max(0,Math.min(1,(v-de)/(vers-de)));
+  function feuille(a,k,r,g,b){
+    const haut=Math.max(r,g),ecart=haut-b;
+    if(b>=g||ecart<22)return 0;
+    const part=pente(g/r,.66,.76)*pente(ecart/haut,.34,.5)*pente(250-haut,0,30);
+    if(part<=0)return 0;
+    const l=.3*r+.59*g+.11*b,f=part*.86;
+    a[k]+=(l*.76-r)*f;a[k+1]+=(Math.min(255,l*1.16)-g)*f;a[k+2]+=(l*.5-b)*f;
+    return part;
+  }
   function balanceMaterials(pen,panel,w,h){
     if(location.protocol==='file:')return;
     const frame=pen.getImageData(0,0,w,h),a=frame.data;
     const sx=2172/w,sy=724/h,protection=new Float32Array(w);
-    const fabric=[0,0,0,0,1];
+    const fabric=[0,0,0,0,1],refait=new Uint8Array(w);
+    if(!panel)refait.fill(1,0,Math.ceil(w*.251));
+    for(const [p,l,r] of shopPanes)if(p===panel)refait.fill(1,Math.floor(l/sx),Math.ceil(r/sx));
     for(let row=0;row<h;row++){
       const y=row*sy;
       protectRow(protection,panel,y,sx);
@@ -172,6 +187,7 @@
         const r=a[k],g=a[k+1],b=a[k+2];
         // Red and blue above green distinguish the spill from warm light
         // and foliage. A gentle shoulder keeps adjacent hues continuous.
+        const vert=g>b&&!refait[j]?feuille(a,k,r,g,b):0;
         const cast=Math.min(r-g,(b-g)*.85+Math.min(11,(r-g)*.3));
         if(cast<=0)continue;
         const Y=.239*r+.65*g+.111*b;
@@ -183,7 +199,7 @@
           for(let c=0;c<4;c++)fabric[c]=m[c]+(canvasCream[c]-m[c])*stripe;
           m=fabric;
         }
-        const f=Math.min(1,cast/17)*m[4]*(1-protection[j]);
+        const f=Math.min(1,cast/17)*m[4]*(1-protection[j])*(1-vert);
         const shade=Y*(1+(m[3]-1)*Math.min(1,(255-Y)/65));
         const chroma=Math.min(1,(255-shade)/66);
         a[k]+=f*(shade*(1+(m[0]-1)*chroma)-r);
@@ -412,7 +428,7 @@
   // Coordinates use the original 1080-unit stage. The extra space above the
   // roofs belongs to the camera, so doors and character scale stay aligned.
   const art = {};
-  for (const name of ['cafe','seoul','towers','buildings','courtyards','flora','objects','shops']) {
+  for (const name of ['cafe','seoul','towers','buildings','courtyards','flora','massif','objects','shops']) {
     art[name] = Object.assign(new Image(), {src:'assets/dusk/'+name+'.webp'});
   }
   const tau = Math.PI * 2;
@@ -969,7 +985,7 @@
       flowers=surface(786,370);
       const pen=flowers.getContext('2d');
       pen.filter='blur(5px) brightness(.77)';
-      pen.drawImage(art.flora,750,620,786,370,0,0,786,370);
+      pen.drawImage(art.massif,0,0,786,370);
       pen.filter='none';pen.globalCompositeOperation='destination-in';
       const edge=pen.createLinearGradient(0,0,786,0);
       edge.addColorStop(0,'#0000');edge.addColorStop(.13,'#000');edge.addColorStop(.83,'#000');edge.addColorStop(1,'#0000');
@@ -999,9 +1015,17 @@
     ctx.restore();
   }
   function finish(ctx,time,h,camera,view) {
-    if(!ready(art.flora))return;
+    if(!ready(art.flora)||!ready(art.massif))return;
     const t=motion.matches?0:time,soft=window.KoreaSigns.isSoft();
-    const {gold,night}=evening(t);
+    const {gold,night,day,over}=evening(t);
+    // Les façades sont peintes au crépuscule. En plein jour, un gain uniforme et un
+    // peu chaud rend la lumière de midi sans toucher aux traits noirs.
+    const midi=day*(1-gold)*(1-.8*over);
+    if(midi>.01){
+      const ton=[52,48,40].map(v=>Math.round(v*midi)).join(',');
+      ctx.save();ctx.globalCompositeOperation='color-dodge';ctx.fillStyle='rgb('+ton+')';
+      ctx.fillRect(camera-2,-240,view+4,layout.bottom+260);ctx.restore();
+    }
     weather.sunbeams(ctx,camera,view,evening(t));
     breeze(ctx,camera,view,layout.bottom,t,soft);
     shower(ctx,t,camera,view,layout.bottom,evening(t));

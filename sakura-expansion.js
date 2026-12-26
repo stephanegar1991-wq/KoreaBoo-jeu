@@ -4,9 +4,9 @@
   'use strict';
   const factor=1.65;
   const sources=new Map();
-  function load(name){
+  function load(name,type='.png'){
     const img=new Image();
-    sources.set(img,'assets/rooms/'+name+'.png');
+    sources.set(img,'assets/rooms/'+name+type);
     return img;
   }
   function prepare(){
@@ -15,7 +15,15 @@
   }
   const extension=load('sakura-extension-v2'), bar=load('sakura-bar-v3'), left=load('sakura-left-v4'), seated=load('sakura-couple-v2'),
     student=load('sakura-student'), visitor=load('sakura-visitor'), visitorIdle=load('sakura-visitor-idle');
-  const resources=[extension,bar,left,seated,student,visitor,visitorIdle];
+  // La rue vue de jour derrière les mêmes vitres. Tout le reste de ces images est transparent.
+  const jour=Object.fromEntries(['extension','bar','left'].map(n=>[n,load('sakura-'+n+'-jour','.webp')]));
+  const clarte=l=>(1-l.night)*(1-.42*l.gold-.22*l.over);
+  function vitres(c,img,light,...cadre){
+    const part=clarte(light);
+    if(part<.004||!(img?.naturalWidth||img?.width))return;
+    c.save();c.globalAlpha=part;c.drawImage(img,...cadre);c.restore();
+  }
+  const resources=[extension,bar,left,seated,student,visitor,visitorIdle,...Object.values(jour)];
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const ease=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -93,15 +101,15 @@
   const plate={left:.525,right:1.218,cut:1660,floor:669,start:116,end:1318};
   const bx=(x,w)=>w*(plate.left+(plate.right-plate.left)*x/plate.cut);
   const by=(x,y,h)=>h*(y<=plate.floor?sill*y/plate.floor:sill+(1-sill)*(y-plate.floor)/(941-plate.floor));
-  let projectedBar;
-  function barPlate(){
-    if(projectedBar)return projectedBar;
-    if(!bar.naturalWidth)return null;
+  const projections=new Map();
+  function barPlate(art=bar){
+    if(projections.has(art))return projections.get(art);
+    if(!art.naturalWidth)return null;
     const c=document.createElement('canvas');c.width=plate.cut;c.height=1000;
     const p=c.getContext('2d');
-    p.drawImage(bar,0,0,plate.cut,plate.floor,0,0,plate.cut,1000*sill);
-    p.drawImage(bar,0,plate.floor,plate.cut,941-plate.floor,0,1000*sill,plate.cut,1000*(1-sill));
-    projectedBar=c;return c;
+    p.drawImage(art,0,0,plate.cut,plate.floor,0,0,plate.cut,1000*sill);
+    p.drawImage(art,0,plate.floor,plate.cut,941-plate.floor,0,1000*sill,plate.cut,1000*(1-sill));
+    projections.set(art,c);return c;
   }
   function grade(c,x,width,h,light){
     const {night,over}=light;
@@ -126,6 +134,7 @@
     if(!left.naturalWidth)return;
     const dx=bx(plate.start,w),dw=dx,leftFloor=669,sh=left.naturalHeight;
     c.drawImage(left,0,0,leftCut,leftFloor,0,0,dw,h*sill);
+    vitres(c,jour.left,light,0,0,leftCut,leftFloor,0,0,dw,h*sill);
     // Underpaint the incoming floor seam with the new left floor, not the
     // old soft atlas; the counter's feather layer blends over this overlap.
     c.drawImage(left,0,leftFloor,left.naturalWidth,sh-leftFloor,0,h*sill,dw*left.naturalWidth/leftCut,h*(1-sill));
@@ -139,14 +148,26 @@
     const destWidth=edge*scale,top=319;
     c.save();c.beginPath();c.rect(dx,0,destWidth,h*sill*top/669);c.clip();
     c.drawImage(left,leftCut,0,edge,top,dx,0,destWidth,h*sill*top/669);
+    vitres(c,jour.left,light,leftCut,0,edge,top,dx,0,destWidth,h*sill*top/669);
     grade(c,dx,destWidth,h,light);c.restore();
     // The last dark mullion conceals the small difference in window widths.
     const end=dx+destWidth,wall=bx(230,w);
     if(wall>end){
-      c.save();c.beginPath();c.rect(end,0,wall-end,by(225,200,h));c.clip();
-      const img=barPlate(),trim=12;
-      c.drawImage(img,230-trim,0,trim,1000*sill*200/669,end,0,wall-end,by(225,200,h));
-      grade(c,end,wall-end,h,light);c.restore();
+      // Le montant descend jusqu'à la vitrine et passe derrière la cloche à gâteaux.
+      const img=barPlate(),trim=6,bas=by(225,200,h),pied=by(225,319,h),ligne=1000*sill/669;
+      if(img){
+        c.save();c.beginPath();c.rect(end,0,wall-end,pied);
+        // Deux découpes de suite : cloche et plateau se chevauchent.
+        c.moveTo(bx(211,w),by(259,291,h));
+        c.ellipse(bx(259,w),by(259,291,h),bx(307,w)-bx(259,w),by(259,291,h)-by(259,234,h),0,Math.PI,Math.PI*2);c.closePath();
+        c.clip('evenodd');c.beginPath();c.rect(end,0,wall-end,pied);
+        c.rect(bx(206,w),by(206,281,h),bx(312,w)-bx(206,w),by(206,296,h)-by(206,281,h));
+        c.clip('evenodd');
+        c.beginPath();c.rect(end,0,wall-end,pied);c.clip();
+        c.drawImage(img,230-trim,0,trim,200*ligne,end,0,wall-end,bas+.5);
+        c.drawImage(img,230-trim,132*ligne,trim,60*ligne,end,bas,wall-end,pied-bas);
+        grade(c,end,wall-end,h,light);c.restore();
+      }
     }
   }
   function drawCentral(c,w,h,light){
@@ -159,6 +180,7 @@
     c.save();
     // Do not fade the furniture: only blend the reflected light on the floor.
     c.drawImage(img,plate.start,0,sw,1000*sill,x,0,width,h*sill);
+    vitres(c,barPlate(jour.bar),light,plate.start,0,sw,1000*sill,x,0,width,h*sill);
     const edge=35,count=14;
     strip(plate.start+edge,sw-2*edge,1);
     for(let i=0;i<count;i++){
@@ -210,6 +232,7 @@
     const cut=200,dx=bx(plate.end,w),dw=w*factor-dx;
     const underlap=bx(35,w)-bx(0,w),underCut=cut-underlap/dw*(sw-cut);
     c.drawImage(extension,cut,0,sw-cut,sh*sourceFloor,dx,0,dw,h*sill);
+    vitres(c,jour.extension,light,cut,0,sw-cut,sh*sourceFloor,dx,0,dw,h*sill);
     c.drawImage(extension,underCut,sh*sourceFloor,sw-underCut,sh*(1-sourceFloor),dx-underlap,h*sill,dw+underlap,h*(1-sill));
     grade(c,dx,dw,h,light);
     drawLeft(c,w,h,light);

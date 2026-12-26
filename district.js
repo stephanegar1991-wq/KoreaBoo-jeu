@@ -170,7 +170,8 @@
         for(let k=-3;k<=3;k++)line(c,x+k*9-6,y-7,x+k*9+5,y+7,'#a695725f',2);
       }
       if(i%6===1){
-        c.save();c.translate(x,1042);c.scale(1,.47);c.rotate(PI/2);label(c,'천천히',0,0,59,'#f2ebce89');c.restore();
+        // « Doucement », écrit pour les conducteurs de la voie du fond, qui roulent vers la gauche.
+        c.save();c.translate(x+20,1027);c.scale(1,.47);c.rotate(-PI/2);label(c,'천천히',0,0,59,'#f2ebce89');c.restore();
       }
       if(l.damp>.01){
         c.save();c.globalAlpha=l.damp;

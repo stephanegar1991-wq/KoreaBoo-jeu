@@ -5,7 +5,7 @@
   'use strict';
   // Axes sur la largeur de l'image, de 0 à 1 : [tête, pieds], pour chaque pose. taille : par rapport à un adulte moyen.
   const gens={
-    yuna:{poses:[[.302,.376],[.307,.412]]},
+    yuna:{poses:[[.378,.441],[.422,.475],[.415,.492],[.249,.281]]},
     minji:{poses:[[.507,.412],[.376,.306]]},
     jun:{poses:[[.525,.436],[.362,.301]]},
     dae:{poses:[[.499,.429],[.363,.31]],taille:1.02},
@@ -35,21 +35,24 @@
   };
   const de=lieu=>lieux[lieu];
 
-  const fichier=(qui,i=0)=>'commercants/'+qui+(i?'-2':'');
+  // Yuna a deux dessins de plus : pensive, puis de profil quand elle sert au comptoir.
+  const SERVICE=3;
+  const fichier=(qui,i=0)=>'commercants/'+qui+(i?'-'+(i+1):'');
   // Pour la scène de dialogue : [fichier, axe de la tête, taille par rapport à un corps entier].
-  const poses=qui=>gens[qui].poses.map(([tete],i)=>[fichier(qui,i),tete,gens[qui].taille||1]);
+  const poses=qui=>gens[qui].poses.slice(0,SERVICE).map(([tete],i)=>[fichier(qui,i),tete,gens[qui].taille||1]);
   const images=new Map();
-  function image(qui){
-    if(!images.has(qui))images.set(qui,Object.assign(new Image(),{src:'assets/'+fichier(qui)+'.webp'}));
-    return images.get(qui);
+  function image(qui,i=0){
+    const f=fichier(qui,i);
+    if(!images.has(f))images.set(f,Object.assign(new Image(),{src:'assets/'+f+'.webp'}));
+    return images.get(f);
   }
-  // Ce que la boutique doit attendre avant de s'ouvrir. Yuna a ses propres dessins au café.
-  const resources=qui=>!qui||qui==='yuna'?[]:[image(qui)];
-  function dessine(ctx,qui,x,pied,hauteur,dir,t,lumiere,penche){
-    const {poses:[[,axe]],taille=1}=gens[qui],img=image(qui);if(!img.naturalWidth)return false;
+  // Ce que la boutique doit attendre avant de s'ouvrir.
+  const resources=qui=>!qui?[]:qui==='yuna'?[image(qui),image(qui,SERVICE)]:[image(qui)];
+  function dessine(ctx,qui,x,pied,hauteur,dir,t,lumiere,penche,pose=0){
+    const {poses,taille=1}=gens[qui],axe=poses[pose][1],img=image(qui,pose);if(!img.naturalWidth)return false;
     const phase=x*.013+pied*.007,souffle=Math.sin(t*1.78+phase);
     return window.KoreaStreetLife.figure(ctx,'service',0,x,pied,hauteur*taille*(1+.0035*souffle),dir,penche+.006*Math.sin(t*1.17+phase)+.002*souffle,0,
       {...lumiere,portrait:img,poseBox:[0,0,img.naturalWidth,img.naturalHeight,axe*img.naturalWidth]});
   }
-  window.KoreaCommercants={gens,lieux,de,poses,resources,dessine};
+  window.KoreaCommercants={gens,lieux,de,poses,resources,dessine,SERVICE};
 })();

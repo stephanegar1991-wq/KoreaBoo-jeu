@@ -59,7 +59,7 @@
     }
     const beam=c.createLinearGradient(46,-74,171,0);
     beam.addColorStop(0,'#fff5b78c');beam.addColorStop(1,'#ffe9ac00');
-    c.save();c.globalAlpha*=(.16+.72*l.night)*(1-m.rise);c.fillStyle=beam;
+    c.save();c.globalAlpha*=(.08+.8*l.night)*(1-m.rise);c.fillStyle=beam;
     c.beginPath();c.moveTo(44,-79);c.lineTo(185,-12);c.lineTo(145,6);c.lineTo(44,-69);c.fill();c.restore();
   }
   const unitSpeed=car=>car.motion;

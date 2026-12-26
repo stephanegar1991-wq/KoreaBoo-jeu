@@ -1000,8 +1000,10 @@
       if(motor){
         const beam=ctx.createLinearGradient(w*.32,0,w*1.42,0);
         beam.addColorStop(0,'#ffecab57');beam.addColorStop(1,'#ffdfa000');
+        // En plein jour le faisceau se devine à peine sur la chaussée.
+        ctx.save();ctx.globalAlpha*=climate?Math.min(1,.14+.86*climate.night+.4*climate.gold+.3*climate.over):1;
         ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(w*.25,-height*.6);
-        ctx.lineTo(w*1.42,-20);ctx.lineTo(w*1.42,9);ctx.lineTo(w*.45,-3);ctx.fill();
+        ctx.lineTo(w*1.42,-20);ctx.lineTo(w*1.42,9);ctx.lineTo(w*.45,-3);ctx.fill();ctx.restore();
       }
       if(climate?.damp>.02){
         ctx.save();ctx.scale(1,-.38);ctx.globalAlpha*=climate.damp*.25;

@@ -4,7 +4,7 @@
   'use strict';
   const props=new Image(),letters=new Image(),lobby=new Image();
   function resources(){
-    if(!props.src)props.src='assets/residential/mobilier.png';
+    if(!props.src)props.src='assets/residential/mobilier-printemps.webp';
     if(!letters.src)letters.src='assets/residential/lettrage.png';
     if(!lobby.src)lobby.src='assets/rooms/gosiwon.webp';
     return [props,letters,lobby];

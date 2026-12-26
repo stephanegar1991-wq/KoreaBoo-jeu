@@ -25,19 +25,11 @@
   function tile(w,h){
     const a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d');
   }
-  const people=new Image(),foliage=new Image();
-  // Key the pale paper matte once, keeping the dark twigs and coloured
-  // foliage. Never read or modify the scene canvas in the frame loop.
+  const people=new Image(),foliage=new Image(),coureurs=new Image();
   let crown;
   function prepareCrown(){
     const p=tile(940,940);
-    p.drawImage(foliage,0,0,940,940);
-    const raster=p.getImageData(0,0,940,940),a=raster.data;
-    for(let i=0;i<a.length;i+=4){
-      const paper= ease((a[i+2]-127)/67)*ease((a[i+1]-158)/41);
-      a[i+3]=255*ease((a[i+3]-162)/73)*(1-paper);
-    }
-    p.putImageData(raster,0,0);return p.canvas;
+    p.drawImage(foliage,0,0,940,940);return p.canvas;
   }
   const crops=[[130,4,308,519],[661,1,252,518],[1108,0,324,521],[44,570,411,432],
     [545,638,433,313],[1102,674,353,269]];
@@ -103,8 +95,9 @@
     const present=(id,scheduled)=>KoreaStreetLife.present(id,scheduled);
     const resources=()=>{
       if(!people.src)people.src='assets/residential/habitants.png';
-      if(!foliage.src)foliage.src='assets/residential/canopée.png';
-      return [people,foliage,...road.resources()];
+      if(!foliage.src)foliage.src='assets/residential/feuillage-printemps.webp';
+      if(!coureurs.src)coureurs.src='assets/residential/coureurs.webp';
+    return [people,foliage,coureurs,...road.resources()];
     };
     const pieces=anchors.map(([x,y,w,h,power])=>({x,y,w,h,power}));
     let original;
@@ -178,10 +171,10 @@
         const center=x+.32*(x-eye),r=(i%2?226:204)*size;
         if(center+r<left||center-r>right)continue;
         for(const dir of [-1,1]){
-          const maple=(i%3===0)===(dir>0),w=r*(dir===1?1:.87);
+          const cherry=(i%3===0)===(dir>0),w=r*(dir===1?1:.87);
           c.save();c.translate(center,top-w*.47);c.scale(dir,1);
           c.rotate(.018*wind(x+dir*25,t,l));
-          if(maple)draw([0,0,619,514],0,0,w,w*.83,tone);
+          if(cherry)draw([0,0,619,514],0,0,w,w*.83,tone);
           else{c.scale(-1,1);draw([654,0,600,611],-w,0,w,w*1.02,tone)}
           c.restore();
         }
@@ -254,52 +247,14 @@
       stroke(-7,-3,8,-3,'#e9dcc39c',1.25);stroke(-6,-19,-6,-6,dark,2);
       c.restore();side(true);c.restore();
     }
-    // The consoles sit against the back wall. Feet travel towards the
-    // window on contact and lift back towards the console on recovery.
+    // Deux habitués vus de dos, face à leur console : une foulée en quatre dessins, pieds
+    // posés sur le tapis à l'appui et corps un peu plus haut pendant la suspension.
     function treadmill(c,x,i,cycle){
-      const a=cycle*tau,shift=1.35*sin(a),rise=1.75*cos(2*a-.9);
-      const shirt=i?'#bb6976':'#488898',shadow=i?'#713c52':'#244958';
-      c.save();c.translate(x,326);c.scale(i?.94:1,i?.94:1);
-      c.lineCap=c.lineJoin='round';
-      const bone=(x,y,u,v,col,w)=>{
-        line(c,x,y,u,v,'#212439',w+1.6);line(c,x,y,u,v,col,w);
-      };
-      shade(c,0,0,11);
-      for(const s of [-1,1]){
-        const p=phase(cycle+(s<0?.5:0)),swing=unit((p-.38)/.62);
-        const lift=sin(PI*swing)**2,forward=cos(p*tau-.3);
-        const ankle=s*(4.4+1.3*lift),knee=s*5+shift*.65;
-        const foot=-8+6*(p/.38)*(1-ease(swing))-12*lift;
-        const joint=-24+rise*.45-4*forward;
-        bone(shift+s*4,-43+rise,knee,joint,'#35384e',8.4);
-        bone(knee,joint,ankle,foot-2,'#303346',5);
-        // Soles become visible behind the runner as the heel folds up.
-        oval(c,ankle,foot,3.8,2.1+3.1*lift,'#262234');
-        oval(c,ankle,foot+.5,3.2,1.55+2.55*lift,'#e1dcd5');
-        oval(c,ankle,foot+.5,2.4,1.2*lift,'#736d79');
-        const elbow=s*(13.5+1.25*forward),ey=-49+rise+3*forward;
-        bone(shift+s*8,-62+rise,elbow,ey,shirt,5.7);
-        bone(elbow,ey,elbow-s*2,ey-6+3*forward,'#bf947a',4);
-      }
-      c.translate(shift,rise);c.rotate(-.048*sin(a+.35));
-      oval(c,0,-42,10,6,'#272b41');
-      const g=c.createLinearGradient(-11,0,11,0);
-      g.addColorStop(0,shadow);g.addColorStop(.63,shirt);g.addColorStop(1,shadow);
-      c.fillStyle=g;c.strokeStyle='#282639';c.lineWidth=1.2;
-      c.beginPath();c.moveTo(-10,-42);c.quadraticCurveTo(-8,-52,-12,-62);
-      c.quadraticCurveTo(0,-71,12,-62);c.quadraticCurveTo(8,-53,10,-42);
-      c.quadraticCurveTo(0,-40,-10,-42);c.fill();c.stroke();
-      line(c,-7,-61,6,-61,'#cfdeed82',1.25);line(c,-5,-47,5,-45,shadow,1);
-      oval(c,0,-67,4.4,3.7,'#c3987b');
-      oval(c,0,-75,7.9,9,i?'#332430':'#1f1b28');
-      oval(c,1,-78,5,2.9,'#b099a036');
-      if(i){
-        const tail=4*sin(a-.55);
-        oval(c,0,-74,3.5,3,'#b87576');
-        bone(0,-73,tail,-66+rise,'#432b37',5);
-        bone(tail,-66+rise,tail*1.35,-60+rise,'#442d38',3.3);
-      }
-      c.restore();
+      if(!coureurs.naturalWidth)return;
+      const pas=phase(cycle)*4,pose=Math.floor(pas)%4,h=i?80:85,w=h*200/280;
+      const saut=1.5*Math.abs(sin(cycle*tau));
+      shade(c,x,326,13);
+      c.drawImage(coureurs,pose*200,i*280,200,280,x-w/2,327-h*.976-saut+.6,w,h);
     }
     function windows(c,l,left,right,t){
       const sees=(x,w=180)=>x+w>left&&x-w<right;
@@ -724,7 +679,7 @@
         if(!see(x,10))continue;
         c.save();c.globalAlpha=sin(a*PI)*dry*(.89-l.night*.57);
         c.translate(x,y-5*Math.abs(sin(x*.07)));c.rotate(x*.097);
-        oval(c,0,0,5,1.9,i%2?'#b76825':'#eaac47');line(c,-4,0,6,.1,'#784427',.5);c.restore();
+        oval(c,0,0,3.8,1.9,i%2?'#f0a3bf':'#ffd9e6');line(c,-3,0,1,.1,'#d9809f',.5);c.restore();
       }
       if(l.wet>.006){
         for(const [x,y] of [[97,418],[407,418],[828,386],[949,406],[1220,409],[1282,413],[1652,413],[2480,419],[3089,421],[3454,421],[3575,331],[3951,331],[4584,408],[4725,408]]){

@@ -4,11 +4,11 @@
   'use strict';
   function block(file,cut,sourceWidth,threshold,kerb,top){
     const ratio=(580-top)/threshold;
-    return {image:new Image(),src:'assets/residential/'+file+'.png',cut,threshold,kerb,top,
+    return {image:new Image(),src:'assets/residential/'+file+'.webp',cut,threshold,kerb,top,
       ratio,width:Math.round(sourceWidth*ratio),at:x=>Math.round(x*ratio)};
   }
-  const west=block('commerces-ouest',881,1961,680,722,0);
-  const east=block('commerces-est',1334,1474,862,928,-4);
+  const west=block('commerces-ouest-printemps',881,1961,680,722,0);
+  const east=block('commerces-est-printemps',1334,1474,862,928,-4);
   const inserts=[west,east];
   const garden=west.width,homes=west.width+east.width;
   // Survey marks only. No handlers, prompts or targets in the interaction system.
@@ -101,7 +101,7 @@
     }
   }
 
-  function paint(c,b,original){
+  function paint(c,b,original,bordure){
     const {image,width:w,threshold,kerb,top}=b;
     const sw=image.naturalWidth;
     // Keep windows, signs and doors in the same proportions as their source.
@@ -109,7 +109,7 @@
     c.drawImage(image,0,threshold,sw,kerb-threshold,0,580,w,49);
     streetSurface(c,b,original);
     skyline(c,b);
-    gardenEdges(c,b,original);
+    gardenEdges(c,b,original);bordure();
     // The power lines meet the two ends of the cut at identical heights.
     const wire=b===west?[114,117.5,132.5]:[96.5,107,117.5,134];
     c.save();

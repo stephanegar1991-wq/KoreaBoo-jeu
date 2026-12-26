@@ -222,13 +222,21 @@
   // each cover half a device pixel. Paint the base first with a tiny
   // underlap, then the insert at its exact scale and subpixel position.
   const paintOrder=[...strips.filter(s=>s.panel===original),...strips.filter(s=>s.panel!==original)];
+  // Deux morceaux voisins se rejoignent sur un pixel entier de l'écran. Un pixel
+  // couvert à moitié par chacun dessinait un filet clair la nuit et sous la pluie.
+  function cale(ctx,x){
+    const {a,e}=ctx.getTransform();
+    return a?(Math.round(x*a+e)-e)/a:x;
+  }
   function paintStrip(ctx,layer,sy,h,y,dh,camera,view){
     for(const {panel,left,x,w} of paintOrder){
       if(left*scale>camera+view+2||(left+w)*scale<camera-2)continue;
       if(!panel.day){
         const c=buffer(H,panel.width);
-        if(panel===original)c.drawImage(image,0,0);
-        else blocks.paint(c,panel,image);
+        if(panel===original){c.drawImage(image,0,0);lisiere(c,881,90,1);}
+        else blocks.paint(c,panel,image,()=>{
+          if(panel===blocks.inserts[0])lisiere(c,panel.width,52,-1);
+        });
         ResidentialDetails.dress(c,panel,panel===original?image:panel.image);
         if(panel===original){
           // Restore just the old painted stripes using adjacent asphalt at
@@ -241,10 +249,16 @@
       }
       if(layer==='night')panel.night??=nightLighting(panel);
       if(layer==='wet')panel.wet??=wetLighting(panel);
-      const pad=panel===original&&ctx.globalAlpha===1&&layer!=='wet'?2:0;
-      const a=x>0?pad:0,b=x+w<panel.width?pad:0;
-      ctx.drawImage(panel[layer],x-a,sy,w+a+b,h,left-a,y,w+a+b,dh);
+      const l=cale(ctx,left),r=cale(ctx,left+w);
+      let a=x,b=x+w;
+      if(panel===original){a=Math.max(0,a+l-left);b=Math.min(panel.width,b+r-left-w);}
+      ctx.drawImage(panel[layer],a,sy,b-a,h,l,y,r-l,dh);
     }
+  }
+  // Sous l'image, la chaussée continue avec le reflet de son propre goudron,
+  // au lieu d'une ligne étirée qui dessinait des rayures verticales.
+  function basDeRoute(ctx,peint){
+    ctx.save();ctx.translate(0,1446);ctx.scale(1,-1);peint(660,64,640,83);ctx.restore();
   }
   // Keep only small patches of the second lighting pass. The original
   // panorama is split into three strips, hence the local-to-world offset.
@@ -299,10 +313,9 @@
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     }
     // Continue the asphalt below the painted strip for tall viewports.
-    paintStrip(ctx,shade===1?'night':'day',718,6,723,140,camera,view);
-    if(shade>0&&shade<1){
-      ctx.globalAlpha=shade;paintStrip(ctx,'night',718,6,723,140,camera,view);ctx.globalAlpha=1;
-    }
+    const suite=layer=>basDeRoute(ctx,(...lignes)=>paintStrip(ctx,layer,...lignes,camera,view));
+    suite(shade===1?'night':'day');
+    if(shade>0&&shade<1){ctx.globalAlpha=shade;suite('night');ctx.globalAlpha=1;}
     const edge=ctx.createLinearGradient(0,694,0,804);
     edge.addColorStop(0,'#26223400');edge.addColorStop(1,'#272633');
     ctx.fillStyle=edge;ctx.fillRect(0,694,W,169);
@@ -334,32 +347,61 @@
   // The new section separates Sodam and the park. Keep the approved
   // panorama in native coordinates on both sides of the extension.
   const cut=881+blocks.inserts[0].width, extra=1406;
+  // Fond de parc derrière la librairie et la fleuriste, avec le trottoir. L'image est
+  // un peu plus large que le passage : ce qui dépasse déborde en fondu sur les arbres
+  // des deux voisins, et les fils électriques passent d'un poteau caché à l'autre.
+  const arbres=new Image(),parc={width:extra},marge=110,fils=[114,117.5,132.5];
+  const plante=(c,x)=>c.drawImage(arbres,x-marge,0,extra+2*marge,580);
+  function cables(c,points){
+    fils.forEach((y,i)=>{
+      c.lineWidth=i?1.05:1.45;c.strokeStyle=i?'#382e2cb8':'#372c2ada';
+      c.beginPath();c.moveTo(points[0],y);
+      for(let k=1;k<points.length;k++){
+        const l=points[k]-points[k-1];
+        c.quadraticCurveTo(points[k-1]+l/2,y+l*.03,points[k],y);
+      }
+      c.stroke();
+    });
+  }
+  function lisiere(c,x,large,vers){
+    if(!arbres.naturalWidth)return;
+    const p=buffer(528,large),debut=vers>0?0:large;
+    plante(p,vers>0?-extra:large);
+    if(vers>0)cables(p,[0,large]);
+    const fondu=p.createLinearGradient(debut,0,large-debut,0);
+    fondu.addColorStop(0,'#000');fondu.addColorStop(.16,'#000');fondu.addColorStop(1,'#0000');
+    p.globalCompositeOperation='destination-in';p.fillStyle=fondu;p.fillRect(0,0,large,528);
+    c.drawImage(p.canvas,vers>0?x:x-large,0);
+  }
+  function fondDeParc(){
+    if(parc.day||!arbres.naturalWidth)return parc.day;
+    const c=buffer(H,extra),step=extra/4;
+    plante(c,0);cables(c,[0,355,1150,extra]);
+    for(let i=0;i<4;i++){
+      c.save();c.translate(step*(i+i%2),0);c.scale(i%2?-1:1,1);
+      c.drawImage(image,485,580,step,144,0,580,step+1,144);c.restore();
+    }
+    return parc.day=c.canvas;
+  }
   function neighbourhood(ctx,ground,l,camera,view){
     for(const delta of [0,extra]){
       const a=delta?cut+extra:0,b=delta?W+extra:cut;
       if(a*scale>camera+view||b*scale<camera)continue;
-      ctx.save();ctx.beginPath();ctx.rect(a*scale-.6,-1000,(b-a)*scale+1.2,4000);ctx.clip();
+      // Un pixel de plus sous le parc, peint ensuite par-dessus.
+      const px=1/(ctx.getTransform().a||1),de=cale(ctx,a*scale)-px,vers=cale(ctx,b*scale)+px;
+      ctx.save();ctx.beginPath();ctx.rect(de,-1000,vers-de,4000);ctx.clip();
       ctx.translate(delta*scale,0);scenery(ctx,ground,l,camera-delta*scale,view);
       ctx.restore();
     }
     if(camera>(cut+extra)*scale||camera+view<cut*scale)return;
     ctx.save();ctx.translate(cut*scale,ground-pathY*scale);ctx.scale(scale,scale);
-    ctx.beginPath();ctx.rect(-.5,-120,extra+1,1060);ctx.clip();
+    const debut=cale(ctx,0),fin=cale(ctx,extra);
+    ctx.beginPath();ctx.rect(debut,-120,fin-debut,1060);ctx.clip();
     const shade=l.night+(1-l.night)*(.36*(1-l.day)*(1-.5*l.morning)+.21*l.over);
-    // Reuse the garden sky and the road at their original elevation. Mirror
-    // adjacent strips at their common edge, with the pavement always at 580.
-    const step=extra/4;
-    // The seams sit behind masonry. Keep a single continuous tree crown
-    // above the shelter instead of mirroring branches down its centre.
-    ctx.drawImage(image,882,0,177,580,0,0,537,580);
-    ctx.drawImage(image,882,0,177,580,536,0,385,580);
-    ctx.save();ctx.translate(extra,0);ctx.scale(-1,1);
-    ctx.drawImage(image,882,0,177,580,0,0,extra-920,580);ctx.restore();
-    for(let i=0;i<4;i++){
-      ctx.save();ctx.translate(step*(i+i%2),0);ctx.scale(i%2?-1:1,1);
-      ctx.drawImage(image,485,580,step,144,0,580,step+1,144);
-      ctx.drawImage(image,485,718,step,6,0,723,step+1,140);
-      ctx.restore();
+    const fond=fondDeParc();
+    if(fond){
+      ctx.drawImage(fond,0,0,extra,H,debut,0,fin-debut,H);
+      basDeRoute(ctx,(sy,h,y,dh)=>ctx.drawImage(fond,0,sy,extra,h,debut,y,fin-debut,dh));
     }
     for(const [x,w] of [[355,690],[1150,537]]){
       const shadow=ctx.createRadialGradient(x,578,1,x,578,w*.51);
@@ -370,20 +412,20 @@
     const tone=ctx.createLinearGradient(0,0,0,724);
     for(const [p,col] of [[0,'#252d58'],[.16,'#3d4974'],[.34,'#525e8d'],[.64,'#47527c'],[.8,'#455174'],[.87,'#535c86'],[1,'#3a4167']])tone.addColorStop(p,col);
     ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=shade;
-    ctx.fillStyle=tone;ctx.fillRect(0,0,extra,863);ctx.restore();
+    ctx.fillStyle=tone;ctx.fillRect(-2,0,extra+4,863);ctx.restore();
     for(const [strength,color,h,operation] of [[l.over*.37,'#201936',325,'source-over'],[l.gold*.39,'#ffa16d',352,'multiply']]){
       if(!strength)continue;
       ctx.save();ctx.globalAlpha=strength;ctx.globalCompositeOperation=operation;
       const tint=ctx.createLinearGradient(0,0,0,h);tint.addColorStop(0,operation==='multiply'?'#b069ac':color);
       if(operation==='multiply')tint.addColorStop(.52,color);
       tint.addColorStop(1,operation==='multiply'?'#ffa76f00':'#30284200');
-      ctx.fillStyle=tint;ctx.fillRect(0,0,extra,h);ctx.restore();
+      ctx.fillStyle=tint;ctx.fillRect(-2,0,extra+4,h);ctx.restore();
     }
     const edge=ctx.createLinearGradient(0,694,0,804);
     edge.addColorStop(0,'#26223400');edge.addColorStop(1,'#272633');
-    ctx.fillStyle=edge;ctx.fillRect(0,694,extra,169);
+    ctx.fillStyle=edge;ctx.fillRect(-2,694,extra+4,169);
     const moisture=.65*l.damp+.35*l.wet;
-    ctx.fillStyle='rgba(16,14,36,'+moisture*.17+')';ctx.fillRect(0,580,extra,283);
+    ctx.fillStyle='rgba(16,14,36,'+moisture*.17+')';ctx.fillRect(-2,580,extra+4,283);
     const eye=(camera+.5*view)/scale-cut;
     for(const [id,x,w] of [['stationery',355,690],['flowers',1150,537]]){
       if(Math.abs(x-eye)>view/(2*scale)+w*.6)continue;
@@ -436,13 +478,7 @@
       if(!panel.day||at+w<start||at>start+width)continue;
       c.drawImage(skyMask(panel),x,0,w,band,at,0,w,band);
     }
-    if(start<cut+extra&&start+width>cut){
-      const art=skyMask(original);
-      c.drawImage(art,882,0,177,band,cut,0,537,band);
-      c.drawImage(art,882,0,177,band,cut+536,0,385,band);
-      c.translate(cut+extra,0);c.scale(-1,1);
-      c.drawImage(art,882,0,177,band,0,0,extra-920,band);
-    }
+    if(parc.day&&start<cut+extra&&start+width>cut)c.drawImage(skyMask(parc),cut,0);
     c.restore();
     // The mask supplies coverage only, including the fine gaps in branches.
     const art=skyArt;
@@ -524,7 +560,7 @@
       if(x<camera-15||x>camera+view+15)continue;
       ctx.save();ctx.translate(x,ground-801+age*799);
       ctx.rotate(i+time*1.4);ctx.globalAlpha=.76*Math.sin(Math.PI*age)*(1-.8*light.night);
-      ctx.fillStyle=i%2?'#d28129':'#efbd59';
+      ctx.fillStyle=i%2?'#f3a9c4':'#ffdce8';
       ctx.beginPath();ctx.ellipse(0,0,5,1.8+.9*Math.cos(time*2+i),0,0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
@@ -549,12 +585,13 @@
     places:[...blocks.places.map(({id,ko,en,x})=>({id,ko,en,x:(x+(x>=cut?extra:0))*scale})),
       {id:'stationery',x:(cut+355)*scale},{id:'flowers',x:(cut+1150)*scale}],
     get resources(){
-      return [...ResidentialDetails.resources(),...life.resources(),...blocks.inserts.map(panel=>{
+      if(!arbres.src)arbres.src='assets/residential/parc-printemps.webp';
+      return [arbres,...ResidentialDetails.resources(),...life.resources(),...blocks.inserts.map(panel=>{
         if(!panel.image.src)panel.image.src=panel.src;
         return panel.image;
       })];
     },
-    src:'assets/residential/hongdae-v1.png',background,foreground};
+    src:'assets/residential/rue-printemps.webp',background,foreground};
   window.HongdaeStreets={
     scenes:{residential},
     routes:[
