@@ -45,6 +45,12 @@
 
   let actif=null;
   const calme=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const source=d=>'assets/'+d.image+'.webp';
+  // L'image suivante passe avant le décor de la rue, qui peut encore se télécharger derrière le récit.
+  function precharge(d){
+    if(!d?.image)return Promise.resolve();
+    const img=new Image();img.fetchPriority='high';img.src=source(d);return img.decode().catch(()=>{});
+  }
   function jouer({diapos,nom,fin}){
     actif?.();
     const avant=document.activeElement,ecran=document.createElement('section');
@@ -55,8 +61,7 @@
     const retour=ecran.querySelector('[data-recit="retour"]'),suite=ecran.querySelector('[data-recit="suite"]');
     let index=-1,visibles=0;
     const minuteries=new Set();
-    const source=d=>'assets/'+d.image+'.webp';
-    const prechauffe=i=>{const d=diapos[i];if(d?.image)new Image().src=source(d);};
+    const prechauffe=i=>precharge(diapos[i]);
     function revele(tout){
       const lignes=[...texte.children];
       if(tout){minuteries.forEach(clearTimeout);minuteries.clear();visibles=lignes.length;lignes.forEach(p=>p.classList.add('vu'));return;}
@@ -73,7 +78,7 @@
         const cadre=document.createElement('div'),img=document.createElement('img');
         const [k,x,y]=d.cadre||[1,'50%','35%'];
         cadre.style.cssText='transform:scale('+k+');transform-origin:'+x+' '+y;img.style.objectPosition=x+' '+y;
-        img.alt=d.alt||'';img.draggable=false;img.src=source(d);cadre.appendChild(img);vue.appendChild(cadre);
+        img.alt=d.alt||'';img.draggable=false;img.fetchPriority='high';img.src=source(d);cadre.appendChild(img);vue.appendChild(cadre);
       }
       const anciennes=[...vues.children];vues.appendChild(vue);
       const pose=()=>{vue.classList.add('vu');setTimeout(()=>anciennes.forEach(v=>v.remove()),precedente&&!calme?.matches?900:0);};
@@ -113,5 +118,5 @@
     window.addEventListener('keydown',touche,true);window.addEventListener('keyup',relache,true);
     actif=ferme;affiche(0);suite.focus({preventScroll:true});
   }
-  window.KoreaRecit={prologue,lendemain,jouer,get actif(){return !!actif;}};
+  window.KoreaRecit={prologue,lendemain,jouer,precharge,get actif(){return !!actif;}};
 })();

@@ -4,9 +4,9 @@
   'use strict';
   const factor=1.65;
   const sources=new Map();
-  function load(name,type='.png'){
+  function load(name){
     const img=new Image();
-    sources.set(img,'assets/rooms/'+name+type);
+    sources.set(img,'assets/rooms/'+name+'.webp');
     return img;
   }
   function prepare(){
@@ -16,7 +16,7 @@
   const extension=load('sakura-extension-v2'), bar=load('sakura-bar-v3'), left=load('sakura-left-v4'), seated=load('sakura-couple-v2'),
     student=load('sakura-student'), visitor=load('sakura-visitor'), visitorIdle=load('sakura-visitor-idle');
   // La rue vue de jour derrière les mêmes vitres. Tout le reste de ces images est transparent.
-  const jour=Object.fromEntries(['extension','bar','left'].map(n=>[n,load('sakura-'+n+'-jour','.webp')]));
+  const jour=Object.fromEntries(['extension','bar','left'].map(n=>[n,load('sakura-'+n+'-jour')]));
   const clarte=l=>(1-l.night)*(1-.42*l.gold-.22*l.over);
   function vitres(c,img,light,...cadre){
     const part=clarte(light);

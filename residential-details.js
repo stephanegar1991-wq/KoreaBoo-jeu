@@ -5,7 +5,7 @@
   const props=new Image(),letters=new Image(),lobby=new Image();
   function resources(){
     if(!props.src)props.src='assets/residential/mobilier-printemps.webp';
-    if(!letters.src)letters.src='assets/residential/lettrage.png';
+    if(!letters.src)letters.src='assets/residential/lettrage.webp';
     if(!lobby.src)lobby.src='assets/rooms/gosiwon.webp';
     return [props,letters,lobby];
   }

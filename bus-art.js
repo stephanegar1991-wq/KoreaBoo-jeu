@@ -97,7 +97,7 @@
   // Nadia Hellali — Seoul Blue, 01. The positive X axis is towards the back.
   // Source coordinates are those of the left side, including its mirror.
   const images=['bus01-gauche','bus01-droite','voyageurs-atlas'].map(name=>
-    Object.assign(new Image(),{src:'assets/bus01/'+name+'.png'}));
+    Object.assign(new Image(),{src:'assets/bus01/'+name+'.webp'}));
   const [chassis,doors,atlas]=images;
   const still=matchMedia('(prefers-reduced-motion: reduce)');
   const eased=x=>unit(x)**2*(3-2*unit(x));

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const load = (name,ext='png') => Object.assign(new Image(), {src:'assets/life/' + name + '.' + ext});
+  const load = name => Object.assign(new Image(), {src:'assets/life/' + name + '.webp'});
   const avatars=['coat','tan','sage','coal'];
   const guests=['lilac','denim','rose','olive'];
   // Source rectangles and torso pivots. A reaching hand must not move the feet.
@@ -34,8 +34,8 @@
     people.push(hana.sheet);
   }
   const nightclub=sheets.moon;
-  const stylist=load('stylist','webp');
-  const terrace=load('prop-1'), photographer=Object.assign(new Image(),{src:'assets/visages/life/photographer-poses.png'});
+  const stylist=load('stylist');
+  const terrace=load('prop-1'), photographer=Object.assign(new Image(),{src:'assets/visages/life/photographer-poses.webp'});
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const ready=image=>image.naturalWidth>0;
   const adultHeight=.186, extension=.40, tau=2*Math.PI;

@@ -138,7 +138,7 @@ h2,#loadPlace,.location strong,.menu-heading>span,#play,#resume{
 #menu:before,#menu:after{content:"";position:absolute;inset:0 auto 0 0;width:316px;pointer-events:none}
 #menu:before{
  background:linear-gradient(0deg,#241333 0%,#251338d9 12%,transparent 42%),
-  url(assets/hana/hero-jacket.png) center 50px/105% auto no-repeat,
+  url(assets/hana/hero-jacket.webp) center 50px/105% auto no-repeat,
   url(assets/ui/constellation.svg) center /cover no-repeat,
   radial-gradient(ellipse at 45% 45%,#da84aa,#854184 50%,#3f265a 78%,#2b1d44);
  border-right:1px solid #dea3f56b;box-shadow:inset -16px 0 32px #270d492b;
@@ -490,7 +490,7 @@ select option{background:#251835;color:#fff}
 .cafe-meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px}
 .cafe-meal{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-width:0;padding:0;text-align:left;background:#281a38;border:1px solid #a87bb67d;border-radius:12px;overflow:hidden;box-shadow:none}
 .cafe-meal[aria-pressed="true"]{border:2px solid #ffd1ed;background:#573655;box-shadow:0 0 9px #fbc0e863}
-.cafe-meal-photo{display:block;width:100%;aspect-ratio:1/1.45;flex-shrink:0;background:#6c4a4b url("assets/quests/sakura-breakfast.png") no-repeat var(--meal-position) 55%/300% auto}
+.cafe-meal-photo{display:block;width:100%;aspect-ratio:1/1.45;flex-shrink:0;background:#6c4a4b url("assets/quests/sakura-breakfast.webp") no-repeat var(--meal-position) 55%/300% auto}
 .cafe-meal-copy{display:grid;gap:3px;padding:10px;overflow-wrap:anywhere}
 #sheetBody .cafe-meal strong{color:#ffe8f0;font-size:15px;line-height:1.25;font-weight:800}
 .meal-ko{font-size:13px;font-weight:650;color:#d9add2;line-height:1.3}

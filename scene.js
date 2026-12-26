@@ -126,7 +126,7 @@
   const bornes=[0,420,753,1090,1450,1770,2172],ordre=['Seo-jin','Na-ri','Ji-won','So-yeon','Hye-jin','Yu-jin'];
   // vol : hauteur du saut, tour : rotation du corps autour de sa taille.
   function danseuse(c,nom,x,pied,h,rot=0,etire=1,vol=0,tour=0){
-    const planche=image('studio/dancers.png');if(!prete(planche))return;
+    const planche=image('studio/dancers.webp');if(!prete(planche))return;
     const i=ordre.indexOf(nom),sx=bornes[i],w=bornes[i+1]-sx,H=planche.naturalHeight,k=h/H;
     c.save();c.translate(x,pied);
     c.fillStyle='#0a051880';c.beginPath();c.ellipse(0,0,h*.15,h*.025,0,0,TOUR);c.fill();
@@ -284,7 +284,7 @@
     return {c:canvas.getContext('2d'),w,h,d};
   }
   function preparer(costume){
-    return [image('loading/hongdae.webp'),image('studio/dancers.png'),costumeArt(costume)];
+    return [image('loading/hongdae.webp'),image('studio/dancers.webp'),costumeArt(costume)];
   }
   // Attend les illustrations sans jamais bloquer le jeu si l'une d'elles manque.
   const charge=(costume,delai=15000)=>Promise.race([Promise.allSettled(preparer(costume).map(i=>i.decode())),new Promise(r=>setTimeout(r,delai))]);

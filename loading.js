@@ -96,11 +96,20 @@
     const characters=life.people;
     const street=[...characters,...life.props,...BusArt.images,...window.KoreaDreamsAtmosphere.images,
       ...window.KoreaSigns.images,...interiors,...FacadeDepth.resources('street')];
-    const home={title:'Hongdae',local:'홍대',images:street};
+    const home={title:'Hongdae',local:'홍대',images:street},rue=[residential,...street];
     return {
-      launch(onReady){
-        return show({...home,images:[window.HanaWelcome.image,residential,...street],onReady});
+      // Le menu ne demande que son illustration : la rue se télécharge derrière lui.
+      launch(onReady,menu){
+        return show({...home,images:menu?[window.HanaWelcome.image]:[window.HanaWelcome.image,...rue],onReady});
       },
+      async prepare(avant){
+        await avant;
+        const queue=[...rue];
+        const worker=async()=>{while(queue.length)await decode(queue.shift()).catch(()=>{})};
+        return Promise.all([worker(),worker(),worker()]);
+      },
+      get rueLa(){return rue.every(ready)},
+      rue(onReady){return show({...home,images:rue,onReady})},
       travel({district,shop,room,extra=[]},onCancel){
         let target=home;
         if(district){

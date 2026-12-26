@@ -149,7 +149,7 @@
         life.automobile(c,a,foot*scale,ratio,l);c.restore();
       }
     }
-    function resources(){if(!bike.src)bike.src='assets/residential/cycliste.png';return [bike,HongdaeDistrict.courier.art.work,HongdaeDistrict.courier.art.delivery]}
+    function resources(){if(!bike.src)bike.src='assets/residential/cycliste.webp';return [bike,HongdaeDistrict.courier.art.work,HongdaeDistrict.courier.art.delivery]}
     return {state,advance,draw,doorstep,resources};
   }
   window.ResidentialRoad={create};

@@ -3,7 +3,7 @@
 (()=>{
   'use strict';
   const sheet=new Image();
-  sheet.src='assets/hana/rig-jacket.png';
+  sheet.src='assets/hana/rig-jacket.webp';
   const surface=document.createElement('canvas'),p=surface.getContext('2d');
   surface.width=920;surface.height=800;
   const box=[0,0,920,800,460],tau=Math.PI*2;
@@ -205,7 +205,7 @@
   // Three extra views of the original Perfecto-v2 turnaround. The gait
   // projects two articulated legs onto the ground plane, with opposite
   // shoulder motion and weight transfer to the support foot.
-  const angles=new Image();angles.src='assets/hana/angles.png';
+  const angles=new Image();angles.src='assets/hana/angles.webp';
   const views=[
     [44,138,[
       'M85 143 Q86 116 96 89 Q80 80 114 31 Q137 6 163 29 Q196 56 184 102 L198 144 L208 153 L188 214 L190 269 L211 323 L210 375 L73 374 L85 298 L92 262 L87 200 L69 153Z',

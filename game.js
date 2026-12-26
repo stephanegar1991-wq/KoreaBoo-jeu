@@ -6,7 +6,7 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const stage = document.querySelector('.stage');
   const sheet = document.getElementById('sheet');
-  const images = ['hongdae-street.png', 'hongdae-street-east.png', 'hongdae-street-west.png'].map(file => {
+  const images = ['hongdae-street.webp', 'hongdae-street-east.webp', 'hongdae-street-west.webp'].map(file => {
     const image = new Image();
     image.fallback = `assets/${file}`;
     return image;
@@ -760,12 +760,12 @@
   function roomAssets(id){
     if(id==='arcade')return DreamStudio.resources;
     const art=path=>{
-      if(!preloadedArt.has(path)){const img=new Image();img.src='assets/'+path+'.png';preloadedArt.set(path,img)}
+      if(!preloadedArt.has(path)){const img=new Image();img.src='assets/'+path+'.webp';preloadedArt.set(path,img)}
       return preloadedArt.get(path);
     };
     if(id==='cafe')return [...SakuraExpansion.resources,...KoreaCommercants.resources('yuna'),art('quests/sakura-breakfast')];
     const clerk=[...KoreaCommercants.resources(KoreaCommercants.de(id)),...Venues.nuits(id)];
-    if(id==='fashion')return [...clerk,...festivalCostumes.map(c=>art('festival/'+c.image.slice(0,-4)))];
+    if(id==='fashion')return [...clerk,...festivalCostumes.map(c=>art('festival/'+c.image.replace('.webp','')))];
     return clerk;
   }
   function roomIndex(){return shops.indexOf(currentShop);}
@@ -1695,9 +1695,9 @@
   // The chosen costume is part of the story save, independently of Hana's everyday avatar.
   // Each costume has its own full-resolution full-body illustration.
   const festivalCostumes=[
-    {id:'lune-mystique',name:'La Lune mystique',description:'Hanbok traditionnel prune et bordeaux, broderies florales et clochette rituelle.',image:'lune-mystique.png',color:'#bf8cae'},
-    {id:'cinq-couleurs',name:'Les Cinq Couleurs sacrées',description:'Costume cérémoniel multicolore, coiffe traditionnelle et deux éventails.',image:'cinq-couleurs.png',color:'#e6b968'},
-    {id:'voile-defunts',name:'Le Voile des défunts',description:'Hanbok ivoire et gris, voile spectral, rubans rouges et clochettes de bronze.',image:'voile-defunts.png',color:'#d9c2c0'}
+    {id:'lune-mystique',name:'La Lune mystique',description:'Hanbok traditionnel prune et bordeaux, broderies florales et clochette rituelle.',image:'lune-mystique.webp',color:'#bf8cae'},
+    {id:'cinq-couleurs',name:'Les Cinq Couleurs sacrées',description:'Costume cérémoniel multicolore, coiffe traditionnelle et deux éventails.',image:'cinq-couleurs.webp',color:'#e6b968'},
+    {id:'voile-defunts',name:'Le Voile des défunts',description:'Hanbok ivoire et gris, voile spectral, rubans rouges et clochettes de bronze.',image:'voile-defunts.webp',color:'#d9c2c0'}
   ];
   const chosenFestivalCostume=()=>festivalCostumes.find(c=>c.id===story.festivalCostume)||null;
   const fashionFittingKey='koreaboo-hana-seoul-style';
@@ -2181,12 +2181,27 @@
     resetKeys();
     KoreaRecit.jouer({diapos:KoreaRecit.prologue,nom:'Prologue de Hana',fin});
   }
+  // La rue se dessine seulement quand toutes ses images sont là. Si le joueur va plus vite
+  // que le téléchargement, l'écran de chargement prend le relais.
+  let ruePrete=false;
+  function devoiler(loading,fin){
+    const screen=$('#streetLoading'),reveal=()=>{loading.close();fin?.();};
+    if(reducedMotion.matches||!screen.animate)reveal();
+    else screen.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out'}).finished.then(reveal,reveal);
+  }
+  function avecLaRue(suite){
+    const pret=()=>{ruePrete=true;resize();if(welcome.hidden)draw();};
+    if(ruePrete||loader.rueLa){if(!ruePrete)pret();suite();return;}
+    resetKeys();
+    loader.rue(loading=>{pret();devoiler(loading,suite);});
+  }
+  const nouvelleHistoire=()=>!prologueVu&&!story.completed.length&&!cafeTutorial.order;
   function startGame(){
     showWelcome(false);
     // Une nouvelle histoire s'ouvre sur le prologue. Les parties déjà commencées reprennent directement.
-    if(!prologueVu&&!story.completed.length&&!cafeTutorial.order){
-      montrerPrologue(()=>{prologueVu=true;saveJson(prologueKey,{vu:true});startSound();toast('Trois jours avant le festival · Retrouve Yuna au Sakura Café');});
-    }else startSound();
+    if(nouvelleHistoire()){
+      montrerPrologue(()=>{prologueVu=true;saveJson(prologueKey,{vu:true});startSound();avecLaRue(()=>toast('Trois jours avant le festival · Retrouve Yuna au Sakura Café'));});
+    }else{startSound();avecLaRue(()=>{});}
   }
   function relancer(action){
     // La page repart d'un état propre, sans les raccourcis d'essai de l'adresse.
@@ -2211,7 +2226,7 @@
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();
   });
   $('#journal').onclick=()=>{menu.close();showJournal();};
-  $('#customButton').onclick=()=>{menu.close();openCustomize(false);};
+  $('#customButton').onclick=()=>{menu.close();avecLaRue(()=>openCustomize(false));};
   $('#prologueButton').onclick=()=>{menu.close();montrerPrologue();};
   $('#newGameButton').onclick=()=>{menu.close();openNewGame();};
   const screenButton=$('#screenButton');
@@ -2241,6 +2256,7 @@
       drawWelcome(dt);
       requestAnimationFrame(frame);return;
     }
+    if(!ruePrete){requestAnimationFrame(frame);return;}
     if(!menu.open&&!document.hidden&&!(transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready))lastFrame+=dt*1000;
     // Keep the fully opaque layer responsive without redrawing the hidden
     // street on every frame during a download or a network error.
@@ -2254,11 +2270,12 @@
     updateHud();
     const life = window.KoreaStreetLife;
     if(!$('#streetLoading .load-failure').hidden)return;
+    const lieu=params.get('lieu'),accueil=!lieu&&!params.has('meteo')&&!params.has('jouer');
     loader.launch(loading=>{
+        ruePrete=!accueil;
         resize();
         window.HongdaeDistrict.progress(questCount());
-        const lieu=params.get('lieu');
-        showWelcome(!lieu&&!params.has('meteo')&&!params.has('jouer'));
+        showWelcome(accueil);
         const pin=venues.find(v=>v.id===lieu);
         if(pin?.street==='residential'){
           const district=streets.residential;
@@ -2273,10 +2290,8 @@
         if(welcome.hidden)draw();else drawWelcome(0);
         requestAnimationFrame(frame);
         if(pin?.street==="residential")return;
-        const screen=$('#streetLoading');
-        const reveal=()=>{loading.close();if(!welcome.hidden)$('#play').focus({preventScroll:true})};
-        if(reducedMotion.matches||!screen.animate)reveal();
-        else screen.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out'}).finished.then(reveal,reveal);
-      });
+        devoiler(loading,()=>{if(!welcome.hidden)$('#play').focus({preventScroll:true})});
+        if(accueil)loader.prepare(nouvelleHistoire()?KoreaRecit.precharge(KoreaRecit.prologue[0]):null);
+      },accueil);
   });
 })();

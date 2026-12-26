@@ -179,7 +179,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-
 }
 /* Continue the street reflections behind the portrait menu, without repeating the cast. */
 @media (max-aspect-ratio: 91/100){
-  #welcome:before{content:'';position:absolute;inset:31% -2% -2%;background:linear-gradient(#130f21 0%,#180f29b0 46%,#120c20a6),url(assets/hana/lune-rouge.png) left bottom / 326% auto no-repeat;filter:blur(4px)}
+  #welcome:before{content:'';position:absolute;inset:31% -2% -2%;background:linear-gradient(#130f21 0%,#180f29b0 46%,#120c20a6),url(assets/hana/lune-rouge.webp) left bottom / 326% auto no-repeat;filter:blur(4px)}
 }
 @media (prefers-reduced-motion:no-preference){
   #welcome .opening{animation:revealMenu .85s both ease-out}
@@ -214,7 +214,7 @@ dialog small,.tips,.touch-help{font-size:12px;color:var(--muted)}
 @media(max-height:500px){dialog{width:min(680px,95vw);padding:12px 20px}.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0}.mix{margin:6px 0;padding:4px 0}.menu-top{float:right}h1{font-size:25px}dialog p{margin:4px 0}.menu-grid button{padding:4px 8px}.card{padding:15px}}
 .fitting{display:grid;align-items:center;gap:12px;grid-template-columns:30% 1fr}
 .look-preview{position:sticky;top:10px;display:grid;gap:6px}
-#hanaPortrait{background:url(assets/hana/portrait.png) 100% 0 / 200% 200%;border-radius:var(--radius);aspect-ratio:1}
+#hanaPortrait{background:url(assets/hana/portrait.webp) 100% 0 / 200% 200%;border-radius:var(--radius);aspect-ratio:1}
 #portrait{width:100%;border-radius:var(--radius);background:linear-gradient(#efcdff52,#ba8cf443)}
 @media(max-height:500px){#hanaPortrait{display:none}}
 .fitting .field:first-child{grid-column:1/-1}

@@ -94,7 +94,7 @@
     const road=ResidentialRoad.create(scale,width);
     const present=(id,scheduled)=>KoreaStreetLife.present(id,scheduled);
     const resources=()=>{
-      if(!people.src)people.src='assets/residential/habitants.png';
+      if(!people.src)people.src='assets/residential/habitants.webp';
       if(!foliage.src)foliage.src='assets/residential/feuillage-printemps.webp';
       if(!coureurs.src)coureurs.src='assets/residential/coureurs.webp';
     return [people,foliage,coureurs,...road.resources()];

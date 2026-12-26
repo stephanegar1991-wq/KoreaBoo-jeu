@@ -10,7 +10,7 @@
   ];
   const byName=Object.fromEntries(dancers.map(d=>[d.name,d]));
   const atlas=new Image();
-  function prepare(){if(!atlas.src)atlas.src='assets/studio/dancers.png';return [atlas];}
+  function prepare(){if(!atlas.src)atlas.src='assets/studio/dancers.webp';return [atlas];}
   const lines=[
     ['Seo-jin',"Salut ! Tu dois être Hana ? Yuna m'a parlé de toi.",'sourire'],
     ['Hana',"Oui, elle m'a dit que vous cherchiez une danseuse pour le festival.",'sourire'],
