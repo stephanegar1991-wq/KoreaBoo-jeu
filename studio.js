@@ -87,8 +87,12 @@
     function hit(i){
       if(ended||pausedAt!==null)return;
       const r=danse.frappe(i,clock());
-      if(!r){feedback.textContent='Garde le tempo';return}
-      const delta=r.ecart;onStep?.({lane:i,score:danse.score});if(r.aide)salue(r.aide);
+      const son=window.HongdaeAudio;
+      if(!r){feedback.textContent='Garde le tempo';son.joue('tape');return}
+      const delta=r.ecart;
+      // Un pas parfait claque des doigts, un pas juste tape dans les mains : on entend sa précision sans regarder.
+      if(r.pas.double||delta<=.05)son.joue('snap');if(r.pas.double||delta>.05)son.joue('clap',{vol:delta<=.10?1:delta<=.16?.8:.5});if(r.aide)son.joue('amis',{vol:.6});
+      onStep?.({lane:i,score:danse.score});if(r.aide)salue(r.aide);
       feedback.textContent=r.pas.double?'Pas étoile !':delta<=.05?'Parfait !':delta<=.10?'Excellent !':delta<=.16?'Bien !':'Presque !';
       const pad=host.querySelector('[data-lane="'+i+'"]');pad?.animate([{filter:'brightness(1.7)'},{filter:'brightness(1)'}],{duration:180});
     }
@@ -103,7 +107,7 @@
       if(ended)return;
       const t=clock();onTime?.(t);
       const pad=navigator.getGamepads?.()?.find?.(p=>p?.connected);if(pad){const map=[[14,2],[13,0],[12,3],[15,1]];map.forEach((ids,i)=>{const held=ids.some(id=>pad.buttons[id]?.pressed);if(held&&!padHeld[i])hit(i);padHeld[i]=held;});}
-      for(const fait of danse.avance(t)){feedback.textContent=secours[fait];if(fait==='etoile')peintEtoiles();else if(fait!=='rate')salue(fait);if(fait!=='rate')onStep?.({lane:null,score:danse.score});}
+      for(const fait of danse.avance(t)){feedback.textContent=secours[fait];if(fait==='etoile')peintEtoiles();else if(fait!=='rate')salue(fait);window.HongdaeAudio.joue(fait==='rate'?'sourd':fait==='etoile'?'energie':'amis',{vol:fait==='rate'?.4:.6});if(fait!=='rate')onStep?.({lane:null,score:danse.score});}
       // Seo-jin montre la touche à l'instant où il faut appuyer.
       const guide=notes.find(n=>n.status===null&&danse.montre(n)&&Math.abs(n.at-t)<.17)?.lane??-1;
       if(guide!==montree){pads[montree]?.classList.remove('montre');pads[guide]?.classList.add('montre');montree=guide;}

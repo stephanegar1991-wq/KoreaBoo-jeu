@@ -71,6 +71,7 @@
       });
     }
     function affiche(i){
+      if(index>=0)window.HongdaeAudio?.touche?.('page');
       minuteries.forEach(clearTimeout);minuteries.clear();
       const d=diapos[i],precedente=diapos[index];index=i;visibles=0;
       const vue=document.createElement('div');vue.className='recit-vue'+(d.sombre?' sombre':'')+(d.carton?' carton':'');

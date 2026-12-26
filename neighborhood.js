@@ -103,6 +103,7 @@
     const step=u<6?u:u<7?6+(u-6)*(1-(u-6)*.5):6.5;
     const catX=7950+dir*(step-3.25)*91;
     const catPose=u<7?Math.floor(step*7.7)%5:u<8?5:u<13?(sin(u*5)>.15?5:6):u<21?7:5;
+    window.HongdaeAudio?.animal?.('chat',catX);
     act('cat',catPose,catX,893,57,.019*sin(t*3),dir,sin(t*3)*.65);
     {
       const raw=(t*113+9770)%(11600+3240*(window.HongdaeDistrict?.extra||0))-280;

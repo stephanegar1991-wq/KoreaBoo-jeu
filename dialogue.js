@@ -72,7 +72,7 @@
 
   // --- Scène ----------------------------------------------------------------
   let api=null,vue=null,actif=false,pret=false,pretA=0,auto=false,passe=false,image=0,suite=0,ordre=0;
-  let phrase='',places=[null,null];
+  let phrase='',voix=null,places=[null,null];
   const silhouettes=new Map(),connus=new Set(),journal=[];
   const $=s=>vue.querySelector(s),fiche=s=>api.sheet.querySelector(s);
   const boutons=()=>[...fiche('#sheetActions').children];
@@ -133,7 +133,7 @@
   function dit(nom,texte,{humeur,tenue=null,tous=false}={}){
     if(!actif)ouvre();
     cancelAnimationFrame(image);clearTimeout(suite);
-    phrase=window.KoreaCarnet.typo(texte);pret=false;
+    phrase=window.KoreaCarnet.typo(texte);pret=false;voix=nom;
     const ici=api.interlocuteur(),ton=humeur||devine(texte),hana=nom==='Hana',qui=fixes[nom]||ici;
     // Une voix sans dessin connu garde son nom, sans prendre l'apparence de quelqu'un d'autre.
     const dessine=fixes[nom]||ici.qui,elle=heroine(tenue),lui=nom&&!hana&&dessine?interlocuteur(nom,ici):null;
@@ -180,7 +180,8 @@
       if(avant!==null)ecoule+=Math.min(.12,(now-avant)/1000);avant=now;
       const debut=n;while(n<phrase.length&&instants[n]<=ecoule)n++;
       if(n>=phrase.length){finit();return;}
-      if(n!==debut)montre(n);image=requestAnimationFrame(tour);
+      if(n!==debut){montre(n);if(/[\p{L}\p{N}]/u.test(phrase[n-1]))window.HongdaeAudio?.lettre?.(voix);}
+      image=requestAnimationFrame(tour);
     };
     image=requestAnimationFrame(tour);
   }
@@ -201,7 +202,8 @@
     if(!actif)return;
     if(!seul&&passe){regle('passer',false);if(!pret)finit();return;}
     if(!pret){finit();return;}
-    const b=boutons();if(b.length===1)b[0].click();
+    // En lecture automatique, les répliques s'enchaînent sans bruit de bouton.
+    const b=boutons();if(b.length===1){b[0].click();if(seul)window.HongdaeAudio?.touche?.();}
   }
   function regle(quoi,etat){
     if(quoi==='passer')passe=etat;else auto=etat;
@@ -213,7 +215,7 @@
   function historique(ouvert){
     const h=$('.vn-historique');if(h.hidden!==ouvert)return;
     if(ouvert){
-      regle('passer',false);clearTimeout(suite);
+      regle('passer',false);clearTimeout(suite);window.HongdaeAudio?.touche?.('page');
       const liste=$('.vn-lignes');
       liste.replaceChildren(...journal.map(({nom,texte,couleur,choix})=>{
         const p=document.createElement('p');p.className=choix?'choix':nom?'':'recit';

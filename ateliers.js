@@ -27,13 +27,15 @@
     lanternes:'<path d="M4 8q20 10 40 0" fill="none" stroke="#f2dcc0" stroke-width="1.5"/><ellipse cx="13" cy="23" rx="8" ry="9" fill="#ff8b4d"/><ellipse cx="34" cy="24" rx="8" ry="9" fill="#ffcf73"/><path d="M13 32v7M34 33v7" stroke="#e0607f" stroke-width="2"/><path d="M8 23h10M29 24h10" stroke="#fff6" stroke-width="1.5"/>',
     biscuits:'<circle cx="18" cy="28" r="12" fill="#d79a55"/><circle cx="32" cy="20" r="11" fill="#e7b06a"/><g fill="#6b3a24"><circle cx="14" cy="26" r="1.8"/><circle cx="21" cy="32" r="1.8"/><circle cx="29" cy="17" r="1.8"/><circle cx="35" cy="22" r="1.8"/><circle cx="19" cy="23" r="1.5"/></g>'
   };
+  // Le bruit de ce que Hana vient de toucher remplace le petit clic du bouton.
+  const son=(nom,options)=>window.HongdaeAudio?.touche?.(nom,options);
   function market(host,{bouton,valider}){
     const q=Object.fromEntries(C.rayon.map(a=>[a.id,0]));
     host.innerHTML='<div class="atelier at-market">'+consigne('Budget',C.wons(C.budget)+'. Les grands paquets reviennent moins cher, et un petit extra ferait plaisir à l’équipe.')+
       '<div class="at-besoins" aria-live="polite">'+C.besoins.map(b=>'<span data-besoin="'+b.id+'">'+b.nom+' <b></b></span>').join('')+'</div>'+
       '<div class="at-rayon">'+C.rayon.map(a=>'<div class="at-article'+(a.extra?' at-extra':'')+'" data-article="'+a.id+'"><svg viewBox="0 0 48 48" aria-hidden="true">'+dessins[a.besoin||a.id]+'</svg><strong>'+a.nom+'</strong><span>'+C.wons(a.prix)+'</span><div class="at-pas"><button type="button" data-moins="'+a.id+'" aria-label="Retirer : '+a.nom+'">−</button><output>0</output><button type="button" data-plus="'+a.id+'" aria-label="Ajouter : '+a.nom+'">+</button></div></div>').join('')+'</div>'+
       '<div class="at-caisse"><div class="at-jauge"><i></i></div><p aria-live="polite"></p></div></div>';
-    const payer=bouton('Passer en caisse',()=>{const p=C.panier(q);if(p.pret)valider({extra:p.extras[0]||null,reste:p.reste});});
+    const payer=bouton('Passer en caisse',()=>{const p=C.panier(q);if(p.pret)son('caisse');if(p.pret)valider({extra:p.extras[0]||null,reste:p.reste});});
     const caisse=host.querySelector('.at-caisse p'),jauge=host.querySelector('.at-jauge');
     function affiche(){
       const p=C.panier(q),trop=p.total>C.budget;
@@ -46,7 +48,7 @@
       caisse.textContent='Total : '+C.wons(p.total)+' · '+(trop?'Il manque '+C.wons(-p.reste)+'. Les grands paquets reviennent moins cher.':p.manque.length?'Il reste '+C.wons(p.reste):'La liste est complète, il reste '+C.wons(p.reste)+(p.extras.length||p.reste<5000?'.':'. De quoi ajouter une surprise ?'));
       payer.disabled=!p.pret;
     }
-    host.querySelectorAll('[data-plus],[data-moins]').forEach(b=>b.onclick=()=>{const id=b.dataset.plus||b.dataset.moins;q[id]=Math.max(0,q[id]+(b.dataset.plus?1:-1));affiche();});
+    host.querySelectorAll('[data-plus],[data-moins]').forEach(b=>b.onclick=()=>{const id=b.dataset.plus||b.dataset.moins;son('panier',b.dataset.plus?{}:{vol:.6,rate:.9});q[id]=Math.max(0,q[id]+(b.dataset.plus?1:-1));affiche();});
     affiche();
   }
 
@@ -72,8 +74,8 @@
       vider();bouton('Réécouter les commandes',()=>{rate=true;rappel();},false);
       host.querySelectorAll('[data-servir]').forEach(b=>b.onclick=()=>{
         const nom=b.dataset.servir;
-        if(nom!==plat.ami){rate=true;host.querySelector('.at-reponse').textContent=nom+' : Ça a l’air bon, mais ce n’est pas ma commande.';b.classList.add('non');return;}
-        if(!rate)justes.push(nom);
+        if(nom!==plat.ami){rate=true;son('sourd',{vol:.6});host.querySelector('.at-reponse').textContent=nom+' : Ça a l’air bon, mais ce n’est pas ma commande.';b.classList.add('non');return;}
+        son('tasse');if(!rate)justes.push(nom);
         rate=false;n++;
         const merci=nom+' : C’est exactement ça, merci !';
         if(n<ordre.length)service(merci);else valider({justes});
@@ -101,7 +103,7 @@
       const moyenne=ecarts.length?ecarts.reduce((a,b)=>a+b,0)/ecarts.length:0;
       reponse.textContent=texte||(fini()?(moyenne<3.6?'Eun : Quel geste sûr ! On dirait que tu as fait ça toute ta vie.':'Eun : C’est vivant, on sent la main derrière. Je l’adore.'):'Trait '+(trait+1)+' sur '+mot.traits.length);
     }
-    function avance(){trait=Math.min(mot.traits.length,trait+1);pas=0;trace=false;etat();}
+    function avance(){if(!trace)son('trait');trait=Math.min(mot.traits.length,trait+1);pas=0;trace=false;etat();}
     function recommence(){trait=pas=0;trace=false;ecarts=[];etat();}
     host.querySelectorAll('[data-mot]').forEach(b=>b.onclick=()=>{mot=C.mots.find(m=>m.id===b.dataset.mot);recommence();});
     host.querySelectorAll('[data-encre]').forEach(b=>b.onclick=()=>{encre=C.encres.find(e=>e.id===b.dataset.encre);etat();});
@@ -110,7 +112,7 @@
     canvas.onpointerdown=e=>{
       e.preventDefault();if(fini())return;
       if(loin(lieu(e),S.points(mot.traits[trait])[pas])>15){etat('Pars du point lumineux.');return;}
-      trace=true;try{canvas.setPointerCapture(e.pointerId);}catch{}
+      trace=true;son('trait');try{canvas.setPointerCapture(e.pointerId);}catch{}
     };
     canvas.onpointermove=e=>{
       if(!trace||fini())return;
@@ -157,8 +159,8 @@
       fin.disabled=!choix.every(Boolean);
     }
     host.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{place=+b.dataset.place;etat();});
-    host.querySelectorAll('[data-fleur]').forEach(b=>b.onclick=()=>{choix[place]=b.dataset.fleur;const libre=choix.findIndex(x=>!x);if(libre>=0){const f=C.fleurs.find(x=>x.id===b.dataset.fleur);place=libre;etat();reponse.textContent=f.nom+' : '+f.sens+'.';}else etat();});
-    host.querySelectorAll('[data-ruban]').forEach(b=>b.onclick=()=>{ruban=b.dataset.ruban;etat();});
+    host.querySelectorAll('[data-fleur]').forEach(b=>b.onclick=()=>{son('bouquet');choix[place]=b.dataset.fleur;const libre=choix.findIndex(x=>!x);if(libre>=0){const f=C.fleurs.find(x=>x.id===b.dataset.fleur);place=libre;etat();reponse.textContent=f.nom+' : '+f.sens+'.';}else etat();});
+    host.querySelectorAll('[data-ruban]').forEach(b=>b.onclick=()=>{son('tissu');ruban=b.dataset.ruban;etat();});
     boucle(t=>{const {c,w,h}=S.toile(canvas);S.festival(c,w,h,t,{...decor,bouquets:choix,ruban,costume:null,troupe:false,public:false,effets:false,ferveur:.25,bas:.9,haut:.98});});
     etat();
   }
@@ -180,8 +182,8 @@
       reponse.textContent=n===2?'Jun : Voilà ! On croirait que ce costume a été cousu pour toi.':n===1?'Jun : Tu y es presque. '+(accessoire===juste.accessoire?'Compare la couleur des lèvres avec celle du miroir.':'Regarde ce qui brille dans tes cheveux, sur l’image.'):'Jun : C’est joli, mais je ne retrouve pas ton costume. Regarde les cheveux et les lèvres dans le miroir.';
     },false),fin=bouton('C’est ma tenue de scène',()=>valider({accessoire,teinte}));
     function etat(){choisir(host,'data-accessoire',accessoire||'');choisir(host,'data-teinte',teinte||'');fin.disabled=avis.disabled=!(accessoire&&teinte);}
-    host.querySelectorAll('[data-accessoire]').forEach(b=>b.onclick=()=>{accessoire=b.dataset.accessoire;reponse.textContent='';etat();});
-    host.querySelectorAll('[data-teinte]').forEach(b=>b.onclick=()=>{teinte=b.dataset.teinte;reponse.textContent='';etat();});
+    host.querySelectorAll('[data-accessoire]').forEach(b=>b.onclick=()=>{son('poudrier');accessoire=b.dataset.accessoire;reponse.textContent='';etat();});
+    host.querySelectorAll('[data-teinte]').forEach(b=>b.onclick=()=>{son('pinceau-doux');teinte=b.dataset.teinte;reponse.textContent='';etat();});
     etat();
   }
 
@@ -199,10 +201,10 @@
     function etat(){for(const cle of ['fond','place','cadre'])choisir(host,'data-'+cle,p[cle]);reglages.forEach(b=>{b.disabled=phase!=='pose';});}
     for(const cle of ['fond','place','cadre'])host.querySelectorAll('[data-'+cle+']').forEach(b=>b.onclick=()=>{p[cle]=b.getAttribute('data-'+cle);etat();dessine();});
     function pose(){phase='pose';canvas.style.filter='';reponse.textContent='';vider();bouton('Tout le monde est prêt',vise).focus({preventScroll:true});etat();dessine();}
-    function vise(){phase='vise';t0=horloge;reponse.textContent='Bomi : Je fais la mise au point… Déclenche quand l’image est nette !';vider();bouton('Déclencher',declenche).focus({preventScroll:true});etat();}
+    function vise(){son('viseur');phase='vise';t0=horloge;reponse.textContent='Bomi : Je fais la mise au point… Déclenche quand l’image est nette !';vider();bouton('Déclencher',declenche).focus({preventScroll:true});etat();}
     function declenche(){
       if(phase!=='vise')return;
-      net=Math.round(100*(1-flou(horloge-t0)));phase='tirage';window.HongdaeAudio?.objectSound?.('photobooth');
+      net=Math.round(100*(1-flou(horloge-t0)));phase='tirage';son('declic');
       canvas.style.filter=net>=70?'':'blur('+((100-net)/100*3).toFixed(1)+'px)';
       if(!calme?.matches)host.querySelector('.at-eclair').animate?.([{opacity:.95},{opacity:0}],{duration:450,easing:'ease-out'});
       reponse.textContent=net>=85?'Bomi : Parfaite ! Na-ri a fermé les yeux, mais ça, on n’y peut rien.':net>=70?'Bomi : Très belle. On sent que vous vous amusez.':'Bomi : Un peu floue… mais pleine de vie. Tu la gardes ?';
@@ -218,6 +220,8 @@
   // Maintenir pour monter, relâcher pour descendre. Paroles originales du projet.
   const melodie=[[1.2,2.7,.35],[2.9,4.2,.55],[4.4,5.9,.72],[6.4,7.7,.5],[7.9,9.1,.3],[9.3,10.8,.45],[11.3,12.5,.62],[12.7,13.8,.82],[14,15.3,.6],[15.8,17,.42],[17.2,19.3,.7]];
   const paroles=[[0,'Sous les lanternes de Hongdae'],[5.9,'la nuit n’est plus si noire'],[10.9,'une main pour me guider'],[15.5,'une chanson pour y croire']];
+  // Les notes de la mélodie, dans le ton de la musique du karaoké.
+  const gamme=[0,2,5,7,9,12,14];
   const DUREE=20;
   const hauteur=t=>melodie.find(([a,b])=>t>=a&&t<=b)?.[2]??null;
   function karaoke(host,{bouton,vider,portrait,valider}){
@@ -242,7 +246,7 @@
         vitesse+=((appui?1.15:-1.05)-vitesse)*(1-Math.exp(-dt*6.5));voix=Math.max(.04,Math.min(.96,voix+vitesse*dt*.75));
         if(voix<=.04||voix>=.96)vitesse*=.5;
         const rang=melodie.findIndex(([a,b])=>t>=a&&t<=b);
-        if(rang>=0&&rang!==chantee){chantee=rang;const [a,b,v]=melodie[rang];window.HongdaeAudio?.note?.(262*2**(Math.round(v*14)/12),.07,b-a+.3);}
+        if(rang>=0&&rang!==chantee){chantee=rang;const [a,b,v]=melodie[rang];window.HongdaeAudio?.note?.(247*2**(gamme[Math.round((v-.3)*12)]/12),.07,b-a+.3);}
         const note=hauteur(t);if(note!==null){total+=dt;if(Math.abs(voix-note)<.13)bon+=dt;}
         traine.push([t,voix,note!==null&&Math.abs(voix-note)<.13]);while(traine[0][0]<t-1.6)traine.shift();
         const {c,w,h}=S.toile(canvas),X=u=>w*(.24+(u-t)*.15),Y=v=>h*(.9-.8*v);
@@ -261,6 +265,7 @@
       });
     }
     function resultat(duo,justesse){
+      son(justesse>=45?'amis':'laugh');
       const mot=justesse>=75?'La salle entière reprend le refrain avec vous !':justesse>=45?'Vous riez autant que vous chantez. C’est ça, un bon karaoké.':'Personne n’a chanté juste, et tout le monde en redemande.';
       host.innerHTML='<div class="atelier at-karaoke"><div class="at-commande">'+portrait(duo)+'<div><strong>Hana et '+duo+' · '+justesse+'\u00a0%</strong><p>'+C.typo(mot)+'</p></div></div></div>';
       vider();bouton('Finir la soirée ensemble',()=>valider({duo,justesse})).focus({preventScroll:true});bouton('Changer de duo',partenaire,false);
@@ -287,9 +292,9 @@
     function joue(i){
       if(!ecouteJoueur||!vivant)return;
       eclaire(i);
-      if(series[serie][index]!==i){montre('Presque. Regarde encore une fois…');return;}
+      if(series[serie][index]!==i){son('sourd',{vol:.6});montre('Presque. Regarde encore une fois…');return;}
       if(++index<series[serie].length)return;
-      etapes[serie].classList.add('fait');ecouteJoueur=false;
+      son('conseil',{delai:.35});etapes[serie].classList.add('fait');ecouteJoueur=false;
       if(++serie<series.length)montre('Oui, c’est ça ! La suite…');
       else{reponse.textContent='Le geste est revenu, entier.';attendre(700).then(()=>vivant&&valider({}));}
     }

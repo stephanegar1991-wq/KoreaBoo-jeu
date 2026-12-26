@@ -117,6 +117,7 @@
     // Texte de l'enseigne lumineuse, ou rien si le chat n'attend pas Hana.
     const chat=()=>etat('chat')==='demande'?'Approcher le chat':etat('chat')==='fait'?'Caresser '+nomDuChat(carnet):null;
     function approcher(){
+      window.HongdaeAudio?.joue?.('chat',{delai:.5});
       if(etat('chat')==='fait'){
         api.parle(null,nomDuChat(carnet)+' vient frotter sa tête contre la main de Hana, puis reprend sa ronde comme si de rien n’était.',api.closeSheet,'À bientôt');return;
       }
@@ -128,7 +129,7 @@
         ()=>convainc(null,['Le museau du chat frémit. Il a senti le poisson.'],[
           {texte:'Avancer la main pour le caresser',reaction:['Il s’éloigne d’un mètre, très digne. Puis il se rassoit.']},
           {texte:'Poser le poisson et regarder ailleurs',juste:true,reaction:['Un petit bruit croquant. Quand Hana tourne la tête, il ne reste plus une miette.']}
-        ],()=>{change('chat','trouve');api.closeSheet();api.toast('Le chat a mangé. Jiho sera soulagé !');},'Bon appétit')),'Continuer');
+        ],()=>{window.HongdaeAudio?.joue?.('bouchee',{vol:.6});change('chat','trouve');api.closeSheet();api.toast('Le chat a mangé. Jiho sera soulagé !');},'Bon appétit')),'Continuer');
     }
 
     const seule=nom=>{const p=propositions[nom]?.();return p?[p]:[];};

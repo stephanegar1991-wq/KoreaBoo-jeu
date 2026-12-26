@@ -551,7 +551,7 @@
       saveJson('koreaboo-hongdae-story', story);
       refreshTrackedQuest();
       updateHud();
-      accomplie(mission.name,message);
+      accomplie(mission.name,message,'reussite');
     } else {
       toast(message || 'Tu as déjà préparé cette partie de la fête.');
     }
@@ -559,7 +559,8 @@
 
   // Carte de fin de mission : ce qu'elle a apporté, et où aller ensuite. Elle ne bloque jamais le jeu.
   let accomplieTimer;
-  function accomplie(titre,texte){
+  function accomplie(titre,texte,bruit='reussite-petite'){
+    HongdaeAudio.touche(bruit);
     const carte=$('#accomplie'),gains=chapitre.gains(),suite=trackedMission()||availableJournalMissions()[0];
     const ligne=(balise,classe,contenu)=>{const n=document.createElement(balise);n.className=classe;n.textContent=contenu;return n;};
     clearTimeout(toastTimer);$('#toast').classList.remove('show');
@@ -1024,7 +1025,7 @@
     const x=player.x+player.w/2;
     audio.updateAudio({street,walking:player.anim!=='idle'&&player.onGround,running:player.anim==='run',
       phase:player.walk,time:lastFrame/1000,x,residential:!!district,
-      room:currentShop?.id,fridgeX:currentShop?.id==='market'?stations[roomIndex()][1]*segmentW:0,
+      room:currentShop?.id,largeur:segmentW,voisin:returnScene,dialogue:KoreaDialogue.actif,transport:street?HongdaeBus.info(scene):null,parapluie:avatar.umbrella>=0&&HongdaeBus.cover>.5,
       flock:district?.road.flock,concert:questCount()===quests.length&&festival.day>festivalDays,
       traffic:district?district.road.rider:life.traffic(lastFrame/1000,worldW),
       cars:district?district.road.cars:street?life.vehicles(lastFrame/1000,worldW):[],
@@ -1125,11 +1126,11 @@
   }
   function startCoffee(){
     if(!SakuraExpansion.hasAccess()||!SakuraExpansion.behind(player.x+player.w/2,player.y+player.h,segmentW,viewH))return;
-    if(portraitIndex()!==4){audio.objectSound('coffee');if(!chapitre.espresso())toast('Un espresso prêt à servir !');return;}
+    if(portraitIndex()!==4){audio.cafe();if(!chapitre.espresso())toast('Un espresso prêt à servir !');return;}
     const {u}=playerUV();
     beginCafeWalk([[u,.699],[.878,.699]],'Hana rejoint la machine',()=>{
       player.dir=1;cafeSequence={phase:'coffee',label:'Préparation de l’espresso',time:0,pose:{kind:'coffee',time:0}};
-      audio.objectSound('coffee');
+      audio.cafe();
     });
   }
   function startSeat(key,done){
@@ -1194,6 +1195,7 @@
       return true;
     }
     const sitting=seq.phase==='sitting',duration=reducedMotion.matches?.2:.85;
+    if(!seq.time)audio.joue(sitting?'assise':'debout');
     seq.time+=dt;const q=clamp(seq.time/duration,0,1),e=q*q*(3-2*q),amount=sitting?e:1-e;
     placeCafe(seq.seat.u,seq.seat.approach+(seq.seat.v-seq.seat.approach)*amount);
     seq.pose={kind:'sit',amount,time:seq.time,stool:seq.seat.stool};
@@ -1477,7 +1479,7 @@
 
   function startTransition(destination, apply, crossing=null) {
     if (transition) return;
-    if(!crossing&&!destination.bus)audio.door();
+    if(!crossing&&!destination.bus)audio.door(destination.shop?.id||currentShop?.id);
     audio.prepareMusic(destination.district?'residential':destination.shop?.id);
     const loading=loader.travel(destination,()=>{
       if(destination.bus){HongdaeBus.cancel();player.y=ground-player.h;player.anim='idle';poseNeuve();movement.turn=0;movement.back=false}
@@ -1563,7 +1565,9 @@
   }
 
   const sheetModes=['dialogue','vn-pret','vn-recit','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','bilan-ouvert'];
-  function openSheet(title, tag, body, actions = []) {
+  // bruit : le papier qu'on entend quand la fiche s'ouvre. Une conversation s'ouvre sans bruit.
+  function openSheet(title, tag, body, actions = [], bruit = 'feuille') {
+    if(title&&!sheet.classList.contains('open'))HongdaeAudio.touche(bruit);
     DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();
     clearTimeout(toastTimer);$('#toast').classList.remove('show');cacheAccomplie();
     sheet.classList.remove(...sheetModes);
@@ -1595,7 +1599,10 @@
     },0);
   }
 
-  function closeSheet() { DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();sheet.classList.remove('open',...sheetModes);stage.inert=false;afficheEtat(); }
+  function closeSheet() {
+    if(sheet.classList.contains('open')&&$('#journal-panel'))HongdaeAudio.touche('carnet-ferme');
+    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();sheet.classList.remove('open',...sheetModes);stage.inert=false;afficheEtat();
+  }
 
   function interact() {
     if (transition || menu.open || !welcome.hidden || sheet.classList.contains('open')) return;
@@ -1780,13 +1787,14 @@
     openSheet('Répétition','DREAM DANCE STUDIO','<div id="dance-game"></div>');
     sheet.classList.add('studio-rhythm');
     studioButton('Quitter la répétition',()=>{closeSheet();toast('Tu peux reprendre l’entraînement auprès de Seo-jin.');},false);
-    DreamStudio.rhythm($('#dance-game'),{slow,window:KoreaCarnet.aisance(0),aides:chapitre.aides(),etoiles:chapitre.etoiles(),volume:audio.enabled?audio.levels.music*.8:0,onFinish:result=>{
+    DreamStudio.rhythm($('#dance-game'),{slow,window:KoreaCarnet.aisance(0),onStep:({lane})=>{if(lane!==null&&Math.random()<.3)audio.joue('crissement',{vol:.7,pan:(lane-1.5)*.15});},aides:chapitre.aides(),etoiles:chapitre.etoiles(),volume:audio.enabled?audio.levels.music*.8:0,onFinish:result=>{
       // L'étoile se paie à la fin : quitter en cours de route ne coûte rien.
       const paye=coute(free);if(paye)chapitre.depense();
       studio.xp=(studio.xp||0)+10+Math.round(result.accuracy/5);studio.best=Math.max(studio.best||0,result.accuracy);studio.practice=(studio.practice||0)+1;
       if(free&&rehearsalPending()){festival.rehearsed=true;if(festivalRestReady())markJournalNews();saveFestival();}
       if(!free){studio.stage='after';studio.line=0; }
       saveStudio();
+      if(result.accuracy>=55)audio.touche('amis');
       openSheet('Répétition terminée','DREAM DANCE STUDIO',`<div class="dance-result"><strong>${result.rank}</strong><span>${result.accuracy}% de précision</span></div><div class="studio-summary"><span>${result.score} points</span><span>Combo max : ${result.best}</span><span>Danse : ${studio.xp} XP</span>${[...chapitre.apports(result),...(paye?['Énergie −1 ★']:[])].map(x=>`<span class="apport">${KoreaCarnet.typo(x)}</span>`).join('')}${chapitre.gains().map(g=>`<span>${g}</span>`).join('')}</div><p>${free?'Bien joué ! Tu peux revenir quand tu veux.':'Seo-jin est ravie de t’avoir fait danser avec les filles.'}</p>`);
       sheet.classList.add('atelier-ouvert');
       studioButton(free?'Terminer':'Retrouver Seo-jin',()=>free?closeSheet():studioDialogue(true));
@@ -1848,7 +1856,7 @@
     const cards=[...$('#sheetBody').querySelectorAll('[data-costume]')];
     cards.forEach((card,i)=>{
       card.addEventListener('click',()=>{
-        selected=festivalCostumes.find(c=>c.id===card.dataset.costume)||selected;
+        audio.touche('cintre');selected=festivalCostumes.find(c=>c.id===card.dataset.costume)||selected;
         $('#costumePreview').innerHTML=costumeArt(selected);
         $('#costumeName').textContent=selected.name;
         $('#costumeDescription').textContent=selected.description;
@@ -1867,7 +1875,7 @@
     dialogue('Minji','Parfait ! Je te la mets de côté pour le festival.',{humeur:'sourire',tenue:costume.id,tous:true});
     studioButton('Réserver « '+costume.name+' »',()=>{
       if(!fittingAvailable()||!festivalCostumes.some(c=>c.id===costume.id))return;
-      story.festivalCostume=costume.id;
+      audio.touche('tissu',{vol:1.6});story.festivalCostume=costume.id;
       saveJson('koreaboo-hongdae-story',story);
       fittingIntroduced=true;saveJson(fashionFittingKey,{introduced:true});
       closeSheet();
@@ -1918,7 +1926,7 @@
     dialogue(null,festival.day===festivalDays?'Tout est prêt. Demain soir, Hana montera sur scène avec la troupe.':'Une journée de préparatifs bien remplie. Hana peut se reposer et reprendre demain.'+(chapitre.etoiles()?KoreaCarnet.typo(' Il lui reste '+chapitre.etoiles()+' ★ : assez pour aider quelqu’un ou s’entraîner avant de dormir.'):''));
     studioButton('Se reposer jusqu’à demain',()=>{
       if(!festivalRestReady())return;
-      festival.day++;
+      audio.touche('nuit');festival.day++;
       // Le grand soir est la seule mission restante : la suivre guide Hana jusqu'à la scène.
       if(festival.day>festivalDays){followedJournalQuest='grand-soir';saveJson(followKey,{id:'grand-soir'});}
       saveFestival();markJournalNews();refreshTrackedQuest();closeSheet();
@@ -2009,6 +2017,8 @@
     n.setAttribute('aria-label','Ouvrir le carnet · '+(e.etoiles===null?'':'Énergie '+e.etoiles+' sur '+KoreaCarnet.energieMax+' · ')+somme);
     // Un changement se voit au retour dans la rue, pas derrière une fiche.
     if(sheet.classList.contains('open'))return;
+    const bruit=(k,plus,moins)=>{if(etatVu&&e[k]!==null&&etatVu[k]!==null&&e[k]!==etatVu[k]){const nom=e[k]>etatVu[k]?plus:moins;if(nom)HongdaeAudio.touche(nom,nom==='sourd'?{vol:.5}:{delai:.35});}};
+    bruit('etoiles','energie','sourd');bruit('argent','pieces');
     const bouge=(k,noeud)=>{if(etatVu&&etatVu[k]!==e[k]&&noeud&&!reducedMotion.matches)noeud.animate([{transform:'none',filter:'none'},{transform:'scale(1.22)',filter:e[k]>etatVu[k]?'brightness(1.6) drop-shadow(0 0 7px #ffe29a)':'brightness(.65)',offset:.35},{transform:'none',filter:'none'}],{duration:900,easing:'ease-out'});};
     bouge('etoiles',n.querySelector('.etoiles'));bouge('argent',n.querySelector('b'));etatVu=e;
   }
@@ -2086,12 +2096,12 @@
     const tabs = `<div class="journal-tabs" role="tablist" aria-label="Catégories de missions">${journalTabs.map(([id,label])=>`<button type="button" id="journal-tab-${id}"${id==='side'&&annexes.length?` aria-label="${label}, ${annexes.length} en cours ou à découvrir"`:''} role="tab" data-journal-tab="${id}" aria-selected="${tab===id}" tabindex="${tab===id?0:-1}" aria-controls="journal-panel">${label}${id==='side'&&annexes.length?`<i>${annexes.length}</i>`:''}</button>`).join('')}</div>`;
     const contents = tab==='main'?main:tab==='side'?chapitre.ongletSecondaires((id,name)=>followButton({id,name},followedJournalQuest===id)):tab==='book'?chapitre.ongletCarnet():archive;
     const moment=chapitre.fini?'TERMINÉ':festival.day>festivalDays?'LE GRAND SOIR':'J-'+daysBeforeFestival();
-    openSheet('Journal de Hana', completed.has('cafe')?'CHAPITRE 1 · LE FESTIVAL DES CHAMANS · '+moment:'CHAPITRE 1 · UN NOUVEAU DÉPART', `<div class="missions journal-missions">${tabs}<div id="journal-panel" role="tabpanel" aria-labelledby="journal-tab-${tab}">${contents}</div></div>`);
+    openSheet('Journal de Hana', completed.has('cafe')?'CHAPITRE 1 · LE FESTIVAL DES CHAMANS · '+moment:'CHAPITRE 1 · UN NOUVEAU DÉPART', `<div class="missions journal-missions">${tabs}<div id="journal-panel" role="tabpanel" aria-labelledby="journal-tab-${tab}">${contents}</div></div>`, [], 'carnet-ouvre');
     const body = $('#sheetBody');
     body.scrollTop = 0;
     if(tab==='book')chapitre.peindreCarnet();
     const selectTab = id => {
-      renderJournal(id);
+      HongdaeAudio.touche('page');renderJournal(id);
       body.querySelector(`[data-journal-tab="${id}"]`)?.focus({preventScroll:true});
     };
     body.querySelectorAll('[data-journal-tab]').forEach(button => {
@@ -2134,7 +2144,7 @@
       pen.clearRect(0,0,200,360);
       life.drawPerson(pen,life.people[look.look],100,345,325,1,0,false,null,0,look);
     };
-    document.querySelectorAll('.fitting select').forEach(field=>field.onchange=preview);
+    document.querySelectorAll('.fitting select').forEach(field=>field.onchange=()=>{audio.touche('tissu');preview();});
     preview();
     const previous=loadJson('koreaboo-avatar-before-hana',{});
     $('#sheetActions').innerHTML = '<button class="primary" id="saveAvatar">Enregistrer</button><button id="resetHana">Hana Moon</button>'+(previous.name?'<button id="previousAvatar">Ancien avatar</button>':'')+'<button id="cancelAvatar">Annuler</button>';
@@ -2236,7 +2246,7 @@
   const umbrella=$('#umbrella');
   umbrella.value=String(avatar.umbrella);
   umbrella.onchange=()=>{
-    avatar.umbrella=Number(umbrella.value);
+    avatar.umbrella=Number(umbrella.value);audio.touche(avatar.umbrella<0?'tissu':'parapluie-ouvre');
     saveJson('koreaboo-avatar',avatar);
   };
   const lightButton = $('#lightButton');
@@ -2294,7 +2304,7 @@
   }
   function openMenu(){
     if(transition||sheet.classList.contains('open')||menu.open)return;
-    resetKeys();menu.showModal();$('#resume').focus({preventScroll:true});
+    audio.touche('clic');resetKeys();menu.showModal();$('#resume').focus({preventScroll:true});
   }
   function showWelcome(show){
     resetKeys();

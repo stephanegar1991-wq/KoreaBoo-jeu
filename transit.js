@@ -22,7 +22,7 @@ window.HongdaeBus=(()=>{
     ][n%5];
   }
   let manifest=passengers(run);
-  const state={stops,body,get busy(){return !!ride},get camera(){return ride?.pan||0}};
+  const state={stops,body,info,get busy(){return !!ride},get camera(){return ride?.pan||0}};
   const label=document.createElement('button');
   label.type='button';label.id='busBoard';label.hidden=true;label.setAttribute('aria-keyshortcuts','E');
   document.querySelector('.stage').append(label);
@@ -182,7 +182,7 @@ window.HongdaeBus=(()=>{
     const acceleration=(before-info(scene).speed)/Math.max(.001,requested*244);
     sway+=(Math.max(-1,Math.min(1,acceleration))-sway)*(1-Math.exp(-requested*5));
     const phase=elapsed<4?'approach':elapsed<5.22?'brake':elapsed<13.11?'open':elapsed<14?'close':'depart';
-    if(phase!==previous&&Math.abs(stops[scene].x-p.x)<1150)HongdaeAudio.bus(phase);
+    if(phase!==previous&&Math.abs(stops[scene].x-p.x)<1150)HongdaeAudio.bus(phase,stops[scene].x);
     previous=phase;
   };
   // The same pedestrian rig walks up to the hidden curb door, rides

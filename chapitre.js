@@ -88,6 +88,7 @@
       window.HongdaeWeather.soiree(api.jour()>3&&!carnet.fin);
     }
     function sauve(){api.saveJson(cle,carnet);applique();api.rafraichir();}
+    const son=nom=>api.audio?.()?.touche?.(nom);
     // Ce que les dernières actions ont changé depuis la dernière annonce : ferveur du festival et liens.
     const mesure=()=>({ferveur:C.elan(C.preparation(carnet,contexte())),liens:C.liens(carnet,contexte()),bourse:C.bourse(carnet,contexte())});
     let repere=null;
@@ -120,7 +121,7 @@
     function conclut(id){
       api.closeSheet();
       if(!api.past(id)){api.completeQuest(id,annonces[id]);return;}
-      gains();api.toast('C’est noté dans le carnet de Hana.');
+      gains();son('page');api.toast('C’est noté dans le carnet de Hana.');
     }
     function finSoiree(){
       const {duo}=carnet.karaoke;
@@ -162,13 +163,14 @@
       const {nom,question,reponses}=V.gens[qui];
       questionne(nom,question,reponses,'Merci '+nom,id=>{
         const offre=C.apportDe(qui),energie=offre==='etoile'?C.regagne(carnet,jour(),1):0;
-        carnet.voisins[qui]=id;sauve();const gain=gains().map(g=>/^Ferveur\D*(\+\d+)/.exec(g)?.[1]).find(Boolean);
+        if(!energie)son('coeur');carnet.voisins[qui]=id;sauve();const gain=gains().map(g=>/^Ferveur\D*(\+\d+)/.exec(g)?.[1]).find(Boolean);
         return nom+' se souviendra de toi'+(offre==='prix'?' · Prix d’amie dans sa boutique':energie?' · Énergie +'+energie+' ★':'')+(gain?' · Ferveur '+gain:'');
       });
     }
 
     // --- Missions secondaires -----------------------------------------------
-    function change(id,valeur){carnet.secondaires[id]=valeur;sauve();}
+    // Une demande se note dans le journal, une trouvaille tinte. La réussite a sa propre musique.
+    function change(id,valeur){if(valeur!=='fait')son(valeur==='demande'?'page':'conseil');carnet.secondaires[id]=valeur;sauve();}
     const secondaire=id=>C.secondaires.find(m=>m.id===id);
     // Une mission du festival n'est plus proposée une fois le spectacle dansé.
     const permise=id=>{const m=secondaire(id);return api.past(m.apres)&&!(m.festival&&(carnet.fin||carnet.soir));};
@@ -201,7 +203,7 @@
         api.parle(nom,r.reaction[0],()=>{api.closeSheet();api.toast(message);},adieu,{humeur:r.reaction[1]});
       });
     }
-    function retient(quoi,nom,id){const avant=lien(nom);carnet[quoi][nom]=id;sauve();gains();return renforce(nom,avant);}
+    function retient(quoi,nom,id){const avant=lien(nom);carnet[quoi][nom]=id;sauve();gains();if(lien(nom)>avant)son('coeur');return renforce(nom,avant);}
     function confie(nom){const {question,reponses}=C.confidences[nom];questionne(nom,question,reponses,'À bientôt',id=>retient('reponses',nom,id));}
     // Un moment à deux, réservé aux amitiés déjà solides.
     function seConfie(nom){
@@ -425,11 +427,13 @@
       });
       DreamStudio.rhythm($('#dance-game'),{slow:lent,volume:audio.enabled?Math.min(1,audio.levels.music*1.1):0,window:C.aisance(api.studio.xp),aides,etoiles:etoiles(),
         onStep:({lane,score})=>{if(lane!==null)pas={lane,t:horloge};cible=Math.min(1,(elan+Math.min(100,score/29)*C.danse)/100);},
-        onTime:t=>{if(envol===null&&t>=18.45&&etat('tapis')==='fait')envol=horloge;const v=annonce.filter(([a])=>a<=t).at(-1)?.[1]||'';if(v!==derniereVoix){derniereVoix=v;voix.textContent=v;}},
+        onTime:t=>{if(envol===null&&t>=18.45&&etat('tapis')==='fait')envol=horloge;const v=annonce.filter(([a])=>a<=t).at(-1)?.[1]||'';if(v!==derniereVoix){derniereVoix=v;voix.textContent=v;
+          // La rue se tait, puis le public réagit à chaque moment fort, de plus en plus fort.
+          if(t>2)audio.joue('public',{vol:.45+.75*chaleur});}},
         onFinish:r=>{
           const f=C.ferveur(liste,r.accuracy);
           if(!carnet.soir||f>=carnet.soir.ferveur)carnet.soir={ferveur:f,precision:r.accuracy,fin:C.issue(f).id};
-          sauve();bilan(f,r,liste,costume);
+          sauve();audio.touche(C.issue(f).id==='soiree'?'public':'ovation');bilan(f,r,liste,costume);
         }});
     }
     function bilan(f,r,liste,costume){

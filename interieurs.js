@@ -166,8 +166,11 @@
 
   // --- Le commerçant ---------------------------------------------------------------
   // Où il regarde quand personne n'a besoin de lui : son travail, la porte, un rayon, un client, ou Hana qui passe.
+  // Ce qu'on entend dans la pièce est joué par soundscape.js, là où ça se passe.
+  const bruit=(moment,x)=>window.HongdaeAudio?.metier?.(ici.lieu,x,moment),porteClient=()=>window.HongdaeAudio?.door?.(ici.lieu,ici.sortie);
   function choisitRegard(s){
     const a=ici.clerk,porte=ici.sortie<ici.staff?-1:1,hana=s.px<ici.staff?-1:1,client=ici.clients.find(c=>c.alpha>.9),r=hasard();
+    if(r<.42)bruit('travail',ici.staff);
     ici.regard=r<.42?{dir:a.dir,tete:.014,penche:.035,fin:ici.t+entre2(4,8)}
       :r<.62?{dir:porte,tete:0,penche:0,fin:ici.t+entre2(3,6)}
       :r<.86?{dir:client?sign(client.x-ici.staff)||1:-porte,tete:-.004,penche:.008,fin:ici.t+entre2(4,7)}
@@ -206,6 +209,7 @@
       const u=pioche(ailleurs);c.etapes=[{type:'rayon',x:u*ici.largeur,duree:entre2(2,5)},...(hasard()<.8?[{type:'comptoir'}]:[]),{type:'porte'}];
       c.x=u*ici.largeur;c.foot=piste(c,c.x);c.alpha=1;c.dir=hasard()<.5?1:-1;
     }
+    if(!deja)porteClient();
     ici.clients.push(c);return c;
   }
   const loinDuComptoir=s=>abs(s.px-ici.staff)>ici.haut*.5;
@@ -263,8 +267,9 @@
       return;
     }
     c.vitesse=c.montee=0;
-    if(e.type==='porte'){c.fini=true;return;}
+    if(e.type==='porte'){c.fini=true;porteClient();return;}
     if(e.type==='rayon'){
+      if(!c.attente&&ici.t>1.5)bruit('rayon',c.x);
       c.attente+=dt;
       // À mi-chemin, il regarde parfois de l'autre côté.
       if(!c.regarde&&c.attente>e.duree*.5){c.regarde=true;if(hasard()<.4)c.dir=-c.dir;}
@@ -279,9 +284,9 @@
     const presse=!loinDuComptoir(s)&&abs(s.px-ici.staff)<ici.haut*.42||s.occupe,muet=ici.parole||ici.accueil,entendu=!s.visible||s.visible(c.x)&&s.visible(ici.staff);
     if(q.etape===0){q.t=.55;q.etape=1;}
     // Hors de l'écran, tout se passe sans bulle : une réponse sans sa question n'aurait pas de sens.
-    else if(q.etape===1&&!entendu){q.pose=1;q.t=2.4;q.etape=3;}
+    else if(q.etape===1&&!entendu){q.pose=1;q.t=2.4;q.etape=3;bruit('service',ici.staff);}
     else if(q.etape===1){if(presse)q.etape=3;else if(!muet){q.t=dire(c.id,c.echange[0])+.35;q.etape=2;}}
-    else if(q.etape===2){if(presse)q.etape=3;else if(!muet){q.pose=1;q.t=(entendu?dire('commercant',c.echange[1]):1.8)+.3;q.etape=3;}}
+    else if(q.etape===2){if(presse)q.etape=3;else if(!muet){q.pose=1;bruit('service',ici.staff);q.t=(entendu?dire('commercant',c.echange[1]):1.8)+.3;q.etape=3;}}
     else{q.pose=0;ici.service=null;c.sert=null;c.etapes=c.etapes.slice(0,c.i+1).concat({type:'porte'});suivante(c);}
   }
   function ticClients(dt,s){

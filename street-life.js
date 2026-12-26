@@ -323,7 +323,9 @@
     if(carnet===marcheurs)window.KoreaPassants?.vu(id,x,foot,height);
     const D=window.KoreaDemarche;
     if(!D||!window.HongdaeWalkers||motion.matches)return bouge?walk(ctx,key,x,foot,height,dir,sol*dir,light):stand(ctx,key,x,foot,height,dir,t,light,lean);
-    const m=D.suit(carnet,id,{t,sol,hauteur:height,sens:dir,bouge,facteur}),calme=1-Math.min(1,m.poids*1.5);
+    const m=D.suit(carnet,id,{t,sol,hauteur:height,sens:dir,bouge,facteur});
+    if(bouge)window.HongdaeAudio?.marcheur?.(id,m.phase,x);
+    const calme=1-Math.min(1,m.poids*1.5);
     const p=x*.013+foot*.007,souffle=Math.sin(t*1.78+p),tilt=(lean+.008*Math.sin(t*1.17+p)+.003*souffle)*calme;
     gait(ctx,key,x,foot,height*(1+.0035*souffle*calme),m.dir*profil,m.phase/tau,light,{weight:m.poids,pieds:m.pieds,tilt,cadre});
     return m;

@@ -60,7 +60,7 @@
       carte.style.left=Math.round(Math.min(l-w-m,Math.max(m,x)))+'px';carte.style.top=Math.round(Math.min(h-t-m,Math.max(m,y)))+'px';
     }
     function montre(c,s){
-      actuel=c;vus.add(c.id);saveJson(cle,{vus:[...vus]});
+      window.HongdaeAudio?.touche?.('conseil');actuel=c;vus.add(c.id);saveJson(cle,{vus:[...vus]});
       carte.querySelector('strong').textContent=C.typo(dit(c.titre,s));
       const texte=phrase(c,s);carte.querySelector('p').textContent=texte;
       reste=duree=4+texte.length*.065;carte.hidden=false;place();vise(c)?.classList.add('vise');

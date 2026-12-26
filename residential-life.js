@@ -460,6 +460,7 @@
         y-=10*ease((u-15)/3);
         sip=ease((u-18)/.7)*(1-ease((u-22)/.8));
         if(u>=24){dir=-1;stride(24.4,37.4,-581);y+=10*ease((u-24)/2)}
+        window.HongdaeAudio?.animal?.('chat',(x+1406)*scale);
         c.save();c.globalAlpha=1-.72*air;
         const high=ease((x-2897)/32)*(1-ease((x-2993)/19))*Number(u<14);
         shade(c,x,596-48*high-10*ease((x-3130)/60),14+air*3);c.restore();
@@ -602,6 +603,7 @@
         if(!i){
           const lead=62+4*sin(distance/54)+1.4*sin(distance/22)-7*l.wet;
           c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);
+          window.HongdaeAudio?.animal?.('chien',(x+lead)*scale);
           const [cx,cy]=dog(c,x+lead,y+5,distance+lead,l.night*.68);
           // The hand on the lead follows the same step as the legs drawn below.
           const m=KoreaDemarche.suit(laisse,'laisse',{t,sol:x*scale,hauteur:h*scale,sens:dir});

@@ -1,92 +1,152 @@
 (() => {
   'use strict';
-  // All tracks are served locally. No account or network calls during play.
-  const names=['stroll','step','wood','shoe','street','crowd','tires','hum','idle','metro','laugh','rain','guitar','giggle'];
-  const files={}, buses={}, levels={music:.47,effects:.57};
-  let ctx,master,enabled=false,loading,lastBeat=-1,lastTrain=-1;
-  let lastJoke=-1,lastGiggle=-1,lastNote=-1;
-  const loops={};
+  // Tout ce qui s'entend passe ici. La table des sons, leurs volumes et les lieux sont dans banque-sons.js.
+  // Musique : toujours là, elle s'efface devant une parole, une récompense ou un musicien de la rue.
+  // Fond : les ambiances qui tournent sans fin. Monde : un bruit placé quelque part. Proche : Hana et l'écran.
+  const {sons,boucles,mix,creux,ecran,echos,pieces,timbre}=window.KoreaBanque;
+  const levels={music:.47,effects:.57},buses={};
+  let ctx,master,enabled=false,loading=null,image=0;
   try{
     const saved=JSON.parse(localStorage.getItem('hongdae-mix')||'{}');
     for(const key of Object.keys(levels))if(saved[key]>=0&&saved[key]<=1)levels[key]=+saved[key];
   }catch{}
+  const actif=()=>enabled&&ctx.state==='running';
+  const pioche=l=>l[Math.floor(Math.random()*l.length)];
+  const autour=v=>1-v+Math.random()*v*2;
   function gain(out,volume){
     const node=ctx.createGain();node.gain.value=volume;node.connect(out);return node;
+  }
+  // Rien ne change d'un coup : chaque réglage glisse, et seulement quand il a vraiment bougé.
+  function glisse(param,v,duree=.1){
+    if(Math.abs((param.vise??param.value)-v)<.0005+Math.abs(v)*.004)return;
+    param.vise=v;param.setTargetAtTime(v,ctx.currentTime,duree);
   }
   function volume(name,v){
     levels[name]=v;
     if(ctx)buses[name].gain.setTargetAtTime(v,ctx.currentTime,.045);
     try{localStorage.setItem('hongdae-mix',JSON.stringify(levels));}catch{}
   }
-  function sound(key,vol,rate=1,offset=0,length,pan=0){
-    const buffer=files[key];
-    if(!buffer||!enabled)return;
-    const source=ctx.createBufferSource(),node=gain(buses.effects,0),now=ctx.currentTime;
-    source.buffer=buffer;source.playbackRate.value=rate;
-    const dur=Math.min(length||buffer.duration,buffer.duration-offset)/rate;
-    if(dur<=0)return;
-    const pos=ctx.createStereoPanner();pos.pan.value=pan;
-    source.connect(pos).connect(node);
-    node.gain.linearRampToValueAtTime(vol,now+.012);
-    node.gain.setTargetAtTime(0,now+dur*.56,dur*.1);
-    source.start(now,offset,dur*rate);
+
+  // --- La table de mixage ------------------------------------------------------------
+  let partition,creuse,fond,monde,proche,envoi,convolution,retour;
+  function monteTable(){
+    const Contexte=window.AudioContext||window.webkitAudioContext;
+    ctx=new Contexte();
+    master=gain(ctx.destination,.8);
+    const ceiling=ctx.createDynamicsCompressor();
+    ceiling.threshold.value=-6;ceiling.knee.value=3;ceiling.ratio.value=12;
+    ceiling.attack.value=.003;ceiling.release.value=.19;ceiling.connect(master);
+    for(const key of Object.keys(levels))buses[key]=gain(ceiling,levels[key]);
+    partition=gain(buses.music,1);creuse=gain(partition,1);
+    fond=gain(buses.effects,1);monde=gain(buses.effects,1);proche=gain(buses.effects,1);
+    retour=gain(buses.effects,0);convolution=ctx.createConvolver();convolution.connect(retour);envoi=gain(convolution,1);
   }
-  function mixLoop(key,bus,level,rate,id=key){
-    const buffer=files[key];
-    const pos=ctx.createStereoPanner(),node=gain(bus,level);
-    pos.connect(node);
-    loops[id]={node,pos,next:ctx.currentTime,rate,buffer};
-  }
-  function adjust(key,v,pan=0,rate){
-    const layer=loops[key];if(!layer)return;
-    const now=ctx.currentTime;
-    if(layer.volume!==v){layer.node.gain.setTargetAtTime(v,now,key==='stroll'?.24:.14);layer.volume=v}
-    if(layer.pan!==pan){layer.pos.pan.setTargetAtTime(pan,now,.11);layer.pan=pan}
-    if((v<.0001&&key!=='stroll')||now+.13<layer.next)return;
-    const src=ctx.createBufferSource(),env=gain(layer.pos,0);
-    const speed=rate||layer.rate,span=layer.buffer.duration/speed;
-    const start=Math.max(now,layer.next),fade=Math.min(span*.26,key==='stroll'?.85:.45);
-    src.buffer=layer.buffer;src.playbackRate.value=speed;
-    env.gain.setValueAtTime(0,start);
-    env.gain.linearRampToValueAtTime(1,start+fade);
-    env.gain.setValueAtTime(1,start+span-fade);
-    env.gain.linearRampToValueAtTime(0,start+span);
-    src.connect(env);src.start(start);
-    layer.next=start+span-fade;
-  }
-  // Reuse the local rain recording as separate filtered surfaces. The
-  // overhead layer grows near shop awnings, the broad wash follows the road.
-  // A continuous, decorrelated rain bed and individual impacts. Render once,
-  // not in the frame loop. The short original sample supplies the close spray.
-  function makeRain(){
-    const rate=24000,n=rate*8,buf=ctx.createBuffer(2,n,rate);
-    for(let side=0;side<2;side++){
-      const data=buf.getChannelData(side);
-      let wash=0,base=0;
+  // L'écho d'un lieu, calculé une fois : quelques murs proches, puis une traîne qui s'assourdit.
+  const salles=new Map();
+  function salle(id){
+    if(salles.has(id))return salles.get(id);
+    const [duree,aigus]=echos[id],rate=ctx.sampleRate,n=Math.ceil(rate*duree*1.15),b=ctx.createBuffer(2,n,rate);
+    for(let cote=0;cote<2;cote++){
+      const d=b.getChannelData(cote);let bas=0,plusBas=0;
       for(let i=0;i<n;i++){
-        const white=Math.random()-.5;
-        wash+=.34*(white-wash);base+=.065*(wash-base);
-        data[i]=.53*wash+.59*base+.042*white;
+        const t=i/rate/duree,doux=1-Math.exp(-2*Math.PI*aigus*(1-.72*Math.min(1,t))/rate);
+        bas+=doux*(Math.random()*2-1-bas);plusBas+=.012*(bas-plusBas);
+        d[i]=(bas-plusBas)*Math.exp(-6.9*t)*Math.min(1,i/(rate*.012));
       }
-      for(let j=0;j<1840;j++){
-        const start=Math.floor(Math.random()*n),len=140+Math.random()*1240;
-        const freq=(450+Math.random()*4000)*Math.PI*2/rate;
-        const gain=.025+.31*Math.random()**4;
-        for(let i=0;i<len;i++){
-          const a=i/len;
-          data[(start+i)%n]+=gain*Math.min(1,i/14)*(1-a)**4*
-            (Math.random()-.5+.47*Math.sin(i*freq*(1-.18*a)));
-        }
+      for(const [ms,force] of [[7,.5],[13,.42],[21,.3],[34,.2]]){
+        const a=Math.round(rate*(ms*(.7+duree*.5)+cote*1.7)/1000);
+        for(let i=0;i<24&&a+i<n;i++)d[a+i]+=force*Math.exp(-i/6)*(i%2?-.4:1);
       }
+      d[n-1]=0;
     }
-    files.shower=buf;
-    mixLoop('shower',buses.effects,0,1);
-    const glass=ctx.createBiquadFilter();glass.type='lowpass';glass.frequency.value=980;
-    glass.Q.value=.34;glass.connect(buses.effects);mixLoop('shower',glass,0,.92,'indoors');
+    salles.set(id,b);return b;
   }
-  // Short, shaped transients for actual interactions. All pass through the
-  // effects slider. Never schedule an object sound just for passing it.
-  function partial(hz,to,level,duration,delay=0,pan=0,destination=buses.effects){
+  let echo=null,minuterie=0;
+  function acoustique(id){
+    if(id===echo)return;
+    const premier=echo===null;echo=id;clearTimeout(minuterie);
+    const pose=()=>{convolution.buffer=salle(id);retour.gain.cancelScheduledValues(ctx.currentTime);retour.gain.setTargetAtTime(echos[id][2]*4,ctx.currentTime,.06);};
+    // On coupe l'écho avant de changer de pièce : aucun claquement.
+    if(premier)pose();
+    else{retour.gain.setTargetAtTime(0,ctx.currentTime,.025);minuterie=setTimeout(pose,130);}
+  }
+
+  // --- Les fichiers --------------------------------------------------------------------
+  const decodeurs=new Map();
+  function decode(data,rate){
+    if(!window.OfflineAudioContext)return ctx.decodeAudioData(data);
+    if(!decodeurs.has(rate))decodeurs.set(rate,new OfflineAudioContext(2,1,rate));
+    return decodeurs.get(rate).decodeAudioData(data);
+  }
+  async function charge(nom,rate,signal){
+    const res=await fetch('assets/audio/'+nom+'.mp3',{signal});
+    if(!res.ok)throw Error(nom);
+    return decode(await res.arrayBuffer(),rate);
+  }
+  const prets=new Map();let stroll=null;
+  // Un top au début de chaque planche corrige le petit décalage que chaque navigateur ajoute aux MP3.
+  function decoupe(planche,buffer){
+    const d=buffer.getChannelData(0),fin=buffer.sampleRate*.2;let i=0;
+    while(i<fin&&Math.abs(d[i])<.05)i++;
+    const ecart=i<fin?i/buffer.sampleRate-.05:0;
+    for(const [nom,prises] of Object.entries(sons[planche]))prets.set(nom,{buffer,prises:prises.map(([t,duree])=>[t+ecart,duree])});
+  }
+  const socle={
+    stroll:async()=>{stroll??=await charge('stroll',44100);},
+    'sons-base':async()=>{if(!prets.has('clic'))decoupe('base',await charge('sons-base',44100));}
+  };
+  const suite={
+    'sons-objets':async()=>decoupe('objets',await charge('sons-objets',32000)),
+    'sons-large':async()=>decoupe('large',await charge('sons-large',32000)),
+    laugh:async()=>{prets.set('laugh',{buffer:await charge('laugh',32000),prises:[[.05,1.8]]});},
+    giggle:async()=>{prets.set('giggle',{buffer:await charge('giggle',32000),prises:[[.22,1.7]]});}
+  };
+  // Le reste arrive derrière, sans faire attendre. Un fichier manquant se retente plus tard.
+  async function complete(){
+    for(const nom of Object.keys(suite)){
+      try{await suite[nom]();delete suite[nom];}catch{setTimeout(complete,20000);return;}
+    }
+  }
+
+  // --- Un bruit ------------------------------------------------------------------------
+  let oreille=0,dedans=false,voix=0;
+  const derniere=new Map(),prise=new Map(),aEcran=new Set(ecran);
+  // Plus c'est loin, plus c'est faible ; plus c'est sur le côté, plus on l'entend de ce côté.
+  const loin=(dx,portee=dedans?620:430)=>1/(1+(dx/portee)**2)**1.5;
+  const cote=dx=>.85*Math.tanh(dx/(dedans?620:480));
+  // x : où ça se passe. Sans x, c'est Hana ou l'écran. voile : coupe les aigus, comme derrière un mur.
+  function joue(nom,{x,pan=0,vol=1,rate=1,delai=0,voile=0}={}){
+    const son=prets.get(nom);
+    if(!son||!actif())return false;
+    const now=ctx.currentTime,ici=aEcran.has(nom),place=x!==undefined;
+    if(Math.abs(now+delai-(derniere.get(nom)??-9))<.045||voix>=(ici?40:28))return false;
+    let part=1;
+    if(place){const dx=x-oreille;part=loin(dx);if(part<.03)return false;pan=cote(dx);}
+    derniere.set(nom,now+delai);
+    // Jamais deux fois la même prise de suite, et jamais tout à fait le même volume.
+    const n=son.prises.length;let i=Math.floor(Math.random()*n);
+    if(n>1&&i===prise.get(nom))i=(i+1)%n;
+    prise.set(nom,i);
+    const [debut,duree]=son.prises[i],melodie=nom in creux,source=ctx.createBufferSource();
+    source.buffer=son.buffer;source.playbackRate.value=rate*(melodie||ici&&nom!=='clap'?1:autour(.045));
+    const force=(mix[nom]??1)*vol*(melodie||ici?1:autour(.14)),sortie=gain(place?monde:proche,force*part);
+    let noeud=source;
+    if(voile){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=voile;f.Q.value=.5;noeud=noeud.connect(f);}
+    const pos=ctx.createStereoPanner();pos.pan.value=pan;noeud.connect(pos);pos.connect(sortie);
+    // De loin, on entend surtout la pièce : l'écho baisse moins vite que le bruit lui-même.
+    let reste=null;if(!ici){reste=gain(envoi,force*Math.sqrt(part)*.25);pos.connect(reste);}
+    voix++;source.onended=()=>{voix--;sortie.disconnect();reste?.disconnect();};
+    source.start(now+delai,debut,duree);
+    if(melodie)baisse(...creux[nom],delai);
+    return true;
+  }
+  // La musique laisse passer une récompense, puis revient.
+  function baisse(part,duree,delai=0){
+    const g=creuse.gain,at=ctx.currentTime+delai;
+    g.cancelScheduledValues(at);g.setTargetAtTime(part,at,.05);g.setTargetAtTime(1,at+duree*.62,duree*.22);
+  }
+  // Une note douce sur le canal musical : chant du karaoké et jeu de mémoire.
+  function partial(hz,to,level,duration,delay=0,pan=0,destination=proche){
     const at=ctx.currentTime+delay,osc=ctx.createOscillator(),pos=ctx.createStereoPanner();
     const env=gain(pos,0);pos.pan.value=pan;pos.connect(destination);
     osc.frequency.setValueAtTime(hz,at);osc.frequency.exponentialRampToValueAtTime(to,at+duration*.68);
@@ -94,194 +154,96 @@
     env.gain.exponentialRampToValueAtTime(.00001,at+duration);
     osc.connect(env);osc.start(at);osc.stop(at+duration+.01);
   }
-  function rustle(level,seconds,frequency,delay=0){
-    const now=ctx.currentTime+delay,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
-    source.buffer=files.shower;filter.type='bandpass';filter.frequency.value=frequency;
-    filter.Q.value=.68;const env=gain(buses.effects,0);
-    env.gain.setValueAtTime(0,now);env.gain.linearRampToValueAtTime(level,now+seconds*.17);
-    env.gain.exponentialRampToValueAtTime(.0001,now+seconds);
-    source.connect(filter).connect(env);source.start(now,Math.random()*6,seconds);
-  }
-  // Une note douce sur le canal musical : chant du karaoké et gestes de danse.
   function note(hz,level=.05,seconds=.4){
-    if(!enabled||ctx.state!=='running')return;
+    if(!actif())return;
     partial(hz,hz,level,seconds,0,0,buses.music);partial(hz*2,hz*2,level*.28,seconds*.8,0,0,buses.music);
   }
-  let lastAction=-1;
-  function objectSound(type){
-    if(!enabled||ctx.state!=='running'||ctx.currentTime-lastAction<.32)return;
-    lastAction=ctx.currentTime;
-    if(type==='photobooth'){
-      for(const d of [0,.088]){rustle(.97,.068,2400,d);partial(650,149,.053,.092,d)}
-    }else if(type==='coffee'){
-      rustle(.76,.97,3700);partial(135,99,.025,.79);
+
+  // --- Les ambiances ---------------------------------------------------------------------
+  const lits=new Map(),tampons=new Map(),encours=new Set(),pannes=new Map();
+  const tactile=window.matchMedia?.('(pointer:coarse)').matches,PLACE=(tactile?30:52)*1048576;
+  const poids=b=>b.length*b.numberOfChannels*4;
+  // Les derniers millièmes de la boucle se fondent dans ceux qui précèdent son début : aucun raccord audible.
+  function raccorde(b,duree){
+    const debut=Math.round(.1*b.sampleRate),fin=debut+Math.round(duree*b.sampleRate),n=Math.round(.05*b.sampleRate);
+    for(let c=0;c<b.numberOfChannels;c++){
+      const d=b.getChannelData(c);
+      for(let i=1;i<=n;i++){const t=1-i/n;d[fin-i]=d[fin-i]*(1-t)+d[debut-i]*t;}
     }
+    return b;
   }
-  let birdBus,birdPos,nextCall=0,heard=false;
-  function sparrows(flock,x,t,active){
-    if(!birdBus)return;
-    const dx=flock?flock.x-x:0;
-    const proximity=active&&flock?flock.level*Math.max(0,1-(dx/590)**2)**2:0;
-    const now=ctx.currentTime;
-    birdBus.gain.setTargetAtTime(proximity,now,.095);
-    birdPos.pan.setTargetAtTime(Math.tanh(dx/240),now,.09);
-    if(proximity<.015){heard=false;return}
-    if(!heard){heard=true;nextCall=t+.11}
-    if(t<nextCall||proximity<.13)return;
-    nextCall=t+2.35+Math.random()*3.05;
-    const base=2120+Math.random()*740;
-    for(let i=0;i<(flock.flying?3:2);i++){
-      const when=now+i*.178,f=base*(i===1?1.13:1),d=.105+.056*Math.random();
-      const voice=ctx.createOscillator(),env=gain(birdBus,0);
-      voice.frequency.setValueAtTime(f*.78,when);
-      voice.frequency.exponentialRampToValueAtTime(f*1.17,when+d*.36);
-      voice.frequency.exponentialRampToValueAtTime(f*.92,when+d*.74);
-      voice.frequency.linearRampToValueAtTime(f*1.04,when+d);
-      env.gain.setValueAtTime(0,when);env.gain.linearRampToValueAtTime(i?.039:.052,when+.016);
-      env.gain.linearRampToValueAtTime(.023,when+d*.75);
-      env.gain.exponentialRampToValueAtTime(.00001,when+d);
-      voice.connect(env);voice.start(when);voice.stop(when+d+.005);
-    }
-  }
-  function weatherBeds(){
-    makeRain();
-    birdPos=ctx.createStereoPanner();birdPos.connect(buses.effects);birdBus=gain(birdPos,0);
-    for(const [id,rate,mode,hz] of [['leaves',1.31,'highpass',3300],['awning',.72,'bandpass',1190],['wind',.51,'lowpass',360]]){
-      const filter=ctx.createBiquadFilter();filter.type=mode;filter.frequency.value=hz;
-      filter.Q.value=id==='awning'?1.55:.64;filter.connect(buses.effects);
-      mixLoop('rain',filter,0,rate,id);
-    }
-    const buffer=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate);
-    const data=buffer.getChannelData(0);
-    let r=0;
-    for(let i=0;i<data.length;i++){
-      const t=i/ctx.sampleRate;
-      r=.985*r+.145*(Math.random()-.5);
-      data[i]=r*(.69+.22*Math.sin(13*t)+.09*Math.sin(43*t))*Math.exp(-t*.55);
-    }
-    files.thunder=buffer;
-  }
-  let lastStorm=-1,lastBird=-1;
-  function weatherSounds(l,x,time,street,calm,residential){
-    const outside=street?calm:0;
-    adjust('shower',outside*l.wet*(.39+.08*l.wind));
-    adjust('indoors',street?0:calm*l.wet*.18);
-    const awning=residential?Math.max(0,...[265,1117,1479,2951,3677,4668,5149,6056].map(u=>1-Math.abs(x-u*1.57)/342)):Math.max(...Object.values(window.KoreaSigns.byId).map(s=>{
-      const center=(s.panel+s.rect[0]+s.rect[2]/2)*3240;
-      return Math.max(0,1-Math.abs(center-x)/336);
-    }),Math.max(0,1-Math.abs(x-10316)/325));
-    const tree=(residential?[183,1412,6575,7936,9288]:[2359,4873,8175,13641]).reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
-    const rustle=Math.max(0,1-Math.abs(x-tree)/720);
-    adjust('leaves',outside*l.wet*rustle*2.7,Math.tanh((tree-x)/343));
-    adjust('awning',outside*awning*l.wet*4.2,.24);
-    adjust('wind',outside*(.19+l.wind*1.1+l.gust*.43),.51*Math.sin(time*.67));
-    const storm=Math.floor(time/19);
-    if(l.bolt&&storm!==lastStorm){
-      lastStorm=storm;sound('thunder',calm*(street?.32:.067),.88,0,5,.32);
-    }
-    const bird=Math.floor(time/9);
-    if(!residential&&l.morning>.5&&bird!==lastBird&&time%9<.87&&l.wet<.04&&street){
-      lastBird=bird;
-      const pan=ctx.createStereoPanner();pan.pan.value=Math.sin(bird)*.73;pan.connect(buses.effects);
-      for(let j=0;j<3;j++){
-        const at=ctx.currentTime+j*.19,chirp=ctx.createOscillator(),env=gain(pan,0);
-        const hz=2030+Math.sin(j*23+bird)*260;
-        chirp.frequency.setValueAtTime(hz,at);chirp.frequency.exponentialRampToValueAtTime(hz*1.35,at+.054);
-        chirp.frequency.exponentialRampToValueAtTime(hz*.9,at+.145);
-        env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(.016*calm*l.morning,at+.026);
-        env.gain.exponentialRampToValueAtTime(.0001,at+.135);
-        chirp.connect(env);chirp.start(at);chirp.stop(at+.15);
+  function tampon(nom){
+    if(tampons.has(nom))return tampons.get(nom);
+    if(encours.has(nom)||encours.size>=3||(pannes.get(nom)||0)>performance.now())return null;
+    encours.add(nom);
+    charge('amb-'+nom,32000).then(b=>{
+      tampons.set(nom,raccorde(b,boucles[nom][0]));
+      let total=[...tampons.values()].reduce((s,x)=>s+poids(x),0);
+      const servies=new Set([...lits.values()].map(l=>l.nom));
+      for(const [ancien,x] of tampons){
+        if(total<=PLACE)break;
+        if(ancien!==nom&&!servies.has(ancien)){tampons.delete(ancien);total-=poids(x);}
       }
-    }
+    }).catch(()=>pannes.set(nom,performance.now()+20000)).finally(()=>encours.delete(nom));
+    return null;
   }
-  // Follow the listener on the pavement, not the camera (it stops at
-  // each end). All sources pass through the existing effects volume.
-  let lastChime=-1;
-  function neighbourhood(x,t,l,active){
-    const pan=u=>Math.tanh((u*1.57-x)/324);
-    const near=(u,r)=>active?Math.exp(-.5*((u*1.57-x)/r)**2):0;
-    adjust('fitness',near(1910,259)*.076*(1-l.late),pan(1910));
-    adjust('tables',near(3737,237)*(.19+.19*l.gold)*(1-l.late*.94),pan(3737));
-    const ac=x<3100?1479:x<5450?2330:4270;
-    adjust('compressor',near(ac,204)*.049,pan(ac));
-    const tree=near(2792,402)*(1-l.night)*(1-l.wet);
-    adjust('cicadas',tree*(.021+.007*Math.sin(t*7.1)),pan(2792));
-    if(!active)return;
-    function note(hz,vol,seconds,delay,u,end=hz){
-      const tone=ctx.createOscillator(),pos=ctx.createStereoPanner(),env=gain(pos,0);
-      pos.connect(buses.effects);pos.pan.value=pan(u);
-      const at=ctx.currentTime+delay;
-      tone.frequency.setValueAtTime(hz,at);tone.frequency.exponentialRampToValueAtTime(end,at+seconds*.74);
-      env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(vol,at+.013);
-      env.gain.exponentialRampToValueAtTime(.00001,at+seconds);tone.connect(env);
-      tone.start(at);tone.stop(at+seconds+.01);
+  // À appeler à chaque image tant qu'on doit l'entendre. Sans appel, l'ambiance s'éteint seule.
+  function lit(nom,force,{id=nom,pan=0,vitesse=1,lisse=.25,filtre,hz,dB,depart}={}){
+    const cle=id+'·'+nom;let l=lits.get(cle);
+    // Trop loin pour l'entendre : elle ne tourne plus dans le vide.
+    if(force<(l?.004:.008))return;
+    if(!l){
+      const b=tampon(nom);if(!b)return;
+      // La plus récente passe en dernier : on oublie d'abord celle qu'on n'entend plus depuis longtemps.
+      tampons.delete(nom);tampons.set(nom,b);
+      const source=ctx.createBufferSource(),pos=ctx.createStereoPanner(),node=gain(fond,0),duree=boucles[nom][0];
+      source.buffer=b;source.loop=true;source.loopStart=.1;source.loopEnd=.1+duree;source.playbackRate.value=vitesse;pos.pan.value=pan;
+      let f=null;if(filtre){f=ctx.createBiquadFilter();f.type=filtre;f.frequency.value=hz||1000;f.gain.value=dB||0;f.Q.value=.6;source.connect(f).connect(pos);}else source.connect(pos);
+      pos.connect(node);source.start(ctx.currentTime,.1+(depart??Math.random()*duree));
+      lits.set(cle,l={nom,source,pos,node,f,silence:0});
     }
-    const chime=Math.floor(t/9.3);
-    if(near(4710,290)>.12&&chime!==lastChime&&t%9.3<.5){
-      lastChime=chime;
-      for(const [f,d] of [[1175,0],[1760,.11],[2349,.44]])note(f,near(4710,290)*(.014+.011*l.wind),1.69,d,4710);
-    }
+    l.vu=image;
+    glisse(l.node.gain,force*boucles[nom][1],lisse);glisse(l.pos.pan,pan,.11);glisse(l.source.playbackRate,vitesse,.12);
+    if(l.f){if(hz)glisse(l.f.frequency,hz,.12);if(dB!==undefined)glisse(l.f.gain,dB,.12);}
   }
-  async function toggleAudio(){
-    if(!ctx){
-      const Audio=window.AudioContext||window.webkitAudioContext;
-      ctx=new Audio();
-      master=gain(ctx.destination,.8);
-      const ceiling=ctx.createDynamicsCompressor();
-      ceiling.threshold.value=-6;ceiling.knee.value=3;ceiling.ratio.value=12;
-      ceiling.attack.value=.003;ceiling.release.value=.19;ceiling.connect(master);
-      for(const key of Object.keys(levels))buses[key]=gain(ceiling,levels[key]);
+  function range(){
+    const now=ctx.currentTime;
+    for(const [cle,l] of lits){
+      if(l.vu===image){l.silence=0;continue;}
+      glisse(l.node.gain,0,.28);
+      if(!l.silence)l.silence=now;
+      else if(now-l.silence>1.9){l.source.stop();l.node.disconnect();lits.delete(cle);}
     }
-    if(enabled){await ctx.suspend();enabled=false;return false;}
-    if(!loading){
-      loading=Promise.allSettled(names.map(async key=>{
-        if(files[key])return;
-        const res=await fetch('assets/audio/'+key+'.mp3');
-        if(!res.ok)throw Error(key);
-        files[key]=await ctx.decodeAudioData(await res.arrayBuffer());
-      })).then(results=>{
-        const failure=results.find(result=>result.status==='rejected');
-        if(failure){
-          loading=null;
-          throw failure.reason;
-        }
-        weatherBeds();
-        for(const [track,id,rate,mode,hz] of [['stroll','fitness',1.09,'lowpass',375],
-          ['crowd','tables',.91,'lowpass',1270],['idle','compressor',1.53,'lowpass',286],
-          ['rain','cicadas',1.54,'bandpass',5560]]){
-          const filter=ctx.createBiquadFilter();filter.type=mode;filter.frequency.value=hz;
-          filter.Q.value=id==='cicadas'?12:.68;filter.connect(buses.effects);
-          mixLoop(track,filter,0,rate,id);
-        }
-        mixLoop('stroll',buses.music,1,1);
-        const fridge=ctx.createBiquadFilter();fridge.type='lowpass';fridge.frequency.value=280;
-        fridge.connect(buses.effects);mixLoop('hum',fridge,0,.68,'fridge');
-        for(const [key,rate] of [['rain',.78],['crowd',.94],['street',.78],['hum',1.33],['idle',1.6],['tires',.64]])
-          mixLoop(key,buses.effects,0,rate);
-        for(const lane of ['left','right']){
-          mixLoop('idle',buses.effects,0,.84,lane+'Motor');
-          mixLoop('tires',buses.effects,0,.96,lane+'Tyres');
-        }
-      });
-    }
-    await Promise.all([ctx.resume(),loading]);
-    enabled=true;
-    if(document.hidden)await ctx.suspend();
-    return true;
+    image++;
   }
-  document.addEventListener('visibilitychange',()=>{
-    if(!enabled)return;
-    if(document.hidden)ctx.suspend();else ctx.resume();
-  });
+
+  // --- La musique ------------------------------------------------------------------------
+  // La promenade n'est pas une boucle parfaite : deux lectures se croisent à chaque tour.
+  const balade={node:null,next:0};
+  function marche(v){
+    const now=ctx.currentTime;
+    if(!balade.node){balade.node=gain(creuse,0);balade.next=now;}
+    glisse(balade.node.gain,v,.24);
+    if(now+.13<balade.next)return;
+    const src=ctx.createBufferSource(),env=gain(balade.node,0),span=stroll.duration,start=Math.max(now,balade.next),fade=Math.min(span*.26,.85);
+    src.buffer=stroll;
+    env.gain.setValueAtTime(0,start);env.gain.linearRampToValueAtTime(1,start+fade);
+    env.gain.setValueAtTime(1,start+span-fade);env.gain.linearRampToValueAtTime(0,start+span);
+    src.connect(env);src.start(start);src.onended=()=>env.disconnect();
+    balade.next=start+span-fade;
+  }
   // Only decode the place being entered. Keep the two most recent local
   // tracks at their native rate, including the active one. The main street
   // is already decoded and doubles as the fallback while offline.
   const songs=new Map(),fetching=new Map(),failed=new Map();
   const musicGain={residential:.53,cafe:.55,fashion:.62,music:.51,restaurant:.54,market:.54,
     karaoke:.66,arcade:.67,photo:.57,stationery:.48,flowers:.5};
-  let decoder,playing=null;
+  let playing=null;
   function prepareMusic(id){
-    if(!enabled||!Object.hasOwn(musicGain,id)||songs.has(id)||fetching.has(id)||
+    if(!enabled)return;
+    // Les ambiances de la pièce partent en même temps que sa musique.
+    for(const [nom] of pieces[id]?.lits||[])tampon(nom);
+    if(!Object.hasOwn(musicGain,id)||songs.has(id)||fetching.has(id)||
        (failed.get(id)||0)>performance.now())return;
     if(fetching.size>=2){
       const [old,job]=fetching.entries().next().value;
@@ -292,11 +254,7 @@
     fetching.set(id,controller);
     (async()=>{
       try{
-        const res=await fetch('assets/audio/'+id+'.mp3',{signal:controller.signal});
-        if(!res.ok)throw Error(id);
-        const data=await res.arrayBuffer();
-        decoder??=window.OfflineAudioContext?new OfflineAudioContext(2,1,24000):ctx;
-        const buffer=await decoder.decodeAudioData(data);
+        const buffer=await charge(id,24000,controller.signal);
         if(controller.signal.aborted)return;
         songs.set(id,buffer);failed.delete(id);
         if(songs.size>2){
@@ -312,7 +270,7 @@
     })();
   }
   function soundtrack(id,amount,streetLevel){
-    prepareMusic(id);
+    if(id)prepareMusic(id);
     const next=songs.get(id),now=ctx.currentTime;
     if(playing&&playing.id!==id){
       const previous=playing;playing=null;
@@ -320,134 +278,243 @@
       previous.source.stop(now+1.48);
     }
     if(next&&!playing){
-      const source=ctx.createBufferSource(),node=gain(buses.music,0);
+      const source=ctx.createBufferSource(),node=gain(creuse,0);
       source.buffer=next;source.loop=true;source.connect(node);
       source.onended=()=>{source.disconnect();node.disconnect()};
       source.start(now);playing={source,node,id,debut:now};
       songs.delete(id);songs.set(id,next);
     }
-    if(playing){
-      const level=musicGain[id]*amount;
-      if(level!==playing.level){
-        playing.node.gain.setTargetAtTime(level,now,.27);
-        playing.level=level;
-      }
-    }
-    adjust('stroll',playing?0:amount*(id ? .42:streetLevel));
+    if(playing)glisse(playing.node.gain,musicGain[id]*amount,.27);
+    marche(playing?0:amount*(id ? .42:streetLevel));
   }
   // Où en est le morceau joué en ce moment, en secondes : la troupe danse dessus. Rien si on ne l'entend pas.
-  const position=id=>enabled&&ctx?.state==='running'&&playing?.id===id?(ctx.currentTime-playing.debut)%playing.source.buffer.duration:null;
-  function titleAudio(){
-    if(!enabled||ctx.state!=='running')return;
-    soundtrack(null,1,.47);
-    for(const id of Object.keys(loops))if(id!=='stroll')adjust(id,0);
-    sparrows(null,0,0,false);
+  const position=id=>actif()&&playing?.id===id?(ctx.currentTime-playing.debut)%playing.source.buffer.duration:null;
+
+  // --- Allumer et couper -------------------------------------------------------------------
+  async function toggleAudio(){
+    if(!ctx)monteTable();
+    if(enabled){await ctx.suspend();enabled=false;return false;}
+    if(!loading){
+      loading=Promise.allSettled(Object.values(socle).map(f=>f())).then(results=>{
+        const failure=results.find(result=>result.status==='rejected');
+        if(failure){loading=null;throw failure.reason;}
+        complete();
+      });
+    }
+    await Promise.all([ctx.resume(),loading]);
+    enabled=true;
+    if(document.hidden)await ctx.suspend();
+    return true;
   }
-  function updateAudio({street,walking,running,phase,time,x,traffic,cars=[],paused,residential=false,room=null,fridgeX=0,flock,concert}){
-    if(!enabled||ctx.state!=='running')return;
-    const calm=paused ? .41:1;
-    const light=window.KoreaDreamsAtmosphere.evening(time);
-    weatherSounds(light,x,time,street,calm,residential);
-    neighbourhood(x,time,light,residential&&!paused);
-    sparrows(flock,x,time,residential&&!paused);
-    const social=room==='cafe'||room==='restaurant';
-    const near=Math.max(0,1-Math.min(Math.abs(x-10316),Math.abs(x-440),Math.abs(x-2930))/1000);
-    const fridgeDistance=fridgeX-x;
-    adjust('fridge',room==='market'?calm*.39*Math.exp(-.5*(fridgeDistance/630)**2):0,Math.tanh(fridgeDistance/440));
-    // Bring the existing score forward at the completed festival rather
-    // than playing a second musical loop over the first one.
-    const stage=concert&&street&&!residential?Math.exp(-.5*((11970-x)/495)**2):0;
-    soundtrack(residential?'residential':room,window.DreamStudio?.active?0:calm*(1-(street?.31:.12)*light.wet),.72+.18*stage);
-    adjust('crowd',calm*(residential?.01:street?.10+.19*near+.44*stage:social?.32:.013),.18,.88+.13*Math.random());
-    adjust('street',calm*(residential?.024:street?.055:0)*(1-.33*light.night),-.27,.76+.18*Math.random());
-    adjust('rain',street?light.wet*calm*2.2:0,0,.74+.11*Math.random());
-    const range=origin=>street&&!residential&&!paused?Math.exp(-((origin-x)**2)/(2*325**2)):0;
-    const panAt=origin=>Math.tanh((origin-x)/440);
-    const joke=window.HongdaeBlock.story(time);
-    if(joke.beat>4.38&&joke.beat<4.96&&lastJoke!==joke.lap&&range(1410)>.03){
-      lastJoke=joke.lap;
-      sound('laugh',.148*range(1410),joke.second?.93:1.04,.05,1.8,panAt(1410));
-    }
-    const date=Math.floor(time/24);
-    if(date!==lastGiggle&&time%24>6.91&&time%24<7.7&&range(4873)>.02){
-      lastGiggle=date;
-      sound('giggle',.94*range(4873),1.01,.22,1.7,panAt(4873));
-    }
-    const note=Math.floor(time*1.6);
-    if(note!==lastNote&&range(6750)>.015&&time%16<14){
-      lastNote=note;
-      const tune=[0,7,9,4,0,4,7,2,-3,4,7,0,-5,2,4,7];
-      sound('guitar',range(6750)*(note%4?.115:.18),2**(tune[note%16]/12),0,.93,panAt(6750));
-    }
-    const beat=Math.floor(phase/Math.PI);
-    if(walking&&!paused&&beat!==lastBeat){
-      const pan=beat%2 ? .09:-.09;
-      const impact=(running?1:.75)*(.94+.12*Math.random());
-      if(street){
-        const water=light.damp;
-        if(water>.08)rustle(.33*water*impact,.108+.039*Math.random(),2200+840*Math.random());
-        partial(117+Math.random()*12,66,.047*impact,.095,0,pan);
-        sound('step',.78*impact,1.2+.22*Math.random(),0,.204,pan);
-        sound('shoe',(.29-.13*water)*impact,.87+.23*Math.random(),.014*Math.random(),.135,pan);
-      }else{
-        partial(169,91,.034*impact,.093,0,pan);
-        sound('wood',.59*impact,.92+.15*Math.random(),beat%2 ? .03:.43,.21,pan);
-      }
-    }
-    lastBeat=beat;
-    const dx=traffic?traffic.x-x:9000,pan=Math.tanh(dx/420);
-    const pass=street&&!paused?Math.exp(-.5*(dx/553)**2):0;
-    const rolling=Math.min(1,(traffic?.speed??410)/410);
-    adjust('hum',traffic?.motor?pass*(.06+.30*rolling):0,pan);
-    adjust('idle',traffic?.motor?pass*.081:0,pan,1.48-.12*pan);
-    adjust('tires',pass*rolling*(traffic?.motor ? .026:.038),pan);
-    for(const dir of [-1,1]){
-      const lane=dir===1?'right':'left';
-      const closest=cars.filter(c=>c.dir===dir).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
-      const delta=closest?closest.x-x:10000;
-      const side=Math.tanh(delta/520),truck=closest?.kind==='truck';
-      const strength=street&&!paused?Math.exp(-.5*(delta/620)**2):0;
-      const roll=Math.min(1,(closest?.speed??500)/500);
-      const pitch=(truck ? .7 : .94)-.065*side*dir-.12*(1-roll);
-      adjust(lane+'Motor',strength*(.45+.55*roll)*(truck ? .155 : .084),side,pitch);
-      adjust(lane+'Tyres',strength*roll*(.058+light.damp*.097),side,1.08+pitch*.15);
-    }
-    const train=(time*141)%6400-800,lap=Math.floor(time*141/6400);
-    if(street&&!residential&&!paused&&lap!==lastTrain&&Math.abs(train-x*.48)<205){
-      sound('metro',.038,.68);lastTrain=lap;
-    }
+  document.addEventListener('visibilitychange',()=>{
+    if(!enabled)return;
+    if(document.hidden)ctx.suspend();else ctx.resume();
+  });
+  // Chaque bouton répond, sauf quand son action a déjà son propre bruit.
+  document.addEventListener('click',e=>{
+    const b=e.target.closest?.('button,select,[role="tab"],label');
+    if(!b||b.disabled||b.matches('[data-hold],[data-lane],[data-geste],.at-micro'))return;
+    const avant=touches;setTimeout(()=>{if(touches===avant)joue('clic');},0);
+  },true);
+  let touches=0;
+  // Un bruit d'écran voulu par le jeu : il remplace le petit clic du bouton.
+  // Deux récompenses ne se recouvrent jamais : la suivante attend la fin de la première.
+  let suivante=0;
+  function touche(nom,options={}){
+    touches++;
+    if(!nom||!actif())return false;
+    if(!(nom in creux))return joue(nom,options);
+    const now=ctx.currentTime,delai=Math.max(options.delai||0,suivante-now);
+    if(delai>4)return false;
+    suivante=now+delai+creux[nom][1]*.75;return joue(nom,{...options,delai});
   }
-  function door(){
-    if(!enabled||ctx.state!=='running')return;
-    // A short latch and two harmonics of a small shop bell.
-    sound('wood',.25,1.52,.04,.16);
-    for(const [hz,vol,delay] of [[680,.045,0],[1030,.022,.031],[1568,.032,.082],[2093,.012,.09]]){
-      const bell=ctx.createOscillator(),env=gain(buses.effects,0),at=ctx.currentTime+delay;
-      bell.frequency.value=hz;
-      env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(vol,at+.006);
-      env.gain.exponentialRampToValueAtTime(.0001,at+.58);
-      bell.connect(env);bell.start(at);bell.stop(at+.6);
-    }
+
+  // --- Hana et les autres ---------------------------------------------------------------------
+  let lieu=null,humide=0,pause=false;
+  // Le sol décide du bruit du pas. Dehors, la flaque remplace peu à peu la semelle sèche.
+  function pas(force,options={}){
+    if(lieu){joue('pas-'+pieces[lieu].sol,{...options,vol:force});return;}
+    if(humide<.95)joue('pas-rue',{...options,vol:force*(1-humide*.75)});
+    if(humide>.08)joue('pas-pluie',{...options,vol:force*Math.min(1,.35+humide*.75)});
   }
-  function landing(wet){
-    if(!enabled||ctx.state!=='running')return;
-    partial(140,55,.088,.18);rustle(.44+.42*wet,.15,wet>.3?2630:1050);
+  // Les pieds des autres, vus par street-life.js : seulement tout près de Hana, un pas dessiné, un pas entendu.
+  const pieds=new Map();
+  function marcheur(id,phase,x){
+    if(!enabled||pause||Math.abs(x-oreille)>460)return;
+    const temps=Math.floor(phase/Math.PI),avant=pieds.get(id);
+    if(avant===temps)return;
+    pieds.set(id,temps);if(pieds.size>40)pieds.delete(pieds.keys().next().value);
+    if(avant===undefined||Math.abs(temps-avant)>1)return;
+    joue(lieu&&pieces[lieu].sol==='gomme'?'pas-gomme':'pas-cuir',{x,vol:lieu?.8:.62*(1-humide*.5)});
+    if(!lieu&&humide>.2)joue('pas-pluie',{x,vol:humide*.4});
   }
+  // Un animal se fait entendre quand Hana s'approche, puis se tait un bon moment.
+  const calmes=new Map();
+  function animal(nom,x){
+    if(!actif()||pause||Math.abs(x-oreille)>240||(calmes.get(nom)||0)>ctx.currentTime)return;
+    calmes.set(nom,ctx.currentTime+35+Math.random()*50);
+    if(Math.random()<.75)joue(nom,{x,delai:.2+Math.random()*.8});
+  }
+  // Le commerçant à son travail, le moment où il sert, ou un client qui prend quelque chose au rayon.
+  let atelier=0;
+  function metier(id,x,moment='travail'){
+    const p=pieces[id];if(!p||!actif()||pause)return;
+    if(moment!=='travail'){if(p[moment])joue(p[moment],{x,vol:.85});return;}
+    if(!p.metier||ctx.currentTime<atelier)return;
+    atelier=ctx.currentTime+7+Math.random()*8;
+    const nom=pioche(p.metier);joue(nom,{x,vol:nom==='chat'?.6:.8,delai:.4+Math.random()*1.4});
+  }
+  // La petite voix d'un personnage, lettre après lettre.
+  let lettreA=0;
+  function lettre(qui){
+    if(!actif()||ctx.currentTime<lettreA)return;
+    lettreA=ctx.currentTime+.062+Math.random()*.02;
+    joue('clic',{vol:qui?.7:.45,rate:timbre(qui)*(1+.05*(Math.random()-.5))});
+  }
+
+  // --- Les portes --------------------------------------------------------------------------------
+  let ouverte=0;
+  const ouvre={clochette:'porte-clochette',bois:'porte-bois-ouvre',auto:'porte-auto'},ferme={clochette:'porte-ferme',bois:'porte-bois-ferme'};
+  // id : la boutique. x : la porte, quand c'est un client qui passe et non Hana.
+  function door(id=lieu||'cafe',x){
+    if(!actif())return;
+    const type=pieces[id]?.porte||'clochette',option=x===undefined?{pan:lieu?-.25:0}:{x,vol:.7};
+    joue(ouvre[type],option);if(ferme[type])joue(ferme[type],{...option,delai:x===undefined?1.05:.95});
+    // La porte laisse entrer la rue un instant.
+    ouverte=ctx.currentTime+(type==='auto'?2.1:1.15);
+  }
+  // Un geste de Hana : le bruit tombe avec la main, ou avec le pied qui bat la mesure.
+  function geste(nom,vol=1){if(nom==='pied')pas(.3*vol);else joue(nom,{vol});}
+  function landing(){pas(1.5);joue('tissu',{vol:1.2});}
   function crossing(){
-    if(!enabled||ctx.state!=='running')return;
+    if(!actif())return;
     // Two pairs of short chirps, once per walk permission.
     for(const d of [0,.68]){
       partial(1047,1370,.042,.16,d,.13);
       partial(1470,1064,.029,.19,d+.122,.13);
     }
   }
-  function bus(phase){
-    if(!enabled||ctx.state!=='running')return;
-    if(phase==='brake')sound('tires',.19,.67,0,.91);
-    else if(phase==='open'||phase==='close'){
-      sound('tires',.13,1.35,.04,.5);
-      sound('wood',.19,.76,.02,.28);
-    }else sound('idle',.26,phase==='depart'?1.26:.87,0,2.4);
+  function bus(phase,x=oreille){
+    if(phase==='approach')joue('bus-arrive',{x});
+    else if(phase==='open'||phase==='close')joue('bus-porte',{x});
+    else if(phase==='depart')joue('bus-part',{x});
+  }
+  // La machine à café suit le geste : la mouture et l'eau, puis la tasse posée.
+  function cafe(){joue('cafetiere',{delai:.55});joue('tasse',{delai:5.35});}
+
+  // --- À chaque image -----------------------------------------------------------------------------
+  let lastBeat=-1,lastTrain=-1,lastJoke=-1,lastGiggle=-1,lastStorm=-1,lastChime=-1,prochainOiseau=0,mouille=false;
+  function titleAudio(){
+    if(!actif())return;
+    glisse(partition.gain,1,.3);soundtrack(null,1,.47);range();
+  }
+  // Les bruits propres à la rue principale : circulation, musicien, scène, métro aérien.
+  function rue({x,l,cars,traffic,transport}){
+    const autourDe=(u,r)=>Math.exp(-.5*((u-x)/r)**2);
+    for(const dir of [-1,1]){
+      const c=cars.filter(c=>c.dir===dir).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];if(!c)continue;
+      const dx=c.x-x,camion=c.kind==='truck',roule=Math.min(1,(c.speed??500)/500);
+      // Elle approche : un peu plus aiguë. Elle s'éloigne : un peu plus grave. Sur route mouillée, les pneus sifflent.
+      lit(camion?'roule-camion':'roule-voiture',autourDe(c.x,560)*(.16+.84*roule)*(camion?1.75:1.25),{id:'voie'+dir,pan:cote(dx),
+        vitesse:(.8+.2*roule)*(1-.075*Math.tanh(dx/300)*dir),lisse:.12,filtre:'highshelf',hz:2400,dB:l.damp*7});
+    }
+    if(traffic){
+      const dx=traffic.x-x,roule=Math.min(1,(traffic.speed??410)/410),dir=traffic.dir??(traffic.motor?1:-1);
+      lit(traffic.motor?'roule-scooter':'roule-velo',autourDe(traffic.x,traffic.motor?520:300)*(.2+.8*roule)*(traffic.motor?1.35:.8),{id:'deux-roues',pan:cote(dx),
+        vitesse:(.78+.22*roule)*(1-.06*Math.tanh(dx/260)*dir),lisse:.12});
+    }
+    if(transport){
+      const dx=transport.x-x,arret=1-Math.min(1,transport.speed/200),v=autourDe(transport.x,620);
+      lit('bus-ralenti',v*(.5+.75*arret),{pan:cote(dx),vitesse:1+.12*(1-arret),lisse:.2});
+    }
+  }
+  function updateAudio({street,walking,running,phase,time,x,traffic,cars=[],paused,residential=false,room=null,flock,concert,dialogue=false,transport=null,parapluie=false,largeur=0,voisin='street'}){
+    if(!actif())return;
+    const l=window.KoreaDreamsAtmosphere.evening(time),now=ctx.currentTime;
+    if(room!==lieu)pieds.clear();
+    oreille=x;dedans=!street;lieu=!street&&pieces[room]?room:null;humide=street?l.damp:0;pause=paused&&!dialogue;
+    acoustique(lieu?pieces[lieu].echo:residential?'quartier':'rue');
+    // On se parle : la musique et l'ambiance reculent. Un menu les éloigne davantage.
+    const recul=dialogue?.52:paused?.41:1;
+    glisse(fond.gain,dialogue?.68:paused?.45:1,.3);glisse(monde.gain,dialogue?.6:paused?.35:1,.2);
+    const pres=(u,r)=>Math.exp(-.5*((u-x)/r)**2);
+    const joueur=street&&!residential&&time%16<14?pres(6750,330):0;
+    const stage=concert&&street&&!residential?pres(11970,495):0;
+    // Le musicien de la rue ne joue pas dans le même ton que la musique du jeu : elle lui laisse la place.
+    glisse(partition.gain,recul*(1-.82*(street&&!residential&&tampons.has('guitare')?pres(6750,360):0)),.35);
+    soundtrack(residential?'residential':room,window.DreamStudio?.active?0:1-(street?.24:.1)*l.wet,.62+.2*stage);
+
+    // Le lieu lui-même. De jour comme de nuit, la rue reste derrière la vitre et entre quand la porte s'ouvre.
+    const nuit=Math.sin(l.night*Math.PI/2),jour=Math.cos(l.night*Math.PI/2),bruine=1-.45*l.wet;
+    const quartier=residential||!street&&voisin==='residential';
+    const nomJour=quartier?'quartier-jour':'rue-jour',nomNuit=quartier?'quartier-nuit':'rue-soir';
+    if(street){
+      lit(nomJour,1.25*jour*bruine);lit(nomNuit,1.2*nuit*bruine*(1-.3*l.late));
+      lit('pluie',l.wet*(parapluie?1.4:1.7));
+      if(parapluie)lit('parapluie',Math.max(0,l.wet-.02)*1.05);
+      lit('vent',Math.max(0,l.wind-.12)*.75+l.gust*.8,{pan:.4*Math.sin(time*.67),lisse:.5});
+      if(l.wet>.03&&!mouille&&parapluie)joue('parapluie-ouvre');
+      mouille=l.wet>.03||mouille&&l.wet>.01;
+    }else{
+      const o=now<ouverte?1:0,reglage={id:'dehors',filtre:'lowpass',hz:o?5200:520,lisse:o?.12:.4};
+      if(jour>.05)lit(nomJour,(.3+.6*o)*jour,reglage);
+      if(nuit>.05)lit(nomNuit,(.3+.6*o)*nuit,reglage);
+      lit('vitre',l.wet*.85);
+      for(const [nom,force,u,portee] of lieu?pieces[lieu].lits:[]){
+        const dx=u===undefined?0:u*largeur-x;
+        lit(nom,force*(u===undefined?1:.25+.75*Math.exp(-.5*(dx/portee)**2)),{pan:u===undefined?0:cote(dx)});
+      }
+    }
+    // L'orage vient d'en haut : on l'entend partout, étouffé à l'intérieur.
+    const storm=Math.floor(time/19);
+    if(l.bolt&&storm!==lastStorm){lastStorm=storm;joue('tonnerre',{pan:.5*(Math.random()-.5),vol:street?1:.5,voile:street?0:420});}
+
+    // Le public de la scène reste là pendant le spectacle, quand la danse occupe l'écran.
+    if(stage>.01)lit('festival',stage*(pause?2.9:2.1),{pan:.4*cote(11970-x)});
+    if(street&&!pause){
+      if(residential)calme(x,time,l,flock,pres,cars,traffic,transport);
+      else{
+        rue({x,l,cars,traffic,transport});
+        // Il reprend au début d'une phrase après chaque pause, comme sur le dessin.
+        if(joueur>.01)lit('guitare',joueur*1.5,{pan:cote(6750-x),lisse:.16,depart:Math.floor(time/16)%2?12:0});
+        const joke=window.HongdaeBlock.story(time);
+        if(joke.beat>4.38&&joke.beat<4.96&&lastJoke!==joke.lap){lastJoke=joke.lap;joue('laugh',{x:1410,rate:joke.second?.95:1.02});}
+        const date=Math.floor(time/24);
+        if(date!==lastGiggle&&time%24>6.91&&time%24<7.7){lastGiggle=date;joue('giggle',{x:4873});}
+        const train=(time*141)%6400-800,lap=Math.floor(time*141/6400);
+        if(lap!==lastTrain&&Math.abs(train-x*.48)<205){joue('metro',{voile:1500,pan:-.2});lastTrain=lap;}
+      }
+    }
+
+    // Les pas de Hana tombent quand le pied dessiné touche le sol.
+    const beat=Math.floor(phase/Math.PI);
+    if(walking&&!paused&&beat!==lastBeat){
+      const pan=beat%2 ? .08:-.08;
+      pas(running?1:.72,{pan,rate:running?1.05:1});
+      if(running&&beat%2)joue('tissu',{pan});
+    }
+    lastBeat=beat;
+    range();
+  }
+  // Le quartier résidentiel : plus calme, avec ce qui s'y voit.
+  function calme(x,time,l,flock,pres,cars,traffic,transport){
+    const pan=u=>cote(u*1.57-x),ici=(u,r)=>pres(u*1.57,r);
+    rue({x,l,cars,traffic,transport});
+    const ac=x<3100?1479:x<5450?2330:4270;
+    lit('clim',ici(ac,210)*.5,{pan:pan(ac)});
+    // Les tables du restaurant, tant qu'il y a du monde dehors.
+    lit('resto',ici(3737,250)*.5*(1-l.late*.94)*(1-l.wet*.7),{pan:pan(3737),filtre:'lowpass',hz:2600});
+    // Les moineaux dessinés au sol, plus bavards quand ils s'envolent.
+    const now=ctx.currentTime,niveau=flock?flock.level*pres(flock.x,430):0;
+    if(niveau>.12&&now>prochainOiseau){
+      prochainOiseau=now+(flock.flying?.5:2.2)+Math.random()*2.6;
+      for(let i=0;i<(flock.flying?3:2);i++)joue('moineau',{x:flock.x,vol:niveau,delai:i*(.17+Math.random()*.09)});
+    }
+    const chime=Math.floor(time/9.3),pr=ici(4710,290);
+    if(pr>.12&&chime!==lastChime&&time%9.3<.5){
+      lastChime=chime;
+      for(const [f,d] of [[1175,0],[1760,.11],[2349,.44]])partial(f,f,pr*(.012+.01*l.wind),1.69,d,pan(4710),monde);
+    }
   }
   // The rhythm player uses a separate audio element. Silence the ambient
   // music bus before playback so the two studio tracks cannot overlap.
@@ -458,5 +525,5 @@
     if(active)gain.setValueAtTime(0,now);
     else gain.setTargetAtTime(levels.music,now,.08);
   }
-  window.HongdaeAudio={rehearsal,position,get enabled(){return enabled},bus,prepareMusic,door,crossing,landing,objectSound,note,titleAudio,toggleAudio,updateAudio,levels,volume};
+  window.HongdaeAudio={rehearsal,position,get enabled(){return enabled},joue,touche,lettre,marcheur,animal,metier,geste,bus,prepareMusic,door,crossing,landing,cafe,note,titleAudio,toggleAudio,updateAudio,levels,volume};
 })();

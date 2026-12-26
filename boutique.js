@@ -96,6 +96,8 @@
         host.querySelectorAll('[data-achat]').forEach(b=>b.onclick=()=>{
           const a=C.article(b.dataset.achat);
           if(!achete(a.id))return;
+          // La monnaie sur le comptoir, puis ce que le commerçant a en main.
+          const son=window.HongdaeAudio,service=window.KoreaBanque?.pieces[lieu.id]?.service;son?.touche('pieces');if(service)son?.joue(service,{delai:.5});
           if(a.ami){affiche('Et voilà ! Il est dans ton sac. Tu sais déjà à qui l’offrir ?');document.querySelector('#sheetActions button')?.focus({preventScroll:true});return;}
           api.scene(facons[a.id]||'mange',a.id,()=>api.parle(null,moments[a.id],()=>{api.closeSheet();api.toast(recu?'Énergie +'+recu+' ★':jour()<5?'Hana a déjà toute son énergie · Une saveur de plus dans le carnet':'Encore une saveur à noter dans le carnet.');},'Miam !'));
         });
@@ -117,7 +119,7 @@
       const [debut,fin,label]=mercis[nom];
       // Elle tend le cadeau à deux mains, puis la conversation reprend.
       api.scene('offre',a.id,()=>suite([[nom,...debut],[nom,...fin]],()=>{
-        carnet.cadeaux=C.amis.filter(x=>x===nom||carnet.cadeaux.includes(x));sauve();
+        window.HongdaeAudio?.touche('coeur');carnet.cadeaux=C.amis.filter(x=>x===nom||carnet.cadeaux.includes(x));sauve();
         const ferveur=/^Ferveur\D*(\+\d+)/.exec(gains().find(g=>g.startsWith('Ferveur'))||'')?.[1];
         api.closeSheet();api.toast((C.inseparables(carnet,contexte()).includes(nom)?'Inséparables ! '+nom+' peut t’aider à danser':'Ton lien avec '+nom+' se renforce')+(ferveur?' · Ferveur '+ferveur:''));
       },label));

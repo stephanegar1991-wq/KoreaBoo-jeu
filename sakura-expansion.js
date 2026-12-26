@@ -327,11 +327,16 @@
   ];
   function tick(dt,w,h,px,playerFoot,motion){
     if(dt<=0||motion)return;
+    // L'étudiant tape par à-coups, comme ses mains le montrent.
+    const son=window.HongdaeAudio;
+    if(clock%16<10&&Math.floor(clock/1.35)!==Math.floor((clock+dt)/1.35))son?.joue?.('portable',{x:geometry.student.u*w});
     clock+=dt;const s=visitorState;s.tour=Math.max(0,(s.tour||0)-dt);const target=route[s.index+1];
     if(!target){resetVisitor();return;}
     const start=route[s.index],dx=(target.x-start.x)*w,dy=(target.y-start.y)*h;
     const length=Math.hypot(dx,dy);
     if(length<.1||s.progress>=1){
+      if(target.mode==='collect'&&!(s.timer>0))son?.metier?.('cafe',.835*w,'service');
+      if(target.mode==='outside'&&!(s.timer>0))son?.door?.('cafe',.054*w);
       s.mode=target.mode||'idle';s.timer=(s.timer||0)+dt;if(target.wait)s.vitesse=0;
       s.opacity=target.mode==='outside'||target.x===.054?0:1;
       if(s.timer>=(target.wait||0)){s.index++;s.progress=0;s.timer=0;if(s.index>=route.length-1)resetVisitor();}
@@ -350,7 +355,8 @@
     const distance=Math.min(reste,s.vitesse*dt);
     s.progress=clamp(s.progress+distance/length,0,1);
     s.x=mix(start.x,target.x,s.progress);s.y=mix(start.y,target.y,s.progress);
-    s.distance+=distance;s.mode='walk';
+    if(!s.distance&&distance>0)son?.door?.('cafe',.054*w);
+    s.distance+=distance;s.mode='walk';son?.marcheur?.('visiteur',2*Math.PI*s.distance/(height*.98),s.x*w);
     // Turn around in about a quarter of a second.
     const sens=dx>=0?1:-1;if(sens!==s.dir){s.dir=sens;s.tour=.28;}
     s.opacity=clamp((s.x-.054)/.008,0,1);

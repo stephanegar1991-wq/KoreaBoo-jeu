@@ -24,29 +24,30 @@
   // --- Gestes ----------------------------------------------------------------
   // cles : [seconde, ce qui change]. Une valeur reste la même tant qu'aucune clé ne la modifie.
   // tete et buste : penchés vers l'avant si positifs. bassin : poids porté vers l'avant. haut : corps qui monte.
+  // bruits : [seconde, son, force], au moment où la main ou le pied arrive.
   // talon : positif, elle se lève sur la pointe. Négatif, la pointe se lève. objet : visible entre deux instants.
   const poche=[.5,.62],mesure=[];
   for(let i=0;i<7;i++){const t=.75+i*.52;mesure.push([t-.2,{talon:-.3,tete:-.02}],[t,{talon:0,tete:.07}]);}
   const gestes={
     // En attendant
     meche:{duree:2.7,main:'ouverte',cles:[[0,{}],[.6,{pres:vers(17,30,DOIGTS),tete:.05}],[.8,{pres:vers(14,29,DOIGTS)}],[1.25,{pres:vers(-9,37,DOIGTS),tete:.08}],[1.6,{pres:vers(-3,47,DOIGTS),tete:-.02}],[2.1,{pres:[-.3,1.75]}],[2.6,{pres:repos.pres,tete:0}],[2.7,{}]]},
-    telephone:{duree:5.6,main:'poing',lueur:[.95,4.35],objet:{id:'telephone',de:.4,a:4.95},cles:[[0,{}],[.4,{pres:poche}],[1,{pres:vers(37,86),tete:.27,buste:.03}],[1.9,{pres:vers(37,85)}],[2.05,{pres:vers(37,87.5)}],[2.6,{pres:vers(37,86),tete:.29}],[2.75,{pres:vers(37,88)}],[3.4,{pres:vers(37.500,86),tete:.26}],[4.3,{pres:vers(37,86),tete:.23}],[4.9,{pres:poche,tete:0,buste:0}],[5.5,{pres:repos.pres}],[5.6,{}]]},
+    telephone:{duree:5.6,bruits:[[.45,'tissu',.7],[2.05,'tape'],[2.75,'tape'],[4.85,'tissu',.6]],main:'poing',lueur:[.95,4.35],objet:{id:'telephone',de:.4,a:4.95},cles:[[0,{}],[.4,{pres:poche}],[1,{pres:vers(37,86),tete:.27,buste:.03}],[1.9,{pres:vers(37,85)}],[2.05,{pres:vers(37,87.5)}],[2.6,{pres:vers(37,86),tete:.29}],[2.75,{pres:vers(37,88)}],[3.4,{pres:vers(37.500,86),tete:.26}],[4.3,{pres:vers(37,86),tete:.23}],[4.9,{pres:poche,tete:0,buste:0}],[5.5,{pres:repos.pres}],[5.6,{}]]},
     appui:{duree:4.6,cles:[[0,{}],[.7,{bassin:8,haut:-2.5,buste:-.035,tete:.02,pres:[.02,.2]}],[2.2,{}],[3,{bassin:-6,haut:-2,buste:.02,tete:-.02,pres:[.12,.14]}],[3.9,{}],[4.6,{bassin:0,haut:0,buste:0,tete:0,pres:repos.pres}]]},
     regarde:{duree:3.6,cles:[[0,{}],[.7,{tete:-.2,buste:-.035,bassin:3}],[1.7,{}],[2.2,{tete:-.13}],[2.8,{}],[3.6,{tete:0,buste:0,bassin:0}]]},
-    mesure:{duree:4.4,cles:[[0,{}],[.3,{pres:[-.02,.34]}],...mesure,[4,{pres:[-.02,.34],tete:0}],[4.4,{pres:repos.pres}]]},
+    mesure:{duree:4.4,bruits:Array.from({length:7},(_,i)=>[.75+i*.52,'pied']),cles:[[0,{}],[.3,{pres:[-.02,.34]}],...mesure,[4,{pres:[-.02,.34],tete:0}],[4.4,{pres:repos.pres}]]},
     // Une danseuse échauffe ses chevilles sans y penser.
     cheville:{duree:3.9,cles:[[0,{}],[.5,{talon:.72,bassin:-4,tete:.05,pres:[.02,.24]}],[.95,{talon:.38}],[1.4,{talon:.78}],[1.85,{talon:.36,tete:.1}],[2.3,{talon:.76}],[2.8,{talon:.4,tete:.03}],[3.3,{talon:0,bassin:0}],[3.9,{pres:repos.pres,tete:0}]]},
     // Avec les autres. Ces gestes se font aussi en marchant.
-    salue:{duree:1.9,main:'ouverte',marche:true,cles:[[0,{}],[.42,{pres:[-1.2,1.74],tete:-.04}],[.6,{pres:[-1.2,2]}],[.8,{pres:[-1.2,1.6]}],[1,{pres:[-1.2,2]}],[1.2,{pres:[-1.16,1.68]}],[1.75,{pres:repos.pres,tete:0}],[1.9,{}]]},
+    salue:{duree:1.9,bruits:[[.3,'tissu',.8]],main:'ouverte',marche:true,cles:[[0,{}],[.42,{pres:[-1.2,1.74],tete:-.04}],[.6,{pres:[-1.2,2]}],[.8,{pres:[-1.2,1.6]}],[1,{pres:[-1.2,2]}],[1.2,{pres:[-1.16,1.68]}],[1.75,{pres:repos.pres,tete:0}],[1.9,{}]]},
     hoche:{duree:.95,marche:true,cles:[[0,{}],[.32,{tete:.19,buste:.03}],[.48,{}],[.95,{tete:0,buste:0}]]},
-    incline:{duree:1.7,cles:[[0,{}],[.5,{buste:.3,tete:.16,bassin:-9,pres:[-.34,.16],loin:[-.3,.16]}],[.85,{}],[1.5,{buste:0,tete:0,bassin:0,pres:repos.pres,loin:repos.loin}],[1.7,{}]]},
+    incline:{duree:1.7,bruits:[[.25,'tissu',.7]],cles:[[0,{}],[.5,{buste:.3,tete:.16,bassin:-9,pres:[-.34,.16],loin:[-.3,.16]}],[.85,{}],[1.5,{buste:0,tete:0,bassin:0,pres:repos.pres,loin:repos.loin}],[1.7,{}]]},
     // Elle prend sur le comptoir, goûte deux fois, et finit.
-    mange:{duree:3.5,main:'poing',objet:{de:.38,a:2.95},bouchees:[1.2,2.55],cles:[[0,{}],[.4,{pres:vers(54,104),buste:.05,tete:.08}],[1,{pres:vers(34,61),buste:.01,tete:.05}],[1.2,{pres:vers(32,60),tete:.09}],[1.65,{pres:vers(38,78),tete:.03}],[1.85,{tete:.06}],[2.05,{tete:.02}],[2.4,{pres:vers(34,61),tete:.05}],[2.55,{pres:vers(32,60),tete:.09}],[2.95,{pres:vers(33,66),tete:.03}],[3.4,{pres:repos.pres,tete:0,buste:0}],[3.5,{}]]},
-    boit:{duree:3.9,main:'poing',objet:{de:.38,a:3.5},penche:[[.95,0],[1.25,-.62],[1.7,-.75],[2,0],[2.3,-.7],[2.8,-.95],[3.1,0]],cles:[[0,{}],[.4,{pres:vers(54,104),buste:.05,tete:.08}],[.95,{pres:vers(37,64),buste:0,tete:.02}],[1.25,{pres:vers(34,57),tete:-.05}],[1.7,{tete:-.09}],[2.05,{pres:vers(38,72),tete:.01}],[2.3,{pres:vers(34,57),tete:-.06}],[2.8,{tete:-.12,buste:-.02}],[3.1,{pres:vers(40,76),tete:0,buste:0}],[3.5,{pres:vers(54,104),buste:.05,tete:.06}],[3.9,{pres:repos.pres,buste:0,tete:0}]]},
+    mange:{duree:3.5,bruits:[[1.22,'bouchee'],[2.57,'bouchee']],main:'poing',objet:{de:.38,a:2.95},bouchees:[1.2,2.55],cles:[[0,{}],[.4,{pres:vers(54,104),buste:.05,tete:.08}],[1,{pres:vers(34,61),buste:.01,tete:.05}],[1.2,{pres:vers(32,60),tete:.09}],[1.65,{pres:vers(38,78),tete:.03}],[1.85,{tete:.06}],[2.05,{tete:.02}],[2.4,{pres:vers(34,61),tete:.05}],[2.55,{pres:vers(32,60),tete:.09}],[2.95,{pres:vers(33,66),tete:.03}],[3.4,{pres:repos.pres,tete:0,buste:0}],[3.5,{}]]},
+    boit:{duree:3.9,bruits:[[1.35,'gorgee'],[2.4,'gorgee'],[3.45,'tasse',.8]],main:'poing',objet:{de:.38,a:3.5},penche:[[.95,0],[1.25,-.62],[1.7,-.75],[2,0],[2.3,-.7],[2.8,-.95],[3.1,0]],cles:[[0,{}],[.4,{pres:vers(54,104),buste:.05,tete:.08}],[.95,{pres:vers(37,64),buste:0,tete:.02}],[1.25,{pres:vers(34,57),tete:-.05}],[1.7,{tete:-.09}],[2.05,{pres:vers(38,72),tete:.01}],[2.3,{pres:vers(34,57),tete:-.06}],[2.8,{tete:-.12,buste:-.02}],[3.1,{pres:vers(40,76),tete:0,buste:0}],[3.5,{pres:vers(54,104),buste:.05,tete:.06}],[3.9,{pres:repos.pres,buste:0,tete:0}]]},
     // Le bol dans une main, la cuillère dans l'autre.
-    soupe:{duree:4.2,main:'poing',objet:{id:'cuillere',de:.38,a:3.75},bol:[.38,3.75],penche:[[.85,.5],[1.25,-.1],[1.6,-.1],[2,.5],[2.4,-.1],[2.75,-.1],[3.1,.5]],cles:[[0,{}],[.4,{pres:vers(52,102),loin:vers(56,104,POING,'loin'),buste:.05,tete:.08}],[.85,{pres:vers(50,80),loin:vers(58,100,POING,'loin'),buste:.03,tete:.12}],[1.35,{pres:vers(42,51),tete:.07}],[1.6,{tete:.04}],[2,{pres:vers(50,80),tete:.12}],[2.5,{pres:vers(42,51),tete:.07}],[2.75,{tete:.04}],[3.15,{pres:vers(44,82),tete:.04}],[3.75,{pres:vers(54,104),loin:vers(56,104,POING,'loin'),buste:.05,tete:.06}],[4.2,{pres:repos.pres,loin:repos.loin,buste:0,tete:0}]]},
+    soupe:{duree:4.2,bruits:[[.85,'cuillere'],[1.32,'gorgee',.8],[2,'cuillere'],[2.47,'gorgee',.8],[3.7,'tasse']],main:'poing',objet:{id:'cuillere',de:.38,a:3.75},bol:[.38,3.75],penche:[[.85,.5],[1.25,-.1],[1.6,-.1],[2,.5],[2.4,-.1],[2.75,-.1],[3.1,.5]],cles:[[0,{}],[.4,{pres:vers(52,102),loin:vers(56,104,POING,'loin'),buste:.05,tete:.08}],[.85,{pres:vers(50,80),loin:vers(58,100,POING,'loin'),buste:.03,tete:.12}],[1.35,{pres:vers(42,51),tete:.07}],[1.6,{tete:.04}],[2,{pres:vers(50,80),tete:.12}],[2.5,{pres:vers(42,51),tete:.07}],[2.75,{tete:.04}],[3.15,{pres:vers(44,82),tete:.04}],[3.75,{pres:vers(54,104),loin:vers(56,104,POING,'loin'),buste:.05,tete:.06}],[4.2,{pres:repos.pres,loin:repos.loin,buste:0,tete:0}]]},
     // Un cadeau se tend à deux mains, en inclinant un peu la tête.
-    offre:{duree:2.2,main:'ouverte',objet:{id:'cadeau',de:.12,a:1.6},cles:[[0,{}],[.3,{pres:[-.35,.95],loin:[-.35,.95]}],[.8,{pres:[-1.05,.42],loin:[-1.02,.42],buste:.1,tete:.1,bassin:-3}],[1.6,{}],[2.2,{pres:repos.pres,loin:repos.loin,buste:0,tete:0,bassin:0}]]}
+    offre:{duree:2.2,bruits:[[.35,'papier',.8]],main:'ouverte',objet:{id:'cadeau',de:.12,a:1.6},cles:[[0,{}],[.3,{pres:[-.35,.95],loin:[-.35,.95]}],[.8,{pres:[-1.05,.42],loin:[-1.02,.42],buste:.1,tete:.1,bassin:-3}],[1.6,{}],[2.2,{pres:repos.pres,loin:repos.loin,buste:0,tete:0,bassin:0}]]}
   };
   // Chaque clé reçoit toutes ses valeurs une fois pour toutes.
   for(const g of Object.values(gestes)){let v={...repos};g.cles=g.cles.map(([t,c])=>[t,v={...v,...c}]);}
@@ -85,6 +86,7 @@
     if(e.nom){
       const g=gestes[e.nom];
       if(!immobile&&(!g.marche||court)&&!e.fin)e.lache=true;
+      if(!e.lache)for(const [quand,nom,force] of g.bruits||[])if(e.t<quand&&e.t+dt>=quand)window.HongdaeAudio?.geste?.(nom,force);
       e.t+=dt;
       e.poids=borne(e.poids+(e.lache?-dt/.16:dt/.14),0,1);
       if(e.t>=g.duree||e.lache&&e.poids<=0){
