@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="hongdae.css?v=47">
   <link rel="stylesheet" href="loading.css?v=40">
   <link rel="stylesheet" href="clair-de-lune.css?v=47">
-  <link rel="stylesheet" href="aventure.css?v=54">
+  <link rel="stylesheet" href="aventure.css?v=55">
   <link rel="stylesheet" href="dialogue.css?v=51">
   <link rel="preload" href="assets/loading/hongdae.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/hana/logo.webp" as="image" fetchpriority="high">
@@ -51,6 +51,7 @@
           </span>
         </button>
       </template>
+      <div id="repere" aria-hidden="true" hidden><i></i></div>
       <div class="hud">
         <div class="hud-location-stack">
         <div class="location">
@@ -75,6 +76,7 @@
 </svg>
           <div><strong id="sceneTitle">Hongdae</strong><small id="routeProgress"></small></div>
         </div>
+          <button type="button" id="etatHana" hidden></button>
           <button type="button" id="missionTracker" hidden aria-label="Ouvrir le journal">
             <span id="trackerIcon" class="tracker-diamond" aria-hidden="true">◆</span>
             <span class="tracker-copy" aria-live="polite">
@@ -137,6 +139,7 @@
   <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="card"><div class="card-head"><div><h2 id="sheetTitle"></h2><span class="tag" id="sheetTag"></span></div><button class="close" id="closeSheet" aria-label="Fermer">×</button></div><div id="sheetBody"></div><div class="card-actions" id="sheetActions"></div></div></section>
   <div class="toast" id="toast" role="status"></div>
   <div id="accomplie" role="status"></div>
+  <div id="conseil" role="status" hidden><strong></strong><p></p><button type="button">Compris</button></div>
   <div id="nuit" role="status"><strong></strong><span></span></div>
   <dialog id="menu" aria-label="Menu de la promenade">
     <div class="menu-top"><div class="menu-heading"><span>Menu</span><small>홍대 &nbsp; ✦ &nbsp; SEOUL</small></div><button class="close" id="dismiss" aria-label="Fermer le menu">×</button></div>
@@ -149,6 +152,7 @@
       <button id="lightButton" aria-pressed="false">Lumières</button>
       <button id="screenButton">Plein écran</button>
       <button id="mixButton">Activer le son</button>
+      <button id="aideButton">Comment jouer</button>
       <button id="prologueButton">Revoir le prologue</button>
       <button id="newGameButton">Nouvelle partie</button>
     </div>
@@ -231,20 +235,22 @@
   <script src="bus-art.js?v=47"></script>
   <script src="transit.js?v=45"></script>
   <script src="venues.js?v=53"></script>
-  <script src="studio.js?v=47"></script>
+  <script src="danse.js?v=55"></script>
+  <script src="studio.js?v=55"></script>
   <script src="sakura-expansion.js?v=47"></script>
   <script src="voisins.js?v=45"></script>
-  <script src="carnet.js?v=54"></script>
-  <script src="passants.js?v=51"></script>
+  <script src="carnet.js?v=55"></script>
+  <script src="passants.js?v=55"></script>
   <script src="commercants.js?v=46"></script>
   <script src="dialogue.js?v=46"></script>
   <script src="scene.js?v=47"></script>
   <script src="ateliers.js?v=53"></script>
   <script src="prologue.js?v=47"></script>
-  <script src="quartier.js?v=45"></script>
-  <script src="boutique.js?v=54"></script>
-  <script src="chapitre.js?v=54"></script>
-  <script src="game.js?v=54"></script>
+  <script src="quartier.js?v=55"></script>
+  <script src="boutique.js?v=55"></script>
+  <script src="chapitre.js?v=55"></script>
+  <script src="conseils.js?v=55"></script>
+  <script src="game.js?v=55"></script>
 </body>
 </html>
 

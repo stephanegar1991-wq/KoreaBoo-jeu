@@ -26,10 +26,10 @@
         {texte:'Personne ne t’oblige.',reaction:['Je sais. Et pourtant, tu es venue jusqu’ici.','douce']}]}
   };
 
-  window.KoreaQuartier=({api,carnet,suite,change,reussit,sauve})=>{
+  window.KoreaQuartier=({api,carnet,suite,change,propose,reussit,sauve})=>{
     const etat=id=>carnet.secondaires[id];
-    const plusTard=['Plus tard',api.closeSheet];
-    const lance=(id,repliques,label)=>()=>suite(repliques,()=>{change(id,'demande');api.closeSheet();},label,{autre:plusTard});
+    // Accepter un service coûte une étoile d'énergie : voir propose dans chapitre.js.
+    const lance=(id,repliques,label)=>()=>propose(id,repliques[0][0],repliques,label);
     // Une question ouverte. Les réponses maladroites disparaissent après la réaction qu'elles méritent.
     function convainc(nom,[texte,humeur],choix,fin,merci){
       api.dialogue(nom,texte,{humeur});

@@ -307,3 +307,57 @@ html{-webkit-tap-highlight-color:transparent}
 #nuit.passe{animation:nuit 3.1s ease both}
 @keyframes nuit{0%{opacity:0;visibility:visible}13%,64%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i,#accomplie{transition:none}}
+
+/* --- Énergie, aides des amies et conseils --- */
+#aideButton{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23ffd0e7'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M9.300%209.500a2.700%202.700%200%201%201%204%202.400c-1%20.6-1.300%201.100-1.300%202.100M12%2017v.2'/%3E%3C/svg%3E")}
+.etoiles{color:#ffd98a;letter-spacing:1.5px;white-space:nowrap;text-shadow:0 0 6px #ffb86b66}
+.etoiles i{color:#8a6f95;font-style:normal;text-shadow:none}
+#etatHana{display:flex;align-items:center;gap:10px;min-height:32px;margin-left:5px;padding:3px 13px;border-radius:16px;border:1px solid #ffdca57a;background:#281932d9;color:#ffe9c6;box-shadow:0 3px 12px #160b283b;backdrop-filter:blur(5px);font:800 14px/1.2 Nunito,sans-serif;pointer-events:auto}
+#etatHana .etoiles{font-size:17px;line-height:1}#etatHana :is(.etoiles,b){display:inline-block}
+#etatHana[hidden],body:has(#sheet.open) #etatHana,body:has(#menu[open]) #etatHana,.stage:has(#streetLoading) #etatHana{display:none}
+#repere{position:absolute;left:0;top:0;width:34px;height:34px;pointer-events:none;will-change:transform}
+#repere[hidden],body:has(#sheet.open) #repere,.stage.title #repere{display:none}
+#repere:before{content:"";position:absolute;inset:7px;transform:rotate(45deg);border-radius:4px;background:linear-gradient(135deg,#fff6d6,#ffcf7a 55%,#f49ac1);border:1.5px solid #fff8e6;box-shadow:0 0 13px 3px #ffcf7a9c,0 2px 5px #0008}
+#repere i{display:none;position:absolute;top:50%;width:11px;height:11px;margin-top:-6px;border:solid #ffe9b8;border-width:3px 3px 0 0;filter:drop-shadow(0 1px 2px #000)}
+#repere[data-cote="1"]{margin-left:-11px}#repere[data-cote="-1"]{margin-left:11px}
+#repere[data-cote="1"] i{display:block;right:-10px;transform:rotate(45deg)}
+#repere[data-cote="-1"] i{display:block;left:-10px;transform:rotate(-135deg)}
+#conseil{position:fixed;z-index:8;left:0;top:0;width:max-content;max-width:min(330px,calc(100vw - 20px));box-sizing:border-box;padding:12px 15px 11px;border-radius:15px;border:1.5px solid #ffd98a;background:linear-gradient(150deg,#43264ff7,#271735f7);color:#fbeefb;box-shadow:0 8px 26px #0c051899,0 0 16px #ffcf8a3d;font-family:var(--text,Nunito,sans-serif);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .3s}
+#conseil.show{opacity:1;transform:none}#conseil[hidden],#conseil.attend{display:none}
+#conseil strong{display:block;color:#ffe1a2;font-size:15.5px;font-weight:800;line-height:1.25}
+#conseil p{margin:3px 0 8px;font-size:14px;line-height:1.42}
+#conseil button{min-height:36px;padding:4px 15px;border-radius:10px;border:1px solid #ffd6a28c;background:#8c568080;color:#fff3e0;font:750 13.5px/1 var(--text,Nunito,sans-serif);cursor:pointer}
+.vise{outline:2.5px solid #ffd98a;outline-offset:3px;animation:vise 1.1s ease-in-out infinite alternate}
+@keyframes vise{from{outline-color:#ffd98a66}to{outline-color:#ffe9b8;box-shadow:0 0 18px 3px #ffcf7a8c}}
+.conseils-liste{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:9px}
+.conseils-liste li{padding:10px 13px;border:1px solid #ad79bd52;border-radius:12px;background:#2c1b3c70}
+.conseils-liste strong{color:#ffe1a2;font-size:15px}#sheetBody .conseils-liste p{margin:3px 0 0;font-size:14px;line-height:1.42}
+.bo-bourse .etoiles{font-size:16px;margin-right:6px}
+#sheetBody .bo-ami{margin:-5px 0 10px;font-size:13.5px;color:#d9c4e6}#sheetBody .bo-ami.oui{color:#c9f5d6;font-weight:700}
+.bo-article button s{font-size:12px;color:#c9aed0}
+.carnet-bourse .etoiles{font-size:18px;padding:0!important;border:0!important;background:none!important;color:#ffd98a!important}
+#sheetBody .mission-gain{color:#ffe1a2;font-size:13px;font-weight:700}
+.carnet-liens li{flex-wrap:wrap}.carnet-liens li>div:not(.studio-portrait){flex:1;min-width:0}
+#sheetBody .lien-aide{flex-basis:100%;margin:0;font-size:12.5px;line-height:1.35;color:#c5aed0}#sheetBody .lien-aide b{color:#dcc3e4}
+#sheetBody .lien-aide.ouverte{color:#ffe6bd}#sheetBody .lien-aide.ouverte:before{content:"★ ";color:#ffd98a}
+.carnet-voisins small{font-size:11px;color:#c9f5d6;text-align:center;line-height:1.15}
+#sheetBody .eq-energie{display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:9px 13px;border:1px solid #ffd98a59;border-radius:12px;background:#ffd98a14;font-size:14.5px;line-height:1.35}.eq-energie .etoiles{font-size:20px}
+.at-equipe h3{margin:0 0 8px;color:#ffd6ea;font-size:15px}
+.eq-amies{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:9px;margin-bottom:10px}
+.eq-amies button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;min-height:44px;border:1px solid #d2a6e14a;border-radius:12px;background:#1a102a88;font-weight:600;font-size:13px;line-height:1.35}
+.eq-amies button:disabled{opacity:1;cursor:default}
+.eq-amies .studio-portrait{height:52px;border-radius:10px}.eq-amies strong{display:block;color:#ffe9f5;font-size:15px}
+#dance-etoiles{color:#ffd98a;letter-spacing:1px}#dance-etoiles i{color:#7a6286;font-style:normal}
+.dance-amies{display:flex;gap:6px}.dance-amies i{display:block}.dance-amies .studio-portrait{height:38px;border-radius:50%}
+.spectacle .dance-amies{margin-top:3px}
+.dance-note.double{border:3px solid #fff3c4;box-shadow:0 0 0 3px #ffb347,0 0 20px 5px #ffd36e}
+.dance-note.doux{box-shadow:0 0 0 3px #9fe0b8cc,0 0 13px #9fe0b8}
+.dance-pad.montre{outline:4px solid #fff6d8;outline-offset:2px;filter:brightness(1.2)}
+.studio-summary .apport{border-color:#ffd98a80;background:#ffd98a1f;color:#ffe9c6}
+#sheetBody .bilan .bilan-aides{font-size:13.5px;color:#ffe1a2;font-weight:700}
+@media(max-height:550px),(max-width:660px){#etatHana{min-height:28px;margin-left:1px;padding:2px 10px;font-size:12.5px;gap:8px}#etatHana .etoiles{font-size:14px}#repere{width:28px;height:28px}#repere:before{inset:6px}#conseil{padding:9px 12px;max-width:min(300px,calc(100vw - 20px))}#conseil strong{font-size:14px}#conseil p{font-size:13px;margin-bottom:6px;line-height:1.35}#conseil button{min-height:34px}}
+@media(orientation:landscape) and (max-height:540px){.eq-amies button{padding:5px 8px;font-size:12px;line-height:1.25}.eq-amies .studio-portrait{height:42px}#sheetBody .eq-energie{padding:5px 11px;margin-bottom:7px;font-size:13px}.eq-energie .etoiles{font-size:16px}.dance-amies .studio-portrait{height:30px}#sheetBody .bo-ami{margin:-3px 0 6px;font-size:12.5px}#sheetBody .lien-aide{font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){#conseil{transition:none}.vise{animation:none}}
+.cluster.vise{border-radius:18px}
+.dance-note.double:after{content:"★";position:absolute;top:-9px;right:-7px;font-size:17px;line-height:1;color:#ffd36e;text-shadow:0 0 3px #2a1330,0 1px 3px #000}
+.spectacle .dance-stats{padding:7px 12px 8px;border-radius:13px;background:#140a22b3}

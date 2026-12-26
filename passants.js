@@ -77,6 +77,9 @@
     {t:'J’ai encore la musique dans la tête.',j:apres},
     {t:'Ton costume, sous les lumières… Personne ne parlait plus.',j:apres},
 
+    // Un coup de pouce, tant que Hana n'a discuté avec aucun commerçant
+    {t:'Discute un moment avec les commerçants. Ils font un prix aux habituées !',ou:'street',si:c=>!Object.keys(c.carnet.voisins).length},
+
     // Quelques personnes ont leurs propres phrases
     {t:'Non, on ne tire pas ! … Pardon, je parle au chien.',de:'laisse'},
     {t:'C’est lui qui choisit le chemin. Moi, je tiens la laisse.',de:'laisse'},
