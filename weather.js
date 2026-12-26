@@ -718,7 +718,7 @@
       // palm, letting it follow speed, wind and takeoff with a slight lag.
       const {step,run,speed,vertical}=rain;
       if(arm==='hana'){
-        x=68+Math.sin(rain.lean)*134;
+        x=68+Math.sin(rain.lean)*134+(rain.shift||0)*.72;
         y=131+(rain.hip-191)*.72;
       }else if(run){x=runGrip[arm];y=132;}
       if(rain.moving){

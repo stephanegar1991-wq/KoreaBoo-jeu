@@ -331,7 +331,7 @@
         const face=movement.turn>.5&&hana.angles?.naturalWidth;
         dir=(face&&!rain?1:dir)*(1-.9*(face?1-movement.turn:Math.min(.5,movement.turn)));
       }
-      if(rain){rain.hip=pose.hip;rain.lean=pose.lean;}
+      if(rain){rain.hip=pose.hip;rain.lean=pose.lean;rain.shift=pose.shift||0;}
       if(rain&&moving)weather()?.splash(ctx,x+dir*height*(run?.25:.17),foot,loop(phase/Math.PI,1),height*.139,wetness);
       return figure(ctx,key,0,x,foot,height,dir,0,0,{...light,portrait:pose.image,airborne,rain,flight:pose.flight,poseBox:hana.box});
     }

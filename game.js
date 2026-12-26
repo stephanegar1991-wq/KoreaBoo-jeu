@@ -1006,20 +1006,17 @@
   let landingTime=1,allure=KoreaDemarche.creer();
   function poseNeuve(){
     movement.weight=movement.pace=movement.landing=movement.air=0;
+    for(const n of ['elan','frein','bras','bascule','basculeV','meche','mecheV'])movement[n]=0;
     movement.pieds=null;allure=KoreaDemarche.creer();allure.phase=player.walk;
   }
-  function advancePose(dt,distance,height,walkSpeed,runSpeed,landed=false){
+  function advancePose(dt,distance,height,walkSpeed,runSpeed,landed=false,running=false){
     if(dt<=0)return;
     movement.pivot=Math.max(0,movement.pivot-dt);
     const speed=distance/dt;
     const weight=clamp(speed/walkSpeed,0,1);
-    const pace=clamp((speed-walkSpeed)/(runSpeed-walkSpeed),0,1);
     const follow=1-Math.exp(-dt*(weight>movement.weight?24:16));
     // The upper body eases in and out of the walk. The feet are placed by demarche.js.
     movement.weight+=(weight-movement.weight)*follow;
-    movement.pace+=(pace-movement.pace)*(1-Math.exp(-dt*17));
-    if(movement.pace<.0001)movement.pace=0;
-    if(movement.pace>.9999)movement.pace=1;
     const air=player.onGround?0:clamp((ground-player.y-player.h)/90,0,1);
     movement.air=air*air*(3-2*air);
     movement.vertical=player.onGround?0:clamp(player.vy/viewH,-1,1);
@@ -1030,8 +1027,9 @@
     // Indoors the path also goes in depth: the feet follow its length, not only its width.
     const cote=scene==='interior',dir=movement.pivot>movement.moitie?-player.dir:player.dir;
     movement.chemin+=distance*dir;
+    const {envie,ampleur}=KoreaDemarche.corps(movement,allure,{dt,dir,vitesse:speed,marche:walkSpeed,course:runSpeed,envie:running,sol:player.onGround});
     KoreaDemarche.avance(allure,{dt,distance,vitesse:speed,marche:walkSpeed,pace:movement.pace,air:movement.air,
-      x:cote?movement.chemin:player.x+player.w/2,dir,k:height/400,tourne:movement.turn>.5,ampleur:cote?1-.2*movement.pace:1});
+      x:cote?movement.chemin:player.x+player.w/2,dir,k:height/400,tourne:movement.turn>.5,envie,ampleur:ampleur*(cote?1-.2*movement.pace:1)});
     // Going up or down a room she keeps the same flat profile, with a narrower step.
     const part=Math.hypot(movement.lat,.62*Math.sqrt(1-movement.lat**2));
     player.walk=allure.phase;movement.pieds=KoreaDemarche.pieds(allure,part);movement.foulee=allure.ampleur*part;
@@ -1179,8 +1177,11 @@
     movement.pivot=PIVOT-movement.pivot;player.dir=dir;
   }
   function steer(dt,dx,depth,oldSpeed,speed){
-    const distance=Math.hypot(dx,depth);
-    if(dx)face(Math.sign(dx));
+    const distance=Math.hypot(dx,depth),frein=allure.frein;
+    // Running, she plants a foot and brakes first: her body turns as it comes to a halt.
+    if(frein?.virage){
+      if(!frein.tourne&&frein.fin-frein.t<=PIVOT/2){frein.tourne=true;face(-player.dir);}
+    }else if(dx)face(Math.sign(dx));
     const accel=clamp((speed-oldSpeed)/(dt*viewH*2.35),-1,1);
     movement.drive+=(accel-movement.drive)*(1-Math.exp(-dt*13));
     // Share of the way that goes sideways: 1 along the street, 0 straight up or down a room.
@@ -1211,7 +1212,7 @@
       if (player.y + player.h >= ground) { player.y = ground - player.h; player.vy = 0; player.onGround = true; }
       player.anim = traveled ? (Math.abs(player.vx)>walkSpeed*1.35 ? 'run' : 'walk') : 'idle';
       if(airborne&&player.onGround)audio.landing(HongdaeWeather.evening(lastFrame/1000).damp);
-      advancePose(dt,traveled,height,walkSpeed,370,airborne&&player.onGround);
+      advancePose(dt,traveled,height,walkSpeed,370,airborne&&player.onGround,running&&!!input);
     } else {
       const ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       const iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
@@ -1242,7 +1243,7 @@
         const depth=dy/foreshortening,moved=Math.hypot(dx,depth);
         steer(dt,dx,depth,oldSpeed,Math.abs(player.vx));player.onGround=true;
         player.anim=moved>.02?(moved/dt>walkSpeed*1.35?'run':'walk'):'idle';
-        advancePose(dt,moved,roomHeight(player.y+player.h),walkSpeed,runSpeed);return;
+        advancePose(dt,moved,roomHeight(player.y+player.h),walkSpeed,runSpeed,false,running&&!!(ix||iy));return;
       }
       const staffX=(currentShop.spots||stations[roomIndex()])[3]*segmentW;
       const laneAt=x=>RoomDepth.lane(currentShop.id,nextX+player.w/2,x,viewH);
@@ -1257,7 +1258,7 @@
       steer(dt,dx,depth,oldSpeed,Math.abs(player.vx));
       player.onGround=true;
       player.anim=moved?(moved/dt>walkSpeed*1.35?'run':'walk'):'idle';
-      advancePose(dt,moved,roomHeight(player.y+player.h),walkSpeed,runSpeed);
+      advancePose(dt,moved,roomHeight(player.y+player.h),walkSpeed,runSpeed,false,running&&!!(ix||iy));
     }
   }
   const trafficNow=()=>HongdaeWeather.trafficTime(lastFrame/1000);
