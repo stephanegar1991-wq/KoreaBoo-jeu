@@ -202,7 +202,7 @@
     function vise(){phase='vise';t0=horloge;reponse.textContent='Bomi : Je fais la mise au point… Déclenche quand l’image est nette !';vider();bouton('Déclencher',declenche).focus({preventScroll:true});etat();}
     function declenche(){
       if(phase!=='vise')return;
-      net=Math.round(100*(1-flou(horloge-t0)));phase='tirage';window.HongdaeAudio?.objectSound?.('photo','photobooth');
+      net=Math.round(100*(1-flou(horloge-t0)));phase='tirage';window.HongdaeAudio?.objectSound?.('photobooth');
       canvas.style.filter=net>=70?'':'blur('+((100-net)/100*3).toFixed(1)+'px)';
       if(!calme?.matches)host.querySelector('.at-eclair').animate?.([{opacity:.95},{opacity:0}],{duration:450,easing:'ease-out'});
       reponse.textContent=net>=85?'Bomi : Parfaite ! Na-ri a fermé les yeux, mais ça, on n’y peut rien.':net>=70?'Bomi : Très belle. On sent que vous vous amusez.':'Bomi : Un peu floue… mais pleine de vie. Tu la gardes ?';

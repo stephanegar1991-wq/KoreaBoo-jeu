@@ -108,29 +108,13 @@
     partial(hz,hz,level,seconds,0,0,buses.music);partial(hz*2,hz*2,level*.28,seconds*.8,0,0,buses.music);
   }
   let lastAction=-1;
-  function objectSound(room,type){
+  function objectSound(type){
     if(!enabled||ctx.state!=='running'||ctx.currentTime-lastAction<.32)return;
     lastAction=ctx.currentTime;
-    if(type==='mirror'||type==='frames'||type==='sofa')return;
     if(type==='photobooth'){
       for(const d of [0,.088]){rustle(.97,.068,2400,d);partial(650,149,.053,.092,d)}
     }else if(type==='coffee'){
       rustle(.76,.97,3700);partial(135,99,.025,.79);
-    }else if(type==='fridge'){
-      rustle(.67,.33,815);partial(157,74,.066,.24);
-    }else if(type==='karaoke'||type==='screen'||type==='speaker'){
-      partial(587,587,.033,.24);partial(880,880,.024,.31,.095);
-    }else if(type==='menu'||room==='stationery'||room==='flowers'||room==='fashion'||room==='market'&&type==='shelves'){
-      const paper=room==='stationery'||type==='menu';
-      rustle(.7,.32,paper?2900:1550);rustle(.43,.29,paper?3550:1950,.135);
-    }else if(room==='market'&&type==='counter'){
-      partial(1245,1245,.032,.24);
-    }else if(room==='cafe'||room==='restaurant'){
-      for(const [f,v] of [[1520,.038],[2359,.024],[3680,.009]])partial(f,f,v,.38);
-      partial(318,151,.042,.087);
-    }else if(room==='music'){
-      // In this project the historical "music" id is the cosmetics counter.
-      partial(820,520,.033,.071);rustle(.52,.105,2000,.053);
     }
   }
   let birdBus,birdPos,nextCall=0,heard=false;

@@ -14,15 +14,9 @@
   const menu=document.getElementById('weather');
   const request=new URLSearchParams(location.search).get('meteo');
   // Only the sky timeline is scaled. Actors, precipitation and audio use game seconds.
-  const durations={auto30:30,auto:60,auto90:90},key='koreaboo.ciel',period=660;
-  let pace='auto',origin=0,phase=0,preset='histoire';
-  try{
-    // Avant le ciel de l'histoire, seule la durée du cycle était gardée.
-    const saved=window.localStorage?.getItem(key)??window.localStorage?.getItem('koreaboo.cycle')?.replace(/^auto$/,'histoire');
-    if(Object.hasOwn(durations,saved)){pace=saved;preset='auto';}
-  }catch{} // Storage may be disabled in an embedded game.
-  if(Object.hasOwn(durations,request)){pace=request;preset='auto';}
-  else if(request==='histoire'||Object.hasOwn(stops,request))preset=request;
+  // Une fois l'histoire finie, une journée entière dure une heure.
+  const period=660,journee=3600;
+  let origin=0,preset=Object.hasOwn(stops,request)?request:'histoire';
   let from,changed=0,fade=2.8,last=0,cache,gala=false;
   const blendNow=seconds=>{if(cache){from=evening(last);changed=last;fade=seconds;cache=null;}};
   // Le soir du festival, le ciel reste sur la nuit. Un temps choisi dans le menu garde la priorité.
@@ -38,7 +32,7 @@
     const i=Math.max(1,reperes.findIndex(([h])=>h>=heure)),[a,b]=[reperes[i-1],reperes[i]];
     return a[1]+(b[1]-a[1])*Math.max(0,heure-a[0])/(b[0]-a[0]);
   }
-  // jour et heure : où en est l'histoire. suite : l'heure de l'étape suivante. libre : l'histoire est finie, le cycle reprend.
+  // jour et heure : où en est l'histoire. suite : l'heure de l'étape suivante. libre : l'histoire est finie, les journées s'enchaînent.
   let recit={jour:1,heure:8,suite:9.5,libre:false},place=null,depuis=null;
   function histoire(moment){
     if(moment.jour===recit.jour&&moment.heure===recit.heure&&!!moment.libre===recit.libre)return;
@@ -47,8 +41,8 @@
     // Une nouvelle journée commence d'un coup, le matin. Dans la journée, la lumière avance sans jamais reculer.
     if(nuit)place=null;
     recit={...moment,libre:!!moment.libre};depuis=null;
-    // Après le festival, un matin ordinaire. Le cycle choisi en dernier reprend, et la lune décroît.
-    if(recit.libre&&preset==='histoire'){origin=last;phase=4*period+frise(8);}
+    // Après le festival, un matin ordinaire. Le temps reprend son cours, et la lune décroît.
+    if(recit.libre)origin=last;
   }
   // Sans rien terminer, le temps passe aussi : jusqu'à mi-chemin de l'étape suivante.
   function avanceRecit(t){
@@ -64,20 +58,14 @@
   const pluie=()=>recit.jour===2?1-ease((place-488)/20):0;
   const lunes={1:2,2:1,3:1,4:0};
 
-  const clock=t=>suivi()?place??frise(recit.heure):phase+(preset==='auto'||preset==='histoire'?(t-origin)*period/(60*durations[pace]):0);
-  menu.value=preset==='auto'?pace:preset;
+  const clock=t=>suivi()?place??frise(recit.heure):4*period+frise(8)+(t-origin)*period/journee;
+  menu.value=preset;
   menu.onchange=()=>{
-    const choice=menu.value,ici=clock(last);
     blendNow(2.8);
-    phase=ici;origin=last;
-    if(Object.hasOwn(durations,choice)||choice==='histoire'){
-      if(choice==='histoire'){preset=choice;place=null;if(recit.libre)phase=4*period+frise(8);}
-      else{pace=choice;preset='auto';}
-      try{window.localStorage?.setItem(key,choice)}catch{}
-    }else preset=choice;
+    preset=menu.value;place=null;origin=last;
   };
   function climate(t){
-    const story=suivi(),auto=preset==='auto'||(preset==='histoire'&&recit.libre);
+    const story=suivi(),auto=preset==='histoire'&&recit.libre;
     if(story)avanceRecit(t);
     const elapsed=clock(t),cycle=Math.floor(elapsed/period),m=stops[gala&&(auto||story)?'night':preset]??elapsed%period;
     const rise=(a,b)=>ease((m-a)/(b-a));

@@ -19,13 +19,9 @@
       props: [
         { name: 'Comptoir du café', type: 'counter', x: .67, y: .57, w: .23, h: .19, solid: true, questId: 'cafe', description: 'Yuna te sert une boisson et te parle de la fête de Hongdae.', action: 'Commander et discuter', result: 'Tu as rencontré Yuna et lancé les préparatifs du festival.' },
         { name: 'Table près de la fenêtre', type: 'table', x: .24, y: .67, w: .15, h: .09, solid: true, description: 'Une petite table avec vue sur les cerisiers.' },
-        { name: 'Machine espresso', type: 'coffee', x: .76, y: .47, w: .08, h: .10, solid: false, description: 'La machine libère un parfum de café torréfié.' },
-        {name:'Vitrine de pâtisseries',type:'pastry',spot:.65,marker:.34,description:'Découvre les pâtisseries du Sakura Café.'},
         {name:'Passage du personnel',type:'bar-passage',spot:1.15,marker:.65,description:'Accès derrière le comptoir.'},
-        {name:'Accès réserve et plonge',type:'staff-access',spot:1.169,marker:.36,description:'Espace réservé au personnel du café.'},
         {name:'Coin salon',type:'lounge',spot:1.35,marker:.40,description:'Deux clients discutent autour d’un café. Les fauteuils contre le mur restent disponibles.'},
         {name:'Places près de la fenêtre',type:'window-seat',spot:1.51,marker:.40,description:'Une étudiante travaille sur son ordinateur près de la fenêtre. Une autre place reste libre.'},
-        {name:'Sanitaires',type:'restroom',spot:1.62,marker:.43,description:'Les sanitaires du café.'},
         {name:'Poste barista',type:'practice',spot:.913,marker:.31,description:'Le poste de préparation des boissons.'}
       ]
     },
@@ -40,65 +36,49 @@
     music: {
       wall: '#302b57', accent: '#c4a0ff', floor: '#46416b', npc: { name: 'Jun', role: 'Conseiller beauté', x: .77, line: 'On essaie ta coiffure et ton maquillage avant la photo de groupe ?' },
       props: [
-        { name: 'Présentoir de cosmétiques', type: 'shelves', x: .30, y: .58, w: .24, h: .18, solid: true, questId: 'music', description: 'Avec Jun, essaie la coiffure et le maquillage de scène sous les lumières du miroir.', action: 'Faire les essais avec Jun', result: 'Tes essayages sont terminés. Direction Seoul Memories !' },
-        { name: 'Miroir', type: 'mirror', x: .61, y: .50, w: .12, h: .17, solid: true, description: 'Observe les nuances sous la lumière du miroir.' },
-        { name: 'Comptoir', type: 'counter', x: .78, y: .63, w: .15, h: .13, solid: true, description: 'Jun a préparé des échantillons derrière le comptoir.' }
+        { name: 'Présentoir de cosmétiques', type: 'shelves', x: .30, y: .58, w: .24, h: .18, solid: true, questId: 'music', description: 'Avec Jun, essaie la coiffure et le maquillage de scène sous les lumières du miroir.', action: 'Faire les essais avec Jun', result: 'Tes essayages sont terminés. Direction Seoul Memories !' }
       ]
     },
     restaurant: {
       wall: '#51323c', accent: '#ffad70', floor: '#73464d', npc: { name: 'Dae', role: 'Cuisinier', x: .77, line: 'Les bénévoles vont avoir besoin d’énergie. Je peux préparer un plat à partager.' },
       props: [
-        { name: 'Comptoir du restaurant', type: 'counter', x: .67, y: .58, w: .24, h: .19, solid: true, questId: 'restaurant', description: 'Organise le repas des bénévoles avec le chef Dae.', action: 'Préparer le repas du festival', result: 'Le restaurant préparera un grand plat à partager.' },
-        { name: 'Table des habitués', type: 'table', x: .26, y: .67, w: .16, h: .09, solid: true, description: 'Une table libre près de la vitrine.' },
-        { name: 'Menu lumineux', type: 'menu', x: .45, y: .43, w: .15, h: .12, solid: false, description: 'Le menu propose des plats chauds à partager.' }
+        { name: 'Comptoir du restaurant', type: 'counter', x: .67, y: .58, w: .24, h: .19, solid: true, questId: 'restaurant', description: 'Organise le repas des bénévoles avec le chef Dae.', action: 'Préparer le repas du festival', result: 'Le restaurant préparera un grand plat à partager.' }
       ]
     },
     market: {
       wall: '#263f4c', accent: '#9ae1d0', floor: '#385764', npc: { name: 'Ara', role: 'Gérante', x: .78, line: 'Pour installer les stands, il faudra du ruban, des piles et quelques boissons pour l’équipe.' },
       props: [
-        { name: 'Rayon des fournitures', type: 'shelves', x: .27, y: .55, w: .20, h: .22, solid: true, questId: 'market', description: 'Rassemble le petit matériel nécessaire aux stands.', action: 'Préparer le sac de fournitures', result: 'Tu as réuni du ruban, des piles et des boissons.' },
-        { name: 'Réfrigérateur', type: 'fridge', x: .52, y: .52, w: .14, h: .25, solid: true, description: 'Des boissons fraîches s’alignent derrière la vitre.' },
-        { name: 'Caisse', type: 'counter', x: .77, y: .63, w: .15, h: .14, solid: true, description: 'Ara t’accueille à la caisse.' }
+        { name: 'Rayon des fournitures', type: 'shelves', x: .27, y: .55, w: .20, h: .22, solid: true, questId: 'market', description: 'Rassemble le petit matériel nécessaire aux stands.', action: 'Préparer le sac de fournitures', result: 'Tu as réuni du ruban, des piles et des boissons.' }
       ]
     },
     karaoke: {
       wall: '#472750', accent: '#ff8fab', floor: '#62366a', npc: { name: 'Sol', role: 'Hôte du noraebang', x: .74, line: 'Bienvenue au Moon Karaoke ! Profite de la soirée avec tes amies.' },
       props: [
-        { name: 'Micro de karaoké', type: 'karaoke', x: .61, y: .57, w: .23, h: .18, solid: true, questId: 'karaoke', description: 'Retrouve tes amies la veille du festival.', action: 'Rejoindre le groupe', result: 'Une belle soirée entre amies.' },
-        { name: 'Canapé de la salle', type: 'sofa', x: .23, y: .68, w: .19, h: .10, solid: true, description: 'Un canapé confortable pour attendre son tour.' },
-        { name: 'Écran de sélection', type: 'screen', x: .42, y: .43, w: .18, h: .12, solid: false, description: 'La liste de chansons défile à l’écran.' }
+        { name: 'Micro de karaoké', type: 'karaoke', x: .61, y: .57, w: .23, h: .18, solid: true, questId: 'karaoke', description: 'Retrouve tes amies la veille du festival.', action: 'Rejoindre le groupe', result: 'Une belle soirée entre amies.' }
       ]
     },
     arcade: {
       wall: '#283753', accent: '#ffd27d', floor: '#394a70', npc: { name: 'Seo-jin', role: 'Directrice du studio', x: .19, line: 'Viens rencontrer la troupe !' },
       props: [
-        { name: 'Miroir de répétition', type: 'mirror', x: .62, y: .54, w: .17, h: .24, solid: true, questId: 'arcade', description: 'Répète la chorégraphie avec Seo-jin.', action: 'Répéter la danse', result: 'La chorégraphie d’ouverture est prête.' },
-        { name: 'Enceinte du studio', type: 'speaker', x: .32, y: .56, w: .17, h: .22, solid: true, description: 'L’enceinte diffuse la musique de répétition.' },
-        { name: 'Barre de danse', type: 'sofa', x: .13, y: .69, w: .14, h: .09, solid: true, description: 'La barre sert à s’échauffer avant la répétition.' }
+        { name: 'Miroir de répétition', type: 'mirror', x: .62, y: .54, w: .17, h: .24, solid: true, questId: 'arcade', description: 'Répète la chorégraphie avec Seo-jin.', action: 'Répéter la danse', result: 'La chorégraphie d’ouverture est prête.' }
       ]
     },
     photo: {
       wall: '#57304e', accent: '#ff9fc9', floor: '#754563', npc: { name: 'Bomi', role: 'Photographe', x: .76, line: 'Une fête, c’est aussi les souvenirs qu’on en garde. On fera une photo de toute l’équipe.' },
       props: [
-        { name: 'Photo booth', type: 'photobooth', x: .62, y: .52, w: .19, h: .26, solid: true, questId: 'photo', description: 'Retrouve les danseuses en costume pour la photo de groupe du festival.', action: 'Créer la photo souvenir', result: 'La photo de l’équipe est prête pour l’affiche.' },
-        { name: 'Mur de cadres', type: 'frames', x: .28, y: .44, w: .22, h: .18, solid: false, description: 'Les photos des habitués décorent le mur.' },
-        { name: 'Banc rose', type: 'sofa', x: .23, y: .68, w: .17, h: .09, solid: true, description: 'Un banc pour choisir les stickers de sa photo.' }
+        { name: 'Photo booth', type: 'photobooth', x: .62, y: .52, w: .19, h: .26, solid: true, questId: 'photo', description: 'Retrouve les danseuses en costume pour la photo de groupe du festival.', action: 'Créer la photo souvenir', result: 'La photo de l’équipe est prête pour l’affiche.' }
       ]
     },
     stationery: {
       wall: '#34425b', accent: '#a9d8ff', floor: '#4a5b74', npc: { name: 'Eun', role: 'Libraire', x: .77, line: 'Une invitation écrite à la main donnera envie aux voisins de venir.' },
       props: [
-        { name: 'Table de papeterie', type: 'desk', x: .58, y: .61, w: .24, h: .17, solid: true, questId: 'stationery', description: 'Prépare la bannière de la scène.', action: 'Prendre le pinceau', result: 'La bannière du festival est prête.' },
-        { name: 'Étagère de livres', type: 'shelves', x: .22, y: .53, w: .18, h: .24, solid: true, description: 'Des carnets, des cartes et des livres illustrés.' },
-        { name: 'Présentoir à cartes', type: 'records', x: .43, y: .65, w: .12, h: .12, solid: true, description: 'Des cartes postales de Hongdae.' }
+        { name: 'Table de papeterie', type: 'desk', x: .58, y: .61, w: .24, h: .17, solid: true, questId: 'stationery', description: 'Prépare la bannière de la scène.', action: 'Prendre le pinceau', result: 'La bannière du festival est prête.' }
       ]
     },
     flowers: {
       wall: '#35434b', accent: '#c8e9b5', floor: '#4d655b', npc: { name: 'Mira', role: 'Fleuriste', x: .76, line: 'Quelques fleurs et branches de cerisier transformeront la petite scène.' },
       props: [
-        { name: 'Étal de bouquets', type: 'flowers', x: .60, y: .59, w: .24, h: .19, solid: true, questId: 'flowers', description: 'Choisis les fleurs qui décoreront la scène du festival.', action: 'Préparer les décorations', result: 'Les fleurs de Mira décoreront la scène et les stands.' },
-        { name: 'Vases de saison', type: 'flowers', x: .27, y: .62, w: .16, h: .16, solid: true, description: 'Des fleurs de saison illuminent la boutique.' },
-        { name: 'Table de composition', type: 'table', x: .43, y: .69, w: .13, h: .09, solid: true, description: 'Du papier et des rubans attendent pour les bouquets.' }
+        { name: 'Étal de bouquets', type: 'flowers', x: .60, y: .59, w: .24, h: .19, solid: true, questId: 'flowers', description: 'Choisis les fleurs qui décoreront la scène du festival.', action: 'Préparer les décorations', result: 'Les fleurs de Mira décoreront la scène et les stands.' }
       ]
     }
   };
@@ -172,14 +152,12 @@
   };
   if(!cafeTutorial.order)cafeTutorial={order:null,stage:'order',line:0};
   const cafePending = () => !story.completed.includes('cafe');
-  let cafeReplay = false, cafeBeforeReplay = null;
-  const cafeActive = () => cafePending() || cafeReplay;
   function cafeObjective() {
     if(scene!=='interior'||currentShop?.id!=='cafe')return cafeTutorial.stage==='order'?'Retrouver Yuna au Sakura Café.':'Retourner au Sakura Café.';
     if(cafeTutorial.stage==='order')return 'Commander son petit-déjeuner auprès de Yuna.';
     return cafeTutorial.stage==='table'?'S’installer à la table près de la fenêtre.':'Reprendre la conversation à la table.';
   }
-  function saveCafeTutorial(){if(!cafeReplay)saveJson(cafeOrderKey,cafeTutorial);refreshTrackedQuest();}
+  function saveCafeTutorial(){saveJson(cafeOrderKey,cafeTutorial);refreshTrackedQuest();}
 
 
   const player = { x: 469, y: 0, vx: 0, vy: 0, w: 40, h: 90, onGround: true, dir: 1, walk: 0, idle: 0, anim: 'idle' };
@@ -658,11 +636,6 @@
         ctx.fillStyle = rim; roundRect(cx - potW * .53, potTop, potW * 1.06, potH * .17, potH * .07); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,.28)'; roundRect(cx - potW * .29, potTop + potH * .28, potW * .08, potH * .48, potW * .04); ctx.fill();
       });
-    } else if (prop.type === 'fridge') {
-      ctx.fillStyle = '#354e64'; roundRect(r.x, r.y, r.w, r.h, 6); ctx.fill();
-      ctx.fillStyle = '#8ed6df'; ctx.globalAlpha = .76; roundRect(r.x + 5, r.y + 6, r.w - 10, r.h - 12, 4); ctx.fill(); ctx.globalAlpha = 1;
-      ctx.fillStyle = '#f6df86'; for (let i = 0; i < 4; i++) ctx.fillRect(r.x + 10, r.y + 10 + i * (r.h - 20) / 4, r.w - 20, 5);
-      ctx.strokeStyle = '#f9f1d5'; ctx.beginPath(); ctx.moveTo(r.x + r.w * .72, r.y + 8); ctx.lineTo(r.x + r.w * .72, r.y + r.h - 8); ctx.stroke();
     } else if (prop.type === 'arcade') {
       ctx.fillStyle = '#32263f'; roundRect(r.x, r.y, r.w, r.h, 7); ctx.fill();
       ctx.fillStyle = accent; roundRect(r.x + r.w * .12, r.y + r.h * .12, r.w * .76, r.h * .40, 4); ctx.fill();
@@ -674,24 +647,14 @@
       ctx.fillStyle = '#35233f'; roundRect(r.x + r.w * .16, r.y + r.h * .12, r.w * .68, r.h * .48, 8); ctx.fill();
       ctx.fillStyle = '#ffe4f2'; ctx.fillRect(r.x + r.w * .38, r.y + r.h * .69, r.w * .24, r.h * .18);
       ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(r.x + r.w * .5, r.y + r.h * .31, 5, 0, Math.PI * 2); ctx.fill();
-    } else if (prop.type === 'karaoke' || prop.type === 'screen' || prop.type === 'frames') {
+    } else if (prop.type === 'karaoke') {
       ctx.fillStyle = '#332740'; roundRect(r.x, r.y, r.w, r.h, 6); ctx.fill();
       ctx.fillStyle = accent; roundRect(r.x + 5, r.y + 5, r.w - 10, r.h * .63, 5); ctx.fill();
-      ctx.fillStyle = '#fff0f7'; ctx.font = `700 ${Math.max(8, viewH * .018)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(prop.type === 'karaoke' ? '♪ ♫ ♪' : '✦', r.x + r.w / 2, r.y + r.h * .42);
-    } else if (prop.type === 'coffee' || prop.type === 'speaker') {
-      ctx.fillStyle = prop.type === 'coffee' ? '#47333c' : '#312d4b'; roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill();
-      ctx.fillStyle = accent; ctx.fillRect(r.x + 5, r.y + 5, r.w - 10, r.h * .24);
-      ctx.fillStyle = '#eec2d3'; ctx.beginPath(); ctx.arc(r.x + r.w / 2, r.y + r.h * .7, r.w * .22, 0, Math.PI * 2); ctx.fill();
-    } else if (prop.type === 'menu') {
-      ctx.fillStyle = '#25202c'; roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill();
-      ctx.fillStyle = '#ffdf9a'; for (let i = 0; i < 4; i++) ctx.fillRect(r.x + 8, r.y + 9 + i * 8, r.w - 16, 2);
-    } else if (prop.type === 'desk' || prop.type === 'records') {
-      ctx.fillStyle = prop.type === 'desk' ? '#71505a' : '#353049'; roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill();
+      ctx.fillStyle = '#fff0f7'; ctx.font = `700 ${Math.max(8, viewH * .018)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('♪ ♫ ♪', r.x + r.w / 2, r.y + r.h * .42);
+    } else if (prop.type === 'desk') {
+      ctx.fillStyle = '#71505a'; roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill();
       ctx.fillStyle = accent; ctx.fillRect(r.x + 4, r.y + 4, r.w - 8, r.h * .22);
       for (let i = 0; i < 5; i++) { ctx.fillStyle = ['#e68eb4','#8ecdc8','#e6c46e','#9d8bdd','#f1a37c'][i]; ctx.fillRect(r.x + 6 + i * (r.w - 12) / 5, r.y + r.h * .42, Math.max(4, r.w / 12), r.h * .42); }
-    } else if (prop.type === 'sofa') {
-      ctx.fillStyle = '#79506e'; roundRect(r.x, r.y + r.h * .22, r.w, r.h * .68, 8); ctx.fill();
-      ctx.fillStyle = accent; roundRect(r.x + 4, r.y, r.w - 8, r.h * .42, 7); ctx.fill();
     } else {
       ctx.fillStyle = '#6d4a57'; roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill();
       ctx.fillStyle = accent; ctx.fillRect(r.x, r.y, r.w, Math.max(5, r.h * .15));
@@ -790,7 +753,8 @@
     const room=currentShop.room,spots=currentShop.spots||stations[roomIndex()];
     if(currentShop.id==='arcade')return [{type:'exit',x:exitX()},...DreamStudio.dancers.map(npc=>({type:'npc',npc,x:npc.x*segmentW}))];
     return [{type:'exit',x:exitX()},
-      ...room.props.map((prop,i)=>({type:'prop',prop,x:segmentW*(prop.spot??spots[i])})),
+      // La chambre de Hana n'attire l'œil que le soir, quand la journée est finie.
+      ...room.props.map((prop,i)=>({type:'prop',prop,x:segmentW*(prop.spot??spots[i])})).filter(({prop})=>prop.type!=='lit'||festivalRestReady()),
       {type:'npc',npc:room.npc,x:(currentShop.id==='cafe'?.835:spots[3])*segmentW}];
   }
   function nearestInteriorTarget(){
@@ -799,10 +763,8 @@
     let best=null,dist=viewH*.165;
     for(const target of roomTargets()){
       const cafe=currentShop.id==='cafe',foot=(player.y+player.h)/viewH;
-      if(cafe&&target.prop?.type==='staff-access'&&(!SakuraExpansion.hasAccess()||foot>.67))continue;
       if(cafe&&target.prop?.type==='bar-passage'&&foot<.65)continue;
       if(cafe&&target.prop?.type==='practice'&&!SakuraExpansion.behind(px,foot*viewH,segmentW,viewH))continue;
-      if(cafe&&target.prop?.type==='coffee'&&SakuraExpansion.behind(px,foot*viewH,segmentW,viewH))continue;
       const delta=Math.abs(px-target.x)+(cafe&&target.type!=='exit'?Math.abs(foot-(target.prop?.type==='practice'?.69:.79))*viewH*.28:0);
       if(delta<dist){best=target;dist=delta;}
     }
@@ -876,9 +838,7 @@
       const isStaff=item.type==='npc',active=selected?.x===item.x;
       if(id==='cafe'&&!active&&Math.abs(item.x-px)>h*.24)continue;
       if(id!=='cafe'&&!isStaff&&Math.abs(item.x-px)<h*.095)continue;
-      if(id==='cafe'&&item.prop?.type==='staff-access'&&(!SakuraExpansion.hasAccess()||foot>h*.67))continue;
       if(id==='cafe'&&item.prop?.type==='practice'&&!SakuraExpansion.behind(px,foot,segmentW,h))continue;
-      if(id==='cafe'&&item.prop?.type==='coffee'&&SakuraExpansion.behind(px,foot,segmentW,h))continue;
       const marker=isStaff?(id==='cafe'?.699-roomHeight(h*.699)/h-.035:(lens.feet-roomHeight(lens.feet))/h-.036):item.prop?.marker??(currentShop.custom?.475:ShopInteriors.marker(id,currentShop.room.props.indexOf(item.prop)));
       const y=h*Math.max(id==='cafe'?.17:.13,marker)+4*Math.sin(t*1.9+item.x);
       ctx.save();ctx.translate(isStaff?lens.project(item.x,lens.feet):item.x,y);
@@ -993,8 +953,8 @@
     showCrossing(route,zoom);
     HongdaeBus.ui(scene,player,transition||menu.open||sheet.classList.contains("open"),interact);
     const hint=touch?'':'E · ';
-    const cafeTable=!street&&currentShop?.id==='cafe'&&cafeActive()&&target?.prop?.type==='table'&&cafeTutorial.order;
-    const cafeCounter=!street&&currentShop?.id==='cafe'&&cafeActive()&&(target?.type==='npc'||target?.prop?.type==='counter')&&cafeTutorial.stage!=='dialogue';
+    const cafeTable=!street&&currentShop?.id==='cafe'&&cafePending()&&target?.prop?.type==='table'&&cafeTutorial.order;
+    const cafeCounter=!street&&currentShop?.id==='cafe'&&cafePending()&&(target?.type==='npc'||target?.prop?.type==='counter')&&cafeTutorial.stage!=='dialogue';
     const cafeAction=!street&&currentShop?.id==='cafe'?cafeSequence:null;
     const passage=!street&&currentShop?.id==='cafe'&&target?.prop?.type==='bar-passage';
     const inBack=passage&&(SakuraExpansion.behind(x,player.y+player.h,segmentW,viewH)||SakuraExpansion.inPassage(x,player.y+player.h,segmentW,viewH));
@@ -1072,7 +1032,7 @@
   }
   function startPassage(){
     if(!SakuraExpansion.hasAccess()){
-      openSheet('Accès personnel','SAKURA CAFÉ','<p>Le passage à droite permet de rejoindre le poste barista. Termine la rencontre avec Yuna et demande-lui de te former.</p>',[['Compris',{}]]);
+      openSheet('Accès personnel','SAKURA CAFÉ','<p>Le passage à droite mène au poste barista. Parle d’abord avec Yuna, puis propose de lui préparer un café.</p>',[['Compris',{}]]);
       return;
     }
     const {u,v}=playerUV(),g=SakuraExpansion.entry;
@@ -1082,11 +1042,11 @@
   }
   function startCoffee(){
     if(!SakuraExpansion.hasAccess()||!SakuraExpansion.behind(player.x+player.w/2,player.y+player.h,segmentW,viewH))return;
-    if(portraitIndex()!==4){audio.objectSound('cafe','coffee');if(!chapitre.espresso())toast('Un espresso prêt à servir !');return;}
+    if(portraitIndex()!==4){audio.objectSound('coffee');if(!chapitre.espresso())toast('Un espresso prêt à servir !');return;}
     const {u}=playerUV();
     beginCafeWalk([[u,.699],[.878,.699]],'Hana rejoint la machine',()=>{
       player.dir=1;cafeSequence={phase:'coffee',label:'Préparation de l’espresso',time:0,pose:{kind:'coffee',time:0}};
-      audio.objectSound('cafe','coffee');
+      audio.objectSound('coffee');
     });
   }
   function startSeat(key,done){
@@ -1513,7 +1473,6 @@
 
   function exitShop() {
     startTransition({district:streets[returnScene]}, () => {
-      if(cafeReplay){cafeTutorial=cafeBeforeReplay;cafeBeforeReplay=null;cafeReplay=false;}
       cafeSequence=null; scene = returnScene; currentShop = null; stage.classList.remove('sakura-room'); refreshTrackedQuest(); player.x = returnStreetX; player.y = ground - player.h;
       player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.remove('inside'); resetKeys();poseNeuve();
 
@@ -1535,11 +1494,9 @@
       if (!box.childElementCount) button.className = 'primary';
       button.addEventListener('click', () => {
         if(action?.cafeAction){closeSheet();if(action.cafeAction==='coffee')startCoffee();else startSeat(action.cafeAction);return;}
-        if(action?.objectType)audio.objectSound(currentShop.id,action.objectType);
-        if (action?.customize) { closeSheet(); openCustomize(!!action.questId); return; }
+        if (action?.customize) { closeSheet(); openCustomize(); return; }
         closeSheet();
-        if (action?.questId) completeQuest(action.questId, action.message);
-        else if (typeof action === 'string') toast(action);
+        if (typeof action === 'string') toast(action);
         else if (action?.message) toast(action.message);
       });
       box.appendChild(button);
@@ -1573,7 +1530,7 @@
       return;
     }
     const target = nearestInteriorTarget();
-    if (!target) { toast(`Explore la boutique et approche-toi des objets ou de ${currentShop.room.npc.name}.`); return; }
+    if (!target) { toast(`${currentShop.room.npc.name} est là : approche-toi pour lui parler.`); return; }
     if (target.type === 'exit') { exitShop(); return; }
     if(currentShop.id==='cafe'&&(interactCafeTutorial(target)||interactSakuraExtra(target)))return;
     if(currentShop.id==='arcade'&&target.type==='npc'){interactStudio(target.npc);return;}
@@ -1582,34 +1539,17 @@
     if(chapitre.rencontre(target))return;
     if(target.prop?.questId&&!story.completed.includes(target.prop.questId)&&!availableJournalMissions().some(m=>m.id===target.prop.questId)){openSheet(target.prop.name,'EXPLORATION','<p>Tu pourras retrouver cette activité lorsque les préparatifs auront avancé.</p>');return;}
     const prop = target.prop;
-    const already = prop.questId && story.completed.includes(prop.questId);
-    const action = prop.customize ? { customize: true, questId: prop.questId } : prop.questId && !already ? { questId: prop.questId, message: prop.result } : { message: already ? 'Tu as déjà préparé cette partie du festival.' : 'Tu prends le temps de regarder.' };
-    if(!currentShop.custom&&(!already||prop.customize))action.objectType=prop.type;
-    openSheet(prop.name, 'OBJET INTERACTIF', `<p>${prop.description}</p>`, [[already ? 'Revoir' : prop.action || 'Interagir', action], ['Fermer', { message: '' }]]);
+    if(prop.customize)openSheet(prop.name,currentShop.name.toUpperCase(),`<p>${prop.description}</p>`,[[prop.action,{customize:true}],['Fermer',{}]]);
   }
 
   // Cafe tutorial: only a complete conversation awards the existing cafe quest.
   function interactCafeTutorial(target){
     const type=target.prop?.type;
-    // Une rencontre rejouée puis refermée avant la commande : Yuna reprend le cours normal.
-    if(cafeReplay&&!cafeTutorial.order){cafeTutorial=cafeBeforeReplay;cafeBeforeReplay=null;cafeReplay=false;refreshTrackedQuest();}
-    if(!cafeActive()){
+    if(!cafePending()){
       if(target.type!=='npc'&&type!=='counter')return false;
       if(festivalNeedsBriefing()){openFestivalBriefing();return true;}
       dialogue('Yuna',chapitre.parole('Yuna')||'Installe-toi, la table près de la fenêtre est à toi.');
-      // Préparer un café pour Yuna ouvre aussi le passage derrière le comptoir.
-      const envies=chapitre.propositions('Yuna');
-      if(!SakuraExpansion.hasAccess()&&!envies.some(([label])=>label==='Lui préparer un café'))studioButton('Découvrir le métier de barista',()=>{
-        SakuraExpansion.authorize();
-        studioTalk('Yuna','Repère les flèches et « Accès comptoir » au bout du bar. Approche-toi puis sélectionne Entrer au bar. Je te montrerai le poste espresso.',closeSheet,'Merci Yuna !',{humeur:'sourire'});
-      });
-      for(const [label,action] of [...envies,...chapitre.vente(currentShop)])studioButton(label,action);
-      studioButton('Rejouer la rencontre',()=>{
-        cafeBeforeReplay=cafeTutorial;
-        cafeReplay=true;
-        cafeTutorial={order:null,stage:'order',line:0};
-        greetAtCafe();
-      });
+      for(const [label,action] of [...chapitre.propositions('Yuna'),...chapitre.vente(currentShop)])studioButton(label,action);
       studioButton('À bientôt',closeSheet);
       return true;
     }
@@ -1636,24 +1576,14 @@
   function interactSakuraExtra(target){
     const type=target.prop?.type;
     if(type==='bar-passage'){startPassage();return true;}
-    if(type==='coffee'){
-      openSheet('Machine espresso','SAKURA CAFÉ','<p>La machine est réservée au personnel. '+(SakuraExpansion.hasAccess()?'Rejoins le poste barista par le passage à droite du comptoir.':'Yuna pourra te faire découvrir le métier après ton petit-déjeuner.')+'</p>',[['Compris',{}]]);
-      return true;
-    }
-    if(type==='staff-access'){
-      openSheet('Réserve et plonge','SAKURA CAFÉ','<p>'+(SakuraExpansion.hasAccess()?'Tu peux emprunter le passage et longer l’arrière du comptoir.':'Cet espace est réservé au personnel. Demande à Yuna avant d’y accéder.')+'</p>',[['Fermer',{}]]);
-      return true;
-    }
     if(type==='practice'){
       openSheet('Poste barista','ENTRAÎNEMENT LIBRE','<p>Place le porte-filtre, lance l’extraction et observe la mousse du lait. Yuna reste près de toi pour te guider.</p>',[['Préparer un espresso',{cafeAction:'coffee'}],['Fermer',{}]]);
       return true;
     }
-    if(type==='pastry'){openSheet('Vitrine de pâtisseries','SAKURA CAFÉ','<p>Croissants dorés, tartelettes aux fruits et gâteaux du jour. Yuna prend les commandes au comptoir.</p>',[['Fermer',{}]]);return true;}
     if(type==='table'||type==='lounge'||type==='window-seat'){
       openSheet(target.prop.name,'SAKURA CAFÉ','<p>'+target.prop.description+'</p>',[['S’asseoir',{cafeAction:type}],['Repartir',{}]]);
       return true;
     }
-    if(type==='restroom'){openSheet('Sanitaires','SAKURA CAFÉ','<p>Les sanitaires sont au fond du café.</p>',[['Fermer',{}]]);return true;}
     return false;
   }
 
@@ -1683,20 +1613,14 @@
   }
 
   function openCafeDialogue(){
-    if(!cafeActive()||!cafeTutorial.order)return;
+    if(!cafePending()||!cafeTutorial.order)return;
     const index=cafeTutorial.line;
     const [speaker,line,humeur]=cafeLines[index];
     studioTalk(speaker,line,()=>{
-      if(index!==cafeTutorial.line||!cafeActive())return;
+      if(index!==cafeTutorial.line||!cafePending())return;
       if(index===cafeLines.length-1){
         closeSheet();
-        if(cafeReplay){
-          cafeReplay=false;
-          cafeTutorial=cafeBeforeReplay;
-          cafeBeforeReplay=null;
-          refreshTrackedQuest();
-          toast('Conversation terminée · Tes missions restent inchangées.');
-        }else completeQuest('cafe','Tu as retrouvé Yuna et découvert le festival des chamans.');
+        completeQuest('cafe','Tu as retrouvé Yuna et découvert le festival des chamans.');
       }else{
         cafeTutorial.line=index+1;
         saveCafeTutorial();
