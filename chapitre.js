@@ -67,12 +67,13 @@
     }
     function sauve(){api.saveJson(cle,carnet);applique();api.rafraichir();}
     // Ce que les dernières actions ont changé depuis la dernière annonce : ferveur du festival et liens.
-    const mesure=()=>({ferveur:C.elan(C.preparation(carnet,contexte())),liens:C.liens(carnet,contexte())});
+    const mesure=()=>({ferveur:C.elan(C.preparation(carnet,contexte())),liens:C.liens(carnet,contexte()),bourse:C.bourse(carnet,contexte())});
     let repere=null;
     function gains(){
       const avant=repere,ici=repere=mesure(),liste=[];if(!avant)return liste;
       const plus=C.amis.filter(nom=>ici.liens[nom]>avant.liens[nom]),troupe=C.danseuses.every(nom=>plus.includes(nom));
       if(ici.ferveur>avant.ferveur&&!carnet.fin)liste.push('Ferveur du festival +'+(ici.ferveur-avant.ferveur)+' · '+Math.min(100,ici.ferveur)+' %');
+      if(ici.bourse>avant.bourse)liste.push('Porte-monnaie +'+C.wons(ici.bourse-avant.bourse));
       if(plus.length)liste.push('♥ '+(troupe?['Toute la troupe',...plus.filter(nom=>nom==='Yuna')]:plus).join(', '));
       return liste;
     }
@@ -130,6 +131,7 @@
       api.dialogue(nom,liste.length?liste[i%liste.length]:lieu.room.npc.line);
       for(const [label,action] of missionsDe(nom))api.bouton(label,action);
       if(V.gens[qui]&&!carnet.voisins[qui])api.bouton('Discuter un moment',()=>rencontreVoisin(qui));
+      for(const [label,action] of boutique.vente(lieu))api.bouton(label,action,false);
       for(const [label,action] of plus)api.bouton(label,action,false);
       if(fait)api.bouton(refaire[lieu.id],()=>commence(lieu.id),false);
       api.bouton('À bientôt',api.closeSheet,false);
@@ -173,6 +175,7 @@
       suite(debut,()=>questionne(nom,recit.at(-1),reponses,'Merci, '+nom,id=>retient('secrets',nom,id)));
     }
     const quartier=window.KoreaQuartier({api,carnet,suite,change,reussit,sauve});
+    const boutique=window.KoreaBoutique({api,carnet,suite,sauve,gains,contexte});
     function memoire(){
       api.openSheet('Le geste oublié','DREAM DANCE STUDIO','<div id="atelier"></div>');api.sheet.classList.add('atelier-ouvert');
       A.memoire($('#atelier'),{valider:()=>{change('geste','trouve');finGeste();}});
@@ -188,7 +191,7 @@
     function propositions(nom){
       if(!api.past(nom==='Yuna'?'cafe':'arcade'))return [];
       const parler=!carnet.reponses[nom]?[['Discuter un moment',()=>confie(nom)]]:!carnet.secrets[nom]&&C.liens(carnet,contexte())[nom]>=3?[['Rester un peu avec elle',()=>seConfie(nom)]]:[];
-      return [...missionsDe(nom),...parler];
+      return [...missionsDe(nom),...parler,...boutique.offrir(nom)];
     }
     function missionsDe(nom){
       const id=quartier.missionDe(nom)||{'Yuna':'barista','Hye-jin':'defi','Na-ri':'porte-bonheur','Ji-won':'geste'}[nom];
@@ -239,8 +242,10 @@
     }
     // Appelé quand Hana termine un espresso au poste barista.
     function espresso(){
-      if(etat('barista')!=='demande')return false;
-      change('barista','trouve');api.toast('L’espresso de Yuna est prêt. Va le lui servir !');return true;
+      if(etat('barista')==='demande'){change('barista','trouve');api.toast('L’espresso de Yuna est prêt. Va le lui servir !');return true;}
+      if(!api.past('cafe'))return false;
+      // Un client passe toujours par là. Yuna laisse les pourboires à la personne qui a préparé le café.
+      carnet.pourboires++;sauve();gains();api.toast('Espresso servi · Pourboire de '+C.typo(C.wons(C.pourboire)));return true;
     }
     function parole(nom,defaut){
       const liste=C.bavardage(nom,carnet,contexte());if(defaut&&(api.jour()<4||carnet.fin))liste.push(defaut);
@@ -259,6 +264,8 @@
       return 'Parler à Ji-won au studio.';
     }
     const endroit=m=>quartier.etape(m.id)?.[1]||(m.id==='porte-bonheur'&&etat(m.id)==='demande'?'Hongdae':m.lieu);
+    // Ce que Hana cherche en ce moment, en dehors des missions principales. Les passants peuvent l'aider.
+    const cherche=id=>C.invites.includes(id)?etat('invitations')==='demande'&&!carnet.invites.includes(id):id.startsWith('cadeau-')?boutique.cherche(id.slice(7)):etat(id)==='demande';
     // Une mission secondaire peut être suivie comme une mission principale.
     const annexes=()=>visibles().filter(m=>etat(m.id)!=='fait').map(m=>({id:'annexe-'+m.id,name:m.nom,description:m.description,objective:objectif(m),location:endroit(m)}));
     function ongletSecondaires(bouton){
@@ -279,7 +286,7 @@
       const ferveur=carnet.fin?'':'<h3>Ferveur du festival</h3><div class="carnet-ferveur"><div role="img" aria-label="'+elan+' % avant la danse"><i style="width:'+elan+'%"></i></div><b>'+elan+' %</b></div><p class="carnet-note">'+(liste.length?liste.map(x=>x.texte+' <b>+'+x.points+'</b>').join(' · '):'Chaque préparatif donne envie au quartier de venir vous voir danser.')+'</p>';
       const connus=V.noms.filter(qui=>carnet.voisins[qui]);
       const voisinage='<h3>Voisins · '+connus.length+' sur '+V.noms.length+'</h3>'+(connus.length?'<ul class="carnet-voisins">'+connus.map(qui=>'<li>'+KoreaDialogue.portrait(V.gens[qui].nom,'neutre',Commerce.poses(qui))+'<span>'+V.gens[qui].nom+'</span></li>').join('')+'</ul>':'<p class="carnet-note">Discute un moment avec les commerçants et les habitants : ils se souviendront de toi.</p>');
-      return '<div class="carnet">'+soir+ferveur+'<h3>Liens</h3><ul class="carnet-liens">'+C.amis.map(nom=>'<li>'+portrait(nom)+'<div><strong>'+nom+'</strong><span class="coeurs" role="img" aria-label="Lien '+liens[nom]+' sur 5">'+'♥'.repeat(liens[nom])+'<i>'+'♥'.repeat(5-liens[nom])+'</i></span><small>'+C.niveau(liens[nom])+'</small></div></li>').join('')+'</ul>'+voisinage+(souvenirs.length?'<h3>Souvenirs</h3><div class="carnet-souvenirs">'+souvenirs.join('')+'</div>':'')+'</div>';
+      return '<div class="carnet">'+soir+ferveur+'<h3>Liens</h3><ul class="carnet-liens">'+C.amis.map(nom=>'<li>'+portrait(nom)+'<div><strong>'+nom+'</strong><span class="coeurs" role="img" aria-label="Lien '+liens[nom]+' sur 5">'+'♥'.repeat(liens[nom])+'<i>'+'♥'.repeat(5-liens[nom])+'</i></span><small>'+C.niveau(liens[nom])+'</small></div></li>').join('')+'</ul>'+boutique.carnetHtml()+voisinage+(souvenirs.length?'<h3>Souvenirs</h3><div class="carnet-souvenirs">'+souvenirs.join('')+'</div>':'')+'</div>';
     }
     function peindreCarnet(){
       const toiles=[...document.querySelectorAll('[data-souvenir]')];if(!toiles.length)return;
@@ -347,7 +354,7 @@
         S.festival(c,w,h,t,{...d,costume,ferveur:chaleur,pas:pas&&{lane:pas.lane,age:t-pas.t},salto:envol===null?null:t-envol,bas,haut:Math.max(.42,bas-haut)});
         jauge.style.width=Math.round(chaleur*100)+'%';
       });
-      DreamStudio.rhythm($('#dance-game'),{slow:lent,volume:audio.enabled?Math.min(1,audio.levels.music*1.1):0,window:C.aisance(api.studio.xp),
+      DreamStudio.rhythm($('#dance-game'),{slow:lent,volume:audio.enabled?Math.min(1,audio.levels.music*1.1):0,window:C.aisance(api.studio.xp,boutique.enForme()),
         onStep:({lane,score})=>{pas={lane,t:horloge};cible=Math.min(1,(elan+score/29*.5)/100);},
         onTime:t=>{if(envol===null&&t>=18.45&&etat('tapis')==='fait')envol=horloge;const v=annonce.filter(([a])=>a<=t).at(-1)?.[1]||'';if(v!==derniereVoix){derniereVoix=v;voix.textContent=v;}},
         onFinish:r=>{
@@ -383,7 +390,7 @@
     }
 
     applique();repere=mesure();
-    return {carnet,rencontre,bavarde,gains,annexes,chat:quartier.chat,approcher:quartier.approcher,propositions,parole,espresso,ongletSecondaires,ongletCarnet,peindreCarnet,ici,etiquette,tache,entrer,applique,
+    return {carnet,rencontre,bavarde,gains,annexes,chat:quartier.chat,approcher:quartier.approcher,propositions,parole,espresso,cherche,vente:boutique.vente,enForme:boutique.enForme,ongletSecondaires,ongletCarnet,peindreCarnet,ici,etiquette,tache,entrer,applique,
       get fini(){return carnet.fin;},
       get enCours(){return api.sheet.classList.contains('grand-soir')||KoreaRecit.actif;}};
   };

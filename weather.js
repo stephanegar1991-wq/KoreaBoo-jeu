@@ -14,55 +14,96 @@
   const menu=document.getElementById('weather');
   const request=new URLSearchParams(location.search).get('meteo');
   // Only the sky timeline is scaled. Actors, precipitation and audio use game seconds.
-  const durations={auto30:30,auto:60,auto90:90},key='koreaboo.cycle',period=660;
-  let pace='auto',origin=0,phase=0;
+  const durations={auto30:30,auto:60,auto90:90},key='koreaboo.ciel',period=660;
+  let pace='auto',origin=0,phase=0,preset='histoire';
   try{
-    const saved=window.localStorage?.getItem(key);
-    if(Object.hasOwn(durations,saved))pace=saved;
+    // Avant le ciel de l'histoire, seule la durée du cycle était gardée.
+    const saved=window.localStorage?.getItem(key)??window.localStorage?.getItem('koreaboo.cycle')?.replace(/^auto$/,'histoire');
+    if(Object.hasOwn(durations,saved)){pace=saved;preset='auto';}
   }catch{} // Storage may be disabled in an embedded game.
-  if(Object.hasOwn(durations,request))pace=request;
-  let preset=Object.hasOwn(stops,request)?request:'auto',from,changed=0,last=0,cache,gala=false;
-  // Le soir du festival, le cycle automatique reste sur la nuit. Un temps choisi dans le menu garde la priorité.
+  if(Object.hasOwn(durations,request)){pace=request;preset='auto';}
+  else if(request==='histoire'||Object.hasOwn(stops,request))preset=request;
+  let from,changed=0,fade=2.8,last=0,cache,gala=false;
+  const blendNow=seconds=>{if(cache){from=evening(last);changed=last;fade=seconds;cache=null;}};
+  // Le soir du festival, le ciel reste sur la nuit. Un temps choisi dans le menu garde la priorité.
   function soiree(on){
     if(gala===on)return;
-    if(cache){from=evening(last);changed=last;cache=null;}
-    gala=on;
+    blendNow(2.8);gala=on;
   }
-  const clock=t=>phase+(preset==='auto'?(t-origin)*period/(60*durations[pace]):0);
+
+  // --- Le ciel de l'histoire --------------------------------------------------
+  // Chaque heure du récit a sa place sur la frise du cycle : 660 est le coucher du soleil, 770 la nuit.
+  const reperes=[[6,447],[7,460],[8,472],[9.5,490],[11,512],[12.5,533],[15,556],[16.5,585],[18,622],[19,656],[19.7,692],[20.5,770],[22,850],[24,880]];
+  function frise(heure){
+    const i=Math.max(1,reperes.findIndex(([h])=>h>=heure)),[a,b]=[reperes[i-1],reperes[i]];
+    return a[1]+(b[1]-a[1])*Math.max(0,heure-a[0])/(b[0]-a[0]);
+  }
+  // jour et heure : où en est l'histoire. suite : l'heure de l'étape suivante. libre : l'histoire est finie, le cycle reprend.
+  let recit={jour:1,heure:8,suite:9.5,libre:false},place=null,depuis=null;
+  function histoire(moment){
+    if(moment.jour===recit.jour&&moment.heure===recit.heure&&!!moment.libre===recit.libre)return;
+    const nuit=moment.jour!==recit.jour||!!moment.libre!==recit.libre;
+    if(preset==='histoire'){if(nuit)blendNow(.5);cache=null;}
+    // Une nouvelle journée commence d'un coup, le matin. Dans la journée, la lumière avance sans jamais reculer.
+    if(nuit)place=null;
+    recit={...moment,libre:!!moment.libre};depuis=null;
+    // Après le festival, un matin ordinaire. Le cycle choisi en dernier reprend, et la lune décroît.
+    if(recit.libre&&preset==='histoire'){origin=last;phase=4*period+frise(8);}
+  }
+  // Sans rien terminer, le temps passe aussi : jusqu'à mi-chemin de l'étape suivante.
+  function avanceRecit(t){
+    depuis??=t;
+    const flane=motion.matches?0:.5*(1-Math.exp(-Math.max(0,t-depuis)/240)),but=frise(recit.heure+((recit.suite??recit.heure)-recit.heure)*flane);
+    const dt=t-last;
+    if(place===null||motion.matches||dt<0||dt>3)place=place===null?but:Math.max(place,but);
+    else if(but>place)place+=Math.min(55*dt,(but-place)*(1-Math.exp(-dt/1.6)));
+    return place;
+  }
+  const suivi=()=>preset==='histoire'&&!recit.libre;
+  // Le matin de J-2 commence sous une pluie légère. Elle cesse avec la première mission.
+  const pluie=()=>recit.jour===2?1-ease((place-488)/20):0;
+  const lunes={1:2,2:1,3:1,4:0};
+
+  const clock=t=>suivi()?place??frise(recit.heure):phase+(preset==='auto'||preset==='histoire'?(t-origin)*period/(60*durations[pace]):0);
   menu.value=preset==='auto'?pace:preset;
   menu.onchange=()=>{
-    const choice=menu.value;
-    from=evening(last);changed=last;cache=null;
-    phase=clock(last);origin=last;
-    if(Object.hasOwn(durations,choice)){
-      pace=choice;preset='auto';
-      try{window.localStorage?.setItem(key,pace)}catch{}
+    const choice=menu.value,ici=clock(last);
+    blendNow(2.8);
+    phase=ici;origin=last;
+    if(Object.hasOwn(durations,choice)||choice==='histoire'){
+      if(choice==='histoire'){preset=choice;place=null;if(recit.libre)phase=4*period+frise(8);}
+      else{pace=choice;preset='auto';}
+      try{window.localStorage?.setItem(key,choice)}catch{}
     }else preset=choice;
   };
   function climate(t){
-    const elapsed=clock(t),cycle=Math.floor(elapsed/period),m=stops[gala&&preset==='auto'?'night':preset]??elapsed%period;
+    const story=suivi(),auto=preset==='auto'||(preset==='histoire'&&recit.libre);
+    if(story)avanceRecit(t);
+    const elapsed=clock(t),cycle=Math.floor(elapsed/period),m=stops[gala&&(auto||story)?'night':preset]??elapsed%period;
     const rise=(a,b)=>ease((m-a)/(b-a));
     const band=(a,b,c,d)=>rise(a,b)*(1-rise(c,d));
     const night=band(10,110,370,440), morning=band(390,447,465,525),day=band(461,532,552,624);
     const gold=1-rise(0,37)+band(560,621,665,690);
-    const storm=preset==='storm'||(preset==='auto'&&cycle%3===0);
-    const lightRain=preset==='lightRain';
-    const wet=lightRain?.46:band(57,83,100,124)*.85+band(308,329,353,377)*(storm?1:.59);
-    const damp=lightRain?.52:preset==='dawn'?0:Math.max(wet*.77,band(58,98,118,180)*.91+band(310,351,387,475)*.96);
-    const over=lightRain?.64:Math.max(wet,band(34,65,112,151)*.78+band(284,320,364,412)*.79);
-    const breakLight=band(408,430,449,479);
+    const storm=preset==='storm'||(auto&&cycle%3===0);
+    // The story decides its own rain. Elsewhere it belongs to the cycle.
+    const drizzle=story?pluie():preset==='lightRain'?1:0,scripted=story||drizzle>0;
+    const wet=scripted?.46*drizzle:band(57,83,100,124)*.85+band(308,329,353,377)*(storm?1:.59);
+    const damp=scripted?Math.max(.52*drizzle,story&&recit.jour===2&&!gala?.44*(1-ease((place-505)/45)):0):preset==='dawn'?0:Math.max(wet*.77,band(58,98,118,180)*.91+band(310,351,387,475)*.96);
+    const over=scripted?.64*drizzle:Math.max(wet,band(34,65,112,151)*.78+band(284,320,364,412)*.79);
+    const breakLight=story?(recit.jour===2&&!gala?band(494,506,520,545):0):band(408,430,449,479);
     const thunder=storm?band(320,329,351,360):0;
     const wind=motion.matches?0:.19*over+.33*wet+.44*Math.max(0,sin(.103*t)+.18*sin(.72*t))**3;
     const sunPath=1-rise(155,350)+rise(401,653);
     const direct=(1-night)*(1-over)*Math.max(1-rise(0,40),rise(394,447));
     const strength=direct*(1-.35*morning);
-    const moonPhase=preset==='auto'?cycle%6:0;
-    const event=motion.matches||preset!=='auto'?0:band(597,603,610,619)*(cycle%4===2?1:0);
+    // Dans l'histoire, la lune grandit chaque soir et la troupe danse sous la pleine lune.
+    const moonPhase=story?lunes[gala?4:recit.jour]??0:auto?cycle%6:0;
+    const event=motion.matches||!auto?0:band(597,603,610,619)*(cycle%4===2?1:0);
     // Same continuous clock and preset transition as the rest of the light.
     const late=band(138,208,355,422);
     return {night,morning,day,gold,wet,damp,over,wind,thunder,direct,strength,sunPath,breakLight,moonPhase,late,
-      phase:.28+.72*night,red:event,arc:breakLight*(preset==='after'||(preset==='auto'&&cycle%3===0)?1:0),
-      gust:motion.matches?0:band(38,44,45,54)+band(291,296,297,304)};
+      phase:.28+.72*night,red:event,arc:breakLight*(story||preset==='after'||(auto&&cycle%3===0)?1:0),
+      gust:motion.matches||story?0:band(38,44,45,54)+band(291,296,297,304)};
   }
   // A critically damped response separates the time needed to seek cover
   // from the duration of a preset change. Reversals preserve velocity.
@@ -80,7 +121,7 @@
     t=motion.matches?0:t;
     if(cache&&t===last)return cache;
     const state=climate(t);
-    const blend=motion.matches||t<changed?1:ease((t-changed)/2.8);
+    const blend=motion.matches||t<changed?1:ease((t-changed)/fade);
     if(from&&blend<1)for(const key of Object.keys(state)){
       if(key!=='moonPhase')state[key]=from[key]+(state[key]-from[key])*blend;
     }
@@ -883,6 +924,6 @@
     }
     c.restore();
   }
-  window.HongdaeWeather={litPose,sheen,carPaint,shaft,fixture,halo,celestial,evening,soiree,advance,sky,streetLight,roof,streetLamp,lighting,groundShadow,sunbeams,silhouette,windowRain,pool,puddles,neonRoad,carry,splash,motors,drops,rainLight,
+  window.HongdaeWeather={litPose,sheen,carPaint,shaft,fixture,halo,celestial,evening,soiree,histoire,frise,advance,sky,streetLight,roof,streetLamp,lighting,groundShadow,sunbeams,silhouette,windowRain,pool,puddles,neonRoad,carry,splash,motors,drops,rainLight,
     trafficTime:t=>t-rainDelay,trafficRate:()=>1-.16*(cache?.wet||0),walkTime:t=>t+walkLead};
 })();

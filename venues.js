@@ -11,7 +11,7 @@ window.Venues=(()=>{
     restaurant:['Jeongdam Table','Eunji','Restauratrice','Installe-toi. Le bouillon mijote depuis ce matin.','Menu','Au menu aujourd’hui, riz, soupe et petits plats de légumes de saison.',.34,.66],
     villa:['Villa en briques','M. Baek','Habitant','Bienvenue dans notre maison. La lumière est très douce ici, en fin de journée.','Salon','Les photos de famille et les livres de M. Baek remplissent le salon.',.65,.32],
     house:['Hanok','Haeun','Habitante','Les panneaux de papier laissent entrer la lumière en douceur.','Boiseries','Les poutres assemblées à la main portent les traces du temps.',.34,.68],
-    club:['Moon After Dark','Minho','Barman','La piste est à toi. Le DJ vient de commencer son set.','Carte du bar','La spécialité du Moon est un cocktail sans alcool au raisin et au citron vert.',.29,.15],
+    club:['Moon After Dark','Minho','Barman','La piste est à toi. Le DJ règle son prochain set.','Carte du bar','La spécialité du Moon est un cocktail sans alcool au raisin et au citron vert.',.29,.15],
     kverse:['K-VERSE','Yeri','Disquaire','Les nouveautés sont arrivées ce matin. Les fans échangent leurs cartes le week-end.','Albums et photocards','Les éditions limitées sont présentées avec leurs cartes et leurs lightsticks.',.63,.27],
     respawn:['RESPAWN','Hyun','Gérant du PC Bang','Les habitués se retrouvent ici pour jouer en équipe après les cours.','Postes de jeu','Les écrans sont réglés pour la compétition. Un casque attend à chaque poste.',.31,.69]
   };

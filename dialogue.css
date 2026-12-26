@@ -66,6 +66,8 @@
 /* Plusieurs réponses : la liste s'affiche au-dessus, quand la phrase est finie. */
 #sheet.dialogue .card-actions:has(button:nth-child(2)){position:absolute;z-index:4;left:0;right:0;bottom:calc(100% + 38px);margin:0 auto;width:min(560px,100%);display:grid;grid-template-columns:minmax(0,1fr);gap:9px;visibility:hidden;opacity:0}
 #sheet.dialogue.vn-pret .card-actions:has(button:nth-child(2)){visibility:visible;opacity:1}
+/* À partir de six réponses, deux colonnes : les visages restent libres. */
+@media(min-width:700px){#sheet.dialogue .card-actions:has(button:nth-child(6)){width:min(760px,100%);grid-template-columns:repeat(2,minmax(0,1fr))}}
 #sheet.dialogue .card-actions:has(button:nth-child(2)) button{min-height:52px;padding:8px 20px;border:1px solid #e9b9f59e;border-radius:17px;background:linear-gradient(110deg,#402557f2,#2a183ff5);box-shadow:0 6px 20px #0a041499,inset 0 1px #ffffff1f;color:#fff6fc;font-size:clamp(15px,2.3dvh,18px);line-height:1.25;text-align:center}
 #sheet.dialogue .card-actions:has(button:nth-child(2)) button:is(:hover,:focus-visible){border-color:#ffd7f3;background:linear-gradient(110deg,#87407e,#583080)}
 #sheet.dialogue button:focus-visible{outline:2px solid #ffe6b7;outline-offset:2px}

@@ -275,6 +275,7 @@
   // sol: position along the pavement when the scenery itself moves with the camera.
   const marcheurs=new Map(),virages=new Map();
   function marcheur(ctx,id,key,x,foot,height,dir,light=null,{sol=x,bouge=true,lean=0,facteur=1,cadre=0,profil=1}={}){
+    window.KoreaPassants?.vu(id,x,foot,height);
     const D=window.KoreaDemarche;
     if(!D||!window.HongdaeWalkers||motion.matches)return bouge?walk(ctx,key,x,foot,height,dir,sol*dir,light):stand(ctx,key,x,foot,height,dir,lastShot,light,lean);
     const m=D.suit(marcheurs,id,{t:lastShot,sol,hauteur:height,sens:dir,bouge,facteur}),calme=1-Math.min(1,m.poids*1.5);
@@ -673,6 +674,8 @@
     }
     if(climate)StreetGlass.clubDepth(ctx,x,foot-size,size,camera,view,climate,nightclub);
     clubLights(ctx,x,foot,size,t);
+    // The club opens at sunset: nobody queues in broad daylight.
+    if(!present('club-queue',!climate||climate.day+climate.morning<.35))return;
     const pose=phase<.52?0:phase<1.17?1:phase<2.1?2:phase<3.36?3:phase<4.46?4:phase<5.9?5:0;
     enqueue(foot+5,()=>figure(ctx,'security',pose,x-82,foot+5,h*.196,1,.009*Math.sin(t*2)));
     for(let slot=0;slot<=4;slot++){
@@ -694,6 +697,7 @@
         // From profile while walking to the relaxed waiting pose, through a half turn.
         // The last two have no waiting drawing in the same clothes: they simply stand still.
         const v=vire('file'+id,!moving&&id<guests.length);
+        window.KoreaPassants?.vu('file'+id,x+dx,y,height);
         if(!v.pose)marcheur(ctx,'file'+id,guests[id]||['sage','coat'][id-4],x+dx,y,height,-1,cover,{sol:dx+(depth*46),bouge:arriving,profil:v.profil});
         else{
           // The phone and the umbrella use the same hand.

@@ -1,0 +1,193 @@
+// Les passants parlent quand Hana passe près d'eux : une petite bulle, une seule à la fois.
+// Ce qu'ils disent dépend du jour, du ciel, de la rue et de ce que Hana a déjà fait. Certaines phrases aident pour une mission.
+(() => {
+  'use strict';
+  const C=window.KoreaCarnet;
+  const bouquet=c=>C.fleurs.find(f=>f.id===c.carnet.flowers?.bouquets[1])?.bouquet;
+  const mot=c=>C.mots.find(m=>m.id===c.carnet.stationery?.mot)?.nom;
+  const avant=[1,2,3],apres=[5];
+
+  // t : la phrase, ou une fonction. j : jours possibles (1 = J-3, 4 = le grand soir, 5 = après le festival).
+  // ou : la rue. de : réservée à ces personnes. si : condition. indice : aide pour quelque chose que Hana cherche en ce moment.
+  const phrases=[
+    // L'heure et le temps qu'il fait
+    {t:'Un café, et j’ouvre les deux yeux.',ou:'street',si:c=>c.matin},
+    {t:'Ça sent déjà le café, devant le Sakura.',ou:'street',si:c=>c.matin},
+    {t:'Si tôt, la rue est à nous !',j:avant,si:c=>c.matin},
+    {t:'Les oiseaux font plus de bruit que les voitures, ici.',ou:'residential',si:c=>c.matin&&!c.pluie},
+    {t:'Regarde ce ciel ! Tout est doré.',si:c=>c.couchant},
+    {t:'La rue est belle, à cette heure-ci.',si:c=>c.couchant},
+    {t:'Les enseignes s’allument une par une. J’adore ça.',ou:'street',si:c=>c.couchant||c.nuit},
+    {t:'Je rentre. Mes pieds ont fini leur journée.',j:avant,si:c=>c.nuit},
+    {t:'Chut… Il y a des fenêtres qui dorment déjà.',ou:'residential',j:avant,si:c=>c.nuit},
+    {t:'Trois gouttes, et tout le monde court !',si:c=>c.pluie},
+    {t:'Pourvu que ça s’arrête avant le festival.',j:avant,si:c=>c.pluie},
+    {t:'La pluie fait briller les enseignes. Je ne me plains pas.',ou:'street',si:c=>c.pluie},
+    {t:'Attention à la flaque, juste là !',si:c=>c.mouille},
+    {t:'Enfin, ça se lève ! Ça va sécher vite.',si:c=>c.mouille&&!c.pluie&&!c.nuit},
+
+    // Le festival approche
+    {t:'Un festival dans trois jours ? Je n’ai rien à me mettre !',j:[1]},
+    {t:'Des tambours et de la K-pop sur la même scène… Je demande à voir.',j:[1,2]},
+    {t:'Ma grand-mère dansait à cette fête. Elle serait contente.',j:avant},
+    {t:'Trois jours pour tout préparer ? Courage à la troupe !',j:[1]},
+    {t:'Une vraie fête de quartier. Ça nous avait manqué.',j:avant},
+    {t:'Plus que deux jours ! J’ai déjà choisi ma place.',j:[2]},
+    {t:'La scène se monte, juste après le Moon After Dark.',j:[2],ou:'street'},
+    {t:'C’est demain ! Je ne tiens plus en place.',j:[3]},
+    {t:'Demain, je pars plus tôt du travail. Rien ne me fera rater ça.',j:[3]},
+    {t:'J’ai prévenu toute ma famille. Il faudra se serrer.',j:[2,3]},
+
+    // Ce que Hana a déjà préparé
+    {t:c=>'« '+mot(c)+' », en grand, au-dessus de la scène. Ça donne envie d’entrer.',j:[2,3],si:c=>mot(c)},
+    {t:'Une bannière écrite au pinceau ! On n’en voit plus beaucoup.',j:[2,3],si:c=>mot(c)},
+    {t:c=>'Tu as vu les '+bouquet(c)+' devant la scène ? Superbe.',j:[2,3],si:c=>bouquet(c)},
+    {t:'Des lanternes, en plus ! Ils ont pensé à tout.',j:[2,3],si:c=>c.carnet.market?.extra==='lanternes'},
+    {t:'Attends… C’est toi, sur l’affiche ?',j:[3],si:c=>c.carnet.photo},
+    {t:'Le repas des bénévoles sentait bon jusque dans la rue !',j:[1,2],ou:'street',si:c=>c.carnet.restaurant},
+    {t:'M. Baek a ressorti sa belle casquette. Il se passe quelque chose.',j:avant,ou:'residential',si:c=>c.carnet.invites.includes('baek')},
+    {t:c=>'Le chat tigré a un nom, maintenant : '+C.chats.find(x=>x.id===c.carnet.chat)?.nom+'. Il se laisse même regarder !',ou:'residential',si:c=>c.carnet.chat},
+
+    // Les boutiques
+    {t:'J’entre chez K-VERSE juste pour regarder. C’est ce que je dis toujours.',ou:'street',si:c=>!c.fete},
+    {t:'Chez Dae, prends le kimchi jjigae. Tu me remercieras.',ou:'street',si:c=>!c.fete},
+    {t:'Neuf photos au Seoul Memories, et j’ai les yeux fermés sur huit.',ou:'street',si:c=>!c.fete},
+    {t:'Une partie chez RESPAWN, et je rentre. Une seule.',ou:'street',si:c=>!c.fete&&!c.matin},
+    {t:'Eun trouve toujours le bon livre. Même quand on ne sait pas ce qu’on cherche.',ou:'residential',si:c=>!c.fete},
+    {t:'Taeho m’a fait courir une heure. Je ne sens plus mes jambes.',ou:'residential',si:c=>!c.fete},
+    {t:'Bloom & Love sent bon jusqu’au coin de la rue.',ou:'residential',si:c=>!c.fete},
+    {t:'La soupe d’Eunji répare tout. Même les lundis.',ou:'residential',si:c=>!c.fete},
+    {t:'Manger avant de danser, ça change tout. Demande à la troupe !',j:avant},
+    {t:'Au Sakura Café, le pourboire va à la personne qui prépare le café. J’aime bien l’idée.',ou:'street',si:c=>!c.fete},
+    {t:'Le bus relie les deux rues. Pratique, quand on est en retard !',si:c=>!c.fete},
+
+    // Le grand soir
+    {t:'C’est ce soir ! La rue ne tient plus en place.',j:[4],si:c=>!c.carnet.soir},
+    {t:'Je garde une place pour mon frère. Il est en retard. Comme toujours.',j:[4],ou:'street',si:c=>!c.carnet.soir},
+    {t:'Regarde la lune ! Pleine, exprès pour ce soir.',j:[4],si:c=>c.nuit},
+    {t:'Tout le quartier descend vers la scène. On y va ?',j:[4],ou:'residential',si:c=>!c.carnet.soir},
+    {t:'C’était toi, sur scène ? J’en ai encore des frissons.',j:[4],si:c=>c.carnet.soir},
+    {t:'Bravo ! Toute la rue tapait des mains !',j:[4],si:c=>c.carnet.soir},
+
+    // Après le festival
+    {t:'Quelle nuit ! J’ai dormi trois heures, et je souris encore.',j:apres,si:c=>c.matin},
+    {t:'C’est toi qui as dansé ! Ma fille refait tes gestes dans le salon.',j:apres},
+    {t:'La rue n’avait pas dansé comme ça depuis longtemps.',j:apres},
+    {t:'On recommence l’an prochain ? Dis oui !',j:apres},
+    {t:'J’ai encore la musique dans la tête.',j:apres},
+    {t:'Ton costume, sous les lumières… Personne ne parlait plus.',j:apres},
+
+    // Quelques personnes ont leurs propres phrases
+    {t:'Non, on ne tire pas ! … Pardon, je parle au chien.',de:'laisse'},
+    {t:'C’est lui qui choisit le chemin. Moi, je tiens la laisse.',de:'laisse'},
+    {t:'La pluie, il adore ça. Moi, un peu moins.',de:'laisse',si:c=>c.pluie},
+    {t:'Il a encore aboyé en rythme. On l’inscrit au festival ?',de:'laisse',j:avant},
+    {t:'Ne bouge plus… Parfait !',de:'photographe'},
+    {t:'Encore une. La lumière tourne vite.',de:'photographe',si:c=>!c.nuit&&!c.pluie},
+    {t:'La dernière ? Tu as dit ça il y a dix photos.',de:'modele'},
+    {t:'C’est mon bon profil, au moins ?',de:'modele'},
+    {t:'Je danse déjà, alors que je suis encore dans la file.',de:'file'},
+    {t:'On m’a dit que le DJ avait un nouveau disque.',de:'file',si:c=>c.etat('soiree')==='fait'},
+    {t:'La troupe d’abord, le Moon ensuite. Quelle soirée !',de:'file',j:[4]},
+
+    // Indices · missions principales
+    {indice:'cafe',t:'Yuna ouvre toujours la première, au Sakura Café.',ou:'street'},
+    {indice:'arcade',t:'Ça danse au Dream Dance Studio ! Passe voir, la porte est ouverte.',ou:'street'},
+    {indice:'fashion',t:'Minji a trois costumes en vitrine, chez Seoul Style. Impossible de choisir !',ou:'street'},
+    {indice:'market',t:'Au Seoul Market, prends les grands paquets. On y gagne toujours.',ou:'street'},
+    {indice:'restaurant',t:'Quand on commande à plusieurs, je retiens d’abord qui aime le piquant.',ou:'street'},
+    {indice:'cafe-return',t:'Yuna te cherchait ! Elle est au Sakura Café.'},
+    {indice:'stationery',t:'Dream Books ? C’est dans la rue résidentielle.',ou:'street'},
+    {indice:'stationery',t:'Au pinceau, on lève la main entre deux traits. C’est tout le secret.',ou:'residential'},
+    {indice:'flowers',t:'Pour des fleurs, va voir Mira, dans la rue résidentielle.',ou:'street'},
+    {indice:'flowers',t:'Mira dit que chaque fleur a un sens. Je lui en demande un par semaine.',ou:'residential'},
+    {indice:'rehearsal-return',t:'On t’attend au studio, non ? J’entends la musique d’ici.',ou:'street'},
+    {indice:'music',t:'Chez Glow Beauty, Jun regarde le costume avant de choisir une couleur.',ou:'street'},
+    {indice:'photo',t:'Pour une photo nette, il faut attendre le bon moment. Et ne pas rire.',ou:'street'},
+    {indice:'karaoke',t:'Au karaoké, monte doucement, puis laisse redescendre. Sans forcer !',ou:'street'},
+    {indice:'festival-rest',t:'Il se fait tard. Une bonne nuit, et tout ira mieux demain.',si:c=>!c.matin},
+    {indice:'grand-soir',t:'La scène ? Juste après le Moon After Dark. Dépêche-toi !'},
+    // Indices · missions secondaires
+    {indice:'porte-bonheur',t:'L’autre soir, chez RESPAWN, une fille criait plus fort que son jeu.',ou:'street'},
+    {indice:'barista',t:'Le poste barista ? On y entre par le bout du comptoir.',ou:'street'},
+    {indice:'defi',t:'Pour danser juste, attends que le mouvement touche la ligne. Pas avant.',ou:'street'},
+    {indice:'chat',t:'Ce chat tigré ? Il vient quand on ne le regarde pas.',ou:'residential'},
+    {indice:'soiree',t:'Le DJ du Moon ? Toujours chez K-VERSE, à fouiller les vinyles.'},
+    {indice:'tapis',t:'Avec Taeho, c’est l’échauffement d’abord. Toujours !',ou:'residential'},
+    {indice:'sora',t:'À la Résidence, les voisins grincheux frappent toujours chez Sora.',ou:'residential'},
+    {indice:'baek',t:'M. Baek ne reste plus longtemps debout. Ses genoux, tu comprends.',ou:'residential'},
+    {indice:'haeun',t:'Haeun parle souvent de sa famille. Ils dansaient bien, il paraît.',ou:'residential'},
+    // Indices · ce qui ferait plaisir aux amies
+    {indice:'cadeau-Yuna',t:'Il manque quelque chose au mur du Sakura Café. Une montagne, peut-être ?',ou:'street'},
+    {indice:'cadeau-Seo-jin',t:'La directrice du studio note ses pas sur des serviettes en papier !'},
+    {indice:'cadeau-Na-ri',t:'Na-ri range ses photocards dans une boîte à chaussures. Quel dommage !',ou:'street'},
+    {indice:'cadeau-Ji-won',t:'Un thé au jujube, et on oublie le froid. Ils en ont au Seoul Market.',ou:'street'},
+    {indice:'cadeau-So-yeon',t:'Des fleurs séchées, ça se garde toute une vie. Mira en prépare.',ou:'residential'},
+    {indice:'cadeau-Hye-jin',t:'Hye-jin coud des écussons sur tous ses blousons. Il lui manque un tigre.',ou:'street'},
+    {indice:'cadeau-Yu-jin',t:'Yu-jin a encore vidé le rayon de lait à la banane, chez Haru Mart.',ou:'residential'}
+  ];
+
+  const texte=(p,c)=>typeof p.t==='function'?p.t(c):p.t;
+  // Ce qu'une personne peut dire ici et maintenant. cherche(id) : Hana a besoin de cet indice.
+  const possibles=(c,famille='passant')=>phrases.filter(p=>
+    (p.de?p.de===famille:famille!=='file')&&(!p.ou||p.ou===c.rue)&&(!p.j||p.j.includes(c.jour))&&(!p.indice||c.cherche(p.indice))&&(!p.si||p.si(c)));
+  // Une phrase déjà entendue ne revient pas tant qu'il en reste d'autres. Les indices passent souvent devant.
+  function choisit(c,famille,dites,hasard=Math.random){
+    let liste=possibles(c,famille);if(!liste.length)return null;
+    let neuves=liste.filter(p=>!dites.has(p));
+    if(!neuves.length){for(const p of liste)dites.delete(p);neuves=liste;}
+    const propres=neuves.filter(p=>p.de),indices=neuves.filter(p=>p.indice&&!p.indice.startsWith('cadeau'));
+    liste=propres.length&&hasard()<.75?propres:indices.length&&hasard()<.6?indices:neuves;
+    const p=liste[Math.floor(hasard()*liste.length)];dites.add(p);return texte(p,c);
+  }
+
+  // --- La bulle ---------------------------------------------------------------
+  // street-life.js signale chaque piéton dessiné. La bulle suit la personne qui parle.
+  const vus=new Map(),dites=new Set(),repos=new Map();
+  const famille=id=>/^(laisse|photographe|modele)$/.exec(id)?.[0]||(/^file\d/.test(id)?'file':'passant');
+  const parlant=/^(rue\d|maison\d|file\d|laisse$|photographe$|modele$|cliente-photo$)/;
+  let boite=null,parle=null,prochaine=5,rueAvant=null,avantT=0;
+  function vu(id,x,pied,hauteur){if(parlant.test(id))vus.set(id,{x,pied,hauteur});}
+  function tait(){
+    if(!parle)return;
+    parle=null;boite?.classList.remove('visible');
+  }
+  // Une fois par image, après le dessin de la rue. ecran(x, y) donne la place sur l'écran, evite : les panneaux déjà affichés.
+  function suit({t,libre,x,rue,contexte,ecran,largeur,evite=[]}){
+    boite??=document.querySelector('#bulle');if(!boite)return;
+    const dt=t-avantT;avantT=t;
+    if(!libre||rue!==rueAvant||dt<0||dt>2){
+      tait();if(rue!==rueAvant||dt<0)prochaine=t+5;else prochaine=Math.max(prochaine,t+3);
+      rueAvant=rue;vus.clear();return;
+    }
+    if(!parle&&t>=prochaine){
+      // Assez près pour l'entendre, assez loin pour qu'on ne croie pas que c'est Hana qui parle.
+      let choix=null,pres=330;
+      for(const [id,p] of vus){
+        const [px]=ecran(p.x,0),d=Math.abs(p.x-x);
+        if(d>105&&d<pres&&px>largeur*.08&&px<largeur*.92&&t-(repos.get(id)??-99)>25){pres=d;choix=id;}
+      }
+      const phrase=choix&&choisit(contexte(),famille(choix),dites);
+      if(phrase){
+        parle={id:choix,fin:t+2.4+phrase.length*.055,bec:0};repos.set(choix,t);
+        boite.firstElementChild.textContent=C.typo(phrase).replace(/(\S)-(?=\S)/g,'$1\u2060-\u2060');
+        parle.w=boite.offsetWidth;parle.h=boite.offsetHeight;boite.classList.add('visible');
+      }else prochaine=t+1;
+    }
+    if(parle){
+      const p=vus.get(parle.id),[px,py]=p?ecran(p.x,p.pied-p.hauteur):[];
+      if(!p||t>parle.fin||px<-10||px>largeur+10){tait();prochaine=t+9+Math.random()*5;}
+      else{
+        const {w,h}=parle,cx=Math.max(w/2+10,Math.min(largeur-w/2-10,px));
+        let bas=py-13;
+        for(const e of evite)if(Math.abs(e.x-cx)<w/2+e.w/2&&bas>e.y-e.h/2&&bas-h<e.y+e.h/2)bas=e.y-e.h/2-12;
+        // Monter au-dessus d'un panneau se fait en douceur, jamais d'un coup.
+        parle.bas=parle.bas===undefined?bas:parle.bas+(bas-parle.bas)*Math.min(1,dt*9);
+        boite.style.transform='translate3d('+(cx-w/2).toFixed(1)+'px,'+(parle.bas-h).toFixed(1)+'px,0)';
+        boite.style.setProperty('--bec',Math.max(16,Math.min(w-16,px-cx+w/2)).toFixed(1)+'px');
+      }
+    }
+    vus.clear();
+  }
+  window.KoreaPassants={phrases,texte,possibles,choisit,vu,suit,tait};
+})();

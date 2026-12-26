@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="hongdae.css?v=47">
   <link rel="stylesheet" href="loading.css?v=40">
   <link rel="stylesheet" href="clair-de-lune.css?v=47">
-  <link rel="stylesheet" href="aventure.css?v=45">
-  <link rel="stylesheet" href="dialogue.css?v=43">
+  <link rel="stylesheet" href="aventure.css?v=51">
+  <link rel="stylesheet" href="dialogue.css?v=51">
   <link rel="preload" href="assets/loading/hongdae.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/hana/logo.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/hana/lune-rouge.webp" as="image" fetchpriority="high">
@@ -20,6 +20,7 @@
   <main class="app">
     <section class="stage" aria-label="Koreaboo à Hongdae">
       <canvas class="game" id="game" aria-label="Rue de Hongdae explorable"></canvas>
+      <div id="bulle" aria-hidden="true"><p></p></div>
       <div id="doorHints">
         <button type="button" class="door-hint" id="streetLink" hidden aria-keyshortcuts="E">
           <span class="door-tag">
@@ -136,6 +137,7 @@
   <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="card"><div class="card-head"><div><h2 id="sheetTitle"></h2><span class="tag" id="sheetTag"></span></div><button class="close" id="closeSheet" aria-label="Fermer">×</button></div><div id="sheetBody"></div><div class="card-actions" id="sheetActions"></div></div></section>
   <div class="toast" id="toast" role="status"></div>
   <div id="accomplie" role="status"></div>
+  <div id="nuit" role="status"><strong></strong><span></span></div>
   <dialog id="menu" aria-label="Menu de la promenade">
     <div class="menu-top"><div class="menu-heading"><span>Menu</span><small>홍대 &nbsp; ✦ &nbsp; SEOUL</small></div><button class="close" id="dismiss" aria-label="Fermer le menu">×</button></div>
     <h1><button type="button" id="home" aria-label="Revenir au menu principal"><img src="assets/hana/logo.webp" alt="Korea-boo !"></button></h1>
@@ -153,11 +155,13 @@
     <div class="weather-options">
       <label class="climate">Ambiance
         <select id="weather">
-          <optgroup label="Durée d’une journée">
+          <optgroup label="Le ciel change tout seul">
+            <option value="histoire">Suivre l’histoire</option>
             <option value="auto30">Cycle · 30 min</option>
             <option value="auto">Cycle · 60 min</option>
             <option value="auto90">Cycle · 90 min</option>
           </optgroup>
+          <optgroup label="Toujours pareil">
           <option value="dawn">Petit matin</option>
           <option value="sun">Journée</option>
           <option value="gold">Heure dorée</option>
@@ -168,6 +172,7 @@
           <option value="rain">Averse du soir</option>
           <option value="storm">Orage lointain</option>
           <option value="after">Après la pluie</option>
+          </optgroup>
         </select>
       </label>
       <label class="climate">Parapluie
@@ -215,8 +220,8 @@
   <script src="walkers.js?v=45"></script>
   <script src="title-breeze.js?v=40"></script>
   <script src="welcome.js?v=40"></script>
-  <script src="street-life.js?v=50"></script>
-  <script src="weather.js?v=50"></script>
+  <script src="street-life.js?v=51"></script>
+  <script src="weather.js?v=51"></script>
   <script src="street-atmosphere.js?v=46"></script>
   <script src="residential-blocks.js?v=46"></script>
   <script src="facade-depth.js?v=40"></script>
@@ -229,19 +234,21 @@
   <script src="shop-interiors.js?v=40"></script>
   <script src="bus-art.js?v=47"></script>
   <script src="transit.js?v=45"></script>
-  <script src="venues.js?v=46"></script>
+  <script src="venues.js?v=51"></script>
   <script src="studio.js?v=47"></script>
   <script src="sakura-expansion.js?v=47"></script>
   <script src="voisins.js?v=45"></script>
-  <script src="carnet.js?v=45"></script>
+  <script src="carnet.js?v=51"></script>
+  <script src="passants.js?v=51"></script>
   <script src="commercants.js?v=46"></script>
   <script src="dialogue.js?v=46"></script>
   <script src="scene.js?v=47"></script>
   <script src="ateliers.js?v=45"></script>
   <script src="prologue.js?v=47"></script>
   <script src="quartier.js?v=45"></script>
-  <script src="chapitre.js?v=45"></script>
-  <script src="game.js?v=50"></script>
+  <script src="boutique.js?v=51"></script>
+  <script src="chapitre.js?v=51"></script>
+  <script src="game.js?v=51"></script>
 </body>
 </html>
 
