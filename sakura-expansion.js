@@ -304,12 +304,12 @@
   ];
   function tick(dt,w,h,px,playerFoot,motion){
     if(dt<=0||motion)return;
-    clock+=dt;const s=visitorState,target=route[s.index+1];
+    clock+=dt;const s=visitorState;s.tour=Math.max(0,(s.tour||0)-dt);const target=route[s.index+1];
     if(!target){resetVisitor();return;}
     const start=route[s.index],dx=(target.x-start.x)*w,dy=(target.y-start.y)*h;
     const length=Math.hypot(dx,dy);
     if(length<.1||s.progress>=1){
-      s.mode=target.mode||'idle';s.timer=(s.timer||0)+dt;
+      s.mode=target.mode||'idle';s.timer=(s.timer||0)+dt;if(target.wait)s.vitesse=0;
       s.opacity=target.mode==='outside'||target.x===.054?0:1;
       if(s.timer>=(target.wait||0)){s.index++;s.progress=0;s.timer=0;if(s.index>=route.length-1)resetVisitor();}
       return;
@@ -320,11 +320,16 @@
     // Smoothly choose a nearby free lane, rather than snapping around Hana.
     const desired=sameLane&&ahead?(s.y*h<playerFoot?-.060:.060):0;
     s.offset=mix(s.offset,desired,1-Math.exp(-dt*5));
-    const height=adultHeight(currentY,h);
-    const distance=Math.min(length*(1-s.progress),height*.73*dt*(sameLane&&ahead?.76:1));
+    const height=adultHeight(currentY,h),reste=length*(1-s.progress),halte=target.wait||s.index+2>=route.length;
+    // Speed up and slow down over one step around each stop.
+    const allure=height*.73*(sameLane&&ahead?.76:1);
+    s.vitesse=Math.min((s.vitesse||0)+allure/.35*dt,allure,halte?allure*.14+Math.sqrt(2*allure/.42*reste):allure);
+    const distance=Math.min(reste,s.vitesse*dt);
     s.progress=clamp(s.progress+distance/length,0,1);
     s.x=mix(start.x,target.x,s.progress);s.y=mix(start.y,target.y,s.progress);
-    s.distance+=distance;s.dir=dx>=0?1:-1;s.mode='walk';
+    s.distance+=distance;s.mode='walk';
+    // Turn around in about a quarter of a second.
+    const sens=dx>=0?1:-1;if(sens!==s.dir){s.dir=sens;s.tour=.28;}
     s.opacity=clamp((s.x-.054)/.008,0,1);
   }
   function resetVisitor(){visitorState={index:0,progress:0,x:.054,y:.724,distance:0,dir:1,offset:0,mode:'walk',opacity:0};}
@@ -354,7 +359,7 @@
     const frame=walking?Math.floor((s.distance/stride%1)*8)
       :s.mode==='order'?((s.timer||0)%2.4<1.3?1:0):s.mode==='collect'?((s.timer||0)<4.5?2:0):0;
     const b=frames[frame]||frames.find(Boolean);if(!b)return;
-    const scale=height/typical,opacity=s.opacity,dir=s.dir;
+    const tour=1-(s.tour||0)/.28,scale=height/typical,opacity=s.opacity,dir=(tour<.5?-s.dir:s.dir)*(1-.4*Math.sin(Math.PI*tour));
     shadow(c,a.x,a.foot,height*.5,h,opacity);
     reflect(c,img,b,a.x,a.foot,scale,b.pivot,dir,.075*opacity);
     c.save();c.globalAlpha=opacity;c.translate(a.x,a.foot);c.scale(dir,1);

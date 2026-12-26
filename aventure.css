@@ -119,6 +119,30 @@
 #sheetBody .carnet-soir{margin:0 0 14px;padding:11px 14px;border-radius:12px;background:linear-gradient(110deg,#8a5a3650,#6b356057);border:1px solid #f0c58a73;font-size:14px}
 #sheetBody .carnet-soir strong{display:block;color:#ffe3b0;font-size:18px}
 
+/* Sur Android, toucher une conversation ne doit pas teinter tout l'écran en bleu. */
+html{-webkit-tap-highlight-color:transparent}
+
+/* Ferveur, voisins et notes du carnet */
+.carnet-ferveur{display:flex;align-items:center;gap:11px;margin:0 0 7px;color:#ffe3b0}
+.carnet-ferveur div{flex:1;height:11px;border-radius:8px;background:#160c24;border:1px solid #ffd9a066;overflow:hidden}
+.carnet-ferveur i{display:block;height:100%;background:linear-gradient(90deg,#ff8fb8,#ffd27d 80%,#fff4c9)}
+#sheetBody .carnet-note{margin:0 0 17px;font-size:13px;line-height:1.5;color:#dcc3e4}
+#sheetBody .carnet-note b{color:#ffe1a2;font-weight:800;white-space:nowrap}
+.carnet-voisins{list-style:none;margin:0 0 17px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.carnet-voisins li{display:grid;justify-items:center;gap:4px;min-width:0;font-size:12px;color:#ecd9f6}
+.carnet-voisins .studio-portrait{height:54px;border-radius:50%}
+.journal-tabs i{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ffd6a2;color:#3a2047;font:800 11px/1 Nunito,sans-serif}
+
+/* Carte de fin de mission : en haut, sous le titre du lieu, sans jamais gêner les commandes. */
+#accomplie{position:fixed;z-index:9;top:max(14px,env(safe-area-inset-top));left:50%;width:max-content;max-width:min(430px,calc(100vw - 28px));box-sizing:border-box;padding:13px 20px 14px;border-radius:18px;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,-16px);transition:opacity .3s,transform .45s cubic-bezier(.2,1.3,.4,1),visibility 0s .3s;
+ background:linear-gradient(150deg,#4b2a5cf5,#271735f7);border:1px solid #ffd6a2b0;box-shadow:0 8px 34px #0b051799,0 0 24px #ffc98a2e;color:#fff4fb;font-family:var(--text,Nunito,sans-serif)}
+#accomplie.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+#accomplie small{display:block;color:#ffd6a2;font-size:12px;font-weight:800}
+#accomplie strong{display:block;margin:2px 0 4px;font-size:20px;line-height:1.2;color:#ffe9f5}
+#accomplie p{margin:0;font-size:14px;line-height:1.4;color:#eadcf0}
+#accomplie .gain{display:inline-block;margin:9px 4px 0;padding:4px 11px;border-radius:9px;background:#ffcf8a21;border:1px solid #ffd6a266;font-size:13px;font-weight:750;color:#ffe6bd}
+#accomplie .suite{text-wrap:balance;margin-top:9px;padding-top:8px;border-top:1px solid #ffd6f02e;color:#ffd2e6;font-weight:700;font-size:13px}
+
 /* --- Le grand soir --- */
 #sheet.grand-soir{padding:0;background:#0a0617;backdrop-filter:none}
 #sheet.grand-soir .card{width:100vw;height:100dvh;max-height:none;padding:0;border:0;border-radius:0;box-shadow:none;background:#0a0617;overflow:hidden;animation:none}
@@ -226,6 +250,7 @@
  .atelier .at-gestes button{min-height:84px}.at-etapes{margin:2px 0 9px}
  .carnet-liens{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.carnet-liens .studio-portrait{height:46px}.carnet-liens li{padding:6px;gap:8px}
  .carnet-souvenirs canvas{height:112px}
+ #accomplie{top:max(6px,env(safe-area-inset-top));padding:7px 14px 8px;max-width:min(380px,46vw)}#accomplie strong{font-size:16px;margin:0 0 2px}#accomplie p{font-size:12px;line-height:1.3}#accomplie .gain{margin-top:5px;padding:2px 8px;font-size:12px}#accomplie .suite{margin-top:5px;padding-top:4px;font-size:12px}
  .spectacle .dance-track{height:46px}
  .spectacle .dance-note{width:36px;height:36px;font-size:23px}
  .spectacle .dance-controls{margin-top:6px}.spectacle .dance-controls button{min-height:46px;padding:0}
@@ -245,4 +270,4 @@
  #menu .menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  .menu-grid #resume{padding-left:22px}
 }
-@media(prefers-reduced-motion:reduce){.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i{transition:none}}
+@media(prefers-reduced-motion:reduce){.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i,#accomplie{transition:none}}

@@ -63,13 +63,22 @@
     media.preload='auto';media.volume=Math.max(0,Math.min(1,volume));media.playbackRate=slow?.8:1;
     const notes=times.map((at,i)=>({at,lane:patterns[i],status:null}));
     host.innerHTML='<div class="dance-stats"><span id="dance-time">0:30</span><strong id="dance-score">0 pts</strong><span id="dance-combo">Combo 0</span></div><div class="dance-track" aria-label="Piste de rythme"><div class="dance-hit"></div><div class="dance-notes"></div></div><p class="dance-feedback" aria-live="polite">Prépare-toi…</p><div class="dance-controls">'+moves.map((m,i)=>'<button type="button" class="dance-pad lane-'+i+'" data-lane="'+i+'" aria-label="Mouvement '+m+'">'+m+'</button>').join('')+'</div><p class="dance-tip">Appuie sur les flèches quand les symboles atteignent la ligne lumineuse (clavier, écran ou manette).</p>';
-    let frame=0,score=0,combo=0,best=0,perfect=0,good=0,miss=0,ended=false,started=performance.now(),sync=false,pausedAt=null,pausedTotal=0;const padHeld=[false,false,false,false];
+    let frame=0,score=0,combo=0,best=0,perfect=0,good=0,miss=0,ended=false,started=performance.now(),sync=false,attente=true,pausedAt=null,pausedTotal=0;const padHeld=[false,false,false,false];
     const rate=slow?.8:1;
     const track=host.querySelector('.dance-notes'),feedback=host.querySelector('.dance-feedback');
-    const syncStart=()=>{if(!ended)sync=true};media.addEventListener('playing',syncStart,{once:true});
-    const clock=()=>sync?media.currentTime:(performance.now()-started-pausedTotal-(pausedAt===null?0:performance.now()-pausedAt))/1000*rate;
+    // Les notes attendent la musique. Si elle tarde trop, la danse commence sans elle et garde son propre temps.
+    const sansMusique=()=>{if(ended||!attente||pausedAt!==null)return;attente=false;sync=false;started=performance.now();pausedTotal=0;};
+    const syncStart=()=>{
+      if(ended)return;
+      if(attente){attente=false;sync=true;return;}
+      // Musique arrivée en cours de danse : elle se cale sur les notes, ou se tait si c'est impossible.
+      media.addEventListener('seeked',()=>{if(!ended&&Math.abs(media.currentTime-clock())>.25)media.pause();},{once:true});media.currentTime=clock();
+    };media.addEventListener('playing',syncStart,{once:true});
+    const patience=setTimeout(sansMusique,5000);
+    const clock=()=>attente?0:sync?media.currentTime:(performance.now()-started-pausedTotal-(pausedAt===null?0:performance.now()-pausedAt))/1000*rate;
     // Continue on the simulation clock if playback stops before the last cue.
     function fallback(){
+      if(attente)sansMusique();
       if(ended||!sync)return;
       started=performance.now()-media.currentTime/rate*1000;
       pausedTotal=0;sync=false;
@@ -86,8 +95,8 @@
       feedback.textContent=delta<=.05?'Parfait !':delta<=.10?'Excellent !':delta<=.16?'Bien !':'Presque !';
       const pad=host.querySelector('[data-lane="'+i+'"]');pad?.animate([{filter:'brightness(1.7)'},{filter:'brightness(1)'}],{duration:180});
     }
-    function visibility(){if(document.hidden){pausedAt=performance.now();media.pause()}else if(pausedAt!==null){pausedTotal+=performance.now()-pausedAt;pausedAt=null;if(sync)media.play().catch(()=>{sync=false;started=performance.now()-media.currentTime/rate*1000;pausedTotal=0})}}
-    function cleanup(){ended=true;window.HongdaeAudio.rehearsal(false);cancelAnimationFrame(frame);media.pause();media.removeAttribute('src');media.load();document.removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',visibility);}
+    function visibility(){if(document.hidden){pausedAt=performance.now();media.pause()}else if(pausedAt!==null){pausedTotal+=performance.now()-pausedAt;pausedAt=null;if(attente)media.play().catch(sansMusique);else if(sync)media.play().catch(()=>{sync=false;started=performance.now()-media.currentTime/rate*1000;pausedTotal=0})}}
+    function cleanup(){ended=true;clearTimeout(patience);window.HongdaeAudio.rehearsal(false);cancelAnimationFrame(frame);media.pause();media.removeAttribute('src');media.load();document.removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',visibility);}
     function finish(){
       cleanup();active=null;const accuracy=Math.round(score/(notes.length*100)*100);
       const rank=accuracy>=95?'S':accuracy>=85?'A':accuracy>=70?'B':accuracy>=55?'C':accuracy>=40?'D':'E';
@@ -105,7 +114,7 @@
     }
     host.querySelectorAll('[data-lane]').forEach(p=>{p.addEventListener('pointerdown',e=>{e.preventDefault();hit(+p.dataset.lane)});p.addEventListener('click',e=>{if(e.detail===0)hit(+p.dataset.lane)})});
     document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);
-    active={stop:cleanup};window.HongdaeAudio.rehearsal(true);media.play().catch(()=>{sync=false});frame=requestAnimationFrame(tick);
+    active={stop:cleanup};window.HongdaeAudio.rehearsal(true);media.play().catch(sansMusique);frame=requestAnimationFrame(tick);
   }
   window.DreamStudio={get resources(){return prepare()},dancers,byName,lines,after,portrait,draw,rhythm,stop,get active(){return !!active}};
 })();

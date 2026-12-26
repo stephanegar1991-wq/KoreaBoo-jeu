@@ -60,8 +60,8 @@
   }
   function progress(count){quests=count;}
   // Bannière et bouquets choisis par le joueur, visibles sur la scène de la rue.
-  let decor={};
-  function decorate(choices){decor=choices;}
+  let decor={},jour=1;
+  function decorate(choices,day=jour){decor=choices;jour=day;}
   // Buildings share the ground plane and depth transformation of backstreet pedestrians.
   // Position, perspective scale, elevation, height before projection.
   const lots=[
@@ -295,7 +295,8 @@
 
   function festival(c,t,light,shade,glow){
     const {figure,enqueue}=window.KoreaStreetLife;
-    const finished=quests>=10,mounted=quests>=5;
+    // La scène se monte à J-2. Les projecteurs, le musicien et le public n'arrivent que le grand soir.
+    const finished=quests>=10&&jour>=4,mounted=quests>=5&&jour>=2;
     draw(c,'district',3,stage,824,330);
     if(mounted){
       const fabric=c.createLinearGradient(0,500,0,810);
@@ -359,7 +360,7 @@
 
   function activities(c,t,camera,view,light,shade,glow){
     const visible=(x,r=220)=>x+r>camera&&x-r<camera+view;
-    const {enqueue,figure,walk}=window.KoreaStreetLife;
+    const {enqueue,figure}=window.KoreaStreetLife;
     c.save();
     const stopX=window.HongdaeBus?.stops.street.x??11186;
     const signs=Object.values(window.KoreaSigns?.byId||{}).map(({panel,rect,color})=>[(panel+rect[0]+rect[2]/2)*3240,color,rect[2]*3240*.33]);
@@ -413,14 +414,14 @@
       courier.street(c,art,cells.work[7],camera,view,enqueue,light);
     }
     // A customer stops at the vinyl bins and continues towards the station.
-    const lap=(t+26)%127,stop=(12428+225)/126,wait=lap-stop;
-    const raw=126*(lap-Math.max(0,Math.min(6,wait)))-225;
+    const lap=(t+26)%127,arret=12428+225,rampe=.9,wait=lap-arret/126-rampe/2;
+    const raw=(window.KoreaDemarche?.escale(lap,126,arret,6,rampe)??126*(lap-Math.max(0,Math.min(6,wait))))-225;
     const person=courier?.pass('music',raw,886,126);
     const x=person?.x??raw,shopper=person?.y??886;
     if(visible(x))enqueue(shopper,()=>{
       const h=193*(1+.001*(shopper-886));
-      if(wait>0&&wait<6)window.KoreaStreetLife.stand(c,'tan',x,shopper,h,1,t,null,.026*sin(PI*wait/6)**2);
-      else walk(c,'tan',x,shopper,h,1,x+225,null,193);
+      const attend=wait>0&&wait<6;
+      window.KoreaStreetLife.marcheur(c,'client-vinyles','tan',x,shopper,h,1,null,{bouge:!attend,lean:attend?.026*sin(PI*wait/6)**2:0});
     });
     const d=(t*144+4730)%14900;
     const pair=courier?.pass('dog',d-244,917,144,120);

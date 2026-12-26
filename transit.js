@@ -53,7 +53,8 @@ window.HongdaeBus=(()=>{
   state.board=(scene,p)=>{
     if(!nearby(scene,p)||ride||elapsed<5.83||elapsed>13.1)return false;
     const gap=Math.abs(stops[scene].x-p.x-p.w/2);
-    const align=Math.max(.35,gap/194),wait=manifest.guest&&!returning?Math.max(0,6.65-elapsed):0;
+    // At most a normal walking pace up to the door.
+    const align=Math.max(.35,gap/108),wait=manifest.guest&&!returning?Math.max(0,6.65-elapsed):0;
     ride={t:0,start:p.x,to:stops[scene].to,pan:0,align,wait,first:elapsed,aboard:0,shade:1};
     if(ride.to==='residential'){
       const d=HongdaeStreets.scenes.residential;
@@ -135,13 +136,13 @@ window.HongdaeBus=(()=>{
         elapsed=3.55+r.t;
         // The bus is stopped by 1.45 s. Finish opening before she
         // leaves her place. Walk from the threshold to clear pavement.
-        const u=ease((r.t-2.31)/.85),walk=ease((r.t-3.02)/1.30);
+        const u=ease((r.t-2.31)/.85),walk=ease((r.t-3.02)/1.75);
         r.aboard=1-u;r.shade=ease((r.t-3.12)/.5);
         p.x=x-186*walk;p.dir=-1;
         p.y=ground-p.h+30*(1-u)-6*Math.sin(Math.PI*u)**2;
         motion.turn=ease((r.t-2.55)/.34)*(1-ease((r.t-3.04)/.32));
         motion.back=false;
-        if(r.t>=4.33){
+        if(r.t>=4.8){
           ride=null;p.y=ground-p.h;motion.weight=motion.turn=motion.pace=0;p.anim='idle';
         }
       }else{
@@ -171,8 +172,11 @@ window.HongdaeBus=(()=>{
       if(ride){
         const distance=Math.hypot(p.x-lastX,(p.y-lastY)*2.7);
         p.anim=distance>.001?'walk':'idle';motion.pace=motion.pivot=motion.drive=0;
-        if(distance>.001)p.walk+=2*Math.PI*distance/(p.h*.94);
-        motion.weight=ease(distance/Math.max(.001,requested*140));
+        if(motion.pas)motion.pas(requested,distance);
+        else{
+          if(distance>.001)p.walk+=2*Math.PI*distance/(p.h*.94);
+          motion.weight=ease(distance/Math.max(.001,requested*140));
+        }
       }
     }
     const acceleration=(before-info(scene).speed)/Math.max(.001,requested*244);
@@ -199,7 +203,7 @@ window.HongdaeBus=(()=>{
       const foot=ground-16+30*(out?1-ease((t-7.72)/.4):ease((t-5.84)/.51));
       if(x>camera-140&&x<camera+view+140){
         const rain=l.wet>.02&&road>.01?{id:2,amount:ease(road/.47)}:null;
-        life.walk(c,key,x,foot,197,out?1:-1,offset+41*up,{rain,portrait});
+        life.marcheur(c,'bus-trottoir',key,x,foot,197,out?1:-1,{rain,portrait});
       }
     }
     if(up<.001)return null;
@@ -208,8 +212,8 @@ window.HongdaeBus=(()=>{
       const x=out?733+487*along:340+393*along;
       const y=417-164*up+Math.sin(b.clock*1.52);
       const h=372;
-      if(along>0&&along<1)life.walk(pen,key,x,y+h,h,1,x,{portrait});
-      else life.stand(pen,key,x,y+h,h,-1,b.clock,{portrait});
+      const avance=along>0&&along<1;
+      life.marcheur(pen,'bus-bord',key,x,y+h,h,avance?1:-1,{portrait},{bouge:avance});
     };
   }
   state.draw=(ctx,scene,ground,time,camera,view,person)=>{

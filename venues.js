@@ -1,7 +1,7 @@
 // New interiors share movement, interaction, depth and exit controls with Hongdae.
 window.Venues=(()=>{
   const data={
-    furniture:['Ongi Furniture','Jin','Décorateur','Chaque meuble est fabriqué en petite série. Tu peux regarder les finitions près du canapé.','Bois et tissus','Les coussins sont tissés en lin et les tables en chêne clair.',.63,.32],
+    furniture:['Ongi Furniture','Jin','Ébéniste','Chaque meuble est fabriqué en petite série. Tu peux regarder les finitions près du canapé.','Bois et tissus','Les coussins sont tissés en lin et les tables en chêne clair.',.63,.32],
     apartments:['Résidence Hongdae','Sora','Gardienne','Tu trouveras les boîtes aux lettres à gauche et les ascenseurs au fond du hall.','Boîtes aux lettres','Chaque appartement a une petite plaque en laiton gravée à son numéro.',.37,.19],
     realty:['Daon Realty','Jiyoon','Agente immobilière','Les studios près de la résidence se libèrent souvent à la rentrée.','Annonces du quartier','Un studio côté parc et un deux-pièces lumineux donnent sur la rue résidentielle.',.71,.26],
     market:['Haru Mart','Jisoo','Caissière','On vient de recevoir des boissons au yuzu.','Rayon frais','Des briques de lait à la banane côtoient les thés glacés.',.87,.245],
@@ -9,7 +9,7 @@ window.Venues=(()=>{
     gosiwon:['Sodam Residence','Minseo','Responsable du goshiwon','Le couloir dessert les chambres. La petite cuisine est commune.','Chambres','Quelques chaussons sont rangés à côté des portes numérotées.',.22,.484],
     pets:['Paw Prints','Jiho','Soigneur','Tu as vu le chat près du jardin ? Je lui laisse toujours de l’eau dehors.','Accessoires','Des harnais colorés, des jouets et des coussins occupent les rayonnages.',.72,.34],
     restaurant:['Jeongdam Table','Eunji','Restauratrice','Installe-toi. Le bouillon mijote depuis ce matin.','Menu','Au menu aujourd’hui, riz, soupe et petits plats de légumes de saison.',.34,.66],
-    villa:['Villa en briques','M. Baek','Habitant','Bienvenue dans notre maison. La lumière est très douce ici, en fin de journée.','Salon','Une famille a laissé des photos et des livres dans le salon.',.65,.32],
+    villa:['Villa en briques','M. Baek','Habitant','Bienvenue dans notre maison. La lumière est très douce ici, en fin de journée.','Salon','Les photos de famille et les livres de M. Baek remplissent le salon.',.65,.32],
     house:['Hanok','Haeun','Habitante','Les panneaux de papier laissent entrer la lumière en douceur.','Boiseries','Les poutres assemblées à la main portent les traces du temps.',.34,.68],
     club:['Moon After Dark','Minho','Barman','La piste est à toi. Le DJ vient de commencer son set.','Carte du bar','La spécialité du Moon est un cocktail sans alcool au raisin et au citron vert.',.29,.15],
     kverse:['K-VERSE','Yeri','Disquaire','Les nouveautés sont arrivées ce matin. Les fans échangent leurs cartes le week-end.','Albums et photocards','Les éditions limitées sont présentées avec leurs cartes et leurs lightsticks.',.63,.27],

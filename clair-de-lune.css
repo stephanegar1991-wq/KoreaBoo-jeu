@@ -417,7 +417,7 @@ select option{background:#251835;color:#fff}
 .journal-featured h3{margin:0 0 4px;color:#ffe9f5;font-size:20px;line-height:1.25;font-weight:800}
 .entry-location{display:block;color:#d6acd7;font-size:12px;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
 #sheetBody .journal-featured p,#sheetBody .entry-description p{font-size:14px;color:#f2e5f7;line-height:1.45;margin:10px 0}
-.journal-featured .journal-follow{display:flex;justify-content:center;width:100%;margin-top:12px;background:#8150845b;border-color:#dfa2d1a6}
+.journal-featured .journal-follow{display:flex;align-items:center;justify-content:center;width:100%;margin-top:12px;background:#8150845b;border-color:#dfa2d1a6}
 .journal-list{display:grid;gap:8px}
 .journal-featured+.journal-list{margin-top:17px}
 .journal-list h3{margin:0 0 2px;color:#dcb9df;font-size:13px;font-weight:800;line-height:1.4}

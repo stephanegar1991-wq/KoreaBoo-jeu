@@ -4,6 +4,7 @@
   'use strict';
   const danseuses=['Seo-jin','Na-ri','Ji-won','So-yeon','Hye-jin','Yu-jin'];
   const amis=['Yuna',...danseuses];
+  const V=window.KoreaVoisins;
 
   // Seoul Market · les grands paquets laissent de quoi offrir quelque chose en plus.
   const budget=50000;
@@ -70,11 +71,11 @@
 
   // Bloom & Love · trois bouquets que l'on retrouve devant la scène.
   const fleurs=[
-    {id:'cerisier',nom:'Cerisier',sens:'le renouveau'},
-    {id:'pivoine',nom:'Pivoine',sens:'la prospérité'},
-    {id:'chrysantheme',nom:'Chrysanthème',sens:'la longévité'},
-    {id:'hortensia',nom:'Hortensia',sens:'la gratitude'},
-    {id:'camelia',nom:'Camélia',sens:'la fidélité'}
+    {id:'cerisier',nom:'Cerisier',bouquet:'fleurs de cerisier',sens:'le renouveau'},
+    {id:'pivoine',nom:'Pivoine',bouquet:'pivoines',sens:'la prospérité'},
+    {id:'chrysantheme',nom:'Chrysanthème',bouquet:'chrysanthèmes',sens:'la longévité'},
+    {id:'hortensia',nom:'Hortensia',bouquet:'hortensias',sens:'la gratitude'},
+    {id:'camelia',nom:'Camélia',bouquet:'camélias',sens:'la fidélité'}
   ];
   const rubans=[{id:'or',nom:'Doré',couleur:'#e7b85c'},{id:'rouge',nom:'Rouge',couleur:'#b8293d'},{id:'bleu',nom:'Bleu',couleur:'#3f63b5'},{id:'blanc',nom:'Blanc',couleur:'#f4ead9'}];
 
@@ -93,12 +94,20 @@
   const cadres=[{id:'blanc',nom:'Blanc'},{id:'etoiles',nom:'Étoiles'},{id:'fleurs',nom:'Fleurs'}];
   const places=[{id:'gauche',nom:'À gauche'},{id:'centre',nom:'Au centre'},{id:'droite',nom:'À droite'}];
 
+  // ami : la personne dont le lien se renforce. apres : la mission principale qui la rend disponible.
+  // festival : n'a plus de sens une fois la fête passée.
   const secondaires=[
-    {id:'barista',ami:'Yuna',nom:'Un café pour Yuna',description:'Yuna sert tout le quartier, mais personne ne lui prépare jamais rien.',lieu:'Sakura Café · Hongdae'},
-    {id:'defi',ami:'Hye-jin',nom:'Le défi de Hye-jin',description:'Hye-jin laisse le solo du spectacle à Hana si elle atteint 75 % de précision à l’entraînement.',lieu:'Dream Dance Studio · Hongdae'},
-    {id:'porte-bonheur',ami:'Na-ri',nom:'L’étoile de Na-ri',description:'Na-ri a perdu son porte-bonheur la veille, sans savoir où.',lieu:'Hongdae'},
-    {id:'geste',ami:'Ji-won',nom:'Le geste oublié',description:'Ji-won cherche un enchaînement ancien. Hana l’a appris avec sa mère.',lieu:'Dream Dance Studio · Hongdae'}
+    {id:'barista',ami:'Yuna',nom:'Un café pour Yuna',description:'Yuna sert tout le quartier, mais personne ne lui prépare jamais rien.',lieu:'Sakura Café · Hongdae',apres:'cafe'},
+    {id:'defi',ami:'Hye-jin',nom:'Le défi de Hye-jin',description:'Hye-jin laisse le solo du spectacle à Hana si elle atteint 75 % de précision à l’entraînement.',lieu:'Dream Dance Studio · Hongdae',apres:'arcade',festival:true},
+    {id:'porte-bonheur',ami:'Na-ri',nom:'L’étoile de Na-ri',description:'Na-ri a perdu son porte-bonheur, sans savoir où.',lieu:'Dream Dance Studio · Hongdae',apres:'arcade'},
+    {id:'geste',ami:'Ji-won',nom:'Le geste oublié',description:'Ji-won cherche un enchaînement ancien. Hana l’a appris avec sa mère.',lieu:'Dream Dance Studio · Hongdae',apres:'arcade',festival:true},
+    {id:'tapis',ami:'Yu-jin',nom:'Un salto pour le refrain',description:'Yu-jin veut tenter un salto sur scène. Il lui faut des tapis, et quelqu’un pour convaincre Taeho.',lieu:'Dream Dance Studio · Hongdae',apres:'arcade',festival:true},
+    {id:'chat',nom:'Le chat du jardin',description:'Le chat tigré du jardin ne touche plus à sa gamelle. Jiho compte sur la patience de Hana.',lieu:'Paw Prints · Rue résidentielle',apres:'arcade',effet:'Le chat du jardin a retrouvé l’appétit, et un nom.'},
+    {id:'soiree',nom:'Deux fêtes, un seul soir',description:'Le DJ du Moon After Dark joue en même temps que la troupe, à trente pas de la scène.',lieu:'Moon After Dark · Hongdae',apres:'fashion',festival:true,effet:'Le Moon After Dark a accepté d’attendre la fin du spectacle.'},
+    {id:'invitations',nom:'Trois invitations',description:'Eun a écrit trois invitations à la main, pour trois voisins qui ne viennent jamais.',lieu:'Dream Books · Rue résidentielle',apres:'stationery',festival:true,effet:'Sora, M. Baek et Haeun ont accepté une place au premier rang.'}
   ];
+  const invites=['sora','baek','haeun'];
+  const chats=[{id:'dalnim',nom:'Dalnim',sens:'la lune'},{id:'gureum',nom:'Gureum',sens:'le nuage'},{id:'bam',nom:'Bam',sens:'la nuit, et la châtaigne'}];
 
   // Une confidence par personnage : sa question, trois réponses possibles pour Hana, et ce qu'il en retient.
   // Hana garde son secret. Ses réponses peuvent le frôler, jamais le raconter.
@@ -132,6 +141,31 @@
       {id:'pardon',texte:'Je demanderais pardon.',reaction:['Pardon ? Une minute, c’est long. Il te resterait du temps pour danser.','emue'],rappel:'Ta minute, je n’ai pas oublié. Je te garde la fin pour danser.'},
       {id:'cacher',texte:'Je me cacherais derrière toi.',reaction:['Vas-y, il y a de la place ! Mais je te pousse devant au refrain.','rire'],rappel:'La place derrière moi est toujours libre. Jusqu’au refrain !'}]}
   };
+  // Un moment à deux, quand l'amitié est assez solide : ce que la personne confie, et ce que Hana répond.
+  const secrets={
+    'Yuna':{recit:[['J’ai ouvert ce café avec trois chaises et un prêt que je n’osais pas avouer à mes parents.','pensive'],['Il y a encore des matins où je me demande si je ne vais pas devoir le fermer.','inquiete']],reponses:[
+      {id:'porte',texte:'Si tu fermes, je m’assois devant la porte.',reaction:['Alors je suis obligée de tenir. On ne met pas Hana à la rue !','rire'],rappel:'La porte est ouverte. Tu peux t’asseoir dedans, c’est mieux que devant !'},
+      {id:'comptes',texte:'Montre-moi les comptes. On cherchera ensemble.',reaction:['On ne me l’avait jamais proposé. D’accord. Un de ces soirs, avec un gâteau.','emue'],rappel:'J’ai préparé les comptes. Je crois qu’à deux, ils feront moins peur.'}]},
+    'Seo-jin':{recit:[['J’avais signé un contrat à l’étranger. La valise était prête. La veille du départ, ma cheville a cédé.','pensive'],['J’ai ouvert le studio pour ne plus y penser. Ça ne marche pas très bien.','triste']],reponses:[
+      {id:'quartier',texte:'Tu fais danser tout un quartier, maintenant.',reaction:['Tout un quartier… Je n’avais jamais compté comme ça.','douce'],rappel:'« Tout un quartier »… Je me le répète, les matins difficiles.'},
+      {id:'cheville',texte:'Et ta cheville, elle dit quoi aujourd’hui ?',reaction:['Elle annonce la pluie mieux que la météo. Et parfois, le soir, elle danse encore.','rire'],rappel:'Ma cheville annonce du beau temps. Je te tiens au courant.'}]},
+    'Na-ri':{recit:[['On dit que je ris tout le temps. C’est pratique : personne ne me demande si ça va.','timide'],['J’ai passé douze auditions. Douze fois « merci, au suivant ».','triste']],reponses:[
+      {id:'treize',texte:'La treizième, je viens avec toi.',reaction:['Tu tiendras une pancarte ? Avec des paillettes ? Promis ?','ravie'],rappel:'J’ai acheté les paillettes pour ta pancarte. Beaucoup trop de paillettes.'},
+      {id:'va',texte:'Et toi, est-ce que ça va ?',reaction:['… Pas toujours. Mais là, oui. Merci de demander.','emue'],rappel:'Au fait, ça va. Je voulais te le dire avant que tu demandes !'}]},
+    'Ji-won':{recit:[['Ma grand-mère est partie l’hiver dernier. Depuis, je répète ses gestes un par un, tous les matins.','triste'],['J’ai peur d’en perdre un, et que personne ne s’en aperçoive.','inquiete']],reponses:[
+      {id:'deux',texte:'Apprends-les-moi. On sera deux à s’en souvenir.',reaction:['Deux, c’est déjà une tradition. Merci, Hana.','emue'],rappel:'Tu te rappelles la main gauche ? Moi aussi. Tu vois : elle n’est pas perdue.'},
+      {id:'reste',texte:'Elle te les a donnés. Ils ne partiront pas.',reaction:['J’aimerais en être aussi sûre que toi. Je vais essayer.','douce'],rappel:'Ce matin, un geste est revenu tout seul. J’ai pensé à ce que tu m’as dit.'}]},
+    'So-yeon':{recit:[['Avant, je dansais pour des salles pleines, et je ne voyais personne. Maintenant, je danse pour une seule personne à la fois.','pensive'],['Ces jours-ci, c’est souvent toi. Ça ne te dérange pas ?','timide']],reponses:[
+      {id:'continue',texte:'Non. Continue.',reaction:['Alors je continue.','douce'],rappel:'J’ai dansé ce matin, la salle était vide. Enfin, presque : je pensais à toi.'},
+      {id:'absente',texte:'Moi, je danse pour quelqu’un qui n’est plus là.',reaction:['Je l’avais deviné. Ça se voit quand tu lèves les yeux.','emue'],rappel:'Quand tu lèves les yeux en dansant, je lève les miens aussi. Comme ça, on est deux à regarder.'}]},
+    'Hye-jin':{recit:[['J’ai quitté la maison à dix-sept ans, avec un sac et une enceinte. Pendant un an, j’ai dansé au carrefour.','neutre'],['Seo-jin passait tous les jours. Un soir, elle m’a tendu une clé du studio. Sans un mot.','pensive']],reponses:[
+      {id:'reste',texte:'Et tu n’es plus jamais repartie.',reaction:['Où veux-tu que j’aille ? Ici, le sol est parfait.','fiere'],rappel:'Le sol est toujours parfait. Je viens de le vérifier avec l’épaule.'},
+      {id:'sac',texte:'Moi aussi, je suis partie avec un sac.',reaction:['Je sais. On se reconnaît, entre nous. Tu peux le poser, maintenant.','douce'],rappel:'Ton sac, tu l’as posé ? Je vérifie, c’est tout.'}]},
+    'Yu-jin':{recit:[['Ne le répète à personne : avant chaque saut, je ferme les yeux et je compte jusqu’à deux.','timide'],['Une fois, j’ai compté jusqu’à trois. J’ai eu tellement peur que je n’ai plus bougé.','inquiete']],reponses:[
+      {id:'saute',texte:'Moi, j’ai sauté une fois sans compter.',reaction:['Et on t’a rattrapée ? … D’accord. La prochaine fois, ce sera moi.','emue'],rappel:'Si tu sautes, je suis en dessous. C’est dit.'},
+      {id:'ensemble',texte:'Alors on comptera ensemble.',reaction:['Un, deux, et on y va ! Tu crois que ça marche aussi pour les examens ?','ravie'],rappel:'Un, deux… Tu vois, je compte mieux avec toi.'}]}
+  };
+  const secretDe=(c,nom)=>secrets[nom]?.reponses.find(r=>r.id===c.secrets?.[nom])||null;
   const reponseDe=(c,nom)=>confidences[nom]?.reponses.find(r=>r.id===c.reponses?.[nom])||null;
 
   const objet=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
@@ -139,7 +173,7 @@
   const borne=(v,a,b)=>Math.min(b,Math.max(a,Math.round(Number(v))||0));
   // Une sauvegarde absente, ancienne ou abîmée donne toujours un carnet utilisable.
   function charger(donnees){
-    const d=objet(donnees)||{},c={market:null,restaurant:null,stationery:null,flowers:null,music:null,photo:null,karaoke:null,secondaires:{},reponses:{},soir:null,fin:d.fin===true};
+    const d=objet(donnees)||{},c={market:null,restaurant:null,stationery:null,flowers:null,music:null,photo:null,karaoke:null,secondaires:{},reponses:{},secrets:{},voisins:{},invites:[],chat:null,soir:null,fin:d.fin===true};
     const m=objet(d.market);if(m)c.market={extra:['lanternes','biscuits'].includes(m.extra)?m.extra:null,reste:borne(m.reste,0,budget)};
     const r=objet(d.restaurant);if(r)c.restaurant={justes:Array.isArray(r.justes)?danseuses.filter(n=>r.justes.includes(n)):[]};
     const s=objet(d.stationery);if(s)c.stationery={mot:parmi(mots,s.mot,'bom'),encre:parmi(encres,s.encre,'nuit')};
@@ -149,6 +183,10 @@
     const k=objet(d.karaoke);if(k&&amis.includes(k.duo))c.karaoke={duo:k.duo,justesse:borne(k.justesse,0,100)};
     for(const {id} of secondaires){const etat=objet(d.secondaires)?.[id];if(['demande','trouve','fait'].includes(etat))c.secondaires[id]=etat;}
     const dites=objet(d.reponses)||{};for(const nom of amis)if(confidences[nom].reponses.some(r=>r.id===dites[nom]))c.reponses[nom]=dites[nom];
+    const dits=objet(d.secrets)||{};for(const nom of amis)if(secrets[nom].reponses.some(r=>r.id===dits[nom]))c.secrets[nom]=dits[nom];
+    const croises=objet(d.voisins)||{};for(const qui of V.noms)if(V.reponseDe(qui,croises[qui]))c.voisins[qui]=croises[qui];
+    if(Array.isArray(d.invites))c.invites=invites.filter(x=>d.invites.includes(x));
+    c.chat=parmi(chats,d.chat);
     const g=objet(d.soir);if(g)c.soir={ferveur:borne(g.ferveur,0,100),precision:borne(g.precision,0,100)};
     return c;
   }
@@ -159,8 +197,8 @@
     for(const nom of c.restaurant?.justes||[])points[nom]++;
     if(c.photo)for(const nom of danseuses)points[nom]++;
     if(c.karaoke){points.Yuna++;points[c.karaoke.duo]+=2;}
-    for(const s of secondaires)if(c.secondaires[s.id]==='fait')points[s.ami]+=2;
-    for(const nom of amis)if(reponseDe(c,nom))points[nom]++;
+    for(const s of secondaires)if(s.ami&&c.secondaires[s.id]==='fait')points[s.ami]+=2;
+    for(const nom of amis)points[nom]+=Number(!!reponseDe(c,nom))+Number(!!secretDe(c,nom));
     if(costume)points['Seo-jin']++;
     if((studio.best||0)>=75)points['Seo-jin']++;
     if(c.market?.extra==='biscuits')points['Yu-jin']++;
@@ -185,7 +223,8 @@
     ajoute('Bénévoles bien nourris',c.restaurant?.justes.length||0);
     ajoute('Affiche avec la photo de groupe',c.photo?(c.photo.nettete>=70?4:2):0);
     ajoute('Complicité du duo au karaoké',c.karaoke?(c.karaoke.justesse>=60?3:2):0);
-    for(const s of secondaires)ajoute(s.nom,c.secondaires[s.id]==='fait'?3:0);
+    for(const s of secondaires)ajoute(s.nom,c.secondaires[s.id]==='fait'?s.ami?3:2:0);
+    ajoute('Voisins venus te voir danser',Math.min(5,Math.ceil(Object.keys(c.voisins).length/4)));
     return liste;
   }
   const elan=liste=>10+liste.reduce((somme,x)=>somme+x.points,0);
@@ -210,25 +249,26 @@
   const nomDe=(liste,id)=>liste.find(x=>x.id===id)?.nom||'';
   function bavardage(nom,c,{fini=()=>false,studio={},costume=null,jour=1}={}){
     const p=[],dit=(vrai,texte)=>{if(vrai)p.push(texte);};
-    const servi=c.restaurant?.justes.includes(nom),duo=c.karaoke?.duo===nom,fait=id=>c.secondaires[id]==='fait';
+    const servi=c.restaurant?.justes.includes(nom),duo=c.karaoke?.duo===nom,fait=id=>c.secondaires[id]==='fait',centre=fleurs.find(x=>x.id===c.flowers?.bouquets[1]);
     if(jour>=4&&!c.fin){
+      if(c.soir)return [nom==='Yuna'?'Te voilà ! Retourne vite devant la scène, je te rejoins.':'Quelle danse ! File, Yuna te cherche devant la scène.'];
       return [nom==='Yuna'?'Qu’est-ce que tu fais encore ici ? La scène est juste après le Moon After Dark, tout le monde t’attend !':'C’est ce soir ! On se retrouve devant la scène, après le Moon After Dark.'];
     }
     if(nom==='Yuna'){
       dit(c.fin,'Quelle soirée ! On m’en parle encore à chaque café.');
       dit(duo,'Notre duo au Moon Karaoke… Je n’ai plus de voix, mais je recommence quand tu veux !');
       dit(fait('barista'),'Ton espresso m’a fait tenir toute la journée. Tu as un talent caché !');
-      dit(c.flowers,'Je suis passée devant la scène. Tes fleurs, '+(c.flowers?nomDe(fleurs,c.flowers.bouquets[1]).toLowerCase():'')+' au centre… On s’arrête pour les regarder.');
+      dit(c.flowers,'Je suis passée devant la scène. Ces '+centre?.bouquet+', au centre… On s’arrête pour les regarder.');
       dit(c.market?.extra==='lanternes','Tu as trouvé des lanternes sans dépasser le budget ? Il faudra m’apprendre.');
       dit(c.restaurant,'Les bénévoles parlent encore du repas chez Dae.');
       dit(fini('cafe'),'Installe-toi, la table près de la fenêtre est à toi.');
     }
     if(nom==='Seo-jin'){
       dit(c.fin,'J’ai déjà reçu trois demandes pour la troupe. Tu nous as porté chance.');
-      dit(costume,'Minji m’a montré ton costume. J’ai déjà une idée pour ton entrée en scène.');
-      dit((studio.best||0)>=85,(studio.best||0)+' % à l’entraînement. Tu es prête, Hana.');
+      dit(costume&&!c.fin,'Minji m’a montré ton costume. J’ai déjà une idée pour ton entrée en scène.');
+      dit((studio.best||0)>=85&&!c.fin,(studio.best||0)+' % à l’entraînement. Tu es prête, Hana.');
       dit((studio.best||0)>0&&(studio.best||0)<60,'Ne regarde pas tes pieds. Écoute, le corps suivra.');
-      dit(fait('geste'),'Ji-won m’a montré le geste de ta mère. On ouvrira la danse avec.');
+      dit(fait('geste'),c.fin?'Le geste de ta mère, au tout début… Je n’avais jamais entendu Hongdae aussi silencieux.':'Ji-won m’a montré le geste de ta mère. On ouvrira la danse avec.');
       dit(c.stationery,'« '+(c.stationery?nomDe(mots,c.stationery.mot):'')+' » au-dessus de la scène… Un seul mot, c’est ce qu’il fallait.');
     }
     if(nom==='Na-ri'){
@@ -239,38 +279,40 @@
     }
     if(nom==='Ji-won'){
       dit(duo,'Je ne chante jamais devant les autres. Avec toi, c’était facile.');
-      dit(fait('geste'),'Le geste de ta mère ouvrira la danse. Je crois qu’elle aurait aimé voir ça.');
+      dit(fait('geste'),c.fin?'Le geste de ta mère a ouvert la danse. Je crois qu’elle aurait été fière.':'Le geste de ta mère ouvrira la danse. Je crois qu’elle aurait aimé voir ça.');
       dit(servi,'Ta soupe m’a remise sur pied. Merci, Hana.');
       dit(costume==='lune-mystique','La Lune mystique… Ma grand-mère portait un hanbok de cette couleur.');
     }
     if(nom==='So-yeon'){
       dit(duo,'Quand tu as chanté, j’ai eu envie de danser. C’est rare.');
-      dit(c.flowers,'Tu as mis '+(c.flowers?nomDe(fleurs,c.flowers.bouquets[1]).toLowerCase():'')+' au centre de la scène. '+(c.flowers?'C’est '+fleurs.find(x=>x.id===c.flowers.bouquets[1]).sens+', non ?':''));
+      dit(c.flowers,'Tu as mis des '+centre?.bouquet+' au centre de la scène. Pour '+centre?.sens+', non ?');
       dit(servi,'Tu as retenu que je ne mangeais pas de viande. Ça compte pour moi.');
-      dit(costume==='voile-defunts','Ton voile bouge comme de la fumée. J’adapterai mes gestes aux tiens.');
+      dit(costume==='voile-defunts',c.fin?'Ton voile bougeait comme de la fumée. J’ai suivi, sans réfléchir.':'Ton voile bouge comme de la fumée. J’adapterai mes gestes aux tiens.');
     }
     if(nom==='Hye-jin'){
       dit(duo,'Tu chantes comme tu danses, sans freiner. J’aime bien.');
-      dit(fait('defi'),'Tu as gagné. Le solo du milieu est à toi, ne me fais pas regretter !');
-      dit(!fait('defi')&&(studio.best||0)>0,(studio.best||0)+' % ? Je t’attends à 75.');
+      dit(fait('defi'),c.fin?'Le solo, je ne regrette pas de te l’avoir laissé. Enfin… pas trop !':'Tu as gagné. Le solo du milieu est à toi, ne me fais pas regretter !');
+      dit(!c.fin&&c.secondaires.defi==='demande'&&(studio.best||0)>0,(studio.best||0)+' % ? Je t’attends à 75.');
       dit(servi,'La galette était parfaite. Croustillante, comme promis.');
     }
     if(nom==='Yu-jin'){
       dit(duo,'Tu couvrais ma voix. Prends-le comme un compliment.');
       dit(c.market?.extra==='biscuits','C’est toi qui as pensé aux biscuits ? Je t’adopte.');
       dit(servi,'Le tteokbokki m’a fait pleurer. C’était exactement ça.');
-      dit(costume==='cinq-couleurs','Les Cinq Couleurs sur un beat hip-hop. J’attends ça depuis toujours.');
+      dit(fait('tapis'),c.fin?'Tu as vu mon salto ? Taeho a applaudi le premier. Il dit que non, mais Bomi a une photo !':'Taeho veut poser les tapis lui-même. Il a dit « pour Hana », pas « pour toi » !');
+      dit(costume==='cinq-couleurs',c.fin?'Les Cinq Couleurs sur un beat hip-hop. On l’a fait, et c’était encore mieux que dans ma tête !':'Les Cinq Couleurs sur un beat hip-hop. J’attends ça depuis toujours.');
     }
     dit(reponseDe(c,nom),reponseDe(c,nom)?.rappel);
+    dit(secretDe(c,nom),secretDe(c,nom)?.rappel);
     return p.filter(Boolean);
   }
   // Les commerçants se souviennent aussi du travail terminé.
   function apres(id,c){
-    if(id==='market'&&c.market)return c.market.extra==='lanternes'?'Les lanternes sont déjà parties vers la scène. Tu as bien calculé !':c.market.extra==='biscuits'?'Les biscuits n’ont pas tenu une heure. Les bénévoles te remercient !':'Tout y était, au won près. Les stands sont montés grâce à toi.';
+    if(id==='market'&&c.market)return c.fin&&c.market.extra==='lanternes'?'Yuna m’a rapporté ta guirlande, enroulée avec soin. Je la garde pour l’an prochain.':c.market.extra==='lanternes'?'Les lanternes sont déjà parties vers la scène. Tu as bien calculé !':c.market.extra==='biscuits'?'Les biscuits n’ont pas tenu une heure. Les bénévoles te remercient !':c.fin?'Les stands ont tenu toute la nuit grâce à toi.':'Tout y était, au won près. Les stands sont montés grâce à toi.';
     if(id==='restaurant'&&c.restaurant)return c.restaurant.justes.length>=5?'Cinq commandes, cinq bons plats. Si tu cherches du travail, la porte est ouverte !':'Tout le monde a bien mangé. Reviens quand tu veux, le ragoût est encore chaud.';
     if(id==='stationery'&&c.stationery)return 'Ta bannière est accrochée au-dessus de la scène. « '+nomDe(mots,c.stationery.mot)+' », les passants lèvent la tête pour la lire.';
-    if(id==='flowers'&&c.flowers)return 'Je passe arroser tes bouquets chaque soir. Ils seront parfaits pour le festival.';
-    if(id==='music'&&c.music)return 'Reviens me voir quand tu veux. Ton costume mérite qu’on y travaille encore.';
+    if(id==='flowers'&&c.flowers)return c.fin?'Tes bouquets ont tenu toute la nuit. J’en ai fait sécher un, il est à toi.':'Je passe arroser tes bouquets chaque soir. Ils seront parfaits pour le festival.';
+    if(id==='music'&&c.music)return c.fin?'On parle encore de ta coiffure dans la rue. Assieds-toi, on invente la suivante !':'Reviens me voir quand tu veux. Ton costume mérite qu’on y travaille encore.';
     if(id==='photo'&&c.photo)return c.photo.nettete>=70?'Ta photo est sur toutes les affiches du quartier. On vous reconnaît de loin !':'Elle est un peu floue, mais tout le monde y rit. C’est celle-là que je préfère.';
     if(id==='karaoke'&&c.karaoke)return 'La salle du fond réclame encore votre duo. Toi et '+c.karaoke.duo+', quand vous voulez !';
     return null;
@@ -303,5 +345,5 @@
     return true;
   }
 
-  window.KoreaCarnet={recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,confidences,reponseDe,charger,liens,niveau,prochesDe,preparation,elan,ferveur,issue,aisance,reactions,bavardage,apres,nomDe};
+  window.KoreaCarnet={recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,invites,chats,confidences,reponseDe,secrets,secretDe,charger,liens,niveau,prochesDe,preparation,elan,ferveur,issue,aisance,reactions,bavardage,apres,nomDe};
 })();

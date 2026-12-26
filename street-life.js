@@ -62,7 +62,7 @@
     return entry.show;
   }
   function beginFrame(world,portrait,time=0,residential=false){
-    if(residential!==residentialScene||time<lastShot||time-lastShot>1)attendance.clear();
+    if(residential!==residentialScene||time<lastShot||time-lastShot>1){attendance.clear();marcheurs.clear();virages.clear();}
     shot++;lastShot=time;
     actors=[];residentialScene=residential;
     climate=window.KoreaDreamsAtmosphere?.evening(time);wetness=climate?.umbrellaWet??climate?.wet??0;
@@ -237,9 +237,9 @@
     const walkers=window.HongdaeWalkers;
     if(walkers && !light?.running && ready(sheets[key])){
       const rain=light?.rain?{...light.rain,articulated:true}:null;
-      const portrait=walkers.pose(light?.portrait||texture(key),atlas[key][0],key,phase*tau,0,rain,movement?.weight,light?.groceries);
-      if(wetness>.02&&y>=852&&y<946&&h>153)weather()?.splash(ctx,x+dir*h*.17,y,loop(phase*2,1),h*.139,wetness);
-      return figure(ctx,key,0,x,y,h,dir,0,0,{...light,rain,portrait,poseBox:walkers.box});
+      const portrait=walkers.pose(light?.portrait||texture(key),atlas[key][movement?.cadre||0],key,phase*tau,0,rain,movement?.weight,light?.groceries,movement?.pieds);
+      if(wetness>.02&&y>=852&&y<946&&h>153&&!(movement?.weight<.3))weather()?.splash(ctx,x+dir*h*.17,y,loop(phase*2,1),h*.139,wetness);
+      return figure(ctx,key,0,x,y,h,dir,movement?.tilt||0,0,{...light,rain,portrait,poseBox:walkers.box});
     }
     const next='move_'+key;
     if(sheets[next]?.naturalWidth)key=next;
@@ -266,6 +266,26 @@
     }
     const frame=avatars.includes(key)?4:0;
     return figure(ctx,key,frame,x,foot,height*(1+.0035*breath),dir,lean+sway,0,light);
+  }
+  // Someone who walks, stops, turns and sets off again with their feet on the ground.
+  // sol: position along the pavement when the scenery itself moves with the camera.
+  const marcheurs=new Map(),virages=new Map();
+  function marcheur(ctx,id,key,x,foot,height,dir,light=null,{sol=x,bouge=true,lean=0,facteur=1,cadre=0,profil=1}={}){
+    const D=window.KoreaDemarche;
+    if(!D||!window.HongdaeWalkers||motion.matches)return bouge?walk(ctx,key,x,foot,height,dir,sol*dir,light):stand(ctx,key,x,foot,height,dir,lastShot,light,lean);
+    const m=D.suit(marcheurs,id,{t:lastShot,sol,hauteur:height,sens:dir,bouge,facteur}),calme=1-Math.min(1,m.poids*1.5);
+    const p=x*.013+foot*.007,souffle=Math.sin(lastShot*1.78+p),tilt=(lean+.008*Math.sin(lastShot*1.17+p)+.003*souffle)*calme;
+    gait(ctx,key,x,foot,height*(1+.0035*souffle*calme),m.dir*profil,m.phase/tau,light,{weight:m.poids,pieds:m.pieds,tilt,cadre});
+    return m;
+  }
+  // Two drawings of the same person: they turn towards the other one instead of changing at once.
+  function vire(id,pose){
+    let v=virages.get(id);
+    if(!v||lastShot-v.vu>.5||lastShot<v.vu)virages.set(id,v={pose,avant:pose,debut:-9});
+    if(pose!==v.pose){v.avant=v.pose;v.pose=pose;v.debut=lastShot;}
+    v.vu=lastShot;
+    const u=motion.matches?1:unit((lastShot-v.debut)/.26);
+    return {pose:u<.5?v.avant:v.pose,profil:1-.22*Math.sin(Math.PI*u)};
   }
   // Guest sheets start on a long stride. Build a planted standing pose
   // with the same articulated limbs as the walkers, including in mirrors.
@@ -295,12 +315,13 @@
         vertical:airborne?Math.max(-1,Math.min(1,cover.vy/1080)):0,
         dye:dyes[look?.dye],skin:skins[look?.skin]
       }:null;
+      if(movement)movement.sens=!rain&&(movement.back||movement.turn>=.69)?dir:1;
       const vertical=movement?.vertical??(airborne?Math.max(-1,Math.min(1,(cover?.vy||0)/1080)):0);
       const pose=hana.pose({look,dyes,skins,phase,moving,run,jump:airborne,rain,time:t,vertical,movement:motion.matches?null:movement,action:movement?.cafeAction});
       // Start on the old three-quarter view. Preserve the side of the
       // satchel when facing the camera, then finish on the new profile.
       if(!motion.matches&&movement?.turn>.26&&hana.angles?.naturalWidth){
-        if(movement.pivot>.08)dir=-dir;
+        if(movement.pivot>(movement.moitie??.08))dir=-dir;
         if(!rain&&(movement.back||movement.turn>=.69))dir=1;
       }
       if(rain){rain.hip=pose.hip;rain.lean=pose.lean;}
@@ -328,20 +349,21 @@
   // sheets, with the original foot pivot. At 98–122 units/s this provides
   // over 30 distinct poses per second. Near actors keep subframe motion.
   const distantSheets=new WeakMap();
-  function distantWalk(ctx,key,x,y,height,dir,distance){
+  function distantWalk(ctx,key,x,y,height,dir,distance,pas=1){
     const walkers=window.HongdaeWalkers;
     if(!walkers||!ready(sheets[key])||typeof document==='undefined'||!document.createElement)return walk(ctx,key,x,y,height,dir,distance);
-    const src=texture(key),cycle=distance/(height*(hana?.stride(0)??.92));
+    const src=texture(key),cycle=distance/(height*(hana?.stride(0)??.92)*pas);
     const i=Math.round(loop(cycle,1)*32)%32;
     const w=132,h=120,sx=(i%8)*w,sy=(i>>3)*h;
-    let data=distantSheets.get(src);
+    if(!distantSheets.has(src))distantSheets.set(src,new Map());
+    let data=distantSheets.get(src).get(pas);
     if(!data){
       const tile=document.createElement('canvas');
       tile.width=w*8;tile.height=h*4;
-      data={tile,seen:new Set()};distantSheets.set(src,data);
+      data={tile,seen:new Set()};distantSheets.get(src).set(pas,data);
     }
     if(!data.seen.has(i)){
-      const pose=walkers.pose(src,atlas[key][0],key,tau*i/32,0,false,1);
+      const pose=walkers.pose(src,atlas[key][0],key,tau*i/32,0,false,pas);
       data.tile.getContext('2d').drawImage(pose,sx,sy,w,h);
       data.seen.add(i);
     }
@@ -350,7 +372,8 @@
   function backstreet(ctx,time,camera,view,eye,front,h,onlyLane){
     const t=clock(time),center=camera+view/2;
     ctx.save();
-    for(const [lane,scale,dir,speed,spacing] of [[0,.49,1,98,950],[1,.64,-1,122,1080]]){
+    // Slower strollers take shorter steps, so their cadence stays that of a real walk.
+    for(const [lane,scale,dir,speed,spacing,pas] of [[0,.49,1,98,950,.78],[1,.64,-1,122,1080,.87]]){
       if(onlyLane!==undefined&&onlyLane!==lane)continue;
       const offset=loop(dir*speed*t+lane*361,spacing*8);
       const first=Math.floor((center-view/(2*scale)-offset-250)/spacing);
@@ -359,8 +382,8 @@
         const x=center+scale*(i*spacing+offset-center);
         const y=eye+scale*(front-eye),height=h*adultHeight*scale;
         if(x<camera-140||x>camera+view+140)continue;
-        distantWalk(ctx,[...avatars,...guests][key],x,y,height,dir,(speed*t+key*33)*scale);
-        if(key%3===0)distantWalk(ctx,guests[(key+2)%4],x+scale*115,y+3,height*.94,dir,speed*t*scale);
+        distantWalk(ctx,[...avatars,...guests][key],x,y,height,dir,(speed*t+key*33)*scale,pas);
+        if(key%3===0)distantWalk(ctx,guests[(key+2)%4],x+scale*115,y+3,height*.94,dir,speed*t*scale,pas);
       }
     }
     ctx.restore();
@@ -443,12 +466,11 @@
     const moving=step>0&&step<1;
     const pose=moving?[0,1,2,1][Math.floor(step*5)%4]:t>3&&t<4.2?3:t>4.2&&t<5.6?4:0;
     enqueue(y,()=>{
-      const rig=window.HongdaeWalkers;
-      if(rig&&moving&&ready(sheets.service)){
-        const progress=t>7?1-step:step;
-        const amount=ease(Math.min(progress,1-progress)*5);
-        const portrait=rig.pose(sheets.service,atlas.service[1],'service',tau*(progress+.25),0,false,amount*.7);
-        return figure(ctx,'service',1,x,y,h*.18,t>7?-1:1,0,0,{portrait,poseBox:rig.box});
+      // She turns towards the table, walks, then faces the guests again.
+      if(window.HongdaeWalkers&&!motion.matches&&ready(sheets.service)){
+        const v=vire('sakura-service',moving);
+        if(v.pose)return marcheur(ctx,'sakura-service','service',x,y,h*.18,t>7?-1:1,null,{bouge:false,cadre:1,profil:v.profil});
+        return figure(ctx,'service',moving?0:pose,x,y,h*(pose===4 ? .164:.18),v.profil,.012*Math.sin(2*t));
       }
       figure(ctx,'service',pose,x,y,h*(pose===4 ? .164:.18),moving&&t>7?-1:1,.012*Math.sin(2*t));
     });
@@ -491,21 +513,21 @@
     if(x<camera-h*.34||x>camera+view+130)return;
     const t=clock(time),ph=adultAt(h,foot);
     enqueue(foot,()=>{
-      if(moving){
-        walk(ctx,'tan',x,foot,ph,1,x,shelter(3,ease(-pause/1.5)+ease((pause-14)/1.5)),adultAt(h,h*.83));
+      const v=vire('photographe',!moving&&pause>.3&&pause<13.7&&ready(photographer));
+      if(!v.pose){
+        marcheur(ctx,'photographe','tan',x,foot,ph,1,shelter(3,ease(-pause/1.5)+ease((pause-14)/1.5)),{bouge:moving,profil:v.profil});
         return;
       }
-      if(!ready(photographer))return;
       const shot=pause%7,frame=shot<.7||shot>6.6?0:shot<1.3||shot>6?1:2;
       const sw=photographer.naturalWidth/3,sh=photographer.naturalHeight,w=ph*sw/sh;
-      ctx.save();ctx.translate(x,foot);ctx.rotate(.011*Math.sin(t*2.7));
+      ctx.save();ctx.translate(x,foot);ctx.scale(v.profil,1);ctx.rotate(.011*Math.sin(t*2.7));
       ctx.fillStyle='#21172855';ctx.beginPath();ctx.ellipse(0,0,ph*.13,3,0,0,tau);ctx.fill();
       ctx.drawImage(photographer,sw*frame,0,sw,sh,-w*.47,-ph,w,ph);ctx.restore();
     });
     enqueue(partner,()=>{
       const size=adultAt(h,partner)*.98;
-      if(moving)walk(ctx,'sage',px,partner,size,1,x+89,shelter(2),adultAt(h,h*.83)*.98);
-      else stand(ctx,'sage',px,partner,size,-1,t,shelter(2),-.016*Math.sin(Math.PI*pause/7)**2);
+      // She turns to pose for the picture, then turns back to walk on.
+      marcheur(ctx,'modele','sage',px,partner,size,!moving&&pause>.25&&pause<13.6?-1:1,shelter(2),{bouge:moving,lean:moving?0:-.016*Math.sin(Math.PI*pause/7)**2});
     });
   }
 
@@ -662,11 +684,14 @@
           ctx.beginPath();ctx.rect(x-80,foot-300,828,350);ctx.clip();
         }
         const cover=(id===0||id===2)&&dx>50?shelter(id+1,ease((dx-50)/82)):null;
-        if(moving)walk(ctx,guests[id]||['sage','coat'][id-4],x+dx,y,height,-1,distance+36,cover);
+        // From profile while walking to the relaxed waiting pose, through a half turn.
+        // The last two have no waiting drawing in the same clothes: they simply stand still.
+        const v=vire('file'+id,!moving&&id<guests.length);
+        if(!v.pose)marcheur(ctx,'file'+id,guests[id]||['sage','coat'][id-4],x+dx,y,height,-1,cover,{sol:dx+(depth*46),bouge:arriving,profil:v.profil});
         else{
           // The phone and the umbrella use the same hand.
           const gesture=!moving&&!cover&&(slot===0?phase>1.1&&phase<3.41:Math.sin(t*1.38+id*4.3)>.32);
-          figure(ctx,'waiting',id*2+Number(gesture),x+dx,y,height,1,.015*Math.sin(t*1.83+id*4),moving?2*Math.sin(distance/16)**2:0,cover);
+          figure(ctx,'waiting',id*2+Number(gesture),x+dx,y,height,v.profil,.015*Math.sin(t*1.83+id*4),0,cover);
         }
         ctx.restore();
       });
@@ -997,15 +1022,16 @@
 
   // Pause for the display, then keep walking. Both endpoints are off screen.
   function photoCustomer(ctx,time,world,camera,view,h){
-    const t=loop(time+53,(world+400)/112+6);
-    const stop=55.8,wait=t-stop;
-    const distance=112*(wait<0?t:stop+Math.max(0,wait-6));
+    const rampe=.9,arret=55.8*112;
+    const t=loop(time+53,(world+400)/112+6+rampe);
+    const wait=t-55.8-rampe/2;
+    const distance=window.KoreaDemarche?.escale(t,112,arret,6,rampe)??(wait<0?Math.min(112*t,arret):arret+112*Math.max(0,wait-6-rampe/2));
     const customer=window.KoreaCourier?.pass('photo',distance-200,880,112);
     const x=customer?.x??distance-200,foot=customer?.y??880,height=adultAt(h,foot)*.98;
     if(x<camera-100||x>camera+view+100)return;
     enqueue(foot,()=>{
-      if(wait>=0&&wait<6)stand(ctx,'sage',x,foot,height,1,t,null,.018*Math.sin(Math.PI*wait/6)**2);
-      else walk(ctx,'sage',x,foot,height,1,distance,null,adultAt(h,880)*.98);
+      const attend=wait>=0&&wait<6;
+      marcheur(ctx,'cliente-photo','sage',x,foot,height,1,null,{bouge:!attend,lean:attend?.018*Math.sin(Math.PI*wait/6)**2:0});
     });
   }
   const footTraffic=[
@@ -1077,20 +1103,16 @@
         const p=window.KoreaCourier?.pass(i,raw,laneFree,dir*speed*weight);
         const x=p?.x??raw,foot=Math.max(p?.y??laneFree,886+bypass*26-(1-bypass)*150),height=adultAt(h,foot)*(1+(i%3-1)*.02);
         enqueue(foot,()=>{
-          const baseHeight=adultAt(h,h*(dir===1?.83:.865))*(1+(i%3-1)*.02);
           const light=i%3!==1?shelter(i):null;
-          const phase=(distance+i*59+(x-raw)*dir)/(baseHeight*(hana?.stride(0)??.92));
           let clothing=light;
           if((key===playerLook||duplicate) && ready(sheets[key])){
             const cacheKey=key+duplicate;
             if(!pedestrianLooks.has(cacheKey))pedestrianLooks.set(cacheKey,outfit(key,{dye:duplicate?4:3,hair:1,skin:0}));
             clothing={...light,portrait:pedestrianLooks.get(cacheKey)};
           }
-          if(weight<.035){
-            const listening=key==='coal';
-            const lean=listening?.029+.017*Math.sin(t*5.34):-.031+.009*Math.sin(t*1.3);
-            stand(ctx,key,x,foot,height,listening?1:-1,t,clothing,lean);
-          }else gait(ctx,key,x,foot,height,dir,phase,clothing,{weight});
+          // Two of them stop: one listens to the music, the other looks at a window.
+          const listening=key==='coal',lean=weight>.2?0:(1-weight*5)*(listening?.029+.017*Math.sin(t*5.34):-.031+.009*Math.sin(t*1.3));
+          marcheur(ctx,'rue'+i,key,x,foot,height,dir,clothing,{bouge:weight>.035,lean});
         });
       }
       road(ctx,t,world,h,camera,view);
@@ -1109,7 +1131,7 @@
   const furnishings={plant:load('prop-3'),table:terrace};
   window.KoreaStreetLife={ people, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)),terrace,photographer],
     backstreet, photoRoute, admission, traffic, vehicles, figure, roadLayout, dimensions, placement,
-    beginFrame, present, enqueue, parked, walk, stand, groove, automobile, riders,
+    beginFrame, present, enqueue, parked, walk, marcheur, vire, stand, groove, automobile, riders,
     drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook,
     adultHeight, extraStreet:() => ready(nightclub) ? extension+(window.HongdaeDistrict?.extra||0) : 0 };
 })();

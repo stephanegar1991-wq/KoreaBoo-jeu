@@ -870,12 +870,13 @@
           if(kind!=='cart')continue;
           const time=(t+13*(6+(Math.floor(u/3100)*5)%12))%156;
           const start=82,finish=85.5;
-          const distance=126*(Math.min(time-start,0)+Math.max(time-finish,0));
+          // He slows down in front of the cart, orders, then walks on.
+          const distance=window.KoreaDemarche.escale(time,126,126*start,finish-start,.9)-126*start;
           const depth=s+.039,foot=eye+(front-eye)*depth;
           const x=center+(u-center)*s+(distance-size*.36)*depth;
           if(!visible(x,71,camera,view))continue;
-          if(time>=start&&time<=finish)life.stand(ctx,'tan',x,foot,197*depth,1,t,null,.016);
-          else life.walk(ctx,'tan',x,foot,197*depth,1,distance*depth);
+          const attend=time>=start+.45&&time<=finish+.45;
+          life.marcheur(ctx,'client-stand'+u,'tan',x,foot,197*depth,1,null,{sol:u*s+distance*depth,bouge:!attend,lean:attend?.016:0});
         }
       }
       if(lane===2)break;

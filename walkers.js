@@ -120,23 +120,24 @@
   function row(v,pivot,cx,cy,angle,scale=1){
     return {v,pivot:pivot+origin,cx,cy,xx:scale*cos(angle),xy:scale*sin(angle)};
   }
-  function leg(img,cfg,phase,pace,bob,amount,plant,stance=0){
+  // step: foot already placed on the pavement by demarche.js.
+  function leg(img,cfg,phase,pace,bob,amount,plant,stance=0,step=null){
     const [hx,hy,kx,ky,ax,ay,pitch]=cfg.leg;
-    const [x,y,roll]=ankle(phase,pace);
+    const [x,y,roll]=step||ankle(phase,pace),size=step?1:amount;
     const [heel,flat,toe]=cfg.sole;
-    const pitchNow=roll*amount;
+    const pitchNow=roll*size;
     const contact=pitchNow<0?mix(flat,heel+3,ease(-pitchNow/.23)):mix(flat,toe+21,ease(pitchNow/.82));
     // At rest each heel is on its own side of the hip. The support leg
     // straightens as the weight settles, without locking the knee.
     const rest=stance*(1-ease(amount));
-    const tx=plant?.x??(hx+x*amount+rest*12),ty=plant?.y??(ay+(y-383)*amount+contact);
+    const tx=plant?.x??(hx+x*size+(step?0:rest*12)),ty=plant?.y??(ay+(y-383)*size+contact);
     const vx=tx-hx,vy=ty-hy-bob;
     const axis=atan2(vx,vy),dist=hypot(vx,vy);
     const bend=Math.acos(Math.min(1,dist/(ay-hy+3+flat)))*(1-.61*Math.abs(rest));
     const a=axis+bend,b=axis-bend;
     const kneeX=hx+dist*.5*sin(a)/cos(bend),kneeY=hy+bob+dist*.5*cos(a)/cos(bend);
     const upper=atan2(kx-hx,ky-hy)-a,lower=atan2(ax-kx,ay-ky)-b;
-    const shoe=roll*amount-pitch;
+    const shoe=roll*size-pitch;
     const rows=[];
     for(const v of [cfg.seam[1],ky-38,ky-26,ky-13,ky,ky+13,ky+26,ky+38,ay-33,ay-23,ay-12,ay,400]){
       const t=ease((v-ky+38)/76),u=ease((v-ay+33)/33);
@@ -209,14 +210,14 @@
     }
     p.restore();
   }
-  function pose(src,box,name,phase,pace=0,rain=false,amount=1,bag=false){
+  function pose(src,box,name,phase,pace=0,rain=false,amount=1,bag=false,feet=null){
     const cfg=profiles[name],art=layers(src,box,name);
     const bob=amount*mix(2+2*cos(phase*2-.42),7+7*cos(phase*2-1.86),pace);
     p.setTransform(1,0,0,1,origin,0);p.clearRect(-origin,0,width,400);
     if(name==='couple')amount*=.76;
-    leg(art.back,cfg,phase+PI,pace,bob,amount,null,-1);
+    leg(art.back,cfg,phase+PI,pace,bob,amount,null,-1,feet?.far);
     if(cfg.arm&&!rain&&name!=='dogwalker')arm(art.far,cfg,phase+PI,pace,bob,amount);
-    leg(art.leg,cfg,phase,pace,bob,amount,null,1);
+    leg(art.leg,cfg,phase,pace,bob,amount,null,1,feet?.near);
     if(name==='couple'){
       const partner=layers(src,box,'partner');
       leg(partner.back,profiles.partner,phase+PI+.13,pace,bob,amount);

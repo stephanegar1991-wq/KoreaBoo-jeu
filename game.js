@@ -72,7 +72,7 @@
     arcade: {
       wall: '#283753', accent: '#ffd27d', floor: '#394a70', npc: { name: 'Seo-jin', role: 'Directrice du studio', x: .19, line: 'Viens rencontrer la troupe !' },
       props: [
-        { name: 'Miroir de répétition', type: 'mirror', x: .62, y: .54, w: .17, h: .24, solid: true, questId: 'arcade', description: 'Répète la chorégraphie avec Tae.', action: 'Répéter la danse', result: 'La chorégraphie d’ouverture est prête.' },
+        { name: 'Miroir de répétition', type: 'mirror', x: .62, y: .54, w: .17, h: .24, solid: true, questId: 'arcade', description: 'Répète la chorégraphie avec Seo-jin.', action: 'Répéter la danse', result: 'La chorégraphie d’ouverture est prête.' },
         { name: 'Enceinte du studio', type: 'speaker', x: .32, y: .56, w: .17, h: .22, solid: true, description: 'L’enceinte diffuse la musique de répétition.' },
         { name: 'Barre de danse', type: 'sofa', x: .13, y: .69, w: .14, h: .09, solid: true, description: 'La barre sert à s’échauffer avant la répétition.' }
       ]
@@ -88,7 +88,7 @@
     stationery: {
       wall: '#34425b', accent: '#a9d8ff', floor: '#4a5b74', npc: { name: 'Eun', role: 'Libraire', x: .77, line: 'Une invitation écrite à la main donnera envie aux voisins de venir.' },
       props: [
-        { name: 'Table de papeterie', type: 'desk', x: .58, y: .61, w: .24, h: .17, solid: true, questId: 'stationery', description: 'Prépare les invitations et les affiches de la fête.', action: 'Créer les invitations', result: 'Les invitations du festival sont prêtes à être distribuées.' },
+        { name: 'Table de papeterie', type: 'desk', x: .58, y: .61, w: .24, h: .17, solid: true, questId: 'stationery', description: 'Prépare la bannière de la scène.', action: 'Prendre le pinceau', result: 'La bannière du festival est prête.' },
         { name: 'Étagère de livres', type: 'shelves', x: .22, y: .53, w: .18, h: .24, solid: true, description: 'Des carnets, des cartes et des livres illustrés.' },
         { name: 'Présentoir à cartes', type: 'records', x: .43, y: .65, w: .12, h: .12, solid: true, description: 'Des cartes postales de Hongdae.' }
       ]
@@ -197,10 +197,13 @@
   const {scenes:streets,routes}=window.HongdaeStreets;
   const streetLink=$('#streetLink'),streetWord=streetLink.querySelector('.door-word');
   const festivalStage={from:'street',stage:true,x:11970,radius:230};
+  // Le jardin de la rue résidentielle, où vit le chat tigré.
+  const garden={from:'residential',cat:true,x:streets.residential.places.find(p=>p.id==='garden').x,radius:200};
   function crossingHere(){
     if(!player.onGround||transition||HongdaeBus.busy)return null;
     const x=player.x+player.w/2;
     if(scene==='street'&&chapitre.ici()&&Math.abs(x-festivalStage.x)<=festivalStage.radius)return {...festivalStage,label:chapitre.etiquette()};
+    if(scene==='residential'&&Math.abs(x-garden.x)<=garden.radius){const label=chapitre.chat();if(label)return {...garden,label};}
     return routes.find(r=>r.from===scene&&Math.abs(x-r.x)<=r.radius);
   }
   function showCrossing(route,zoom){
@@ -448,7 +451,7 @@
   function updateHud() {
     const edge=streets[scene]?.walkStart??0;
     const percent=Math.round((player.x-edge)/Math.max(1,activeWorldWidth()-player.w-edge)*100);
-    const marker=scene+'-'+currentShop?.id+'-'+questCount()+'-'+avatar.name+'-'+percent;
+    const marker=scene+'-'+currentShop?.id+'-'+questCount()+'-'+festival.day+chapitre.fini+'-'+avatar.name+'-'+percent;
     if(updateHud.marker===marker)return;
     updateHud.marker=marker;
     const title = $('#sceneTitle');
@@ -459,7 +462,7 @@
       routeProgressNode.textContent=streets[scene].local+'  ·  '+percent+' %';
     }else if (scene === 'street') {
       title.textContent = 'Hongdae';
-      hint.textContent = 'Prépare la fête du quartier';
+      hint.textContent = chapitre.fini?'Promène-toi dans le quartier':festival.day>festivalDays?'Rejoins la troupe devant la scène':'Prépare la fête du quartier';
       routeProgressNode.textContent = `홍대  ·  ${Math.round(player.x / Math.max(1, worldW - player.w) * 100)} %`;
     } else {
       title.textContent = currentShop.name;
@@ -472,7 +475,8 @@
 
   function completeQuest(id, message) {
     if (id && !story.completed.includes(id)) {
-      if(!availableJournalMissions().some(m=>m.id===id)){toast('Cette mission n’est pas encore disponible.');return;}
+      const mission=availableJournalMissions().find(m=>m.id===id);
+      if(!mission){toast('Cette mission n’est pas encore disponible.');return;}
       const previouslyAvailable = new Set(availableJournalMissions().map(mission => mission.id));
       story.completed.push(id);
       const unlocked = availableJournalMissions().some(mission => !previouslyAvailable.has(mission.id));
@@ -481,15 +485,23 @@
       saveJson('koreaboo-hongdae-story', story);
       refreshTrackedQuest();
       updateHud();
-      if (story.completed.length === quests.length) {
-        toast(`${message} · Il est temps de se reposer avant le grand soir.`);
-      } else {
-        toast(`${message} · ${unlocked?'Nouvelles missions disponibles':'Journal mis à jour'}`);
-      }
+      accomplie(mission.name,message);
     } else {
       toast(message || 'Tu as déjà préparé cette partie de la fête.');
     }
   }
+
+  // Carte de fin de mission : ce qu'elle a apporté, et où aller ensuite. Elle ne bloque jamais le jeu.
+  let accomplieTimer;
+  function accomplie(titre,texte){
+    const carte=$('#accomplie'),gains=chapitre.gains(),suite=trackedMission()||availableJournalMissions()[0];
+    const ligne=(balise,classe,contenu)=>{const n=document.createElement(balise);n.className=classe;n.textContent=contenu;return n;};
+    clearTimeout(toastTimer);$('#toast').classList.remove('show');
+    carte.replaceChildren(ligne('small','',KoreaCarnet.typo('Mission accomplie')),ligne('strong','',titre),ligne('p','',KoreaCarnet.typo(texte)),
+      ...gains.map(g=>ligne('span','gain',KoreaCarnet.typo(g))),...(suite?[ligne('p','suite',KoreaCarnet.typo('Ensuite : '+suite.name+' · '+missionPlace(suite)))]:[]));
+    carte.classList.add('show');clearTimeout(accomplieTimer);accomplieTimer=setTimeout(cacheAccomplie,7500);
+  }
+  function cacheAccomplie(){clearTimeout(accomplieTimer);$('#accomplie').classList.remove('show');}
 
   function nearestStreetShop() {
     if(!player.onGround)return null;
@@ -954,7 +966,7 @@
     audio.updateAudio({street,walking:player.anim!=='idle'&&player.onGround,running:player.anim==='run',
       phase:player.walk,time:lastFrame/1000,x,residential:!!district,
       room:currentShop?.id,fridgeX:currentShop?.id==='market'?stations[roomIndex()][1]*segmentW:0,
-      flock:district?.road.flock,concert:questCount()===quests.length,
+      flock:district?.road.flock,concert:questCount()===quests.length&&festival.day>festivalDays,
       traffic:district?district.road.rider:life.traffic(lastFrame/1000,worldW),
       cars:district?district.road.cars:street?life.vehicles(lastFrame/1000,worldW):[],
       paused:menu.open||sheet.classList.contains('open')});
@@ -988,19 +1000,21 @@
   }
 
   const roomHeight=foot=>currentShop.id==='cafe'?SakuraExpansion.adultHeight(foot,viewH):currentShop.custom?RoomDepth.height(currentShop.id,foot,viewH):ShopInteriors.height(currentShop.id,foot,viewH);
-  const movement={weight:0,pace:0,air:0,vertical:0,landing:0,turn:0,drive:0,pivot:0};
+  const movement={weight:0,pace:0,air:0,vertical:0,landing:0,turn:0,drive:0,pivot:0,cap:{lat:1,prof:0}};
   // Two steps per cycle. Keep the same cadence at every shop depth.
   const walkingSpeed=height=>height*window.HanaMoon.stride(0)*118/120;
-  let landingTime=1;
+  let landingTime=1,allure=KoreaDemarche.creer();
+  function poseNeuve(){
+    movement.weight=movement.pace=movement.landing=movement.air=0;
+    movement.pieds=null;allure=KoreaDemarche.creer();allure.phase=player.walk;
+  }
   function advancePose(dt,distance,height,walkSpeed,runSpeed,landed=false){
     if(dt<=0)return;
     const speed=distance/dt;
     const weight=clamp(speed/walkSpeed,0,1);
     const pace=clamp((speed-walkSpeed)/(runSpeed-walkSpeed),0,1);
     const follow=1-Math.exp(-dt*(weight>movement.weight?24:16));
-    // Keep the stride close to ground speed while easing the upper body
-    // through the first and last supporting steps of a run.
-    if(movement.weight<.01 && distance>0)player.walk=Math.PI/2;
+    // The upper body eases in and out of the walk. The feet are placed by demarche.js.
     movement.weight+=(weight-movement.weight)*follow;
     movement.pace+=(pace-movement.pace)*(1-Math.exp(-dt*17));
     if(movement.pace<.0001)movement.pace=0;
@@ -1010,8 +1024,19 @@
     movement.vertical=player.onGround?0:clamp(player.vy/viewH,-1,1);
     landingTime=landed?0:landingTime+dt;
     movement.landing=landingTime<.2?Math.sin(Math.PI*landingTime/.2)**2:0;
-    const stride=window.HanaMoon.stride(movement.pace);
-    player.walk+=Math.PI*2*distance/(height*stride);
+    // A cutscene may have moved the cycle on its own: start again from its pose.
+    if(Math.abs(player.walk-allure.phase)>1e-6){allure=KoreaDemarche.creer();allure.phase=player.walk;}
+    KoreaDemarche.avance(allure,{dt,distance,vitesse:speed,marche:walkSpeed,pace:movement.pace,air:movement.air,
+      x:player.x+player.w/2,dir:player.dir,k:height/400,tourne:movement.turn>.26});
+    player.walk=allure.phase;movement.pieds=KoreaDemarche.pieds(allure);
+  }
+  movement.pas=(dt,distance)=>{const height=viewH*KoreaStreetLife.adultHeight;advancePose(dt,distance,height,walkingSpeed(height),370);};
+  // Un menu ou une conversation s'ouvre : Hana finit son pas au lieu de rester un pied en l'air.
+  function finitSonPas(dt){
+    if(!player.onGround)return;
+    const height=scene==='interior'?roomHeight(player.y+player.h):viewH*KoreaStreetLife.adultHeight,walkSpeed=walkingSpeed(height);
+    movement.drive*=Math.exp(-dt*13);
+    advancePose(dt,0,height,walkSpeed,scene==='interior'?walkSpeed*1.72:370);
   }
   const playerUV=()=>({u:(player.x+player.w/2)/segmentW,v:(player.y+player.h)/viewH});
   function placeCafe(u,v){player.x=u*segmentW-player.w/2;player.y=v*viewH-player.h;}
@@ -1020,7 +1045,7 @@
   }
   function finishCafeWalk(seq){
     if(cafeSequence!==seq)return;
-    cafeSequence=null;player.anim='idle';movement.weight=0;
+    cafeSequence=null;player.anim='idle';
     seq.done?.();
   }
   function startPassage(){
@@ -1061,14 +1086,19 @@
       const point=seq.points[0];
       if(!point){finishCafeWalk(seq);return true;}
       const {u,v}=playerUV(),[tu,tv]=point,dx=(tu-u)*segmentW,dy=(tv-v)*viewH,d=Math.hypot(dx,dy);
-      const step=Math.min(d,walkingSpeed(roomHeight(player.y+player.h))*dt);
+      const marche=walkingSpeed(roomHeight(player.y+player.h));
       if(d<.6){placeCafe(tu,tv);seq.points.shift();return true;}
+      // She sets off and slows down over one step at each end of the way.
+      let reste=d;for(let i=1;i<seq.points.length;i++)reste+=Math.hypot((seq.points[i][0]-seq.points[i-1][0])*segmentW,(seq.points[i][1]-seq.points[i-1][1])*viewH);
+      seq.vitesse=Math.min(marche,(seq.vitesse||0)+marche/.23*dt,marche*.16+Math.sqrt(2*marche/.32*reste));
+      const step=Math.min(d,seq.vitesse*dt);
       const oldX=u*segmentW,oldY=v*viewH, nx=oldX+dx/d*step,ny=oldY+dy/d*step;
       const moved=SakuraExpansion.move(oldX,oldY,nx,ny,segmentW,viewH);
       const distance=Math.hypot(moved.x-oldX,moved.foot-oldY);
       if(distance<.01&&step>.01){
         seq.blocked=(seq.blocked||0)+dt;
-        if(seq.blocked>.5){cafeSequence=null;player.anim='idle';movement.weight=0;toast('Approche-toi du passage ou de la place.');}
+        finitSonPas(dt);
+        if(seq.blocked>.5){cafeSequence=null;player.anim='idle';toast('Approche-toi du passage ou de la place.');}
         return true;
       }
       const walkX=moved.x-oldX,walkY=moved.foot-oldY;
@@ -1077,7 +1107,15 @@
       advancePose(dt,distance,roomHeight(moved.foot),walkingSpeed(roomHeight(moved.foot)),730);
       return true;
     }
-    player.anim='idle';movement.weight=0;
+    player.anim='idle';
+    // Both feet come back under her before she reaches for the machine or sits down.
+    if((seq.phase==='coffee'||seq.phase==='sitting')&&!seq.pret){
+      finitSonPas(dt);seq.pause=(seq.pause||0)+dt;
+      const pose=seq.pose;seq.pose=null;
+      if(!KoreaDemarche.posee(allure)&&seq.pause<.6&&!reducedMotion.matches){seq.attente??=pose;return true;}
+      seq.pret=true;seq.pose=seq.attente??pose;
+    }
+    movement.weight=0;
     if(seq.phase==='coffee'){
       seq.time+=dt;seq.pose.time=seq.time;
       seq.label=seq.time<1.6?'Hana prépare la machine':seq.time<5?'Extraction de l’espresso':'Hana récupère la tasse';
@@ -1111,6 +1149,7 @@
     if(HongdaeBus.busy&&!transition)return;
     if (transition||menu.open||sheet.classList.contains('open')) {
       player.vx = 0; if(scene==='interior')player.vy=0; player.anim = 'idle';
+      if(!transition&&!cafeSequence&&!HongdaeBus.busy)finitSonPas(dt);
       updateTransition(dt); return;
     }
     // Keep acceleration, jump height and foot contacts stable on slower screens.
@@ -1125,19 +1164,35 @@
   }
   // Show the intermediate angles of a change of direction as the old
   // supporting foot unloads. Crossing and bus movement own their own poses.
+  const PIVOT=.24;
+  movement.moitie=PIVOT/2;
   function steer(dt,dx,depth,dy,oldSpeed,speed){
     const lateral=Math.sign(dx),distance=Math.hypot(dx,depth);
     if(lateral&&lateral!==player.dir){
-      if(player.onGround&&!movement.back&&movement.turn<.26)movement.pivot=.16;
+      if(player.onGround&&!movement.back&&movement.turn<.26){
+        movement.pivot=PIVOT;
+        const pieds=[allure.pres.x,allure.loin.x];movement.ecart=[Math.max(...pieds),Math.min(...pieds)];
+      }
       player.dir=lateral;
     }
     const accel=clamp((speed-oldSpeed)/(dt*viewH*2.35),-1,1);
     movement.drive+=(accel-movement.drive)*(1-Math.exp(-dt*13));
     movement.pivot=Math.max(0,movement.pivot-dt);
     if(depth)movement.pivot=0;
+    if(!movement.pivot)movement.ecart=null;
+    if(distance>0&&!movement.pivot){
+      // How much of each step is seen from the side, and how much in depth.
+      const suit=1-Math.exp(-dt*18);
+      movement.cap.lat+=(Math.abs(dx)/distance-movement.cap.lat)*suit;
+      movement.cap.prof+=(Math.abs(depth)/distance*.43-movement.cap.prof)*suit;
+    }
     if(movement.pivot>0){
-      movement.turn=.32+.68*Math.sin(Math.PI*movement.pivot/.16);
+      movement.elan=smooth((movement.pivot/PIVOT-.5)*2.2);
+      movement.turn=.32+.68*Math.sin(Math.PI*movement.pivot/PIVOT);
       movement.back=false;
+      // Turning on the spot still takes one small step.
+      movement.weight=Math.max(movement.weight,.42*Math.sin(Math.PI*movement.pivot/PIVOT));
+      allure.phase=player.walk+=Math.PI*.8*dt/PIVOT;
     }else if(distance>0||scene!=='interior'){
       const toward=depth?depth/distance:0;
       const target=toward>.92?1:toward>.22?.55:0;
@@ -1153,8 +1208,10 @@
       const height=viewH*window.KoreaStreetLife.adultHeight;
       const walkSpeed=walkingSpeed(height);
       const speed=running?370:walkSpeed,oldSpeed=Math.abs(player.vx);
-      player.vx += (input*speed-player.vx)*(1-Math.exp(-dt*(input?14:23)));
-      if(Math.abs(player.vx)<2)player.vx=0;
+      // In the air she keeps her momentum. On the ground she speeds up and brakes over a step.
+      if(player.onGround)player.vx=KoreaDemarche.pilote(allure,{x:player.vx,y:0},{x:input*speed,y:0},
+        {marche:walkSpeed,course:370,k:height/400,dt,pivote:movement.pivot>0}).x;
+      else if(input)player.vx+=(input*speed-player.vx)*(1-Math.exp(-dt*5));
       const nextX = clamp(player.x + player.vx * dt, streets[scene]?.walkStart??0, activeWorldWidth() - player.w);
       const dx=nextX-player.x,traveled=Math.abs(dx);
       player.x=nextX;
@@ -1175,13 +1232,11 @@
       const walkSpeed=walkingSpeed(roomHeight(player.y+player.h));
       const runSpeed=walkSpeed*1.72,speed=running?runSpeed:walkSpeed;
       const oldSpeed=Math.abs(player.vx);
-      const response=1-Math.exp(-dt*17);
-      player.vx+=(ix/magnitude*speed-player.vx)*response;
       // The ground recedes faster than it moves vertically on the screen.
       const foreshortening=.43;
-      player.vy+=(iy/magnitude*speed*foreshortening-player.vy)*response;
-      if(Math.abs(player.vx)<2)player.vx=0;
-      if(Math.abs(player.vy)<2)player.vy=0;
+      const elan=KoreaDemarche.pilote(allure,{x:player.vx,y:player.vy/foreshortening},{x:ix/magnitude*speed,y:iy/magnitude*speed},
+        {marche:walkSpeed,course:runSpeed,k:roomHeight(player.y+player.h)/400,dt,pivote:movement.pivot>0});
+      player.vx=elan.x;player.vy=elan.y*foreshortening;
       const nextX = clamp(player.x + player.vx * dt, 12, activeWorldWidth() - player.w - 12);
       if(currentShop.id==='cafe'){
         const oldFoot=player.y+player.h,oldX=player.x+player.w/2;
@@ -1223,7 +1278,8 @@
   function endCrossing(){
     KoreaCrossing.release(trafficNow());
     stage.classList.remove('crossing');
-    movement.turn=movement.depth=movement.weight=0;movement.back=false;
+    movement.turn=movement.depth=0;movement.back=false;
+    if(!streets[scene])poseNeuve();
     player.anim='idle';
   }
   function waitForRoad(dt){
@@ -1238,15 +1294,15 @@
     const distance=Math.abs(player.x-last);
     if(distance>.001){
       player.dir=Math.sign(player.x-last);
-      player.walk+=Math.PI*2*distance/(viewH*KoreaStreetLife.adultHeight*HanaMoon.stride(0));
       player.anim='walk';
     }
-    movement.weight=Math.min(1,distance/Math.max(.001,dt*159));
+    const height=viewH*KoreaStreetLife.adultHeight;
+    advancePose(dt,distance,height,walkingSpeed(height),370);
     if(!safe||p<1)return;
     tr.phase='out';tr.time=0;walk.phase=player.walk;
     if(!streets[scene])audio.crossing();
   }
-  function depthStep(){
+  function depthStep(dt=0){
     const tr=transition,walk=tr.crossing;
     if(!walk||tr.phase==='wait'||reducedMotion.matches)return;
     const back=tr.phase==='in';
@@ -1255,17 +1311,17 @@
     // The residential side is a lateral walk beneath the Hanok sign.
     // Keep both feet at pavement level and drive the gait by stride length.
     if(streets[scene]){
-      const dx=walk.edge-walk.pavement;
+      const dx=walk.edge-walk.pavement,last=player.x,height=viewH*KoreaStreetLife.adultHeight;
       player.x=walk.pavement+dx*progress;
       player.dir=back?1:-1;
       movement.depth=movement.turn=0;
       movement.back=false;
-      movement.weight=smooth(p/.24);
-      player.anim=movement.weight>.08?'walk':'idle';
-      player.walk=walk.phase+((back?1.35:0)+walk.sideCycles*(back?1-progress:progress))*2*Math.PI;
+      player.anim=smooth(p/.24)>.08?'walk':'idle';
+      const distance=Math.abs(player.x-last);
+      if(distance<height)advancePose(dt,distance,height,walkingSpeed(height),370);
       return;
     }
-    movement.depth=149*progress;
+    movement.depth=149*progress;movement.cap.lat=0;movement.cap.prof=.46;
     movement.back=back;movement.turn=smooth(p/.26);
     movement.weight=smooth(p/.21);
     player.anim=movement.weight>.08?'walk':'idle';
@@ -1281,7 +1337,7 @@
     if(transition.crossing){
       HongdaeWeather.advance(lastFrame/1000);
       KoreaCrossing.ready(lastFrame/1000,trafficNow(),worldW,streets.residential);
-      depthStep();
+      depthStep(dt);
     }
     if (transition.phase === 'out' && transition.time >= transitionLength()) {
       if(!transition.loading.ready)return;
@@ -1299,7 +1355,7 @@
     if(!crossing&&!destination.bus)audio.door();
     audio.prepareMusic(destination.district?'residential':destination.shop?.id);
     const loading=loader.travel(destination,()=>{
-      if(destination.bus){HongdaeBus.cancel();player.y=ground-player.h;player.anim='idle';movement.weight=0;movement.turn=0;movement.back=false}
+      if(destination.bus){HongdaeBus.cancel();player.y=ground-player.h;player.anim='idle';poseNeuve();movement.turn=0;movement.back=false}
       if(crossing){player.x=crossing.start;endCrossing()}
       transition=null;resetKeys();
     });
@@ -1323,7 +1379,7 @@
       player.vy=0;player.onGround=true;player.dir=next?1:-1;
       if(!next)audio.crossing();
       canvas.setAttribute('aria-label',next?.title||'Rue de Hongdae explorable');
-      resetKeys();
+      resetKeys();poseNeuve();
     },walk);
   }
 
@@ -1355,7 +1411,7 @@
     heldPointers.clear();
     heldKeys.clear();
     sprintHold=lastTap=null;
-    movement.weight=movement.pace=movement.landing=movement.air=0;
+    // The upper body and the feet settle on their own: see finitSonPas.
     movement.turn=movement.depth=movement.drive=movement.pivot=0;movement.back=false;
     landingTime=1;
     for (const key of Object.keys(keys)) keys[key] = false;
@@ -1369,7 +1425,7 @@
     returnScene=scene;returnStreetX = clamp(shopWorldX(shop) - player.w / 2, 0, activeWorldWidth() - player.w);
     startTransition({shop,room:shop.custom?Venues.load(shop):interiors[shops.indexOf(shop)>>1],extra:roomAssets(shop.id)}, () => {
       cafeSequence=null; currentShop = shop; scene = 'interior'; if(shop.id==='cafe'){SakuraExpansion.reset();stage.classList.add('sakura-room');} refreshTrackedQuest(); player.x = viewH * (shop.custom?.195:.306); player.y = roomBottom - viewH*.1;
-      player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.add('inside'); resetKeys();
+      player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.add('inside'); resetKeys();poseNeuve();
     });
   }
 
@@ -1377,7 +1433,7 @@
     startTransition({district:streets[returnScene]}, () => {
       if(cafeReplay){cafeTutorial=cafeBeforeReplay;cafeBeforeReplay=null;cafeReplay=false;}
       cafeSequence=null; scene = returnScene; currentShop = null; stage.classList.remove('sakura-room'); refreshTrackedQuest(); player.x = returnStreetX; player.y = ground - player.h;
-      player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.remove('inside'); resetKeys();
+      player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.remove('inside'); resetKeys();poseNeuve();
 
     });
   }
@@ -1385,7 +1441,7 @@
   const sheetModes=['dialogue','vn-pret','vn-recit','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','bilan-ouvert'];
   function openSheet(title, tag, body, actions = []) {
     DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();
-    clearTimeout(toastTimer);$('#toast').classList.remove('show');
+    clearTimeout(toastTimer);$('#toast').classList.remove('show');cacheAccomplie();
     sheet.classList.remove(...sheetModes);
     resetKeys();
     $('#sheetTitle').textContent = title;
@@ -1406,10 +1462,18 @@
       });
       box.appendChild(button);
     }
-    sheet.classList.add('open');
+    ouvreFiche();
+  }
+  function ouvreFiche(){
+    sheet.classList.add('open');stage.inert=true;
+    // Au clavier, la fiche prend la main dès que ses boutons sont en place.
+    setTimeout(()=>{
+      if(!sheet.classList.contains('open')||KoreaDialogue.actif||sheet.contains(document.activeElement))return;
+      ($('#sheetActions .primary:not(:disabled)')||sheet.querySelector('[role="tab"][aria-selected="true"]')||$('#closeSheet')).focus({preventScroll:true});
+    },0);
   }
 
-  function closeSheet() { DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();sheet.classList.remove('open',...sheetModes); }
+  function closeSheet() { DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();sheet.classList.remove('open',...sheetModes);stage.inert=false; }
 
   function interact() {
     if (transition || menu.open || !welcome.hidden || sheet.classList.contains('open')) return;
@@ -1418,6 +1482,7 @@
     if(HongdaeBus.board(scene,player)){resetKeys();return}
     const route=crossingHere();
     if(route?.stage)return chapitre.entrer();
+    if(route?.cat)return chapitre.approcher();
     if(route)return changeStreet(route);
     if (scene !== 'interior') {
       const shop = nearestStreetShop();
@@ -1433,11 +1498,6 @@
     if(currentShop.id==='gosiwon'&&festivalRestReady()){openFestivalRest();return;}
     if(chapitre.rencontre(target))return;
     if(target.prop?.questId&&!story.completed.includes(target.prop.questId)&&!availableJournalMissions().some(m=>m.id===target.prop.questId)){openSheet(target.prop.name,'EXPLORATION','<p>Tu pourras retrouver cette activité lorsque les préparatifs auront avancé.</p>');return;}
-    if (target.type === 'npc') {
-      const npc = target.npc;
-      studioTalk(npc.name,npc.line,closeSheet,currentShop.custom?'Merci !':'À bientôt');
-      return;
-    }
     const prop = target.prop;
     const already = prop.questId && story.completed.includes(prop.questId);
     const action = prop.customize ? { customize: true, questId: prop.questId } : prop.questId && !already ? { questId: prop.questId, message: prop.result } : { message: already ? 'Tu as déjà préparé cette partie du festival.' : 'Tu prends le temps de regarder.' };
@@ -1448,6 +1508,8 @@
   // Cafe tutorial: only a complete conversation awards the existing cafe quest.
   function interactCafeTutorial(target){
     const type=target.prop?.type;
+    // Une rencontre rejouée puis refermée avant la commande : Yuna reprend le cours normal.
+    if(cafeReplay&&!cafeTutorial.order){cafeTutorial=cafeBeforeReplay;cafeBeforeReplay=null;cafeReplay=false;refreshTrackedQuest();}
     if(!cafeActive()){
       if(target.type!=='npc'&&type!=='counter')return false;
       if(festivalNeedsBriefing()){openFestivalBriefing();return true;}
@@ -1490,7 +1552,7 @@
     const type=target.prop?.type;
     if(type==='bar-passage'){startPassage();return true;}
     if(type==='coffee'){
-      openSheet('Machine espresso','SAKURA CAFÉ','<p>La machine est réservée au personnel. '+(SakuraExpansion.hasAccess()?'Rejoins le poste barista par le passage à droite du comptoir.':'Yuna pourra te faire découvrir le métier après votre rencontre.')+'</p>',[['Compris',{}]]);
+      openSheet('Machine espresso','SAKURA CAFÉ','<p>La machine est réservée au personnel. '+(SakuraExpansion.hasAccess()?'Rejoins le poste barista par le passage à droite du comptoir.':'Yuna pourra te faire découvrir le métier après ton petit-déjeuner.')+'</p>',[['Compris',{}]]);
       return true;
     }
     if(type==='staff-access'){
@@ -1624,7 +1686,7 @@
       if(free&&rehearsalPending()){festival.rehearsed=true;if(festivalRestReady())markJournalNews();saveFestival();}
       if(!free){studio.stage='after';studio.line=0; }
       saveStudio();
-      openSheet('Répétition terminée','DREAM DANCE STUDIO',`<div class="dance-result"><strong>${result.rank}</strong><span>${result.accuracy}% de précision</span></div><div class="studio-summary"><span>${result.score} points</span><span>Combo max : ${result.best}</span><span>Danse : ${studio.xp} XP</span></div><p>${free?'Bien joué ! Tu peux revenir quand tu veux.':'Seo-jin est ravie de t’avoir fait danser avec les filles.'}</p>`);
+      openSheet('Répétition terminée','DREAM DANCE STUDIO',`<div class="dance-result"><strong>${result.rank}</strong><span>${result.accuracy}% de précision</span></div><div class="studio-summary"><span>${result.score} points</span><span>Combo max : ${result.best}</span><span>Danse : ${studio.xp} XP</span>${chapitre.gains().map(g=>`<span>${g}</span>`).join('')}</div><p>${free?'Bien joué ! Tu peux revenir quand tu veux.':'Seo-jin est ravie de t’avoir fait danser avec les filles.'}</p>`);
       studioButton(free?'Terminer':'Retrouver Seo-jin',()=>free?closeSheet():studioDialogue(true));
     }});
   }
@@ -1653,7 +1715,9 @@
       studioTalk('Minji','Bienvenue ! Reviens me voir après ta rencontre avec Seo-jin au studio. On choisira ton costume ensemble.',closeSheet,'À bientôt');
       return true;
     }
-    if(fittingIntroduced||chosenFestivalCostume()||story.completed.includes('fashion'))openFestivalFitting();
+    // Une fois la tenue réservée, Minji a autre chose à raconter.
+    if(target.type==='npc'&&chosenFestivalCostume()&&story.completed.includes('fashion'))chapitre.bavarde(currentShop,[['Revoir les costumes',()=>openFestivalFitting()]]);
+    else if(fittingIntroduced||chosenFestivalCostume()||story.completed.includes('fashion'))openFestivalFitting();
     else openFashionDialogue(0);
     return true;
   }
@@ -1744,7 +1808,7 @@
   function festivalNextTask(){
     const soir=chapitre.tache();if(soir)return soir;
     if(festivalNeedsBriefing())return {id:'cafe-return',name:'Des nouvelles du festival',description:'Retrouver Yuna au Sakura Café pour connaître la suite des préparatifs.',objective:'Retourner au Sakura Café.',location:'Sakura Café · Hongdae'};
-    if(festivalRestReady())return {id:'festival-rest',name:'Une journée bien remplie',description:'Rentrer se reposer avant la prochaine journée de préparatifs.',objective:'Se reposer à Sodam Residence.',location:'Sodam Residence · Rue résidentielle'};
+    if(festivalRestReady())return {id:'festival-rest',name:'Une journée bien remplie',description:festival.day===festivalDays?'Rentrer se reposer avant le grand soir.':'Rentrer se reposer avant la prochaine journée de préparatifs.',objective:'Se reposer à Sodam Residence.',location:'Sodam Residence · Rue résidentielle'};
     if(rehearsalPending())return {id:'rehearsal-return',name:'Retrouver la troupe',description:'Participer à une nouvelle répétition au studio.',objective:'S’entraîner au Dream Dance Studio.',location:'Dream Dance Studio · Hongdae'};
     return null;
   }
@@ -1766,7 +1830,7 @@
   }
 
   // Carnet de Hana, activités jouables et soir du festival : voir chapitre.js.
-  const chapitre=KoreaChapitre({sheet,studio,loadJson,saveJson,toast,openSheet,closeSheet,completeQuest,past,
+  const chapitre=KoreaChapitre({sheet,studio,loadJson,saveJson,toast,openSheet,closeSheet,completeQuest,accomplie,past,
     bouton:studioButton,parle:studioTalk,dialogue,essayer:openFestivalFitting,rafraichir:refreshTrackedQuest,
     costume:chosenFestivalCostume,costumes:()=>festivalCostumes,jour:()=>festival.day,piece:()=>currentShop,audio:()=>audio,
     mission:id=>hanaJournalMissions.find(m=>m.id===id),disponible:id=>availableJournalMissions().some(m=>m.id===id)});
@@ -1817,12 +1881,22 @@
     button.classList.add('journal-pulse');
   }
 
+  // La mission suivie peut être principale ou secondaire.
+  const trackedMission = () => [...availableJournalMissions(),...chapitre.annexes()].find(item => item.id === followedJournalQuest);
+  function missionPlace(mission) {
+    if(mission.location)return mission.location;
+    const shop = shops.find(item => item.id === mission.id);
+    return `${shop.name} · ${shop.street === 'residential'?'Rue résidentielle':'Hongdae'}`;
+  }
+
   function refreshTrackedQuest() {
     const available = availableJournalMissions();
-    const mission = available.find(item => item.id === followedJournalQuest);
+    let mission = trackedMission();
     if (!mission && followedJournalQuest) {
-      followedJournalQuest = null;
-      saveJson(followKey, {id:null});
+      // La mission suivie est terminée : s'il n'y a qu'une suite possible, Hana continue naturellement avec elle.
+      mission = available.length===1?available[0]:undefined;
+      followedJournalQuest = mission?.id||null;
+      saveJson(followKey, {id:followedJournalQuest});
     }
     const tracker = $('#missionTracker');
     tracker.hidden = false;
@@ -1857,12 +1931,8 @@
     const completed = new Set(story.completed);
     const available = availableJournalMissions();
     const history = hanaJournalMissions.filter(mission => completed.has(mission.id));
-    const followed = available.find(mission => mission.id === followedJournalQuest);
-    const location = mission => {
-      if(mission.location)return mission.location;
-      const shop = shops.find(item => item.id === mission.id);
-      return `${shop.name} · ${shop.street === 'residential'?'Rue résidentielle':'Hongdae'}`;
-    };
+    const followed = trackedMission(),annexes = chapitre.annexes();
+    const location = missionPlace;
     const followButton = (mission, tracked = false) => `<button type="button" class="journal-follow" data-journal-follow="${mission.id}" aria-pressed="${tracked}" aria-label="${tracked?'Ne plus suivre':'Suivre'} : ${mission.name}">${tracked?'Ne plus suivre':'Suivre la mission'}</button>`;
     const detail = (mission, done = false) => `<details class="journal-entry${done?' journal-entry-done':''}" data-mission-id="${mission.id}"${expandedId===mission.id?' open':''}>
       <summary><span class="entry-symbol" aria-hidden="true">${done?'✓':'◇'}</span><span class="entry-heading"><strong>${mission.name}</strong><span class="entry-location">${location(mission)}</span></span><span class="entry-chevron" aria-hidden="true"></span></summary>
@@ -1876,12 +1946,12 @@
       ${followButton(followed,true)}
     </article>`:'';
     const others = available.filter(mission => mission.id !== followedJournalQuest);
-    const main = available.length
+    const main = available.length||followed
       ? `${selected}${others.length?`<section class="journal-list"><h3>${followed?'Autres missions disponibles':'Missions disponibles'}</h3>${others.map(mission=>detail(mission)).join('')}</section>`:''}`
       : chapitre.fini?'<p class="journal-empty">Le chapitre 1 est terminé. Retrouve la scène du festival, après le Moon After Dark, pour revivre le spectacle.</p>':'<p class="journal-empty">Toutes les missions principales sont terminées.</p>';
     const archive = history.length ? `<div class="journal-list">${history.map(mission=>detail(mission,true)).join('')}</div>` : '<p class="journal-empty">Aucune mission terminée.</p>';
-    const tabs = `<div class="journal-tabs" role="tablist" aria-label="Catégories de missions">${journalTabs.map(([id,label])=>`<button type="button" id="journal-tab-${id}" role="tab" data-journal-tab="${id}" aria-selected="${tab===id}" tabindex="${tab===id?0:-1}" aria-controls="journal-panel">${label}</button>`).join('')}</div>`;
-    const contents = tab==='main'?main:tab==='side'?chapitre.ongletSecondaires():tab==='book'?chapitre.ongletCarnet():archive;
+    const tabs = `<div class="journal-tabs" role="tablist" aria-label="Catégories de missions">${journalTabs.map(([id,label])=>`<button type="button" id="journal-tab-${id}"${id==='side'&&annexes.length?` aria-label="${label}, ${annexes.length} en cours ou à découvrir"`:''} role="tab" data-journal-tab="${id}" aria-selected="${tab===id}" tabindex="${tab===id?0:-1}" aria-controls="journal-panel">${label}${id==='side'&&annexes.length?`<i>${annexes.length}</i>`:''}</button>`).join('')}</div>`;
+    const contents = tab==='main'?main:tab==='side'?chapitre.ongletSecondaires((id,name)=>followButton({id,name},followedJournalQuest===id)):tab==='book'?chapitre.ongletCarnet():archive;
     const moment=chapitre.fini?'TERMINÉ':festival.day>festivalDays?'LE GRAND SOIR':'J-'+daysBeforeFestival();
     openSheet('Journal de Hana', completed.has('cafe')?'CHAPITRE 1 · LE FESTIVAL DES CHAMANS · '+moment:'CHAPITRE 1 · UN NOUVEAU DÉPART', `<div class="missions journal-missions">${tabs}<div id="journal-panel" role="tabpanel" aria-labelledby="journal-tab-${tab}">${contents}</div></div>`);
     const body = $('#sheetBody');
@@ -1905,7 +1975,7 @@
       followedJournalQuest = followedJournalQuest === id ? null : id;
       saveJson(followKey, {id:followedJournalQuest});
       refreshTrackedQuest();
-      renderJournal('main', id);
+      renderJournal(followedJournalQuest?'main':tab, id);
       body.scrollTop = followedJournalQuest?0:scroll;
       body.querySelector(`[data-journal-follow="${id}"]`)?.focus({preventScroll:true});
     }));
@@ -1952,7 +2022,7 @@
       toast('Ton personnage est prêt ✨');
     };
     $('#cancelAvatar').onclick = closeSheet;
-    sheet.classList.add('open');
+    ouvreFiche();
   }
 
   function setKey(key, on) {
@@ -2048,7 +2118,12 @@
   });
   updateLightButton();
   $('#closeSheet').onclick = closeSheet;
-  sheet.addEventListener('click', event => { if (event.target === sheet) closeSheet(); });
+  // Seul un appui commencé et relâché sur le fond ferme la fiche : glisser hors de la carte ne fait rien perdre.
+  let surLeFond=false;
+  sheet.addEventListener('pointerdown', event => { surLeFond=event.target===sheet; });
+  sheet.addEventListener('click', event => { if (event.target === sheet&&surLeFond) closeSheet(); });
+  // Une touche encore tenue ne valide pas le bouton qui vient d'apparaître.
+  sheet.addEventListener('keydown', event => { if(event.repeat&&(event.key==='Enter'||event.key===' ')&&event.target.closest('button'))event.preventDefault(); });
   $('#playerNameHud').textContent = avatar.name;
 
   const menu=$('#menu'),audio=window.HongdaeAudio;

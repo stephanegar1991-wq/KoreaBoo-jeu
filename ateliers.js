@@ -7,8 +7,9 @@
   let nettoyage=[];
   function stop(){const liste=nettoyage;nettoyage=[];liste.forEach(f=>f());}
   function boucle(dessin){
-    let id=0,debut=null,actif=true;
-    const tour=now=>{if(!actif)return;debut??=now;dessin((now-debut)/1000);id=requestAnimationFrame(tour);};
+    // Le temps s'arrête quand l'onglet est caché : une chanson ne se termine jamais sans le joueur.
+    let id=0,avant=null,temps=0,actif=true;
+    const tour=now=>{if(!actif)return;temps+=Math.min(.25,(now-(avant??now))/1000);avant=now;dessin(temps);id=requestAnimationFrame(tour);};
     id=requestAnimationFrame(tour);
     const fin=()=>{actif=false;cancelAnimationFrame(id);};nettoyage.push(fin);return fin;
   }
@@ -204,7 +205,7 @@
       net=Math.round(100*(1-flou(horloge-t0)));phase='tirage';window.HongdaeAudio?.objectSound?.('photo','photobooth');
       canvas.style.filter=net>=70?'':'blur('+((100-net)/100*3).toFixed(1)+'px)';
       if(!calme?.matches)host.querySelector('.at-eclair').animate?.([{opacity:.95},{opacity:0}],{duration:450,easing:'ease-out'});
-      reponse.textContent=net>=85?'Bomi : Parfaite ! Na-ri a fermé les yeux, mais ça, on n’y peut rien.':net>=60?'Bomi : Très belle. On sent que vous vous amusez.':'Bomi : Un peu floue… mais pleine de vie. Tu la gardes ?';
+      reponse.textContent=net>=85?'Bomi : Parfaite ! Na-ri a fermé les yeux, mais ça, on n’y peut rien.':net>=70?'Bomi : Très belle. On sent que vous vous amusez.':'Bomi : Un peu floue… mais pleine de vie. Tu la gardes ?';
       vider();bouton('Garder cette photo',()=>valider({...p,nettete:net})).focus({preventScroll:true});bouton('Recommencer',pose,false);
     }
     S.charge(costume).then(()=>{if(canvas.isConnected)dessine();});

@@ -124,11 +124,13 @@
 
   // --- Troupe -------------------------------------------------------------
   const bornes=[0,420,753,1090,1450,1770,2172],ordre=['Seo-jin','Na-ri','Ji-won','So-yeon','Hye-jin','Yu-jin'];
-  function danseuse(c,nom,x,pied,h,rot=0,etire=1){
+  // vol : hauteur du saut, tour : rotation du corps autour de sa taille.
+  function danseuse(c,nom,x,pied,h,rot=0,etire=1,vol=0,tour=0){
     const planche=image('studio/dancers.png');if(!prete(planche))return;
     const i=ordre.indexOf(nom),sx=bornes[i],w=bornes[i+1]-sx,H=planche.naturalHeight,k=h/H;
     c.save();c.translate(x,pied);
     c.fillStyle='#0a051880';c.beginPath();c.ellipse(0,0,h*.15,h*.025,0,0,TOUR);c.fill();
+    if(vol||tour){c.translate(0,-vol-h*.5);c.rotate(tour);c.translate(0,h*.5);}
     c.rotate(rot);c.scale(1/Math.sqrt(etire),etire);c.drawImage(planche,sx,0,w,H,-w*k/2,-H*k,w*k,H*k);c.restore();
   }
   function hana(c,costume,x,pied,h,rot=0,etire=1){
@@ -153,7 +155,7 @@
       c.fillStyle='#7a4c2e';c.fillRect(x0,y0+H*.81,L,H*.17);c.strokeStyle='#8d7b86';c.lineWidth=H*.025;c.strokeRect(x0+L*.06,y0+H*.05,L*.88,H*.77);
     }
   }
-  // s : {costume, mot, encre, bouquets, ruban, lanternes, ferveur 0..1, pas {lane, age}, troupe, public, bas, haut}
+  // s : {costume, mot, encre, bouquets, ruban, lanternes, ferveur 0..1, pas {lane, age}, salto (secondes depuis l'envol de Yu-jin), troupe, public, bas, haut}
   function festival(c,w,h,t,s={}){
     const m=calme?.matches?0:1,bas=s.bas??.9,H=min(h*(s.haut??.86),w*1.02*480/710),L=H*710/480,x0=(w-L)/2,y0=h*bas-H,ferveur=unite(s.ferveur??.2);
     const X=u=>x0+u*L,Y=v=>y0+v*H,temps=t/TEMPO,coup=m*abs(sin(temps*PI)),costume=C.accords[s.costume]?s.costume:'lune-mystique';
@@ -191,8 +193,14 @@
     // La troupe reprend le pas de Hana avec un léger retard.
     const pas=s.pas&&m?s.pas:null,elan=(age,duree=.42)=>age>=0&&age<duree?sin(PI*age/duree):0;
     const suivi=pas?elan(pas.age-.09):0,sens=pas?(pas.lane===0?-1:pas.lane===3?1:0):0;
-    if(s.troupe!==false)[['Ji-won',.225],['Na-ri',.315],['So-yeon',.685],['Hye-jin',.775],['Yu-jin',.6]].sort((a,b)=>Number(b[0]==='Yu-jin')-Number(a[0]==='Yu-jin')).forEach(([nom,u],i)=>{
+    const vole=m&&s.salto>=0&&s.salto<1.25;
+    if(s.troupe!==false)[['Ji-won',.225],['Na-ri',.315],['So-yeon',.685],['Hye-jin',.775],['Yu-jin',.6]].sort((a,b)=>(Number(b[0]==='Yu-jin')-Number(a[0]==='Yu-jin'))*(vole?-1:1)).forEach(([nom,u],i)=>{
       const saut=(pas?.lane===2?.045:.012)*suivi+.008*coup;
+      if(nom==='Yu-jin'&&vole){
+        // Élan, envol, réception : elle plie les genoux avant et après, et se regroupe en l'air.
+        const a=s.salto,p=unite((a-.25)/.75),plie=a<.25?sin(PI*a/.25):a>1?sin(PI*(a-1)/.25)*.8:0;
+        danseuse(c,nom,X(u),Y(.832),H*.485,0,1-.1*plie-.3*sin(PI*p),H*.24*4*p*(1-p),-TOUR*p*p*(3-2*p));return;
+      }
       danseuse(c,nom,X(u)+sens*suivi*L*.018,Y(nom==='Yu-jin'?.832:.85)-H*saut,H*(nom==='Yu-jin'?.485:.51),m*(.014*sin(temps*PI/2+i*.7)+sens*suivi*.05),1-(pas?.lane===1?.05*suivi:0)-.008*coup);
     });
     const e=pas?elan(pas.age):0;

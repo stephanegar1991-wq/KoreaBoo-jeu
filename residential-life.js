@@ -605,7 +605,7 @@
       }
       return actors.sort((a,b)=>a.foot-b.foot);
     }
-    const nearWalkers=[];
+    const nearWalkers=[],laisse=new Map();
     function pedestrians(c,t,l,ground,left,right,hana){
       const life=KoreaStreetLife;
       const clock=HongdaeWeather.walkTime(t);
@@ -647,7 +647,9 @@
           const lead=62+4*sin(distance/54)+1.4*sin(distance/22)-7*l.wet;
           c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);
           const [cx,cy]=dog(c,x+lead,y+5,distance+lead,l.night*.68);
-          const stride=tau*distance/(h*HanaMoon.stride(0)),swing=cos(stride-.18);
+          // The hand on the lead follows the same step as the legs drawn below.
+          const m=KoreaDemarche.suit(laisse,'laisse',{t,sol:x*scale,hauteur:h*scale,sens:dir});
+          const stride=m.phase,swing=m.poids*cos(stride-.18);
           const handX=x+(4-10*swing)*(1-ease(l.wet*5))+11*ease(l.wet*5);
           const handY=y-h*(.46+.012*cos(2*stride));
           const sag=15-.62*(lead-61)+2*sin(stride+.33);
@@ -657,7 +659,7 @@
         }
         const foot=ground+(y-pathY)*scale;
         const light={groceries:key==='coal',rain:l.umbrellaWet>.02?{id:i+1,amount:1}:null,alpha:.11*l.night,color:'#414069'};
-        life.walk(c,key,x*scale,foot,h*scale,dir,distance*scale,light,a.h*scale);
+        life.marcheur(c,i?'maison'+i:'laisse',key,x*scale,foot,h*scale,dir,light);
         c.restore();
     }
     function runner(c,t,l,ground,left,right){

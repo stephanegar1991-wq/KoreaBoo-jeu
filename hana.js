@@ -226,6 +226,7 @@
       'M87 295 L62 361 L69 485 L64 648 Q51 699 75 728 L75 745 L124 746 L132 716 L140 689 L135 647 L142 403 L144 296Z',
       'M142 296 L144 414 L151 644 Q137 706 161 724 L162 744 L209 745 L208 725 L226 690 L218 644 L211 493 L223 370 L195 293Z']]
   ];
+  const U=730/400;
   let crossingLooks=[],crossingKey;
   function cutView(view,look,dyes,skins){
     const id=[look.hair,look.skin,look.dye].join('/');
@@ -258,6 +259,10 @@
   }
   function depthPose(move,phase,rain,look,dyes,skins){
     const {turn,back,weight}=move,quarter=!back&&turn<.69;
+    // Share of the stride seen from the side and in depth. In the quarter view the
+    // drawing is mirrored, elsewhere it always faces the same way.
+    const cap=move.cap||{lat:0,prof:.3},flank=move.pivot>0&&!quarter?0:cap.lat*(quarter?1:.72);
+    const across=(quarter?-1:move.sens||1)*flank*U,deep=cap.prof*U;
     const {cx,parts}=cutView(quarter?1:back?2:0,look,dyes,skins);
     const pace=move.pace||0;
     const bob=weight*(2.9+pace*3)*(1+cos(phase*2-.45)),shift=weight*(5-pace)*sin(phase-.24);
@@ -267,11 +272,16 @@
     function step(side){
       const theta=phase+(side<0?PI:0),swing=cos(theta)*weight;
       const swingTime=Math.max(0,sin(theta));
-      const lift=(33+pace*26)*swingTime**2*weight;
-      const pivot=cx+side*43;
-      const foot=746-10*weight+forward*10*swing-lift;
-      const rows=[[296,shift,bob],[351,shift,bob],[483,shift*.5-side*lift*.12,bob*.5-lift*.58],
-        [555,shift*.28-side*lift*.14,-lift*.8],[680,quarter?-13*swing:0,foot-747],[751,quarter?-13*swing:0,foot-747]];
+      // The same planted feet as in profile, projected onto the ground plane.
+      const [ax,ay]=ankle(theta,pace);
+      const lift=(383-ay)*U*.55*weight,knee=swingTime**2*weight*(1+pace*.6);
+      // At the start of an about-turn the feet are still where the last step left them.
+      const reste=move.ecart?(side<0?move.ecart[0]-20:move.ecart[1]+20)*U*(move.elan||0)*(quarter?-1:0):0;
+      // Seen from the side, both feet land closer to the line of travel.
+      const footX=ax*across*weight-side*27*flank*weight+reste,footY=forward*ax*deep*weight-lift;
+      const pivot=cx+side*43,bendX=knee*24*across/U;
+      const rows=[[296,shift,bob],[351,shift+footX*.14,bob],[483,shift*.5+footX*.49+bendX-side*knee*4,bob*.5+footY*.42-knee*17],
+        [555,shift*.28+footX*.67+bendX*.8-side*knee*4.6,footY*.62-knee*12],[680,footX,footY],[751,footX,footY]];
       let prev;
       for(const [v,dx,dy] of rows){
         const row={pivot,v,cx:pivot+dx,cy:v+dy,xx:1+forward*.037*swing*Math.max(0,(v-346)/400),xy:0};
@@ -333,14 +343,19 @@
     const twist=(3.6+pace*1.6)*beat*(1-air);
     const walkHip=192+3.6*cos(phase*2-.52);
     const runHip=191+15*cos(phase-1.0)**2;
-    const hip=mix(mix(190+.85*breath,mix(walkHip,runHip,pace),weight),196,air)+12*impact;
+    let hip=mix(mix(190+.85*breath,mix(walkHip,runHip,pace),weight),196,air)+12*impact;
     const tuck=1-vertical**2;
     function foot(angle,rest,flight){
       const step=ankle(angle,pace);
       return step.map((n,i)=>mix(mix(rest[i],n,weight),flight[i],air));
     }
-    const near=foot(phase,[12,383,0],[50+22*tuck,366-30*tuck,-.12+.19*vertical]);
-    const far=foot(phase+PI,[-11,383,0],[-69-29*tuck,356-44*tuck,.51+.27*tuck]);
+    // Planted feet come from demarche.js, already fixed to the ground. Only a jump leaves them.
+    const pieds=movement?.pieds;
+    const leap=[[50+22*tuck,366-30*tuck,-.12+.19*vertical],[-69-29*tuck,356-44*tuck,.51+.27*tuck]];
+    const near=pieds?pieds.near.map((n,i)=>mix(n,leap[0][i],air)):foot(phase,[12,383,0],leap[0]);
+    const far=pieds?pieds.far.map((n,i)=>mix(n,leap[1][i],air)):foot(phase+PI,[-11,383,0],leap[1]);
+    // Lower the pelvis when the feet are far apart, so that neither leg stretches.
+    if(pieds)for(const [x,y] of [near,far])hip=Math.max(hip,Math.min(hip+18*(1-air),y-Math.sqrt(Math.max(0,41209-x*x))));
     const drive=(movement?.drive||0)*(1-air);
     const lean=mix(mix(.006*breath,.026+.114*pace+(.007+.009*pace)*sin(phase*2-.39),weight),.13-.06*vertical,air)+.076*impact+.057*drive;
     const pulse=phase-.17+.23*pace;

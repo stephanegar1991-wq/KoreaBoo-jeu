@@ -31,7 +31,7 @@
     {image:'prologue/01',cadre:[1.7,'99%','15%'],alt:'Le sourire de Hana',texte:['Hana lève les yeux vers le ciel.','Le soleil vient de disparaître derrière les bâtiments.','Elle sourit.','Pour la première fois depuis des années, elle n’a pas peur de la nuit.','Elle restera jusqu’à la fin.']},
     {carton:true,texte:['Trois jours plus tôt…']}
   ];
-  // Proposition de mise en scène du vol, à valider par Stefyuki et Nadia. L'inconnue n'est pas nommée.
+  // Mise en scène du vol. L'inconnue n'est pas nommée.
   const lendemain=[
     {image:'prologue/01',alt:'Le festival de Hongdae, tard dans la nuit',texte:['Hana est restée jusqu’à la fin.','Jusqu’à la dernière chanson, jusqu’à la dernière lanterne.']},
     {image:'prologue/24',alt:'Hana et Yuna devant le Sakura Café',texte:['Le lendemain matin, elle aide Yuna à décrocher les guirlandes.','Sa vie ordinaire a commencé.']},
