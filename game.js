@@ -741,9 +741,9 @@
     [.704,.255,.88,.551],[.314,.603,.864,.729],[.761,.323,.896,.565],
     [.562,.233,.366,.785],[.566,.315,.906,.738],[.814,.27,.603,.449],[.391,.173,.862,.645]
   ];
-  // Silhouette choisie par le joueur, ou rien quand il joue Hana Moon. Le commerçant porte toujours une autre apparence.
+  // Silhouette choisie par le joueur, ou rien quand il joue Hana Moon.
   const playerLook=()=>['coat','tan','sage','coal'][portraitIndex()];
-  const clerkOf=(shop=currentShop)=>KoreaCommercants.de(shop.id,playerLook());
+  const clerkOf=(shop=currentShop)=>KoreaCommercants.de(shop.id);
   const preloadedArt=new Map();
   function roomAssets(id){
     if(id==='arcade')return DreamStudio.resources;
@@ -752,7 +752,7 @@
       return preloadedArt.get(path);
     };
     if(id==='cafe')return [...SakuraExpansion.resources,art('quests/sakura-breakfast')];
-    const clerk=KoreaCommercants.resources(KoreaCommercants.de(id,playerLook()));
+    const clerk=KoreaCommercants.resources(KoreaCommercants.de(id));
     if(id==='fashion')return [...clerk,...festivalCostumes.map(c=>art('festival/'+c.image.slice(0,-4)))];
     return clerk;
   }

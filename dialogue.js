@@ -13,14 +13,19 @@
   const fixes={
     'Hana':{couleur:'#eebcff',poses:[['dialogue/hana',.533,.5]]},
     'Yuna':{couleur:'#f6c096',role:'Barista',poses:Commerce.poses('yuna')},
-    'Seo-jin':{couleur:'#f5ca94',role:'Directrice du studio',poses:troupe('seo-jin',.515)},
-    'Na-ri':{couleur:'#ff9fcb',role:'K-pop',poses:troupe('na-ri',.39)},
-    'Ji-won':{couleur:'#f6c68c',role:'Danse traditionnelle',poses:troupe('ji-won',.495)},
-    'So-yeon':{couleur:'#cdb0ff',role:'Danse contemporaine',poses:troupe('so-yeon',.478)},
-    'Hye-jin':{couleur:'#ff8fa6',role:'Street dance',poses:troupe('hye-jin',.444)},
-    'Yu-jin':{couleur:'#c8f27a',role:'Hip-hop / breakdance',poses:troupe('yu-jin',.433)}
+    'Seo-jin':{couleur:'#f5ca94',role:'Directrice du studio',poses:troupe('seo-jin',.46)},
+    'Na-ri':{couleur:'#ff9fcb',role:'K-pop',poses:troupe('na-ri',.448)},
+    'Ji-won':{couleur:'#f6c68c',role:'Danse traditionnelle',poses:troupe('ji-won',.458)},
+    'So-yeon':{couleur:'#cdb0ff',role:'Danse contemporaine',poses:troupe('so-yeon',.468)},
+    'Hye-jin':{couleur:'#ff8fa6',role:'Street dance',poses:troupe('hye-jin',.486)},
+    'Yu-jin':{couleur:'#c8f27a',role:'Hip-hop / breakdance',poses:troupe('yu-jin',.52)}
   };
   // Les commerçants viennent de commercants.js : chacun a sa propre silhouette, la même que dans sa boutique.
+  // Autres silhouettes que le joueur peut choisir pour Hana.
+  const avatars={
+    coat:[['dialogue/avatar-coat',.464,1],['dialogue/avatar-coat-2',.403,1]],tan:[['dialogue/avatar-tan',.614,1],['dialogue/avatar-tan-2',.557,1]],
+    sage:[['dialogue/avatar-sage',.568,1],['dialogue/avatar-sage-2',.446,1]],coal:[['dialogue/avatar-coal',.539,1],['dialogue/avatar-coal-2',.447,1]]
+  };
   const tenues={'lune-mystique':.485,'cinq-couleurs':.526,'voile-defunts':.474};
 
   // --- Expressions ----------------------------------------------------------
@@ -29,11 +34,11 @@
     'Hana':'neutre determinee sourire emue pensive inquiete douce',
     'Yuna':'sourire rire pensive',
     'Seo-jin':'neutre sourire rire surprise colere pensive douce inquiete taquine',
-    'Na-ri':'rire surprise inquiete taquine timide colere triste ravie sourire',
-    'Ji-won':'neutre rire surprise colere pensive douce',
-    'So-yeon':'neutre rire surprise pensive timide douce inquiete triste taquine',
-    'Hye-jin':'neutre rire surprise taquine colere fiere pensive crie ravie',
-    'Yu-jin':'neutre rire surprise colere ravie pensive crie emue'
+    'Na-ri':'neutre sourire rire surprise colere pensive douce inquiete taquine',
+    'Ji-won':'neutre sourire rire surprise colere pensive douce inquiete taquine',
+    'So-yeon':'neutre sourire rire surprise colere pensive douce inquiete taquine',
+    'Hye-jin':'neutre sourire rire surprise colere pensive douce inquiete taquine',
+    'Yu-jin':'neutre sourire rire surprise colere pensive douce inquiete taquine'
   };
   for(const nom of Object.keys(visages))visages[nom]=visages[nom].split(' ');
   const COLONNES=9,RANGS=8;
@@ -52,11 +57,11 @@
   }
   const cadrage=([colonne,rang])=>'background-position:'+(colonne/(COLONNES-1)*100).toFixed(3)+'% '+(rang/(RANGS-1)*100).toFixed(3)+'%';
   const joyeux=ton=>['sourire','rire','ravie'].includes(ton);
-  // qui : commerçant ou silhouette du joueur, dont le visage est pris directement sur son dessin.
-  function portrait(nom,humeur,qui){
+  // dessins : poses d'un commerçant ou de la silhouette du joueur, dont le visage est pris directement sur son dessin.
+  function portrait(nom,humeur,dessins){
     const debut='<div class="studio-portrait ',titre='" role="img" aria-label="'+nom+'" style="--accent:'+(fixes[nom]?.couleur||'#e0a9db');
-    if(!qui)return debut+'visage'+titre+';'+cadrage(visage(nom,humeur))+'"></div>';
-    const poses=Commerce.poses(qui),[fichier,axe]=poses[joyeux(humeur)?poses.length-1:0];
+    if(!dessins)return debut+'visage'+titre+';'+cadrage(visage(nom,humeur))+'"></div>';
+    const [fichier,axe]=dessins[joyeux(humeur)?dessins.length-1:0];
     return debut+'visage-seul'+titre+'"><img alt="" src="assets/'+fichier+'.webp" style="--axe:'+axe+'"></div>';
   }
 
@@ -89,7 +94,7 @@
   function heroine(tenue){
     if(tenue in tenues)return silhouette('hana-'+tenue,[['festival/scene/'+tenue,tenues[tenue],1.04]]);
     const autre=api.avatar();
-    return autre?silhouette('avatar-'+autre,Commerce.poses(Commerce.avatars[autre]),true):silhouette('hana',fixes.Hana.poses);
+    return autre?silhouette('avatar-'+autre,avatars[autre],true):silhouette('hana',fixes.Hana.poses);
   }
   function interlocuteur(nom,ici){
     return fixes[nom]?silhouette(nom,fixes[nom].poses):silhouette('commerce-'+ici.qui,Commerce.poses(ici.qui));
@@ -154,7 +159,7 @@
     fiche('#sheetTitle').textContent=nom||api.lieu();fiche('#sheetTag').textContent=nom&&!hana?qui.role||'':'';
     const corps=fiche('#sheetBody');
     if(!corps.querySelector('.vn-texte'))corps.innerHTML='<div class="vn-visage"></div><p class="vn-texte" aria-hidden="true"><span></span><span class="vn-reste"></span></p><p class="vn-lecture" aria-live="polite"></p>';
-    corps.querySelector('.vn-visage').innerHTML=nom&&dessine?portrait(nom,ton,hana?Commerce.avatars[api.avatar()]:fixes[nom]?null:ici.qui).replace('role="img"','aria-hidden="true"'):'';
+    corps.querySelector('.vn-visage').innerHTML=nom&&dessine?portrait(nom,ton,hana?avatars[api.avatar()]:fixes[nom]?null:Commerce.poses(ici.qui)).replace('role="img"','aria-hidden="true"'):'';
     corps.querySelector('.vn-lecture').textContent=phrase;
     journal.push({nom,texte:phrase,couleur:qui.couleur});if(journal.length>120)journal.shift();
     ecrit();
@@ -264,5 +269,5 @@
     if(choix){choix.value=reglage.vitesse;choix.onchange=()=>{reglage.vitesse=choix.value;try{localStorage.setItem(cle,JSON.stringify(reglage));}catch{}};}
   }
 
-  window.KoreaDialogue={installe,dit,ferme,prepare,portrait,visage,devine,visages,personnages:Object.keys(fixes),get actif(){return actif;}};
+  window.KoreaDialogue={installe,dit,ferme,prepare,portrait,visage,devine,visages,personnages:Object.keys(fixes),avatars,get actif(){return actif;}};
 })();
