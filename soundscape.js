@@ -323,7 +323,7 @@
       const source=ctx.createBufferSource(),node=gain(buses.music,0);
       source.buffer=next;source.loop=true;source.connect(node);
       source.onended=()=>{source.disconnect();node.disconnect()};
-      source.start(now);playing={source,node,id};
+      source.start(now);playing={source,node,id,debut:now};
       songs.delete(id);songs.set(id,next);
     }
     if(playing){
@@ -335,6 +335,8 @@
     }
     adjust('stroll',playing?0:amount*(id ? .42:streetLevel));
   }
+  // Où en est le morceau joué en ce moment, en secondes : la troupe danse dessus. Rien si on ne l'entend pas.
+  const position=id=>enabled&&ctx?.state==='running'&&playing?.id===id?(ctx.currentTime-playing.debut)%playing.source.buffer.duration:null;
   function titleAudio(){
     if(!enabled||ctx.state!=='running')return;
     soundtrack(null,1,.47);
@@ -456,5 +458,5 @@
     if(active)gain.setValueAtTime(0,now);
     else gain.setTargetAtTime(levels.music,now,.08);
   }
-  window.HongdaeAudio={rehearsal,get enabled(){return enabled},bus,prepareMusic,door,crossing,landing,objectSound,note,titleAudio,toggleAudio,updateAudio,levels,volume};
+  window.HongdaeAudio={rehearsal,position,get enabled(){return enabled},bus,prepareMusic,door,crossing,landing,objectSound,note,titleAudio,toggleAudio,updateAudio,levels,volume};
 })();

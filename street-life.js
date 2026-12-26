@@ -190,10 +190,11 @@
       tintCanvas??=document.createElement('canvas');
       // Shade tiny figures above display resolution. Downsampling a cat
       // twice at 32 px softens even its paws and tail into the pavement.
-      const h=Math.max(160,Math.ceil(height)),w=Math.ceil(sw*h/sh);
-      if(tintCanvas.width!==w||tintCanvas.height!==h){tintCanvas.width=w;tintCanvas.height=h;}
+      const h=Math.max(160,Math.ceil(height*(light.echelle||1))),w=Math.ceil(sw*h/sh);
+      // La toile ne fait que grandir : la recréer pour chaque passant coûterait bien plus que de l'effacer.
+      if(tintCanvas.width<w||tintCanvas.height<h){tintCanvas.width=Math.max(tintCanvas.width,w);tintCanvas.height=Math.max(tintCanvas.height,h);}
       const pen=tintCanvas.getContext('2d');
-      pen.globalCompositeOperation='source-over';pen.globalAlpha=1;pen.clearRect(0,0,w,h);
+      pen.globalCompositeOperation='source-over';pen.globalAlpha=1;pen.clearRect(0,0,tintCanvas.width,tintCanvas.height);
       pen.drawImage(source,sx,sy,sw,sh,0,0,w,h);
       pen.globalCompositeOperation='source-atop';
       const tint=pen.createLinearGradient(0,0,w,0);
@@ -244,6 +245,38 @@
     }
     ctx.restore();if(rim)rim();return true;
   }
+  // Un dessin immobile prend vie : les pieds restent posés, le bassin, les épaules et la tête suivent.
+  // corps, en part de la hauteur : hanche, epaule, penche, tete, plie (de 0 à 1), souffle (de -1 à 1).
+  // Le dessin est découpé en bandes qui se touchent toujours : aucune ne tourne, chacune glisse sur la précédente.
+  const bandes=[0,.05,.1,.16,.22,.29,.36,.43,.5,.58,.65,.72,.8,.88,.95,1];
+  let toile;
+  // ctx : là où il sera dessiné. On prépare juste assez de détails pour cette taille à l'écran.
+  function souple(ctx,image,[sx,sy,sw,sh,pivot],height,{hanche=0,epaule=0,penche=0,tete=0,plie=0,souffle=0}={}){
+    const echelle=Math.min(1,Math.abs(ctx.getTransform().a)*1.12);
+    const H=Math.max(160,Math.ceil(height*echelle)),k=H/sh,W=Math.ceil(sw*k),marge=Math.ceil(H*.16),haut=Math.ceil(H*.015);
+    toile??=document.createElement('canvas');
+    if(toile.width<W+2*marge||toile.height<H+haut){toile.width=Math.max(toile.width,W+2*marge);toile.height=Math.max(toile.height,H+haut);}
+    const c=toile.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,toile.width,toile.height);
+    const courbe=v=>.5*penche*Math.max(0,(.5-v)/.5)**1.4;
+    // Où passe le corps, des cheveux aux pieds.
+    const points=[[0,epaule*.3+tete+courbe(0)],[.1,epaule*.6+tete*.45+courbe(.1)],[.22,epaule+courbe(.22)],[.36,(hanche+epaule)*.5+courbe(.36)],[.5,hanche],[.72,hanche*.5+.011*plie],[.93,0],[1,0]];
+    const pente=points.map((q,i)=>{const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];return i>5?0:(b[1]-a[1])/(b[0]-a[0]);});
+    const cote=v=>{
+      let i=0;while(v>points[i+1][0])i++;
+      const [a,x]=points[i],[b,y]=points[i+1],l=b-a,t=(v-a)/l,u=t*t,w=u*t;
+      return x*(2*w-3*u+1)+pente[i]*l*(w-2*u+t)+y*(3*u-2*w)+pente[i+1]*l*(w-u);
+    };
+    const niveau=v=>v+.02*plie*ease((.95-v)/.45)-.0036*souffle*ease((.5-v)/.28)+.25*penche*penche*Math.max(0,(.5-v)/.5);
+    let x=cote(0)*H,y=niveau(0)*H;
+    for(let i=1;i<bandes.length;i++){
+      const a=bandes[i-1],b=bandes[i],nx=cote(b)*H,ny=niveau(b)*H,biais=(nx-x)/(ny-y),reste=i<bandes.length-1?1.2:0;
+      c.setTransform(1,0,biais,1,marge+x-biais*(y+haut),0);
+      const part=Math.min((b-a)*sh+reste/k,(1-a)*sh);
+      c.drawImage(image,sx,sy+a*sh,sw,part,0,y+haut,W,(ny-y)*part/((b-a)*sh));
+      x=nx;y=ny;
+    }
+    return {portrait:toile,poseBox:[0,0,W+2*marge,H+haut,pivot*k+marge],echelle,hauteur:height*(H+haut)/H};
+  }
   // Walking is articulated. Retain the original running art and a fallback
   // for the offline atlas tools that load this file on its own.
   const strides=[0,1,2,3,4,5], shortStride=[0,1,2,3,1,2];
@@ -253,7 +286,7 @@
     if(walkers && !light?.running && ready(sheets[key])){
       const rain=light?.rain?{...light.rain,articulated:true}:null;
       const portrait=walkers.pose(light?.portrait||texture(key),atlas[key][movement?.cadre||0],key,phase*tau,0,rain,movement?.weight,light?.groceries,movement?.pieds);
-      if(wetness>.02&&y>=852&&y<946&&h>153&&!(movement?.weight<.3))weather()?.splash(ctx,x+dir*h*.17,y,loop(phase*2,1),h*.139,wetness);
+      if(wetness>.02&&!light?.room&&y>=852&&y<946&&h>153&&!(movement?.weight<.3))weather()?.splash(ctx,x+dir*h*.17,y,loop(phase*2,1),h*.139,wetness);
       return figure(ctx,key,0,x,y,h,dir,movement?.tilt||0,0,{...light,rain,portrait,poseBox:walkers.box});
     }
     const next='move_'+key;
@@ -284,13 +317,14 @@
   }
   // Someone who walks, stops, turns and sets off again with their feet on the ground.
   // sol: position along the pavement when the scenery itself moves with the camera.
+  // Indoors, interieurs.js brings its own clock (t) and its own memory of the feet (carnet).
   const marcheurs=new Map(),virages=new Map();
-  function marcheur(ctx,id,key,x,foot,height,dir,light=null,{sol=x,bouge=true,lean=0,facteur=1,cadre=0,profil=1}={}){
-    window.KoreaPassants?.vu(id,x,foot,height);
+  function marcheur(ctx,id,key,x,foot,height,dir,light=null,{sol=x,bouge=true,lean=0,facteur=1,cadre=0,profil=1,t=lastShot,carnet=marcheurs}={}){
+    if(carnet===marcheurs)window.KoreaPassants?.vu(id,x,foot,height);
     const D=window.KoreaDemarche;
-    if(!D||!window.HongdaeWalkers||motion.matches)return bouge?walk(ctx,key,x,foot,height,dir,sol*dir,light):stand(ctx,key,x,foot,height,dir,lastShot,light,lean);
-    const m=D.suit(marcheurs,id,{t:lastShot,sol,hauteur:height,sens:dir,bouge,facteur}),calme=1-Math.min(1,m.poids*1.5);
-    const p=x*.013+foot*.007,souffle=Math.sin(lastShot*1.78+p),tilt=(lean+.008*Math.sin(lastShot*1.17+p)+.003*souffle)*calme;
+    if(!D||!window.HongdaeWalkers||motion.matches)return bouge?walk(ctx,key,x,foot,height,dir,sol*dir,light):stand(ctx,key,x,foot,height,dir,t,light,lean);
+    const m=D.suit(carnet,id,{t,sol,hauteur:height,sens:dir,bouge,facteur}),calme=1-Math.min(1,m.poids*1.5);
+    const p=x*.013+foot*.007,souffle=Math.sin(t*1.78+p),tilt=(lean+.008*Math.sin(t*1.17+p)+.003*souffle)*calme;
     gait(ctx,key,x,foot,height*(1+.0035*souffle*calme),m.dir*profil,m.phase/tau,light,{weight:m.poids,pieds:m.pieds,tilt,cadre});
     return m;
   }
@@ -1155,7 +1189,7 @@
   const furnishings={plant:load('prop-3'),table:terrace};
   window.KoreaStreetLife={ people, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)),terrace,photographer],
     backstreet, photoRoute, admission, traffic, vehicles, figure, roadLayout, dimensions, placement,
-    beginFrame, present, enqueue, parked, walk, marcheur, vire, stand, groove, automobile, riders,
+    beginFrame, present, enqueue, parked, walk, marcheur, souple, vire, stand, groove, automobile, riders,
     drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook,
     adultHeight, extraStreet:() => ready(nightclub) ? extension+(window.HongdaeDistrict?.extra||0) : 0 };
 })();

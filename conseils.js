@@ -6,16 +6,17 @@
   const C=window.KoreaCarnet;
   const nuits='★'.repeat(C.energieNuit),maximum=['zéro','une','deux','trois','quatre','cinq'][C.energieMax];
   // si : le moment où le conseil devient utile. fini : le joueur a compris tout seul. cible : ce que le conseil montre.
+  // dehors : le conseil attend la rue. Dans une pièce, il passerait devant les gens.
   // haut : le conseil reste en haut de l'écran, pour ne pas cacher Hana.
   // tactile : la même phrase pour un écran tactile. presse : passe devant les autres, parce que c'est maintenant que ça compte.
   // s : la situation de Hana, donnée par game.js.
   const liste=[
     {id:'marcher',titre:'Se promener',texte:'Utilise ← et → pour marcher. Appuie deux fois et garde la touche enfoncée pour courir.',tactile:'Garde le doigt sur une flèche pour marcher. Touche-la deux fois pour courir.',cible:'.cluster',haut:true,presse:true,
-      si:s=>s.dehors&&!s.fait('cafe'),fini:s=>s.marche>420},
+      si:s=>s.dehors&&!s.fait('cafe'),fini:s=>s.marche>420||!s.dehors},
     {id:'objectif',titre:'Où aller ?',texte:'Suis le losange doré : il mène à ta mission. Clique ici pour la relire.',tactile:'Suis le losange doré : il mène à ta mission. Touche ce cadre pour la relire.',generique:'Suis le losange doré : il mène à ta mission. Le cadre en haut à gauche te la rappelle.',cible:'#missionTracker',presse:true,
-      si:s=>s.dehors&&!s.fait('cafe')&&s.vu('marcher')},
+      si:s=>s.dehors&&!s.fait('cafe')&&s.vu('marcher'),fini:s=>!s.dehors},
     {id:'parler',titre:'Parler aux gens',texte:'Approche-toi de quelqu’un et appuie sur E. Avec ↑ et ↓, Hana avance ou recule dans la pièce.',tactile:'Approche-toi de quelqu’un, puis touche « Parler ». Avec ↑ et ↓, Hana avance ou recule dans la pièce.',presse:true,
-      si:s=>!s.dehors&&!s.fait('cafe'),fini:s=>s.conversations>0},
+      si:s=>!s.dehors&&!s.fait('cafe'),fini:s=>s.conversations>0||s.dehors},
     {id:'fatigue',titre:'Hana est fatiguée',texte:'Un repas ou une bonne nuit lui rendra des ★. En attendant, les missions principales restent possibles.',cible:'#etatHana',presse:true,
       si:s=>s.etoiles===0&&!s.fini},
     {id:'aide',titre:s=>s.inseparables.length>1?'Tes amies vont t’aider à danser':s.inseparables[0]+' va t’aider à danser',
@@ -23,17 +24,17 @@
       si:s=>s.inseparables.length>0},
     {id:'soir',titre:'Avant d’entrer en scène',texte:'Ce soir, chaque ★ rattrapera un pas raté. Un bon repas peut t’en donner jusqu’à '+maximum+'.',cible:'#etatHana',presse:true,
       si:s=>s.jour===4&&!s.danse&&!s.fini},
-    {id:'choisir',titre:'À toi de choisir',texte:s=>s.missions>1?'Plusieurs missions t’attendent. Ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.':'Une mission t’attend. Ouvre le journal et choisis de la suivre : le losange doré t’y mènera.',generique:'Quand plusieurs missions t’attendent, ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.',cible:'#mapButton',presse:true,
+    {id:'choisir',titre:'À toi de choisir',texte:s=>s.missions>1?'Plusieurs missions t’attendent. Ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.':'Une mission t’attend. Ouvre le journal et choisis de la suivre : le losange doré t’y mènera.',generique:'Quand plusieurs missions t’attendent, ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.',cible:'#mapButton',presse:true,dehors:true,
       si:s=>s.fait('cafe')&&s.missions>(s.suivie?1:0)},
-    {id:'energie',titre:'L’énergie de Hana',texte:'S’entraîner ou rendre un service coûte une ★. Manger en redonne, et chaque matin commence avec '+nuits+'.',cible:'#etatHana',
+    {id:'energie',titre:'L’énergie de Hana',texte:'S’entraîner ou rendre un service coûte une ★. Manger en redonne, et chaque matin commence avec '+nuits+'.',cible:'#etatHana',dehors:true,
       si:s=>s.fait('cafe')&&!s.fini},
-    {id:'ferveur',titre:'La ferveur du public',texte:'Chaque préparatif donne envie de venir au festival. Plus la ferveur est haute, plus la fin sera belle. Elle se trouve dans le journal, onglet Carnet.',cible:'#mapButton',
+    {id:'ferveur',titre:'La ferveur du public',texte:'Chaque préparatif donne envie de venir au festival. Plus la ferveur est haute, plus la fin sera belle. Elle se trouve dans le journal, onglet Carnet.',cible:'#mapButton',dehors:true,
       si:s=>s.fait('arcade')&&!s.danse&&!s.fini},
     {id:'services',titre:'Quelqu’un a besoin de toi',texte:'Un « ! » au-dessus d’une personne ? Elle a quelque chose à te demander. Tu y gagnes des cœurs, de l’argent ou du public.',cible:'#mapButton',
       si:s=>s.fait('fashion')&&s.services>0&&!s.fini},
-    {id:'argent',titre:'Ton porte-monnaie',texte:'Un repas rend des ★, un cadeau touche une amie. Discute un moment avec un commerçant : il te fera un prix d’amie.',cible:'#etatHana',
+    {id:'argent',titre:'Ton porte-monnaie',texte:'Un repas rend des ★, un cadeau touche une amie. Discute un moment avec un commerçant : il te fera un prix d’amie.',cible:'#etatHana',dehors:true,
       si:s=>(s.fait('market')||s.fait('restaurant'))&&!s.fini},
-    {id:'cadeau',titre:'Le dernier cœur',texte:s=>s.amie+' tient à toi. Un cadeau bien choisi ouvrira son dernier cœur, et elle pourra t’aider à danser.',generique:'Le cinquième cœur d’une amie s’ouvre avec un cadeau bien choisi. Elle peut alors t’aider à danser.',cible:'#mapButton',
+    {id:'cadeau',titre:'Le dernier cœur',texte:s=>s.amie+' tient à toi. Un cadeau bien choisi ouvrira son dernier cœur, et elle pourra t’aider à danser.',generique:'Le cinquième cœur d’une amie s’ouvre avec un cadeau bien choisi. Elle peut alors t’aider à danser.',cible:'#mapButton',dehors:true,
       si:s=>!!s.amie&&!s.fini}
   ];
   const dit=(x,s)=>typeof x==='function'?x(s):x;
@@ -42,7 +43,7 @@
   window.KoreaConseils=({situation,libre,loadJson,saveJson})=>{
     const lus=loadJson(cle,{vus:[]}).vus,vus=new Set(Array.isArray(lus)?lus.filter(id=>liste.some(c=>c.id===id)):[]);
     const carte=$('#conseil'),tactile=()=>matchMedia('(pointer:coarse)').matches;
-    let actuel=null,reste=0,attente=1.2,pause=0,marche=0,ancien=null,conversations=0;
+    let actuel=null,reste=0,duree=1,attente=1.2,pause=0,marche=0,ancien=null,conversations=0;
     const vise=c=>{const n=c.cible&&$(c.cible);return n&&n.getClientRects().length?n:null;};
     const etat=()=>{const s=situation();return Object.assign(s,{marche,conversations,vu:id=>vus.has(id)&&actuel?.id!==id});};
     const phrase=(c,s)=>C.typo(tactile()&&c.tactile||dit(c.texte,s));
@@ -62,7 +63,7 @@
       actuel=c;vus.add(c.id);saveJson(cle,{vus:[...vus]});
       carte.querySelector('strong').textContent=C.typo(dit(c.titre,s));
       const texte=phrase(c,s);carte.querySelector('p').textContent=texte;
-      reste=4+texte.length*.065;carte.hidden=false;place();vise(c)?.classList.add('vise');
+      reste=duree=4+texte.length*.065;carte.hidden=false;place();vise(c)?.classList.add('vise');
       requestAnimationFrame(()=>carte.classList.add('show'));
     }
     function ferme(delai=c=>c?.presse?1.5:14){
@@ -79,12 +80,15 @@
       if(actuel){
         // Une fiche s'ouvre : le conseil attend derrière, sans perdre son temps de lecture.
         carte.classList.toggle('attend',!ok);if(!ok)return;
-        reste-=dt;if(reste<=0||actuel.fini?.(etat()))ferme();
+        reste-=dt;const s=etat();
+        // Hana entre quelque part avant la fin de la lecture : le conseil s'efface et reviendra dans la rue.
+        if(actuel.dehors&&!s.dehors){if(reste>duree*.5){vus.delete(actuel.id);saveJson(cle,{vus:[...vus]});}ferme();}
+        else if(reste<=0||actuel.fini?.(s))ferme();
         return;
       }
       if(!ok){pause=.6;return;}
       attente-=dt;pause-=dt;if(pause>0)return;pause=.4;
-      const s=etat(),c=liste.find(c=>!vus.has(c.id)&&(c.presse||attente<=0)&&(c.presse?attente<=12.5:true)&&c.si(s)&&!c.fini?.(s));
+      const s=etat(),c=liste.find(c=>!vus.has(c.id)&&(c.presse||attente<=0)&&(c.presse?attente<=12.5:true)&&(!c.dehors||s.dehors)&&c.si(s)&&!c.fini?.(s));
       if(c)montre(c,s);
     }
     // Tout ce qui a déjà été expliqué, dans le menu.

@@ -123,7 +123,8 @@
     phase+=tau*Math.ceil(Math.max(0,etat.phase-phase)/tau);
     etat.phase=phase;etat.pace=pace;reprend(etat);
   }
-  function avance(etat,{dt,x,dir,k,distance,vitesse,marche,pace,air=0,tourne=false,ampleur:m=1,envie=false}){
+  // glisse : pour un petit pas en arrière, où sera le corps quand le pied se posera, en pixels du décor.
+  function avance(etat,{dt,x,dir,k,distance,vitesse,marche,pace,air=0,tourne=false,ampleur:m=1,envie=false,glisse=0}){
     if(dt<=0)return etat;
     etat.pace=pace;
     const bouge=vitesse>marche*.03;
@@ -236,7 +237,7 @@
       return etat;
     }
     // À l'arrêt : un pied après l'autre revient sous le corps, par un vrai petit pas.
-    const chemin=etat.arret>0?vitesse*vitesse/(2*etat.arret):0;
+    const chemin=glisse?glisse*dir:etat.arret>0?vitesse*vitesse/(2*etat.arret):0;
     for(const nom of noms){
       const f=etat[nom];
       if(f.vol){

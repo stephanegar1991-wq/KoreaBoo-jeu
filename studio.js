@@ -35,18 +35,13 @@
   ];
   // Les expressions des carnets et des activités viennent de la même planche que les conversations.
   const portrait=name=>window.KoreaDialogue.portrait(name);
-  // Draw only the transparent, isolated sprite cells; retain true character proportions.
-  function draw(ctx,d,x,foot,height,t){
-    const i=dancers.indexOf(d);if(i<0)return;
-    const sway=Math.sin(t*1.6+i*1.25)*1.8;
-    ctx.save();ctx.translate(x,foot);
-    ctx.fillStyle='#140d2480';ctx.beginPath();ctx.ellipse(0,0,height*.145,height*.035,0,0,2*Math.PI);ctx.fill();
-    if(atlas.naturalWidth){
-      const boundaries=[0,420,753,1090,1450,1770,2172],sx=boundaries[i],cell=boundaries[i+1]-sx;
-      const scale=height/atlas.naturalHeight,w=cell*scale;
-      ctx.rotate(sway*.002);ctx.drawImage(atlas,sx,0,cell,atlas.naturalHeight,-w/2,-height,w,height);
-    }
-    ctx.restore();
+  // La planche des danseuses : où commence chaque dessin, et le milieu de ses pieds.
+  const cases=[0,420,753,1090,1450,1770,2172],appuis=[211,170,160,182,158,202];
+  // Même lumière, même ombre et même reflet que Hana. corps et dir viennent d'interieurs.js.
+  function draw(ctx,d,x,foot,height,lumiere,{dir=1,corps}={}){
+    const i=dancers.indexOf(d);if(i<0||!atlas.naturalWidth)return;
+    const {hauteur,...forme}=window.KoreaStreetLife.souple(ctx,atlas,[cases[i],0,cases[i+1]-cases[i],atlas.naturalHeight,appuis[i]],height,corps);
+    window.KoreaStreetLife.figure(ctx,'service',0,x,foot,hauteur,dir,0,0,{...lumiere,...forme});
   }
   // Targets are aligned to detected transients in the existing studio soundtrack.
   const moves=['←','↓','↑','→'];

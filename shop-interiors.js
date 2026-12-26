@@ -272,7 +272,7 @@
         c.save();c.scale(w/660,h/220);c.clip(a.silver);
         c.scale(660/w,220/h);
         c.translate(mx,eye+(foot-eye)*ratio);c.scale(ratio*dir,ratio);
-        c.rotate(tilt);c.globalAlpha=.48;draw();c.restore();
+        c.rotate(tilt);c.globalAlpha*=.48;draw();c.restore();
       }
     }
     c.save();c.translate(x,foot);
@@ -281,7 +281,7 @@
     // The finer reflected detail is strongest at the soles.
     for(let i=0;i<5;i++){
       c.save();c.beginPath();c.rect(dx,-height*(i+1)/5,width,height/5+.3);c.clip();
-      c.globalAlpha=a.polish*(1-i*.20);draw();c.restore();
+      c.globalAlpha*=a.polish*(1-i*.20);draw();c.restore();
     }
     c.restore();
     // Project the dressed pose along the floor, fading away from the shoe.

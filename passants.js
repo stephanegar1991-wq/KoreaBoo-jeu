@@ -155,6 +155,28 @@
     if(!parle)return;
     parle=null;boite?.classList.remove('visible');
   }
+  // La bulle s'ouvre avec sa phrase, à sa taille.
+  function ouvre(id,phrase){
+    parle={id,bec:0};boite.firstElementChild.textContent=C.typo(phrase).replace(/(\S)-(?=\S)/g,'$1\u2060-\u2060');
+    parle.w=boite.offsetWidth;parle.h=boite.offsetHeight;boite.classList.add('visible');
+  }
+  // Au-dessus de la tête, entière à l'écran. cote : dans une pièce, elle s'écarte aussi de ce qui est affiché en haut.
+  function pose(px,py,largeur,evite,dt,cote){
+    const {w,h}=parle,dansEcran=x=>Math.max(w/2+10,Math.min(largeur-w/2-10,x));let cx=dansEcran(px),bas=py-13;
+    if(cote){
+      bas=Math.max(h+6,bas);
+      for(const e of evite)if(Math.abs(e.x-cx)<w/2+e.w/2+6&&bas+9>e.y-e.h/2&&bas-h<e.y+e.h/2+4){
+        // S'il suffit de descendre un peu, elle reste au-dessus de la personne.
+        const descend=e.y+e.h/2+4-(bas-h);if(descend<=16){bas+=descend;continue;}
+        const g=e.x-(e.w+w)/2-8,d=e.x+(e.w+w)/2+8,gauche=g>=w/2+6&&(Math.abs(g-px)<Math.abs(d-px)||d>largeur-w/2-6);cx=gauche?g:Math.min(largeur-w/2-6,d);
+      }
+      parle.ecart=parle.ecart===undefined?cx-px:parle.ecart+(cx-px-parle.ecart)*Math.min(1,dt*9);cx=px+parle.ecart;
+    }else for(const e of evite)if(Math.abs(e.x-cx)<w/2+e.w/2&&bas>e.y-e.h/2&&bas-h<e.y+e.h/2)bas=e.y-e.h/2-12;
+    // Monter au-dessus d'un panneau se fait en douceur, jamais d'un coup.
+    parle.bas=parle.bas===undefined?bas:parle.bas+(bas-parle.bas)*Math.min(1,dt*9);
+    boite.style.transform='translate3d('+(cx-w/2).toFixed(1)+'px,'+(parle.bas-h).toFixed(1)+'px,0)';
+    boite.style.setProperty('--bec',Math.max(16,Math.min(w-16,px-cx+w/2)).toFixed(1)+'px');
+  }
   // Une fois par image, après le dessin de la rue. ecran(x, y) donne la place sur l'écran, evite : les panneaux déjà affichés.
   function suit({t,libre,x,rue,contexte,ecran,largeur,evite=[]}){
     boite??=document.querySelector('#bulle');if(!boite)return;
@@ -172,25 +194,27 @@
       }
       const phrase=choix&&choisit(contexte(),famille(choix),dites);
       if(phrase){
-        parle={id:choix,fin:t+2.4+phrase.length*.055,bec:0};repos.set(choix,t);
-        boite.firstElementChild.textContent=C.typo(phrase).replace(/(\S)-(?=\S)/g,'$1\u2060-\u2060');
-        parle.w=boite.offsetWidth;parle.h=boite.offsetHeight;boite.classList.add('visible');
+        ouvre(choix,phrase);parle.fin=t+2.4+phrase.length*.055;repos.set(choix,t);
       }else prochaine=t+1;
     }
     if(parle){
       const p=vus.get(parle.id),[px,py]=p?ecran(p.x,p.pied-p.hauteur):[];
       if(!p||t>parle.fin||px<-10||px>largeur+10){tait();prochaine=t+9+Math.random()*5;}
-      else{
-        const {w,h}=parle,cx=Math.max(w/2+10,Math.min(largeur-w/2-10,px));
-        let bas=py-13;
-        for(const e of evite)if(Math.abs(e.x-cx)<w/2+e.w/2&&bas>e.y-e.h/2&&bas-h<e.y+e.h/2)bas=e.y-e.h/2-12;
-        // Monter au-dessus d'un panneau se fait en douceur, jamais d'un coup.
-        parle.bas=parle.bas===undefined?bas:parle.bas+(bas-parle.bas)*Math.min(1,dt*9);
-        boite.style.transform='translate3d('+(cx-w/2).toFixed(1)+'px,'+(parle.bas-h).toFixed(1)+'px,0)';
-        boite.style.setProperty('--bec',Math.max(16,Math.min(w-16,px-cx+w/2)).toFixed(1)+'px');
-      }
+      else pose(px,py,largeur,evite,dt);
     }
     vus.clear();
   }
-  window.KoreaPassants={phrases,texte,possibles,choisit,vu,suit,tait};
+  // Dans une pièce, interieurs.js décide qui parle. parole : {id, texte, x, haut}, ou rien. La même bulle, une à la fois.
+  let pret=0;
+  function dedans({t,libre,parole,ecran,largeur,evite=[]}){
+    boite??=document.querySelector('#bulle');if(!boite)return;
+    const dt=Math.max(0,t-avantT);avantT=t;prochaine=Math.max(prochaine,t+3);
+    const [px,py]=parole?ecran(parole.x,parole.haut):[],visible=libre&&parole&&px>-10&&px<largeur+10;
+    // Le temps que la bulle précédente s'efface, la suivante attend.
+    if(parle&&(!visible||parle.id!==parole.id)){tait();pret=t+.24;}
+    if(!visible||t<pret&&!parle)return;
+    if(!parle)ouvre(parole.id,parole.texte);
+    pose(px,py,largeur,evite,dt,true);
+  }
+  window.KoreaPassants={phrases,texte,possibles,choisit,vu,suit,dedans,tait};
 })();

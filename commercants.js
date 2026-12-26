@@ -46,13 +46,14 @@
     if(!images.has(f))images.set(f,Object.assign(new Image(),{src:'assets/'+f+'.webp'}));
     return images.get(f);
   }
-  // Ce que la boutique doit attendre avant de s'ouvrir.
-  const resources=qui=>!qui?[]:qui==='yuna'?[image(qui),image(qui,SERVICE)]:[image(qui)];
-  function dessine(ctx,qui,x,pied,hauteur,dir,t,lumiere,penche,pose=0){
-    const {poses,taille=1}=gens[qui],axe=poses[pose][1],img=image(qui,pose);if(!img.naturalWidth)return false;
-    const phase=x*.013+pied*.007,souffle=Math.sin(t*1.78+phase);
-    return window.KoreaStreetLife.figure(ctx,'service',0,x,pied,hauteur*taille*(1+.0035*souffle),dir,penche+.006*Math.sin(t*1.17+phase)+.002*souffle,0,
-      {...lumiere,portrait:img,poseBox:[0,0,img.naturalWidth,img.naturalHeight,axe*img.naturalWidth]});
+  // Ce que la boutique doit attendre avant de s'ouvrir : la personne au repos, puis celle qui accueille.
+  const resources=qui=>!qui?[]:(qui==='yuna'?[0,1,SERVICE]:[0,1]).map(i=>image(qui,i));
+  // corps : comment la personne se tient en ce moment, donné par interieurs.js. Les pieds ne bougent jamais.
+  function dessine(ctx,qui,x,pied,hauteur,dir,lumiere,corps,pose=0){
+    if(!image(qui,pose).naturalWidth)pose=0;
+    const {poses,taille=1}=gens[qui],img=image(qui,pose),l=img.naturalWidth;if(!l)return false;
+    const {hauteur:h,...forme}=window.KoreaStreetLife.souple(ctx,img,[0,0,l,img.naturalHeight,poses[pose][1]*l],hauteur*taille,corps);
+    return window.KoreaStreetLife.figure(ctx,'service',0,x,pied,h,dir,0,0,{...lumiere,...forme});
   }
   window.KoreaCommercants={gens,lieux,de,poses,resources,dessine,SERVICE};
 })();

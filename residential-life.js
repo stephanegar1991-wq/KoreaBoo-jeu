@@ -45,6 +45,7 @@
     return tints.get(img);
   }
   function sprite(c,img,box,x,y,w,h,tone){
+    if(!img.naturalWidth)return; // Une image absente ne doit jamais figer le jeu.
     c.drawImage(img,...box,x,y,w,h);
     if(tone>.012){
       c.save();c.globalAlpha*=tone;

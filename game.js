@@ -323,9 +323,46 @@
       cherche:id=>availableJournalMissions().some(m=>m.id===id)||chapitre.cherche(id)};
   }
   function faitParler(street,zoom){
+    if(!street){
+      KoreaPassants.dedans({t:lastFrame/1000,parole:KoreaInterieurs.parole(),largeur:stageWidth,evite:coinsHud(),
+        libre:!transition&&!menu.open&&!sheet.classList.contains('open')&&welcome.hidden&&!scenette&&$('#conseil').hidden,
+        ecran:(x,y)=>[(x-camera)/viewW*stageWidth,y/viewH*stageHeight]});
+      return;
+    }
     KoreaPassants.suit({t:lastFrame/1000,rue:scene,x:player.x+player.w/2,largeur:stageWidth,evite:panneaux,contexte:contextePassants,
       libre:street&&!transition&&!HongdaeBus.busy&&!menu.open&&!sheet.classList.contains('open')&&welcome.hidden&&$('#conseil').hidden,
       ecran:(x,y)=>[(x-camera)*zoom/viewW*stageWidth,(y-streetTop)*stageHeight/streetSpan]});
+  }
+
+  // Ce qui est affiché en haut de l'écran : les bulles des pièces s'écartent. Mesuré deux fois par seconde au plus.
+  let coins=[],coinsVus=-1;
+  function coinsHud(){
+    if(Math.abs(lastFrame-coinsVus)<500)return coins;coinsVus=lastFrame;
+    const cadre=stage.getBoundingClientRect();
+    coins=[...document.querySelectorAll('.hud-location-stack,.hud .utility')].map(n=>n.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:(r.left+r.right)/2-cadre.left,y:(r.top+r.bottom)/2-cadre.top,w:r.width,h:r.height}));
+    return coins;
+  }
+  // --- La vie des pièces (interieurs.js) ---
+  // Le commerçant connaît Hana quand elle lui a déjà parlé. C'est gardé avec la partie.
+  const visagesConnus=new Set([].concat(loadJson('koreaboo-hana-visages',[])));
+  function faitConnaissance(){const qui=clerkOf();if(qui&&!visagesConnus.has(qui)){visagesConnus.add(qui);saveJson('koreaboo-hana-visages',[...visagesConnus]);}}
+  const momentIci=()=>{const c=contextePassants();return {jour:c.jour,fini:chapitre.fini,fete:c.fete,danse:!!chapitre.carnet.soir,matin:c.matin,couchant:c.couchant,nuit:c.nuit,pluie:c.pluie};};
+  let momentVu=-1;
+  function entreDans(shop){
+    const id=shop.id,qui=clerkOf(shop),staff=(id==='cafe'?.835:(shop.spots||stations[roomIndex()])[3])*segmentW,lens=RoomDepth.lens(id,segmentW,viewH,0,viewW,true),voisin=!!chapitre.carnet.voisins[qui];
+    momentVu=lastFrame;
+    KoreaInterieurs.entre({lieu:id,qui,largeur:segmentW,haut:viewH,staff,sortie:exitX(),comptoir:lens.counter,fond:RoomDepth.lane(id,-1e5,staff,viewH),voie:x=>RoomDepth.lane(id,x,staff,viewH),stature:roomHeight,
+      danseuses:DreamStudio.dancers,joueur:playerLook(),calme:reducedMotion.matches,moment:momentIci(),maintenant:lastFrame/1000,
+      connue:past(id)||voisin||visagesConnus.has(qui),amie:voisin||id==='cafe'&&past('cafe')});
+  }
+  // La vie continue pendant une conversation ; elle s'arrête avec le menu.
+  function vitDedans(dt){
+    if(scene!=='interior'||!currentShop||menu.open||transition?.phase==='out')return;
+    const cafe=currentShop.id==='cafe',px=player.x+player.w/2,foot=player.y+player.h;
+    if(cafe)SakuraExpansion.tick(dt,segmentW,viewH,px,foot,reducedMotion.matches);
+    const neuf=Math.abs(lastFrame-momentVu)>1000;if(neuf)momentVu=lastFrame;
+    KoreaInterieurs.tic(dt,{px,foot,visible:x=>$('#conseil').hidden&&x>camera+viewH*.08&&x<camera+viewW-viewH*.08,occupe:sheet.classList.contains('open')||!!scenette,client:cafe?SakuraExpansion.staffAttention(segmentW):null,
+      musique:audio.position('arcade'),danse:!!DreamStudio.active,moment:neuf?momentIci():null});
   }
 
   const doorSurface=document.createElement('canvas');
@@ -764,7 +801,7 @@
   // same order as the interactive objects declared in rooms.
   const stations=[
     [.805,.363,.913,.835],[.40,.56,.903,.723],[.285,.516,.89,.694],
-    [.704,.255,.88,.551],[.314,.603,.864,.729],[.761,.323,.896,.565],
+    [.704,.255,.88,.551],[.314,.603,.864,.747],[.761,.323,.896,.565],
     [.562,.233,.366,.785],[.566,.315,.906,.738],[.814,.27,.603,.449],[.391,.173,.862,.645]
   ];
   // Silhouette choisie par le joueur, ou rien quand il joue Hana Moon.
@@ -824,30 +861,38 @@
     const foot=player.y+player.h,px=lens.project(player.x+player.w/2,foot);
     const staffX=id==='cafe'?.835*segmentW:lens.project((currentShop.spots||stations[idx])[3]*segmentW,lens.feet);
     const selected=nearestInteriorTarget();
+    const aLEcran=x=>x>camera-h*.3&&x<camera+viewW+h*.3;
+    // Une bulle se place au-dessus du signe « … » ou « ! ».
+    const marque=pied=>pied-roomHeight(pied)-h*.06;
     const clerk=()=>{
       if(decorSeul)return;
-      const dir=px<staffX?-1:1;
-      const attention=clamp(1-Math.abs(staffX-px)/350,0,1);
+      const a=KoreaInterieurs.commercant();if(!a||!aLEcran(staffX))return;
       if(id==='cafe'){
-        const f=h*.699,customer=SakuraExpansion.staffAttention(segmentW);
-        const facing=customer&&Math.abs(staffX-px)>h*.16?(customer.x<staffX?-1:1):dir;
+        const f=h*.699;KoreaInterieurs.situe('commercant',staffX,marque(f));
         const clipped=SakuraExpansion.clipStaff(ctx,segmentW,h,staffX,f);
-        KoreaCommercants.dessine(ctx,'yuna',staffX,f,roomHeight(f),facing,t,lightingAt(staffX),facing*attention*.012,customer?.serving?KoreaCommercants.SERVICE:0);
+        KoreaCommercants.dessine(ctx,'yuna',staffX,f,roomHeight(f),a.dir,lightingAt(staffX),a.corps,a.pose);
         if(clipped)ctx.restore();
         SakuraExpansion.mask(ctx,image,segmentW,h,staffX,f,light);
         return;
       }
-      const tint=lightingAt(staffX);
+      const tint=lightingAt(staffX);KoreaInterieurs.situe('commercant',staffX,marque(lens.feet));
       ctx.save();
       if(lens.counter){
         tint.behindCounter=true;
         ctx.beginPath();ctx.rect(0,0,segmentW,lens.counter);ctx.clip();
       }
-      KoreaCommercants.dessine(ctx,clerkOf(),staffX,lens.feet,roomHeight(lens.feet),dir,t,tint,dir*attention*.018);
+      KoreaCommercants.dessine(ctx,clerkOf(),staffX,lens.feet,roomHeight(lens.feet),a.dir,tint,a.corps,a.pose);
       ctx.restore();
     };
-    if(id==='arcade'){if(!decorSeul)for(const npc of DreamStudio.dancers)DreamStudio.draw(ctx,npc,lens.project(npc.x*segmentW,lens.feet),lens.feet,roomHeight(lens.feet)*.96,t);}
+    if(id==='arcade'){if(!decorSeul)for(const npc of DreamStudio.dancers){
+      const x=lens.project(npc.x*segmentW,lens.feet);KoreaInterieurs.situe(npc.name,x,marque(lens.feet));if(!aLEcran(x))continue;
+      DreamStudio.draw(ctx,npc,x,lens.feet,roomHeight(lens.feet)*.96,lightingAt(x),KoreaInterieurs.danseuse(npc.name)||{});
+    }}
     else if(id==='cafe'||lens.counter||foot>=lens.feet)clerk();
+    // Les clients de passage : ceux du fond avant Hana, ceux de devant après elle.
+    const clients=decorSeul?[]:[...KoreaInterieurs.clients].sort((a,b)=>a.foot-b.foot);
+    const passe=c=>{const x=lens.project(c.x,c.foot),taille=roomHeight(c.foot);KoreaInterieurs.situe(c.id,x,c.foot-taille*1.01);if(aLEcran(x))KoreaInterieurs.dessineClient(ctx,c,x,taille,lightingAt(x));};
+    for(const c of clients)if(c.foot<=foot)passe(c);
     const cafeGuests=id==='cafe'?SakuraExpansion.actors(segmentW,h,reducedMotion.matches):[];
     const drawGuest=g=>SakuraExpansion.drawActor(ctx,g,h,reducedMotion.matches);
     for(const g of cafeGuests)if(g.foot<=foot)drawGuest(g);
@@ -864,6 +909,7 @@
       for(const g of cafeGuests)if(g.foot>foot)drawGuest(g);
     }else {
       if(id!=='arcade'&&!lens.counter&&foot<lens.feet)clerk();
+      for(const c of clients)if(c.foot>foot)passe(c);
       if(currentShop.custom)RoomDepth.foreground(ctx,id,image,segmentW,h,camera,viewW,px,lens);
       else ShopInteriors.foreground(ctx,id,image,idx,segmentW,h,camera,viewW,px,lens);
     }
@@ -1044,7 +1090,7 @@
     movement.chemin+=distance*dir;
     const {envie,ampleur}=KoreaDemarche.corps(movement,allure,{dt,dir,vitesse:speed,marche:walkSpeed,course:runSpeed,envie:running,sol:player.onGround});
     KoreaDemarche.avance(allure,{dt,distance,vitesse:speed,marche:walkSpeed,pace:movement.pace,air:movement.air,
-      x:cote?movement.chemin:player.x+player.w/2,dir,k:height/400,tourne:movement.turn>.5,envie,ampleur:ampleur*(cote?1-.2*movement.pace:1)});
+      x:cote?movement.chemin:player.x+player.w/2,dir,k:height/400,tourne:movement.turn>.5,envie,glisse:movement.glisse||0,ampleur:ampleur*(cote?1-.2*movement.pace:1)});
     // Going up or down a room she keeps the same flat profile, with a narrower step.
     const part=Math.hypot(movement.lat,.62*Math.sqrt(1-movement.lat**2));
     player.walk=allure.phase;movement.pieds=KoreaDemarche.pieds(allure,part);movement.foulee=allure.ampleur*part;
@@ -1170,7 +1216,7 @@
     for(const t of roomTargets())if(t.type==='npc'&&(!proche||Math.abs(t.x-px)<Math.abs(proche.x-px)))proche=t;
     if(!proche)return null;
     const nom=proche.npc.name,amie=danseuse(nom);
-    return {x:proche.x,ecart:proche.x-px,amie,connue:amie?past(nom==='Yuna'?'cafe':'arcade'):past(currentShop.id)||!!chapitre.carnet.voisins[clerkOf()]};
+    return {nom,x:proche.x,ecart:proche.x-px,amie,connue:amie?past(nom==='Yuna'?'cafe':'arcade'):past(currentShop.id)||!!chapitre.carnet.voisins[clerkOf()]};
   }
   // Ce qu'elle peut faire en attendant : cela dépend du lieu, de l'heure et de la météo.
   function gestesPossibles(){
@@ -1192,7 +1238,7 @@
     if(scene==='interior'&&!cafeSequence&&!scenette&&visite!==currentShop){
       const p=presence(),d=p?Math.abs(p.ecart)/viewH:9;
       if(p&&d<.2)visite=currentShop;
-      else if(p?.connue&&d<.62&&p.ecart*player.dir>0&&player.anim!=='run'){visite=currentShop;KoreaGestes.joue(geste,p.amie?'salue':'hoche');}
+      else if(p?.connue&&d<.62&&p.ecart*player.dir>0&&player.anim!=='run'){visite=currentShop;KoreaGestes.joue(geste,p.amie?'salue':'hoche');KoreaInterieurs.repond(p.nom);}
     }
     const immobile=!!cafeSequence||player.anim==='idle'&&player.onGround&&movement.weight<.03&&KoreaDemarche.posee(allure);
     movement.geste=KoreaGestes.avance(geste,dt,{immobile,court:player.anim==='run',choix:scenette?null:gestesPossibles});
@@ -1200,8 +1246,9 @@
   }
   // En partant, elle s'incline devant un commerçant et fait signe à une amie. Trop près d'elle, un signe de tête suffit.
   function aurevoir(){
-    if(!enGestes()||cafeSequence||scenette||transition||menu.open||sheet.classList.contains('open'))return;
+    if(cafeSequence||scenette||transition||menu.open||sheet.classList.contains('open'))return;
     const p=presence();if(!p)return;
+    KoreaInterieurs.aurevoir(p.nom);if(!enGestes())return;
     if(Math.abs(p.ecart)>viewH*.03)face(Math.sign(p.ecart));
     KoreaGestes.joue(geste,!p.amie?'incline':Math.abs(p.ecart)<viewH*.18?'hoche':'salue');
   }
@@ -1226,14 +1273,17 @@
     player.vx=player.vy=0;player.anim='idle';
     if(keys.left||keys.right||keys.up||keys.down){finScene();return;}
     if(Math.abs(s.recul)>.5){
-      const pas=Math.sign(s.recul)*Math.min(Math.abs(s.recul),viewH*.16*dt);
-      player.x+=pas;movement.chemin+=pas;s.recul-=pas;
+      // Le corps recule d'un mouvement régulier, et chaque pied va se poser là où il sera, pas là où il était.
+      const reste=Math.abs(s.recul),vise=Math.min(viewH*.15,Math.sqrt(2*viewH*.34*reste)+viewH*.004);
+      s.allure=Math.min(vise,(s.allure||0)+viewH*.5*dt);
+      const sens=Math.sign(s.recul),pas=sens*Math.min(reste,s.allure*dt);
+      player.x+=pas;movement.chemin+=pas;s.recul-=pas;movement.glisse=sens*Math.min(Math.abs(s.recul),s.allure*.42);
     }else if(!geste.nom&&(s.attente+=dt)>.12&&(KoreaDemarche.posee(allure)||s.attente>.7))KoreaGestes.joue(geste,s.nom,{article:s.article,fin:finScene});
-    finitSonPas(dt);
+    finitSonPas(dt);movement.glisse=0;
   }
   function update(dt) {
     player.idle += dt;
-    animeGestes(dt);
+    animeGestes(dt);vitDedans(dt);
     if(!menu.open&&!sheet.classList.contains('open')&&!transition?.bus){
       HongdaeBus.advance(dt,scene,player,movement,(to,arrive)=>{
         resetKeys();
@@ -1249,13 +1299,9 @@
     }
     if(scenette){avanceScene(dt);updateTransition(dt);return;}
     // Keep acceleration, jump height and foot contacts stable on slower screens.
-    if(scene==='interior'&&currentShop?.id==='cafe'&&stepCafe(dt)){
-      SakuraExpansion.tick(dt,segmentW,viewH,player.x+player.w/2,player.y+player.h,reducedMotion.matches);
-      updateTransition(dt);return;
-    }
+    if(scene==='interior'&&currentShop?.id==='cafe'&&stepCafe(dt)){updateTransition(dt);return;}
     const steps=Math.ceil(dt*120);
     for(let i=0;i<steps;i++)movePlayer(dt/steps);
-    if(scene==='interior'&&currentShop?.id==='cafe')SakuraExpansion.tick(dt,segmentW,viewH,player.x+player.w/2,player.y+player.h,reducedMotion.matches);
     updateTransition(dt);
   }
   // She is always seen from the side. To turn round, her profile narrows, then opens on the
@@ -1504,13 +1550,13 @@
     returnScene=scene;returnStreetX = clamp(shopWorldX(shop) - player.w / 2, 0, activeWorldWidth() - player.w);
     startTransition({shop,room:shop.custom?Venues.load(shop):interiors[shops.indexOf(shop)>>1],extra:roomAssets(shop.id)}, () => {
       cafeSequence=null; currentShop = shop; scene = 'interior'; if(shop.id==='cafe'){SakuraExpansion.reset();stage.classList.add('sakura-room');} refreshTrackedQuest(); player.x = viewH * (shop.custom?.195:.306); player.y = roomBottom - viewH*.1;
-      player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.add('inside'); resetKeys();poseNeuve();
+      player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.add('inside'); resetKeys();poseNeuve();entreDans(shop);
     });
   }
 
   function exitShop() {
     startTransition({district:streets[returnScene]}, () => {
-      cafeSequence=null; scene = returnScene; currentShop = null; stage.classList.remove('sakura-room'); refreshTrackedQuest(); player.x = returnStreetX; player.y = ground - player.h;
+      KoreaInterieurs.sort(lastFrame/1000);cafeSequence=null; scene = returnScene; currentShop = null; stage.classList.remove('sakura-room'); refreshTrackedQuest(); player.x = returnStreetX; player.y = ground - player.h;
       player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.remove('inside'); resetKeys();poseNeuve();
 
     });
@@ -1569,6 +1615,7 @@
     const target = nearestInteriorTarget();
     if (!target) { toast(`${currentShop.room.npc.name} est là : approche-toi pour lui parler.`); return; }
     if (target.type === 'exit') { exitShop(); return; }
+    if(target.type==='npc')faitConnaissance();
     if(currentShop.id==='cafe'&&(interactCafeTutorial(target)||interactSakuraExtra(target)))return;
     if(currentShop.id==='arcade'&&target.type==='npc'){interactStudio(target.npc);return;}
     if(currentShop.id==='fashion'&&interactFestivalCostumes(target))return;
