@@ -464,6 +464,7 @@
       lit('bus-ralenti',v*(.5+.75*arret),{pan:cote(dx),vitesse:1+.12*(1-arret),lisse:.2});
     }
   }
+  let dernierRappel=-1;
   function updateAudio({street,walking,running,phase,time,x,traffic,cars=[],paused,residential=false,room=null,flock,concert,dialogue=false,transport=null,parapluie=false,largeur=0,voisin='street'}){
     if(!actif())return;
     const l=window.KoreaDreamsAtmosphere.evening(time),now=ctx.currentTime;
@@ -474,11 +475,13 @@
     const recul=dialogue?.52:paused?.41:1;
     glisse(fond.gain,dialogue?.68:paused?.45:1,.3);glisse(monde.gain,dialogue?.6:paused?.35:1,.2);
     const pres=(u,r)=>Math.exp(-.5*((u-x)/r)**2);
-    const joueur=street&&!residential&&time%16<14?pres(6750,330):0;
-    const stage=concert&&street&&!residential?pres(11970,495):0;
+    // petite-scene.js dit où joue le guitariste, et ce qui se passe sur la scène.
+    const S=window.KoreaPetiteScene,scene=street&&!residential?S?.maintenant():null,guitare=scene?S.guitare():null;
+    const joueur=guitare!==null&&time%16<14?pres(guitare,330):0;
+    const stage=concert&&scene?pres(11970,495):0;
     // Le musicien de la rue ne joue pas dans le même ton que la musique du jeu : elle lui laisse la place.
-    glisse(partition.gain,recul*(1-.82*(street&&!residential&&tampons.has('guitare')?pres(6750,360):0)),.35);
-    soundtrack(residential?'residential':room,window.DreamStudio?.active?0:1-(street?.24:.1)*l.wet,.62+.2*stage);
+    glisse(partition.gain,recul*(1-.82*(guitare!==null&&tampons.has('guitare')?pres(guitare,360):0)),.35);
+    soundtrack(residential?'residential':room,window.DreamStudio?.active?0:1-(street?.24:.1)*l.wet,.62+.2*Math.max(stage,scene?.nom==='danse'?.7*pres(11970,430):0));
 
     // Le lieu lui-même. De jour comme de nuit, la rue reste derrière la vitre et entre quand la porte s'ouvre.
     const nuit=Math.sin(l.night*Math.PI/2),jour=Math.cos(l.night*Math.PI/2),bruine=1-.45*l.wet;
@@ -512,9 +515,17 @@
       else{
         rue({x,l,cars,traffic,transport});
         // Il reprend au début d'une phrase après chaque pause, comme sur le dessin.
-        if(joueur>.01)lit('guitare',joueur*1.5,{pan:cote(6750-x),lisse:.16,depart:Math.floor(time/16)%2?12:0});
+        if(joueur>.01)lit('guitare',joueur*1.5,{pan:cote(guitare-x),lisse:.16,depart:Math.floor(time/16)%2?12:0});
+        // Sur la scène, on l'applaudit après la dernière note : quelques mains, jamais une foule.
+        const tour=Math.floor(time/16);
+        if(guitare===S.SCENE&&time%16>13.9&&tour!==dernierRappel){
+          dernierRappel=tour;
+          for(let i=0;i<scene.public.length*4;i++)joue('clap',{x:guitare+640*(Math.random()-.5),vol:.2+.16*Math.random(),delai:.1+i*.09*(.8+.4*Math.random())});
+        }
+        // Le Moon After Dark : la rumeur de la salle passe par la porte ouverte.
+        if(l.day+l.morning<.35)lit('lounge',pres(10316,300)*.42,{id:'club',filtre:'lowpass',hz:760,pan:cote(10316-x),lisse:.4});
         const joke=window.HongdaeBlock.story(time);
-        if(joke.beat>4.38&&joke.beat<4.96&&lastJoke!==joke.lap){lastJoke=joke.lap;joue('laugh',{x:1410,rate:joke.second?.95:1.02});}
+        if(joke.beat>4.38&&joke.beat<4.96&&lastJoke!==joke.lap){lastJoke=joke.lap;joue('laugh',{x:scene.amis==='moon'?S.MOON:S.CAFE,rate:joke.second?.95:1.02});}
         const date=Math.floor(time/24);
         if(date!==lastGiggle&&time%24>6.91&&time%24<7.7){lastGiggle=date;joue('giggle',{x:4873});}
         const train=(time*141)%6400-800,lap=Math.floor(time*141/6400);

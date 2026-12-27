@@ -58,8 +58,13 @@
       ctx.restore();
     }
   }
+  // Le guitariste, sur son coin de trottoir ou sur la petite scène : les mêmes gestes, le même son.
+  function guitariste(ctx,t,x,y,taille,light=null,ombre=true){
+    const j=window.KoreaPetiteScene.jeu(t),h=taille*atlas.busker[j.image][3]/maxH.busker;
+    window.KoreaStreetLife.figure(ctx,'busker',j.image,x,y,h+j.leve,1,j.penche,0,light,ombre);
+  }
   function draw(ctx,time,camera,view,light,shade){
-    const {enqueue,figure}=window.KoreaStreetLife;
+    const {enqueue,figure}=window.KoreaStreetLife,S=window.KoreaPetiteScene;
     const t=motion.matches?3:time;
     const visible=(x,r=160)=>x+r>camera&&x-r<camera+view;
     function act(key,f,x,y,size,tilt=0,dir=1,dy=0,light=null){
@@ -69,19 +74,21 @@
     }
     // A remark, a glance at the phone and three staggered reactions.
     // Friends move closer together under the lip of the canopy as rain sets in.
-    const shelter=ease((light.wet-.07)/.59);
-    if(visible(1410,245)){
+    // Le soir, ils se retrouvent devant le Moon After Dark.
+    const loin=S.maintenant().amis==='moon'?S.MOON-S.CAFE:0;
+    const shelter=loin?0:ease((light.wet-.07)/.59);
+    if(visible(1410+loin,245)){
       const {beat:b,second}=story(t);
       const laugh=(offset)=>ease((b-4.1-offset)*3)*ease((7.7+offset-b)*1.3);
       const bounce=(i)=>laugh(i)*sin((b-i)*23)*2.1;
       const man=pose(b,[[1.25,0],[2.25,1],[2.65,2],[4.86,3],[5.64,4],[6.36,5],[7.25,4],[8.18,3],[8.49,2],[11,1],[12.3,0],[13.2,1]]);
       const woman=pose(b,[[1.7,0],[2.7,1],[4.2,2],[4.75,3],[5.51,4],[6.38,5],[7.15,4],[8.07,3],[8.85,2],[10.45,1],[11.28,0],[12.62,second?3:1]]);
       const pal=pose(b,[[1.08,1],[2.1,0],[3.3,1],[4.64,2],[5.16,3],[5.8,4],[6.74,5],[7.45,4],[8.3,2],[9.65,3],[11.7,0],[13.36,1]]);
-      act('storyteller',man,1320+35*shelter,879-26*shelter,204,.011*sin(t*2.7)+.014*bounce(.54),1,bounce(.54)+sin(t*2));
-      act('friend',woman,1429+12*shelter,863-15*shelter,188,.009*sin(t*2.2)+.012*bounce(0),1,bounce(0)+sin(t*2.5));
-      act('pal',pal,1514-5*shelter,881-26*shelter,201,.013*sin(t*2.3)+.011*bounce(.3),1,bounce(.3)+sin(t*2.3));
+      act('storyteller',man,1320+loin+35*shelter,879-26*shelter,204,.011*sin(t*2.7)+.014*bounce(.54),1,bounce(.54)+sin(t*2));
+      act('friend',woman,1429+loin+12*shelter,863-15*shelter,188,.009*sin(t*2.2)+.012*bounce(0),1,bounce(0)+sin(t*2.5));
+      act('pal',pal,1514+loin-5*shelter,881-26*shelter,201,.013*sin(t*2.3)+.011*bounce(.3),1,bounce(.3)+sin(t*2.3));
       if(man===2||man===3){
-        const x=1383+35*shelter,y=716-26*shelter;
+        const x=1383+loin+35*shelter,y=716-26*shelter;
         const glow=ctx.createRadialGradient(x,y,1,x,y,62);
         glow.addColorStop(0,'#c7ffff42');glow.addColorStop(1,'#d3eeff00');
         ctx.fillStyle=glow;ctx.fillRect(x-63,y-63,126,126);
@@ -93,11 +100,7 @@
       const chuckle=ease((b-7)*4)*ease((9.5-b)*2);
       act('benchdate',f,4873,870,152,.006*sin(t*1.8),1,.8*sin(t*2.21)+chuckle*1.9*sin(t*19));
     }
-    if(visible(6750)){
-      const bar=t%16;
-      const frame=bar>14?5:bar>11.8?4:[0,1,0,2,3,2,0,1,3,2,3,4][Math.floor(bar*3.4)%12];
-      act('busker',frame,6750,886,198,.019*sin(t*5.34),1,1.4*sin(t*10.68));
-    }
+    if(S.maintenant().musicien==='rue'&&visible(S.COIN))enqueue(886,()=>guitariste(ctx,t,S.COIN,886,198));
     // Walk, pause, wash a paw, curl up and head back.
     const lap=t%46,dir=lap<23?1:-1,u=lap%23;
     const step=u<6?u:u<7?6+(u-6)*(1-(u-6)*.5):6.5;
@@ -132,5 +135,5 @@
       }
     }
   }
-  window.HongdaeBlock={atlas,sheets,draw,gardens,story};
+  window.HongdaeBlock={atlas,sheets,draw,gardens,story,guitariste};
 })();

@@ -84,7 +84,7 @@
     const jour=()=>carnet.fin?5:api.jour(),eclairs=()=>C.eclairs(carnet,jour());
     const {eclairsHtml,eclair}=window.KoreaBoutique;
     function applique(){
-      window.HongdaeDistrict.decorate({...decor(),get costume(){return api.jour()>3&&!carnet.fin?api.costume()?.id:null;}},api.jour());
+      window.HongdaeDistrict.decorate({...decor(),get fini(){return !!carnet.fin;},get costume(){return api.jour()>3&&!carnet.fin?api.costume()?.id:null;}},api.jour());
       window.HongdaeWeather.soiree(api.jour()>3&&!carnet.fin);
     }
     function sauve(){api.saveJson(cle,carnet);applique();api.rafraichir();}

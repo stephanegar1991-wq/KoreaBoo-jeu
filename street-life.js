@@ -100,13 +100,14 @@
   const neckOffset={coat:[.03,.111],tan:[.038,.144],sage:[.035,.119],coal:[.025,.138]};
   const dyes=[null,[1.36,.71,1],[.48,1.36,1.17],[1.55,.72,.56],[.51,.91,1.55],[1.55,1.07,.43]];
   const skins=[null,[.97,.88,.79],[.81,.68,.52],[.55,.42,.36]];
-  function outfit(key,look){
+  // seule : ne teint que la première pose, celle qui sert à la marche articulée. Dix fois moins de travail et de mémoire.
+  function outfit(key,look,seule=false){
     if(!look||!(look.hair||look.skin||look.dye))return texture(key);
     const signature=[key,look.skin,look.hair,look.dye].join('/');
-    if(wardrobe.get(key)?.signature===signature)return wardrobe.get(key).layer;
-    const source=texture(key);
+    if(!seule&&wardrobe.get(key)?.signature===signature)return wardrobe.get(key).layer;
+    const source=texture(key),[px,py,pw,ph]=atlas[key][0];
     const layer=document.createElement('canvas');
-    layer.width=sheets[key].naturalWidth;layer.height=sheets[key].naturalHeight;
+    layer.width=seule?px+pw+2:sheets[key].naturalWidth;layer.height=seule?py+ph+2:sheets[key].naturalHeight;
     const pen=layer.getContext('2d',{willReadFrequently:true});
     pen.drawImage(source,0,0);
     const pixels=pen.getImageData(0,0,layer.width,layer.height),rgb=pixels.data;
@@ -116,6 +117,7 @@
     const moving=key.startsWith('move_'),actor=key.replace(/^move_/,'');
     const long=actor==='coat'||actor==='sage';
     for(const [frame,[x,y,w,h,pivot]] of atlas[key].entries()){
+      if(seule&&frame)break;
       const run=moving&&frame>=12;
       const neck=moving?neckOffset[actor][+run]:actor==='sage'?.023:actor==='tan'&&frame===1?.031:0;
       const crown=moving?(run?.032:.024):.002;
@@ -154,7 +156,7 @@
       }
     }
     pen.putImageData(pixels,0,0);
-    wardrobe.set(key,{signature,layer});
+    if(!seule)wardrobe.set(key,{signature,layer});
     return layer;
   }
   const shelter=(id,amount=1)=>wetness>.02?{rain:{id,amount}}:null;
@@ -345,9 +347,20 @@
   }
   // Guest sheets start on a long stride. Build a planted standing pose
   // with the same articulated limbs as the walkers, including in mirrors.
+  // nom : un spectateur garde son dessin un vingt-cinquième de seconde. Il se penche et respire quand même à chaque image.
+  const spectateurs=new Map();
   function guestPose(ctx,key,x,foot,height,dir,tilt,light,phase,weight){
-    const walkers=window.HongdaeWalkers;
-    const portrait=walkers.pose(texture(key),atlas[key][0],key,phase,0,false,weight);
+    const walkers=window.HongdaeWalkers,source=light?.portrait||texture(key),nom=light?.nom;
+    let portrait,s=nom&&spectateurs.get(nom);
+    if(s&&s.source===source&&lastShot>=s.t&&lastShot-s.t<.04)portrait=s.toile;
+    else{
+      portrait=walkers.pose(source,atlas[key][0],key,phase,0,false,weight);
+      if(nom){
+        if(!s){s={toile:document.createElement('canvas')};s.toile.width=portrait.width;s.toile.height=portrait.height;spectateurs.set(nom,s);}
+        const c=s.toile.getContext('2d');c.clearRect(0,0,s.toile.width,s.toile.height);c.drawImage(portrait,0,0);
+        s.source=source;s.t=lastShot;portrait=s.toile;
+      }
+    }
     return figure(ctx,key,0,x,foot,height,dir,tilt,0,{...light,portrait,poseBox:walkers.box});
   }
   function groove(ctx,key,x,foot,h,dir,beat,light){
@@ -1163,6 +1176,21 @@
     return {key,dir,speed,distance,weight,x:(dir===1?distance:patrol-distance)-200};
   }
 
+  // Une tenue du soir par personne. Elles se préparent une par une dès la fin du jour, avant d'être vues.
+  function tenue(key,look){
+    const id=['soir',key,look.dye,look.hair,look.skin].join('/');
+    if(!pedestrianLooks.has(id)){
+      if(!ready(sheets[key]))return null;
+      pedestrianLooks.set(id,outfit(key,look,true));
+    }
+    return pedestrianLooks.get(id);
+  }
+  function prepareTenues(){
+    const S=window.KoreaPetiteScene;
+    if(!S||shot%12||!climate||climate.day+climate.morning>.6)return;
+    const q=[...S.soir,...S.promeneurs].find(p=>ready(sheets[p.cle])&&!pedestrianLooks.has(['soir',p.cle,p.tenue.dye,p.tenue.hair,p.tenue.skin].join('/')));
+    if(q)tenue(q.cle,q.tenue);
+  }
   function pedestrians(ctx,time,world,h,camera,view,playerFoot,front){
     if(!front){
       cherryVisitors(ctx,h*3*.704,h,time,camera,view);
@@ -1170,9 +1198,18 @@
       photoCustomer(ctx,t,world,camera,view,h);
       const walkingTime=weather()?.walkTime(t)??t;
       const paths=footTraffic.map((_,i)=>itinerary(i,patrol,walkingTime));
+      // Le soir, d'autres promeneurs s'arrêtent entre le club et le métro.
+      prepareTenues();
+      const S=window.KoreaPetiteScene,escale=window.KoreaDemarche?.escale,scene=S?.maintenant();
+      if(S&&escale&&!motion.matches)S.promeneurs.forEach((_,i)=>{
+        const p=S.promenade(i,walkingTime,world,escale);
+        // Chacun garde son numéro, même quand un autre est hors de l'écran : sa marche et sa bulle le suivent.
+        paths.push(p.x>camera-310&&p.x<camera+view+310&&present('promeneur'+i,!!climate&&S.sort(climate))?p:null);
+      });
       const stopX=window.HongdaeBus?.stops.street.x??11186;
       for(let i=0;i<paths.length;i++){
-        const {key,dir,speed,distance,weight,x:raw}=paths[i];
+        if(!paths[i])continue;
+        const {key,dir,speed,distance,weight,x:raw,tenue:look}=paths[i];
         if(raw<camera-310||raw>camera+view+310)continue;
         // Reserve the four club outfits for the queue when passing it.
         const club=3.184*h*3;
@@ -1182,13 +1219,15 @@
         const lane=h*(dir===1 ? .83:.865)+Math.sin(i*17.73)*3.1-avoid*(dir===1?11:22)-(1-weight)*26;
         const shelterGap=ease(1-Math.abs(raw-stopX)/314);
         const cafeGap=ease(1-Math.abs(raw-445)/461);
-        const clearance=Math.max(bypass,shelterGap,cafeGap);
+        // On contourne le public par devant.
+        const publicGap=scene?.public.length>2?ease((560-Math.abs(raw-S.SCENE))/190):0;
+        const clearance=Math.max(bypass,shelterGap,cafeGap,publicGap);
         const laneSafe=lane+clearance*(Math.max(lane,914+16*(i%2))-lane);
         // Preserve the protected queue lane while passing a slower neighbour.
         let sidestep=0;
         for(let j=0;j<paths.length;j++){
           const other=paths[j];
-          if(i===j||dir!==other.dir)continue;
+          if(!other||i===j||dir!==other.dir)continue;
           sidestep+=(i<j?-1:1)*ease(1-Math.abs(raw-other.x)/184);
         }
         const laneFree=laneSafe+Math.tanh(sidestep)*14*(1-clearance*.5);
@@ -1197,13 +1236,14 @@
         enqueue(foot,()=>{
           const light=i%3!==1?shelter(i):null;
           let clothing=light;
-          if((key===playerLook||duplicate) && ready(sheets[key])){
+          if(look)clothing={...light,portrait:tenue(key,look)};
+          else if((key===playerLook||duplicate) && ready(sheets[key])){
             const cacheKey=key+duplicate;
             if(!pedestrianLooks.has(cacheKey))pedestrianLooks.set(cacheKey,outfit(key,{dye:duplicate?4:3,hair:1,skin:0}));
             clothing={...light,portrait:pedestrianLooks.get(cacheKey)};
           }
           // Two of them stop: one listens to the music, the other looks at a window.
-          const listening=key==='coal',lean=weight>.2?0:(1-weight*5)*(listening?.029+.017*Math.sin(t*5.34):-.031+.009*Math.sin(t*1.3));
+          const listening=i>=footTraffic.length||key==='coal'&&S?.guitare()===S?.COIN,lean=weight>.2?0:(1-weight*5)*(listening?.029+.017*Math.sin(t*5.34):-.031+.009*Math.sin(t*1.3));
           marcheur(ctx,'rue'+i,key,x,foot,height,dir,clothing,{bouge:weight>.035,lean});
         });
       }
@@ -1222,10 +1262,11 @@
   }
   const furnishings={plant:load('prop-3'),table:terrace};
   // Le dessin d'un passant de profil, bras le long du corps : tetes.js y découpe son visage.
-  const dessin=(key,image)=>{const poses=atlas[key];return poses&&ready(sheets[key])?{source:image||texture(key),boite:poses[2]||poses[0]}:null;};
+  // Une tenue du soir n'a que la première pose : le visage vient alors de celle-ci.
+  const dessin=(key,image)=>{const poses=atlas[key],debout=poses?.[2];return poses&&ready(sheets[key])?{source:image||texture(key),boite:debout&&!(image&&image.width<debout[0]+debout[2])?debout:poses[0]}:null;};
   window.KoreaStreetLife={ people, dessin, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)),terrace,photographer],
     backstreet, photoRoute, admission, traffic, vehicles, figure, roadLayout, dimensions, placement,
     beginFrame, present, enqueue, parked, walk, marcheur, souple, vire, stand, groove, automobile, riders,
-    drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook,
+    drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook, tenue,
     adultHeight, extraStreet:() => ready(nightclub) ? extension+(window.HongdaeDistrict?.extra||0) : 0 };
 })();

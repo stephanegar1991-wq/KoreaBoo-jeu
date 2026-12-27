@@ -325,7 +325,7 @@
     const l=HongdaeWeather.evening(lastFrame/1000);
     return {jour:chapitre.fini?5:festival.day,rue:scene,fete:festival.day>festivalDays&&!chapitre.fini,
       matin:l.morning>.5,couchant:l.gold>.5&&l.over<.3,nuit:l.night>.5,pluie:l.wet>.12,mouille:l.damp>.15,
-      carnet:chapitre.carnet,etat:id=>chapitre.carnet.secondaires[id],
+      spectacle:KoreaPetiteScene.maintenant().nom,carnet:chapitre.carnet,etat:id=>chapitre.carnet.secondaires[id],
       cherche:id=>availableJournalMissions().some(m=>m.id===id)||chapitre.cherche(id)};
   }
   function faitParler(street,zoom){
@@ -1070,7 +1070,7 @@
     audio.updateAudio({street,walking:player.anim!=='idle'&&player.onGround,running:player.anim==='run',
       phase:player.walk,time:lastFrame/1000,x,residential:!!district,
       room:currentShop?.id,largeur:largeurPiece(),voisin:returnScene,dialogue:KoreaDialogue.actif,transport:street?HongdaeBus.info(scene):null,parapluie:avatar.umbrella>=0&&HongdaeBus.cover>.5,
-      flock:district?.road.flock,concert:questCount()===quests.length&&festival.day>festivalDays,
+      flock:district?.road.flock,concert:KoreaPetiteScene.maintenant().nom==='festival',
       traffic:district?district.road.rider:life.traffic(lastFrame/1000,worldW),
       cars:district?district.road.cars:street?life.vehicles(lastFrame/1000,worldW):[],
       paused:menu.open||sheet.classList.contains('open')});

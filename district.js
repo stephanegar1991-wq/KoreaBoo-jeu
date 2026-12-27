@@ -299,9 +299,9 @@
   }
 
   function festival(c,t,light,shade,glow){
-    const {figure,enqueue}=window.KoreaStreetLife;
-    // La scène se monte à J-2. Les projecteurs, le musicien et le public n'arrivent que le grand soir.
-    const finished=quests>=10&&jour>=4,mounted=quests>=5&&jour>=2;
+    const {figure,enqueue,groove,tenue}=window.KoreaStreetLife,S=window.KoreaPetiteScene,{nom,public:gens}=S.maintenant();
+    // La scène se monte à J-2. Le grand soir est le festival. Les autres jours, petite-scene.js dit qui joue et qui regarde.
+    const finished=nom==='festival',mounted=quests>=5&&jour>=2,joue=nom==='danse'||nom==='guitare';
     draw(c,'district',3,stage,824,330);
     if(mounted){
       const fabric=c.createLinearGradient(0,500,0,810);
@@ -327,22 +327,34 @@
       for(const side of [-1,1]){
         const x=stage+side*144;
         glow(c,x,513,81,73,'#ffd57d',.5+.11*sin(t*2));
-        if(!finished)continue;
-        const dest=stage-side*110+sin(t*1.18)*96;
-        const hue=side>0?'#64e7e9':'#ffb557';
-        window.HongdaeWeather.shaft(c,x,513,dest-x,327,166,hue,.65);
-        glow(c,dest,800,97,11,hue,.43);
-        registerLight(dest,hue,.068,147);
+        if(!finished&&!(joue&&light.night>.05))continue;
+        // Le grand soir, les faisceaux balaient la scène. Un soir ordinaire, ils restent sur la personne qui joue.
+        const dest=finished?stage-side*110+sin(t*1.18)*96:stage-side*46+sin(t*.5+side)*14;
+        const hue=side>0?'#64e7e9':'#ffb557',force=finished?1:.7*light.night;
+        window.HongdaeWeather.shaft(c,x,513,dest-x,327,166,hue,.65*force);
+        glow(c,dest,800,97,11,hue,.43*force);
+        registerLight(dest,hue,.068*force,147);
       }
     }
     if(mounted)window.KoreaScene?.rue(c,stage,t,decor);
-    if(finished&&decor?.costume)window.KoreaScene.troupe(c,stage,787,186,t,decor.costume);else dancer(c,t,mounted,finished);
+    if(joue&&!mounted)glow(c,stage,798,176,17,'#ffc987',.3*light.night);
+    if(finished&&decor?.costume)window.KoreaScene.troupe(c,stage,787,186,t,decor.costume);else if(finished||nom==='danse')dancer(c,t,mounted,finished);
+    if(nom==='guitare')window.HongdaeBlock.guitariste(c,t,stage-(mounted?10:52),794,192,light.night>.05?{color:'#ffd886',alpha:.07*light.night}:null,false);
     if(finished){
       const beat=t*2.68;
       figure(c,'busker',Math.floor(t*5.36)%6,stage-62,794,184,1,sin(beat)*.017,0,{color:'#ffd886',alpha:.085},false);
     }
-    const crowd=finished?6:quests>=7?2:1;
-    for(let i=0;i<crowd;i++){
+    // Le public d'un petit spectacle suit la danse, ou se balance avec la guitare.
+    for(const [i,p] of gens.entries()){
+      const x=stage+p.dx,y=869+(i%3)*13,h=185+(i*7)%21,dir=p.dx<0?1:-1,temps=S.cadence(nom,t)-i*.19;
+      const key=p.cle||['lilac','denim','rose','olive'][p.attente],image=p.cle&&tenue(p.cle,p.tenue);
+      enqueue(y,()=>{
+        window.KoreaPassants?.vu('public'+i,x,y,h,{key,image});
+        if(p.cle)groove(c,p.cle,x,y,h,dir,temps,{portrait:image,nom:'public'+i});
+        else figure(c,'waiting',p.attente*2+Number(sin(t*.61+i*2.3)>.55),x,y,h,dir,.016*sin(temps),1.2*sin(temps)**2);
+      });
+    }
+    for(let i=0;finished&&i<6;i++){
       const x=stage+[-343,332,-239,236,-150,133][i],y=869+(i%3)*13;
       enqueue(y,()=>figure(c,'waiting',i*2+Number(sin(t*2.68+i)>.46),x,y,185+(i*7)%21,i%2?1:-1,.022*sin(t*2.68+i),1.7*sin(t*2.68+i)**2));
     }
@@ -366,6 +378,7 @@
   function activities(c,t,camera,view,light,shade,glow){
     const visible=(x,r=220)=>x+r>camera&&x-r<camera+view;
     const {enqueue,figure}=window.KoreaStreetLife;
+    window.KoreaPetiteScene.suit(t,light,{jour,festival:quests>=10&&jour>=4&&!decor?.fini,camera,vue:view});
     c.save();
     const stopX=window.HongdaeBus?.stops.street.x??11186;
     const signs=Object.values(window.KoreaSigns?.byId||{}).map(({panel,rect,color})=>[(panel+rect[0]+rect[2]/2)*3240,color,rect[2]*3240*.33]);

@@ -93,6 +93,16 @@
     {t:'On m’a dit que le DJ avait un nouveau disque.',de:'file',si:c=>c.etat('soiree')==='fait'},
     {t:'La troupe d’abord, le Moon ensuite. Quelle soirée !',de:'file',j:[4]},
 
+    // Le public de la petite scène. spectacle : danse ou guitare.
+    {t:'Regarde ses pieds. Pas un bruit, et toujours sur le temps.',de:'public',si:c=>c.spectacle==='danse'},
+    {t:'Elle danse ici presque chaque jour. Je fais un détour exprès.',de:'public',si:c=>c.spectacle==='danse'},
+    {t:'J’essaie de retenir le pas. J’en suis au deuxième.',de:'public',si:c=>c.spectacle==='danse'},
+    {t:'Je devais juste passer. Ça fait trois chansons que je reste.',de:'public',si:c=>c.spectacle==='guitare'},
+    {t:'D’habitude, il joue devant RESPAWN. Ici, on l’entend mieux.',de:'public',si:c=>c.spectacle==='guitare'},
+    {t:'Chut… C’est ma préférée.',de:'public',si:c=>c.spectacle==='guitare'},
+    {t:'Un spectacle sur le chemin du retour. C’est pour ça que j’aime Hongdae.',de:'public',si:c=>c.nuit},
+    {t:'Encore une, et on va au Moon. Promis.',de:'public',si:c=>c.nuit},
+
     // Indices · missions principales
     {indice:'cafe',t:'Yuna ouvre toujours la première, au Sakura Café.',ou:'street'},
     {indice:'arcade',t:'Ça danse au Dream Dance Studio ! Passe voir, la porte est ouverte.',ou:'street'},
@@ -148,8 +158,8 @@
   // street-life.js signale chaque piéton dessiné. bulle.js dessine la bulle : elle suit la personne qui parle, montre son visage
   // et ne couvre ni un autre visage, ni un panneau, ni un bouton.
   const vus=new Map(),dites=new Set(),repos=new Map();
-  const famille=id=>/^(laisse|photographe|modele)$/.exec(id)?.[0]||(/^file\d/.test(id)?'file':'passant');
-  const parlant=/^(rue\d|maison\d|file\d|laisse$|photographe$|modele$|cliente-photo$)/;
+  const famille=id=>/^(laisse|photographe|modele)$/.exec(id)?.[0]||(/^(file|public)\d/.exec(id)?.[1]||'passant');
+  const parlant=/^(rue\d|maison\d|file\d|public\d|laisse$|photographe$|modele$|cliente-photo$)/;
   let bulle=null,parle=null,prochaine=5,rueAvant=null,avantT=0;
   // habit : {key, image}, le dessin que porte cette personne, pour montrer le même visage.
   function vu(id,x,pied,hauteur,habit){vus.set(id,{x,pied,hauteur,habit});}
