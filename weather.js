@@ -213,7 +213,8 @@
   function sunPoint(cam,w,l,top=skyTop){
     return [w*(.17+.54*l.sunPath+.029*(.5-cam/7000)),top+105-56*sin(l.sunPath*PI)];
   }
-  function sky(c,cam,w,t,l,cloud){
+  // « zone » : le haut et le bas du ciel visible, quand il descend plus bas que dans la grande rue (parc-rue.js).
+  function sky(c,cam,w,t,l,cloud,zone){
     lampSources.clear();
     const transform=c.getTransform();
     skyTop=-transform.f/transform.d;
@@ -221,9 +222,9 @@
     c.save();
     function wash(a,hi,mid,lo){
       if(a<.001)return;
-      const g=c.createLinearGradient(0,-153,0,415);
+      const g=c.createLinearGradient(0,zone?zone.haut:-153,0,zone?zone.bas:415);
       g.addColorStop(0,hi);g.addColorStop(.50,mid);g.addColorStop(1,lo);
-      c.fillStyle=g;c.globalAlpha=a;c.fillRect(0,-170,w,640);
+      c.fillStyle=g;c.globalAlpha=a;c.fillRect(0,zone?zone.haut:-170,w,zone?zone.bas-zone.haut+60:640);
     }
     wash(.68*day+.42*morning,'#287dc0','#83d2f7','#fff2c277');
     wash(.35*morning,'#637eca','#ffc391','#ffd49300');
@@ -234,17 +235,17 @@
     wash(.68*over,'#19324c','#496781','#51627790');
     wash(.45*over*night,'#040c26','#0a1a39','#1c295900');
     c.globalAlpha=1;
-    const mx=w*(.695-.135*cam/14256),my=skyTop+64;
+    const mx=w*(.695-.135*cam/14256),my=skyTop+64,bas=zone?zone.haut+170:0;
     if(night>.02){
       c.globalAlpha=night*(1-over)**2;
       for(let i=0;i<152;i++){
-        const x=rand(i)*3600-.04*cam,y=rand(i+182)*369-164;
+        const x=rand(i)*3600-.04*cam,y=rand(i+182)*369-164+bas;
         if((x-mx)**2+(y-my)**2<3400)continue;
         orb(c,x,y,.5+rand(i+33)*1.45,'rgba(250,248,235,'+(.61+.26*sin(t*.73+i*12))+')');
       }
       const q=((t+28)%96)/1.4;
       if(q<1&&!motion.matches){
-        c.globalAlpha*=sin(q*PI);const x=w*(.17+.28*q),y=-128+154*q;
+        c.globalAlpha*=sin(q*PI);const x=w*(.17+.28*q),y=-128+154*q+bas;
         const streak=c.createLinearGradient(x-157,y-39,x,y);
         streak.addColorStop(0,'#e1faff00');streak.addColorStop(1,'#fffdec');
         c.strokeStyle=streak;c.lineWidth=2;c.beginPath();c.moveTo(x-157,y-39);c.lineTo(x,y);c.stroke();
@@ -252,16 +253,16 @@
     }
     celestial(c,cam,w,l,skyTop);
     if(l.arc>.01){
-      const x=w*.66,y=612,r=681,g=c.createRadialGradient(x,y,r-43,x,y,r+15);
+      const x=w*.66,y=612+bas,r=681,g=c.createRadialGradient(x,y,r-43,x,y,r+15);
       ['#b2a1ff00','#a77bfe','#7caaff','#8ffcca','#ffe896','#ffa989','#f86a6100'].forEach((col,i)=>g.addColorStop(i/6,col));
-      c.globalAlpha=l.arc*.48;c.globalCompositeOperation='screen';c.fillStyle=g;c.fillRect(0,-158,w,553);c.globalCompositeOperation='source-over';
+      c.globalAlpha=l.arc*.48;c.globalCompositeOperation='screen';c.fillStyle=g;c.fillRect(0,-158+bas,w,553);c.globalCompositeOperation='source-over';
     }
     if(cloud.complete&&cloud.naturalWidth){
       for(let row=0;row<2;row++){
         const size=row?1286:879;
         const drift=cam*(.081+.026*row)-t*(7+row*6);
         for(let i=Math.floor(drift/size)-1;i*size<drift+w;i++){
-          const x=i*size-drift,y=-202+rand(i+row*8)*150+row*36+sin(t*.19+i)*wind*5;
+          const x=i*size-drift,y=-202+rand(i+row*8)*150+row*36+sin(t*.19+i)*wind*5+bas;
           const draw=(mode,a)=>{if(a>.004){c.globalAlpha=a;c.drawImage(cloudArt(cloud,mode),x,y,size*1.29,size*(.21+row*.025));}};
           draw(0,(day+morning)*.38*(1-over));draw(3,.28*gold*(1-over));
           draw(1,.22*night*(1-over));draw(2,over*(.69+.14*row)*(1-.39*night));

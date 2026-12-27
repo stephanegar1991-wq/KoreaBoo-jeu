@@ -75,11 +75,10 @@
   // end within the foliage, not on architecture or the pavement.
   const anchors=[
     [109,226,31,78,2],[409,293,22,32,1.4],[587,302,31,16,1.4],[733,189,34,11,1.1],
-    [521,511,36,16,1.5],[836,526,24,12,1.3],[905,296,20,101,2],[940,539,16,15,1.3],
-    [993,308,30,17,1.6],[1187,300,15,22,1.3],[1392,100,34,16,1.6],[1587,289,32,17,1.3],
+    [521,511,36,16,1.5],[836,526,24,12,1.3],[940,539,16,15,1.3],
+    [993,308,30,17,1.6],[1187,300,15,22,1.3],[1587,289,32,17,1.3],
     [1741,520,20,18,1.5],[2177,251,12,57,1.3],[2205,523,36,23,2],
-    [2454,533,37,23,1.7],[2626,245,65,87,2.3],[2701,347,74,72,2.2],[2899,315,84,59,2.9],
-    [2955,510,61,34,2.4],[3070,306,39,66,2.4],[3366,240,41,37,2],[3432,520,17,30,1.6],
+    [2454,533,37,23,1.7],[3070,306,39,66,2.4],[3366,240,41,37,2],[3432,520,17,30,1.6],
     [3612,267,34,18,1.5],[3930,258,20,22,1.6],[4041,281,23,35,1.6],[4247,453,27,13,1.2],
     [4532,341,87,34,2.3],[4776,389,25,29,1.6],[326,252,11,29,.48],
     [154,411,46,6,.42],[3239,414,72,6,.43]
@@ -120,10 +119,9 @@
     return [people,foliage,coureurs,voisins,...road.resources()];
     };
     const pieces=anchors.map(([x,y,w,h,power])=>({x,y,w,h,power}));
-    // Les arbres, les vignes et les fleurs de la librairie et de la fleuriste.
+    // Les vignes et les fleurs de la librairie et de la fleuriste. Les arbres du parc bougent dans parc-rue.js.
     const passage=ResidentialBlocks.passage;
-    const buissons=[[38,222,36,72,2],[82,318,17,26,1.4],[34,480,34,30,1.6],[78,505,22,22,1.4],[722,196,72,62,2.4],[812,182,58,60,2.3],
-      [676,356,42,40,1.7],[690,506,50,24,1.7],[815,506,38,24,1.8],[128,222,18,30,1.2],[392,250,20,44,1.4],[593,512,26,23,1.5],
+    const buissons=[[34,480,34,30,1.6],[78,505,22,22,1.4],[690,506,50,24,1.7],[815,506,38,24,1.8],[128,222,18,30,1.2],[392,250,20,44,1.4],[593,512,26,23,1.5],
       [946,146,34,34,1.3],[1312,140,24,36,1.3],[1012,275,60,14,1],[1272,275,60,14,1],[1022,532,24,18,1.1],[1280,520,40,22,1.1]
     ].map(([x,y,w,h,power])=>({x:x+passage.origine,y,w,h,power}));
     let original,ombre=0;
@@ -491,19 +489,19 @@
       if(see(2792,348)&&present('date',l.wet<.24&&l.late<.63)){
         c.save();
         const a=t/5.6,f=Math.floor(a+.13)%6;
-        shade(c,2690,558,30);
-        KoreaStreetLife.figure(c,'benchdate',f,2690,558,87,1,.005*sin(t*1.8),0,
+        // Le banc de l'entrée du parc : le couple y est assis, les pieds devant.
+        const banc=KoreaParc.entree.banc-1406;
+        shade(c,banc,579,30);
+        KoreaStreetLife.figure(c,'benchdate',f,banc,580,87,1,.005*sin(t*1.8),0,
           {alpha:l.night*.21,color:'#503f56'},false);
-        if(present('reader',sun>.25)){
-          shade(c,2874,559,17);
-          person(c,1,2874,559,86,l.over*.44,.009*sin(t*1.7),-1);
+        if(sun>.25){
           const feeding=event(t,69,2,31,2);
           if(present('feeder',feeding>.05)){
             c.save();
-            shade(c,2761,557,14);person(c,0,2777,557,97,.18,.016*sin(t*2.7));
+            shade(c,2811,586,14);person(c,0,2811,586,112,.10,.016*sin(t*2.7));
             if(feeding>.45)for(let i=0;i<5;i++){
               const u=phase(t*.87+i*.13);
-              oval(c,2800+u*(15+6*i),491+65*u*u,1,.76,'#eab16e');
+              oval(c,2837+u*(15+6*i),510+74*u*u,1,.76,'#eab16e');
             }
             c.restore();
           }
@@ -515,11 +513,11 @@
         const a=phase(t+i*.44+1,19+i*.23),take=ease((a-10)/3.2),land=1-ease((a-15)/3.3);
         const leave=ease((retreat-.024*i)/.9);
         const h=leave+(1-leave)*take*land;
-        const x=2810+i*14+sin(t*.87+i*4)*6+h*(87+31*i)+leave*295;
-        const y=560+i%3*8-h*(136+i*17)-leave*690;
+        const x=2852+i*13+sin(t*.87+i*4)*6+h*(87+31*i)+leave*295;
+        const y=583+i%3*5-h*(136+i*17)-leave*690;
         if(y< -215)continue;
         if(i===2)road.state.flock={x:(x+1406)*scale,level:(1-retreat)*sun*(.78+.22*l.morning),flying:h>.25};
-        c.save();c.globalAlpha*=1-h;shade(c,x,560+i%3*8,6);c.restore();
+        c.save();c.globalAlpha*=1-h;shade(c,x,583+i%3*5,6);c.restore();
         HongdaeWeather.litPose(c,x,y+5,38,27,q=>{
           q.translate(x,y);q.scale(i%2?-1:1,1);
           q.rotate((1-h)*.42*max(0,sin(t*4.4+i*21))**5);
@@ -628,16 +626,30 @@
         life.marcheur(c,i?'maison'+i:'laisse',key,x*scale,foot,h*scale,dir,light);
         c.restore();
     }
-    function runner(c,t,l,ground,left,right){
-      // A runner moves behind the flower beds, visible on the garden path.
-      const d=phase(t+3,22.7)*146,x=2380+d;
-      if(x>2525&&x<3040&&right>2540&&left<3020&&present('runner',l.wet<.4&&l.night<.78)){
-        c.save();
-        // The garden path disappears behind the benches on both sides.
-        c.translate(0,ground-pathY*scale);c.scale(scale,scale);
-        c.clip(path('M2580 423H2980V470L2890 470L2840 486L2822 501L2817 540H2760L2737 492L2672 484L2579 479Z'));
-        HongdaeWeather.litPose(c,x,534,162,100,q=>jog(q,x,534,88,1,2,d/(88*1.19)),(x+1406)*scale,false,.5);
-        c.restore();
+    // Sur la promenade du parc, à une vingtaine de mètres derrière les maisons : deux coureurs, des promeneurs, une lectrice.
+    // Chacun avance à sa vraie vitesse dans le parc. La perspective de parc-rue.js le rend petit et lent.
+    const allures=new Map(),long=13500,debut=-3600;
+    const promeneurs=[[0,1,214,1100],[1,-1,196,7400],['olive',1,86,5200],['denim',-1,80,2600],['lilac',-1,85,9300],['rose',1,78,12100]];
+    function promenade(c,l,eye,left,right){
+      const P=KoreaParc,t=l.time,k=P.plans.promeneurs.k,[a,b]=P.portee(k,eye,left,right),loin=-1e6;
+      c.save();P.dans(c,k,eye);
+      for(const [qui,dir,vite,depart] of promeneurs){
+        const d=phase(t*vite+depart,long),x=dir>0?debut+d:debut+long-d;
+        if(x<a-90||x>b+90||!present('parc'+qui,l.wet<.18&&l.night<(typeof qui==='number'?.78:.92)))continue;
+        shade(c,x,580,15);
+        if(typeof qui==='number')HongdaeWeather.litPose(c,x,580,162,124,q=>jog(q,x,580,120,dir,qui?1:2,d/(120*1.19)),loin,false,.5);
+        else{
+          // Les pieds sont posés à zéro : la rue ne prête ni ses lampes ni ses parapluies à quelqu'un d'aussi loin.
+          c.save();c.translate(0,580);c.scale(1/scale,1/scale);
+          KoreaStreetLife.marcheur(c,qui,qui,x*scale,0,118*scale,dir,{alpha:.44*l.night+.1*l.over,color:'#27305a'},{carnet:allures,muet:true});
+          c.restore();
+        }
+      }
+      c.restore();
+      const banc=P.bancs.find(o=>o.cote>0),place=P.plans.mobilier.k,[g,h]=P.portee(place,eye,left,right);
+      if(banc.X>g-60&&banc.X<h+60&&present('reader',l.wet<.24&&l.night<.75)){
+        c.save();P.dans(c,place,eye);
+        person(c,1,banc.X-26,581,86,unit(l.night*.6+l.over*.3),.009*sin(t*1.7),-1);c.restore();
       }
     }
     // Une grand-mère balaie les pétales devant le hanok pendant que sa petite-fille souffle des bulles.
@@ -775,7 +787,6 @@
         // is split at the bookshop and florist.
         StreetGlass.homes(c,left-delta,right-left,l,panorama);
         c.restore();
-        if(!quiet)runner(c,t,l,ground,lo,hi);
         c.translate(0,ground-pathY*scale);c.scale(scale,scale);
         if(!quiet){garden(c,t,l,visible);pets(c,t,l,visible);details(c,t,l,visible)}
         neighbours(c,t,l,visible);
@@ -802,7 +813,7 @@
       if(!road.state.cars.length&&!road.state.rider)return;
       c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);road.draw(c,l,cam/scale,(cam+view)/scale,true);c.restore();
     }
-    return {road:road.state,breeze,behind,ahead,front,resources};
+    return {road:road.state,breeze,promenade,behind,ahead,front,resources};
   }
   window.ResidentialLife={create};
 })();

@@ -10,7 +10,7 @@
   const west=block('commerces-ouest-printemps',881,1961,680,722,0);
   const east=block('commerces-est-printemps',1334,1474,862,928,-4);
   const inserts=[west,east];
-  // Dream Books et Bloom & Love, avec leurs arbres : un seul dessin entre Sodam et le parc.
+  // Dream Books et Bloom & Love : un seul dessin entre Sodam et l’entrée du parc.
   // « debut » : sa place dans la rue. « recul » : les maisons sont poussées vers la droite, pour que la fleuriste
   // touche le parc ; « origine » est le zéro du dessin dans la rue. Les deux noms sont posés par residential-details.js.
   const recul=28;
@@ -59,161 +59,20 @@
     c.restore();
   }
 
-  function skyline(c,b){
-    // Recess the cropped foreground maple boughs behind the roof silhouettes.
-    const sky=c.createLinearGradient(0,0,0,140);
-    sky.addColorStop(0,b===west?'#a9d0fd':'#add2fc');
-    sky.addColorStop(.55,b===west?'#b7d8fd':'#b5d6fd');
-    sky.addColorStop(1,b===west?'#d1eafe':'#beddfb');
-    c.save();c.fillStyle=sky;c.translate(0,b.top);c.scale(b.ratio,b.ratio);
-    const silhouettes=b===west?[
-      [0,0,455,0,452,74,323,79,252,116,209,152,115,148,0,159],
-      [1744,0,1964,0,1964,145,1896,147,1893,83,1879,54,1870,52,1744,45]
-    ]:[
-      [0,0,368,0,361,27,281,31,278,85,188,89,158,99,113,91,36,117,0,128],
-      [1100,0,1478,0,1478,170,1458,156,1449,165,1413,143,1360,135,1291,113,1185,87]
-    ];
-    for(const shape of silhouettes){
-      c.beginPath();c.moveTo(shape[0],shape[1]);
-      for(let i=2;i<shape.length;i+=2)c.lineTo(shape[i],shape[i+1]);
-      c.closePath();c.fill();
-    }
-    c.restore();
-  }
-  // Deux dessins d'arbres se rejoignent sous des touffes de feuilles, prises dans leur propre feuillage.
-  // Le hasard est toujours le même : chaque côté du raccord dessine la moitié des mêmes touffes.
-  function couture(c,x,source,zone,debut,fin,graine){
-    let n=graine;const hasard=()=>(n=n*16807%2147483647)/2147483647;
-    for(let y=debut;y<fin;y+=8)for(let i=0;i<3;i++){
-      const r=6.5+5.5*hasard(),cx=x+(i<2?(hasard()-.5)*5:(hasard()-.5)*25),cy=y+hasard()*8,tour=hasard()*6.3;
-      // Sans zone, chaque touffe copie le feuillage voisin, à sa propre hauteur : fleurs, ombres et branches se suivent.
-      const [sx,sy,sw,sh]=zone||[2,cy-1.7*r-7,3.4*r+30,3.4*r+14];
-      const u=sx+hasard()*(sw-3.4*r),v=sy+hasard()*(sh-3.4*r),touffe=new Path2D();
-      touffe.ellipse(cx,cy,r*.86,r*.74,tour,0,7);
-      for(let k=0;k<8;k++){
-        const a=tour+k*.785+.3*hasard(),d=r*(.78+.3*hasard()),lx=cx+d*Math.cos(a),ly=cy+d*Math.sin(a)*.9;
-        touffe.moveTo(lx,ly);touffe.ellipse(lx,ly,r*.46,r*.2,a+.5,0,7);
-      }
-      c.save();c.translate(.6,1.8);c.fillStyle='#17301a4a';c.fill(touffe);c.restore();
-      c.save();c.clip(touffe);c.drawImage(source,u,v,3.4*r,3.4*r,cx-1.7*r,cy-1.7*r,3.4*r,3.4*r);c.restore();
-    }
-  }
-  const raccords={
-    animalerie:(c,x,original)=>couture(c,x,original,[908,122,104,104],114,470,47)
-  };
-  // Entre Sodam et la librairie, un seul bosquet va d'un mur à l'autre : celui qui sépare les deux boutiques, vu dans
-  // l'autre sens. Le bord des deux morceaux de rue tombe au milieu d'un même dessin, il ne peut pas se voir.
-  // zero : où tombe le bord gauche de la librairie.
-  const lisiere=57;
-  function bosquet(c,zero){
-    const large=150+recul+lisiere;
-    c.save();c.translate(zero,0);c.scale(-1,1);c.drawImage(passage.image,570,0,large,629,-150,0,large,629);c.restore();
-  }
-  function bosquetSodam(c,w){
-    const a=document.createElement('canvas');a.width=lisiere;a.height=599;
-    const q=a.getContext('2d');bosquet(q,lisiere+recul);
-    // Une ombre légère au pied du mur : les feuilles passent derrière lui, elles ne s'arrêtent pas contre lui.
-    const ombre=q.createLinearGradient(0,0,13,0);ombre.addColorStop(0,'#0d1f1c6b');ombre.addColorStop(1,'#0d1f1c00');
-    q.fillStyle=ombre;q.fillRect(0,168,13,412);
-    // Au-dessus des arbres, le ciel de Sodam devient peu à peu celui de la librairie. En bas, le trottoir reprend.
-    q.globalCompositeOperation='destination-out';
-    const ciel=q.createLinearGradient(0,0,46,0);ciel.addColorStop(0,'#000');ciel.addColorStop(1,'#0000');q.fillStyle=ciel;q.fillRect(0,0,46,92);
-    const sol=q.createLinearGradient(0,583,0,599);sol.addColorStop(0,'#0000');sol.addColorStop(1,'#000');q.fillStyle=sol;q.fillRect(0,583,lisiere,16);
-    c.save();c.translate(w-lisiere,0);c.beginPath();
-    c.moveTo(0,0);for(const [x,y] of [[lisiere,0],[lisiere,599],[7,599],[7,541],[9,536],[9,526],[4,520],[0,514]])c.lineTo(x,y);
-    c.closePath();c.clip();c.drawImage(a,0,0);c.restore();
-  }
-  // Les deux bords du parc, dessinés sur le grand panorama. À gauche, le toit de la fleuriste déborde devant les arbres.
-  function parc(c,original){
-    c.drawImage(passage.image,1378,117,12,20,881,117,12,20);
-    c.save();c.beginPath();c.rect(881,0,453,580);c.clip();raccords.animalerie(c,1334,original);c.restore();
-  }
-  // Le ciel de deux dessins n'a jamais tout à fait le même bleu : celui du voisin se fond peu à peu, de x1 vers x0.
-  // Une seule colonne de ciel pur suffit, prise au-dessus de ses arbres et de ses fils.
-  function cielVoisin(c,source,colonne,pur,x0,x1,zone){
-    const large=Math.abs(x1-x0),a=document.createElement('canvas');a.width=large;a.height=pur+30;
-    const q=a.getContext('2d');q.drawImage(source,colonne,0,1,pur,0,0,large,pur);q.drawImage(source,colonne,pur-2,1,1,0,pur,large,30);
-    q.globalCompositeOperation='destination-out';
-    const g=q.createLinearGradient(x0<x1?0:large,0,x0<x1?large:0,0);g.addColorStop(0,'#000');g.addColorStop(.75,'#0000');q.fillStyle=g;q.fillRect(0,0,large,a.height);
-    c.save();c.clip(new Path2D(zone));c.drawImage(a,Math.min(x0,x1),0);c.restore();
-  }
-  function gardenEdges(c,b,original){
-    const w=b.width;
-    // Feather the new tree line into the existing foliage, retaining the
-    // original planter's end stones and the profile of the brick villa.
-    function feather(right,size,y,h,mirror){
-      c.save();
-      const f=c.createLinearGradient(0,0,size,0);
-      f.addColorStop(0,'#000');f.addColorStop(1,'#0000');
-      if(right){c.translate(w,0);c.scale(-1,1)}
-      c.fillStyle=f;c.globalCompositeOperation='destination-out';c.fillRect(0,y,size,h);
-      c.globalCompositeOperation='destination-over';
-      if(mirror){c.scale(-1,1);c.drawImage(original,b.cut-size,y,size,h,-size,y,size,h)}
-      else c.drawImage(original,b.cut,y,size,h,0,y,size,h);
-      c.restore();
-    }
-    if(b===west){
-      bosquetSodam(c,w);
-    }else{
-      cielVoisin(c,original,1330,92,74,0,'M0 0H74V56L50 63L30 68L20 73V97L10 104L0 106Z');
-      cielVoisin(c,original,1338,88,w-60,w,'M'+(w-60)+' 0H'+w+'V92H'+(w-60)+'Z');
-      raccords.animalerie(c,0,original);
-      // Les vrais arbres de la maison de briques dépassent en touffes pleines devant le restaurant, sans voile transparent.
-      const large=26,bas=350,a=document.createElement('canvas');a.width=large;a.height=bas;
-      const q=a.getContext('2d');let n=83;const hasard=()=>(n=n*16807%2147483647)/2147483647;
-      q.fillRect(large-5,0,5,bas);
-      for(let y=2;y<bas;y+=5)for(let i=0;i<3;i++){
-        const u=hasard()**1.6,r=3.4+3.2*hasard()*(1-u);
-        q.beginPath();q.ellipse(large-4-u*(large-11),y+5*hasard(),r*1.3,r*.8,3.1*hasard(),0,7);q.fill();
-      }
-      q.globalCompositeOperation='source-in';q.drawImage(original,b.cut-large,122,large,bas,0,0,large,bas);
-      c.save();c.shadowColor='#14281870';c.shadowBlur=2;c.shadowOffsetX=-1;c.drawImage(a,w-large,122);c.restore();
-      feather(true,16,470,110,true);
-      c.save();c.beginPath();c.moveTo(0,476);c.lineTo(13,482);c.lineTo(15,501);
-      c.lineTo(10,519);c.lineTo(26,532);c.lineTo(32,545);c.lineTo(32,578);
-      c.lineTo(0,579);c.closePath();c.clip();
-      c.drawImage(original,1334,476,34,104,0,476,34,104);c.restore();
-    }
-  }
-
-  // Les fils passent derrière les deux maisons et rejoignent ceux des voisins à la même hauteur.
-  const ciel=new Path2D('M-28 0H1378V629H-28Z M84 172L148 91H570L632 172V580H84Z M874 118H891V97H1338V118H1378V580H874Z');
-  const bois=new Path2D('M-28 0H150V88L84.5 171.5L97.4 173V629H-28Z');
-  function paintPassage(c,original){
-    const w=passage.width;
-    c.save();c.translate(recul,0);
-    c.drawImage(passage.image,0,0,w,629);
-    c.save();c.clip(bois);bosquet(c,0);c.restore();c.restore();
-    streetSurface(c,passage,original);cielVoisin(c,original,884,110,w-39,w,'M0 0H1406V118H0Z');
-    c.save();c.translate(recul,0);c.clip(ciel,'evenodd');c.translate(-recul,0);
-    [114,117.5,132.5].forEach((y,i)=>{
-      c.lineWidth=i?1.05:1.45;c.strokeStyle=i?'#382e2cb8':'#372c2ada';c.beginPath();c.moveTo(0,y);
-      for(const [a,b] of [[0,355],[355,1150],[1150,w]])c.quadraticCurveTo((a+b)/2,y+(b-a)*.03,b,y);
-      c.stroke();
-    });
-    c.restore();
-  }
+  // Les maisons sont découpées : derrière elles, on voit le vrai parc et le vrai ciel, peints par parc-rue.js.
   function paint(c,b,original){
-    if(b===passage)return paintPassage(c,original);
     const {image,width:w,threshold,kerb,top}=b;
-    const sw=image.naturalWidth;
-    // Keep windows, signs and doors in the same proportions as their source.
-    c.drawImage(image,0,0,sw,threshold,0,top,w,580-top);
-    c.drawImage(image,0,threshold,sw,kerb-threshold,0,580,w,49);
+    if(b===passage)c.drawImage(image,recul,0,w,629);
+    else{
+      // Keep windows, signs and doors in the same proportions as their source.
+      const sw=image.naturalWidth;
+      c.drawImage(image,0,0,sw,threshold,0,top,w,580-top);
+      c.drawImage(image,0,threshold,sw,kerb-threshold,0,580,w,49);
+    }
     streetSurface(c,b,original);
-    skyline(c,b);
-    gardenEdges(c,b,original);
-    // The power lines meet the two ends of the cut at identical heights.
-    const wire=b===west?[114,117.5,132.5]:[96.5,107,117.5,134];
-    c.save();
-    wire.forEach((y,i)=>{
-      c.lineWidth=i===0?1.45:1.05;
-      c.strokeStyle=i===0?'#372c2ada':'#382e2cb8';
-      c.beginPath();c.moveTo(0,y);
-      c.quadraticCurveTo(w*.48,y+24+i*6,w,y);c.stroke();
-    });
-    c.restore();
   }
+  // Le toit de la fleuriste déborde un peu devant l'entrée du parc : ce petit bout appartient au dessin voisin.
+  const auvent=c=>c.drawImage(passage.image,1378,117,12,20,881,117,12,20);
 
   function lighting(c,b,{wash,glazing,down,paving,late}){
     // Work on the native facade grid for exact jambs and mullions.
@@ -335,5 +194,5 @@
     if(b===east&&x>=826)return '#ffb462';
     return '#ffc586';
   }
-  window.ResidentialBlocks={inserts,passage,places,paint,parc,lighting,temperature,addedWidth:homes};
+  window.ResidentialBlocks={inserts,passage,places,paint,auvent,lighting,temperature,addedWidth:homes};
 })();

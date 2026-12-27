@@ -107,30 +107,13 @@
     for(const x of [632,678,724]){wash(x,354,54,18,.72,'#ffe2b4');wash(x,378,52,13,.5,'#ffe2b4');}
     paving(668,578,150,60,.62);
 
-    // Garden. Preserve the painted luminous glass. Small local scatter and
-    // separate pools on the path, leaves, wooden slats and raised planters.
-    for(const [x,y,side] of [[70,312,1],[961,383,1],[1284,383,-1]]){
-      wash(x,y,39,48,.3);
-      wash(x,y,13,18,1,'#ffecb6');
-      glazing([[x-8,x+8]],[[y-11,y+10]],x,y,18,22,1,'#ffffe9');
-      wash(x+side*24,y+34,49,94,.22,'#ffcb83',-side*.46);
-    }
+    // La lampe du poteau, à l'entrée de la rue.
+    wash(70,312,39,48,.3);wash(70,312,13,18,1,'#ffecb6');
+    glazing([[62,78]],[[301,322]],70,312,18,22,1,'#ffffe9');wash(94,346,49,94,.22,'#ffcb83',-.46);
     wash(84,340,36,49,.28);paving(65,595,88,37,.27);
-    wash(1167,430,8,10,.88,'#ffebc4');
-    wash(1166,469,39,12,.23);
-    wash(942,483,74,63,.58,'#ffce87',.19);
-    wash(1292,492,77,64,.55,'#ffca90',-.12);
-    wash(992,414,49,77,.19,'#ffba63',-.6);
-    wash(1257,427,57,79,.21,'#ffd092',.55);
-    within([998,577,1010,558,1069,543,1094,508,1142,510,1161,542,1223,557,1239,579],()=>{
-      wash(1044,563,105,50,.41);wash(1191,560,94,51,.34);
-    });
-    for(const [x,side] of [[979,1],[1254,-1]]){
-      within([x,504,x+side*71,502,x+side*77,527,x+side*91,534,x+side*10,535],
-        ()=>wash(x,501,104,52,.67,'#ffd193'));
-      wash(x-side*9,539,49,26,.22);
-      paving(x-side*15,579,89,33,.19);
-    }
+    // L'entrée du parc : ses deux lampadaires éclairent les fleurs de la jardinière et le trottoir.
+    wash(942,483,74,63,.58,'#ffce87',.19);wash(970,539,49,26,.22);
+    paving(964,579,89,33,.19);paving(1269,579,89,33,.19);
 
     // Brick villa. The canopy blocks light above the porch lamp.
     glazing([[1369,1400],[1405,1433],[1437,1467]],[[184,248]],
@@ -172,7 +155,15 @@
     // bright copy over the illustration. Black strokes always stay black.
     c.globalCompositeOperation='multiply';
     c.drawImage(panel.day,0,0);
+    // Entre les maisons, rien : la nuit du parc est peinte par le parc.
+    c.globalCompositeOperation='destination-in';c.drawImage(panel.day,0,0);
     return c.canvas;
+  }
+  // Le couchant et l'orage teintent le haut des maisons, jamais ce qu'on voit entre elles.
+  function teinte(panel,h,...encres){
+    const c=buffer(h,panel.width),g=c.createLinearGradient(0,0,0,h);
+    encres.forEach(([at,ink])=>g.addColorStop(at,ink));c.fillStyle=g;c.fillRect(0,0,panel.width,h);
+    c.globalCompositeOperation='destination-in';c.drawImage(panel.day,0,0);return c.canvas;
   }
   // A fixed strip in street coordinates. Broken horizontal glints are
   // narrower on paving, rougher on asphalt. Never cross the vertical kerb.
@@ -230,18 +221,22 @@
     const {a,e}=ctx.getTransform();
     return a?(Math.round(x*a+e)-e)/a:x;
   }
+  function prepare(panel){
+    if(panel.day)return;
+    const c=buffer(H,panel.width);
+    if(panel===original){c.drawImage(image,0,0);blocks.auvent(c);}
+    else blocks.paint(c,panel,image);
+    ResidentialDetails.dress(c,panel,panel===original?image:panel.image);
+    panel.day=c.canvas;
+  }
   function paintStrip(ctx,layer,sy,h,y,dh,camera,view,bandes=paintOrder){
     for(const {panel,left,x,w} of bandes){
       if(left*scale>camera+view+2||(left+w)*scale<camera-2)continue;
-      if(!panel.day){
-        const c=buffer(H,panel.width);
-        if(panel===original){c.drawImage(image,0,0);blocks.parc(c,image);}
-        else blocks.paint(c,panel,image);
-        ResidentialDetails.dress(c,panel,panel===original?image:panel.image);
-        panel.day=c.canvas;
-      }
+      prepare(panel);
       if(layer==='night')panel.night??=nightLighting(panel);
       if(layer==='wet')panel.wet??=wetLighting(panel);
+      if(layer==='orage')panel.orage??=teinte(panel,325,[0,'#201936'],[1,'#30284200']);
+      if(layer==='couchant')panel.couchant??=teinte(panel,352,[0,'#b069ac'],[.52,'#ffa16d'],[1,'#ffa76f00']);
       const l=cale(ctx,left),r=cale(ctx,left+w);
       let a=x,b=x+w;
       if(panel===original){a=Math.max(0,a+l-left);b=Math.min(panel.width,b+r-left-w);}
@@ -279,10 +274,11 @@
     }
     ctx.globalAlpha=1;
   }
+  // La part d'ombre, la même pour les maisons et pour le parc.
+  // HongdaeWeather already interpolates clock and manual weather changes.
+  const penombre=KoreaParc.penombre;
   function scenery(ctx,ground,light,camera,view,post=false,bandes=paintOrder){
-    const {night,wet,over,damp,gold,day,morning}=light;
-    // HongdaeWeather already interpolates clock and manual weather changes.
-    const shade=night+(1-night)*(.36*(1-day)*(1-.5*morning)+.21*over);
+    const {wet,over,damp,gold}=light,shade=penombre(light);
     ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
     if(post)ctx.clip(lamp);
     if(shade<1)paintStrip(ctx,'day',0,H,0,H,camera,view,bandes);
@@ -293,16 +289,11 @@
     if(!post&&bandes===paintOrder)StreetGlass.residentialDepth(ctx,camera/scale,view/scale,light,strips,shade);
     if(!post&&!quiet.matches)life.breeze(ctx,light,camera,view,shade,bandes===paintOrder?strips:bandes);
     if(over>0){
-      const clouds=ctx.createLinearGradient(0,0,0,325);
-      clouds.addColorStop(0,'#201936');clouds.addColorStop(1,'#30284200');
-      ctx.globalAlpha=.37*over;ctx.fillStyle=clouds;ctx.fillRect(0,0,W,325);
-      ctx.globalAlpha=1;
+      ctx.globalAlpha=.37*over;paintStrip(ctx,'orage',0,325,0,325,camera,view,bandes);ctx.globalAlpha=1;
     }
     if(gold>0){
-      const dusk=ctx.createLinearGradient(0,0,0,352);
-      dusk.addColorStop(0,'#b069ac');dusk.addColorStop(.52,'#ffa16d');dusk.addColorStop(1,'#ffa76f00');
       ctx.globalAlpha=gold*.39;ctx.globalCompositeOperation='multiply';
-      ctx.fillStyle=dusk;ctx.fillRect(0,0,W,352);
+      paintStrip(ctx,'couchant',0,352,0,352,camera,view,bandes);
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     }
     // Continue the asphalt below the painted strip for tall viewports.
@@ -346,7 +337,8 @@
   function neighbourhood(ctx,ground,l,camera,view){
     for(const [a,b,delta,bandes] of [[0,cut,0,paintOrder],[cut+extra,W+extra,extra,paintOrder],[cut,cut+extra,0,bande]]){
       if(a*scale>camera+view||b*scale<camera)continue;
-      const px=bandes===bande?0:1/(ctx.getTransform().a||1),de=cale(ctx,a*scale)-px,vers=cale(ctx,b*scale)+px;
+      // Chaque morceau s'arrête sur un pixel entier : aucun ne dépasse dans le ciel entre deux maisons.
+      const de=cale(ctx,a*scale),vers=cale(ctx,b*scale);
       ctx.save();ctx.beginPath();ctx.rect(de,-1000,vers-de,4000);ctx.clip();
       ctx.translate(delta*scale,0);scenery(ctx,ground,l,camera-delta*scale,view,false,bandes);
       if(bandes===bande){
@@ -356,50 +348,6 @@
       ctx.restore();
     }
   }
-  // Isolate only clear sky from the approved panorama. Read a narrow strip
-  // once per source, never the active frame or the animated street layers.
-  const band=148;
-  const unit=v=>Math.min(1,Math.max(0,v));
-  function skyMask(panel){
-    if(panel.skyMask)return panel.skyMask;
-    const c=buffer(band,panel.width);
-    c.drawImage(panel.day||image,0,0);
-    const im=c.getImageData(0,0,panel.width,band),d=im.data;
-    for(let i=0;i<d.length;i+=4){
-      const y=Math.floor(i/(4*panel.width));
-      d[i+3]*=unit((d[i+2]-178)/38)*unit((d[i+1]-145)/42)*
-        unit((d[i+2]-d[i]-9)/29)*unit((band-y)/51);
-    }
-    c.putImageData(im,0,0);
-    return panel.skyMask=c.canvas;
-  }
-  let skyLayer,skyArt;
-  function skyline(ctx,l,camera,view){
-    if(location.protocol==='file:'||l.direct+l.night*(1-l.over)<.005)return;
-    const start=camera/scale,width=Math.ceil(view/scale)+1;
-    if(skyLayer?.canvas.width!==width){skyLayer=buffer(band,width);skyArt=buffer(band,width);}
-    const c=skyLayer;
-    c.clearRect(0,0,width,band);
-    c.save();c.translate(-start,0);
-    for(const {panel,left,x,w} of strips){
-      const at=left+(left>=cut?extra:0);
-      if(!panel.day||at+w<start||at>start+width)continue;
-      c.drawImage(skyMask(panel),x,0,w,band,at,0,w,band);
-    }
-    if(passage.day&&start<cut+extra&&start+width>cut)c.drawImage(skyMask(passage),cut,0);
-    c.restore();
-    // The mask supplies coverage only, including the fine gaps in branches.
-    const art=skyArt;
-    art.clearRect(0,0,width,band);
-    const {d,f}=ctx.getTransform(),top=-f/d*scale;
-    art.save();art.scale(1/scale,1/scale);
-    HongdaeWeather.celestial(art,camera,view,l,top);
-    art.restore();
-    art.save();art.globalCompositeOperation='destination-in';art.drawImage(c.canvas,0,0);art.restore();
-    ctx.save();ctx.globalCompositeOperation='screen';
-    ctx.drawImage(art.canvas,start,0);ctx.restore();
-  }
-
   // Native coordinates after inserting the bookstore and flower shop.
   // Keep the existing painted panes and reflected highlights intact.
   const amber='#ffbe75',paper='#ffdb9a',cool='#badaff',white='#eaf6ff';
@@ -425,7 +373,6 @@
     const weather=HongdaeWeather,start=camera/scale,end=(camera+view)/scale;
     HongdaeDistrict.resetLights(l);
     ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
-    skyline(ctx,l,camera,view);
     for(const [x,r,color] of shopWindows)
       HongdaeDistrict.registerLight(x*scale,color,.014+.089*l.night+.014*l.over,147*scale,false,r*scale);
     for(const [x,y,base,r,color] of fittings){
@@ -444,6 +391,16 @@
   }
   function background(ctx,ground,time,camera,view,playerX,available){
     const light=HongdaeWeather.evening(time);
+    // Du plus loin au plus près : le ciel, le parc, son entrée, puis les maisons. Voir parc-rue.js.
+    KoreaParc.ciel(ctx,camera,view,light,ground+(KoreaParc.HORIZON-pathY)*scale);
+    ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
+    const left=camera/scale,right=left+view/scale,ombre=penombre(light);
+    prepare(original);prepare(passage);
+    KoreaParc.peint(ctx,light,(left+right)/2,left,right,{ombre,calme:quiet.matches,gens:life.promenade});
+    if(ombre>0){original.night??=nightLighting(original);passage.night??=nightLighting(passage);}
+    KoreaParc.muret(ctx,light,left,right,ombre,passage);
+    KoreaParc.seuil(ctx,light,left,right,ombre,original);
+    ctx.restore();
     neighbourhood(ctx,ground,light,camera,view);
     lightStreet(ctx,ground,light,camera,view);
     if(available)highlightSign(ctx,ground,light);
@@ -485,6 +442,8 @@
     life.front(ctx,ground,light,camera,view,span,quiet.matches,walkLine);
     HongdaeWeather.drops(ctx,camera,view,light,2);
   }
+  // Les promeneurs du parc se voient aussi par les fenêtres de Sodam.
+  KoreaParc.gens=life.promenade;
   const crossing=HongdaeDistrict.crossing,arrival=164*scale;
   const residential={title:'Rue résidentielle',local:'주택가',width,image,
     ahead:life.ahead,road:life.road,heightAboveWalk:pathY*scale,
@@ -493,7 +452,7 @@
     places:[...blocks.places.map(({id,ko,en,x})=>({id,ko,en,x:(x+(x>=cut?extra:0))*scale})),
       {id:'stationery',x:(passage.origine+355)*scale},{id:'flowers',x:(passage.origine+1150)*scale}],
     get resources(){
-      return [...ResidentialDetails.resources(),...life.resources(),...[...blocks.inserts,passage].map(panel=>{
+      return [...KoreaParc.resources(),...ResidentialDetails.resources(),...life.resources(),...[...blocks.inserts,passage].map(panel=>{
         if(!panel.image.src)panel.image.src=panel.src;
         return panel.image;
       })];

@@ -8,15 +8,15 @@
   const images=new Map(),image=(nom,dossier='rooms/sodam/')=>{if(!images.has(nom))images.set(nom,Object.assign(new Image(),{src:'assets/'+dossier+nom+'.webp'}));return images.get(nom);};
 
   // oeil : la hauteur des yeux (1,50 m) à l'écran. metre : un mètre sur le mur du fond. recul : la distance de la caméra à ce mur.
-  // etage : 0 au rez-de-chaussée. Le parc descend de 2,80 m à chaque étage, l'horizon reste à hauteur des yeux.
+  // face : l'endroit du parc qu'on a devant soi à cette fenêtre, dans les mesures de parc-rue.js.
   const lieux={
-    gosiwon:{large:796,oeil:59.8,metre:48.5,recul:7,etage:0,sortie:29,
+    gosiwon:{large:796,oeil:59.8,metre:48.5,recul:7,sortie:29,
       couches:['mur','accueil','escalier','cuisine','repas','buanderie','comptoir'],
       // Chaque renfoncement : son ouverture, puis la place de son dessin, plus large, qui glisse derrière.
       fonds:[
         {nom:'accueil',vide:[65,29.5,187,132.8],pose:[55,20,142,120],marge:9.5},
         {nom:'escalier',vide:[470,39,504,127],pose:[455,20,64,120],marge:9},
-        {nom:'cuisine',vide:[521,29.5,675,132.8],pose:[511,20,174,120],marge:9.5,vitre:[623,38.5,670,82],ancre:.585,devant:{nom:'repas',pose:[613,26,67,110]}},
+        {nom:'cuisine',vide:[521,29.5,675,132.8],pose:[511,20,174,120],marge:9.5,vitre:[623,38.5,670,82],face:2146,devant:{nom:'repas',pose:[613,26,67,110]}},
         {nom:'buanderie',vide:[687,29.5,787,132.8],pose:[677,20,120,120],marge:9.5}],
       comptoir:[61,54,106,84],
       // Plafonniers, appliques, petits spots, suspension, lampe du comptoir : place, portée, couleur, force.
@@ -29,8 +29,8 @@
         ...[[0,85,120,158],[2,536,562,602],[3,705,738,772]].flatMap(([n,...xs])=>xs.map(x=>[x,32.4,3.3,1.1,n,1]))],
       reflets:[68,200,332,464,596,728],sol:134,
       jour:[.92,.93,.96],gris:[.78,.80,.87],or:[.86,.76,.69],nuit:[.585,.55,.60],allume:[.12,.62]},
-    chambre:{large:452,oeil:68,metre:54.5,recul:7,etage:0,sortie:40,couches:['chambre'],fonds:[],
-      vitre:[214,35,292,93],ancre:.45,
+    chambre:{large:452,oeil:68,metre:54.5,recul:7,sortie:40,couches:['chambre'],fonds:[],
+      vitre:[214,35,292,93],face:2332,
       lampes:[[226,9,150,'#ffe0b0',.74],[153,94,42,'#ffc374',1],[304.5,48,48,'#ffc77e',.95],[322,101,30,'#ffc070',.9],[362,46,34,'#fff0d8',.55]],
       verres:[[226.3,7.7,18.6,4.6],[305.2,48.6,3.9,6.6],[318.8,99.5,3.2,6.6]],
       reflets:[226],sol:152,
@@ -38,8 +38,9 @@
   };
 
   // --- Le parc, derrière la résidence -------------------------------------------------------
-  // L'allée et les bancs sont à 22 m du mur : 94 points du dessin y font un mètre, et le regard passe à 62 % de sa hauteur.
-  const PARC={metres:23.1,horizon:.62,loin:22,pres:1.6,lanternes:[.0764,.3614,.64,.9245].map(u=>[u,.479])};
+  // C'est le parc de la rue, dessiné par parc-rue.js : mêmes arbres, mêmes lampadaires, même ville, même temps.
+  // Vu de derrière la résidence, il commence un peu plus loin que vu de la rue : tout est « loin » fois plus petit.
+  const PARC={loin:.5,branche:1.6};
   // Une branche de cerisier tout près de la vitre, prise dans le feuillage de la rue.
   let brin;
   function branche(){
@@ -47,37 +48,21 @@
     const k=f.naturalWidth/1254;brin=document.createElement('canvas');brin.width=420;brin.height=round(420*514/619);
     brin.getContext('2d').drawImage(f,0,0,619*k,514*k,0,0,brin.width,brin.height);return brin;
   }
-  function parc(c,lieu,[x,y,X,Y],ancre,centre,l,t){
-    const {oeil,metre,recul,etage}=lieu,milieu=(x+X)/2,ecart=calme.matches?0:centre-milieu;
-    // Une chose à d mètres derrière le mur est vue recul/(recul+d) fois plus petite et suit la caméra d'autant.
-    const vu=d=>{const k=recul/(recul+d);return {m:metre*k,dx:ecart*(1-k),sol:oeil+(1.5+2.8*etage)*metre*k};};
-    const loin=vu(PARC.loin),pres=vu(PARC.pres),fond=image('parc');
+  function parc(c,lieu,[x,y,X,Y],face,centre,l,t){
+    const {oeil,metre,recul}=lieu,milieu=(x+X)/2,ecart=calme.matches?0:centre-milieu;
+    // Le parc est vu bien droit, à hauteur des yeux. Quand la caméra avance d'un mètre, le regard avance d'un mètre dans le parc.
+    const k=metre/KoreaParc.METRE*PARC.loin,regard=face+ecart/metre*KoreaParc.METRE,ombre=KoreaParc.penombre(l);
     c.save();c.beginPath();c.rect(x,y,X-x,Y-y);c.clip();
-    c.fillStyle='#a9d2f5';c.fillRect(x,y,X-x,Y-y);
-    if(fond.naturalWidth){
-      const w=PARC.metres*loin.m,h=w*fond.naturalHeight/fond.naturalWidth,haut=oeil+2.8*etage*loin.m-h*PARC.horizon,gauche=milieu-w*ancre+loin.dx;
-      // Au bout du dessin, le parc continue en miroir : on n'en voit jamais la fin.
-      const de=Math.floor((x-gauche)/w),a=Math.floor((X-gauche)/w);
-      for(let n=de;n<=a;n++){c.save();c.translate(gauche+n*w,haut);if(n%2){c.translate(w,0);c.scale(-1,1);}c.drawImage(fond,0,0,w,h);c.restore();}
-      c.save();c.globalCompositeOperation='multiply';
-      const teinte=(couleur,force)=>{if(force>.005){c.globalAlpha=min(1,force);c.fillStyle=couleur;c.fillRect(x,y,X-x,Y-y);}};
-      teinte('#ffd9b8',.55*l.morning);teinte('#ff9f63',.62*l.gold);teinte('#8d9db2',.62*l.over);teinte('#2a3568',.84*l.night);
-      c.restore();
-      if(l.night>.02)for(let n=de;n<=a;n++)for(const [u,v] of PARC.lanternes){
-        const s=gauche+(n+(n%2?1-u:u))*w,b=haut+v*h,m=loin.m;if(s<x-30||s>X+30)continue;
-        HongdaeWeather.halo(c,s,b,3.6*m,3.1*m,'#ffb457',.66*l.night);HongdaeWeather.halo(c,s,b,.5*m,.6*m,'#fff0c4',l.night);
-        c.save();c.globalCompositeOperation='screen';c.globalAlpha=.9*l.night;c.fillStyle='#ffe3a6';c.beginPath();c.ellipse(s,b,.13*m,.2*m,0,0,7);c.fill();c.restore();
-        HongdaeWeather.halo(c,s,b+2.6*m,3.4*m,.8*m,'#ffbd6b',.62*l.night);
-      }
-    }
-    if(!etage){
-      const dessin=branche(),vent=calme.matches?0:sin(t*.9)*(.25+l.wind),nuit=min(.86,.80*l.night+.25*l.over);
-      if(dessin){
-        const w=.95*pres.m,h=w*dessin.height/dessin.width;
-        c.save();c.translate(X+3+pres.dx*.9,y+4);c.rotate(vent*.012);c.scale(-1,1);c.drawImage(dessin,0,0,w,h);c.restore();
-      }
-      // Le soir, la branche toute proche prend aussi la couleur de la nuit.
-      if(nuit>.01){c.save();c.globalCompositeOperation='multiply';c.globalAlpha=nuit*.42;c.fillStyle='#6a70a4';c.fillRect(x,y,X-x,Y-y);c.restore();}
+    const air=c.createLinearGradient(0,y,0,oeil),mele=(jour,soir)=>'rgb('+[0,1,2].map(i=>round(mix(mix(jour[i],[255,190,150][i],.8*l.gold),soir[i],ombre))).join(',')+')';
+    air.addColorStop(0,mele([190,222,248],[52,58,112]));air.addColorStop(1,mele([234,243,247],[96,82,142]));
+    c.fillStyle=air;c.fillRect(x,y,X-x,Y-y);
+    c.save();c.translate(milieu+ecart,oeil);c.scale(k,k);c.translate(-regard,-KoreaParc.HORIZON);
+    KoreaParc.peint(c,l,regard,regard+(x-milieu-ecart)/k,regard+(X-milieu-ecart)/k,{ombre,calme:calme.matches,gens:KoreaParc.gens});
+    c.restore();
+    const dessin=branche(),vent=calme.matches?0:sin(t*.9)*(.25+l.wind),nuit=min(.86,.80*l.night+.25*l.over),pres=recul/(recul+PARC.branche);
+    if(dessin){
+      const w=.95*metre*pres,h=w*dessin.height/dessin.width;
+      c.save();c.translate(X+3+ecart*(1-pres)*.9,y+4);c.rotate(vent*.012);c.scale(-1,1);if(nuit>.01)c.filter='brightness('+(1-.55*nuit).toFixed(2)+')';c.drawImage(dessin,0,0,w,h);c.restore();
     }
     // La vitre : la pluie dehors, le reflet chaud de la pièce la nuit, un éclat de ciel le jour.
     if(l.wet>.01){c.save();c.translate(x,y);c.scale(.2,.2);HongdaeWeather.windowRain(c,(X-x)/.2,(Y-y)/.2,t,l,x,.7);c.restore();}
@@ -104,12 +89,12 @@
     c.save();c.scale(e,e);
     // Sur un écran plus large que la chambre, la coupe du mur reste sombre de chaque côté.
     if(g<0||d>lieu.large){c.fillStyle='#1c141b';c.fillRect(g,0,d-g,180);}
-    if(lieu.vitre)parc(c,lieu,lieu.vitre,lieu.ancre,centre,l,t);
+    if(lieu.vitre)parc(c,lieu,lieu.vitre,lieu.face,centre,l,t);
     for(const f of lieu.fonds){
       if(f.vide[2]<g||f.vide[0]>d)continue;
       const dx=glisse(f,centre),[x,y,L,H]=f.pose,[a,b,A,B]=f.vide;
       c.save();c.beginPath();c.rect(a-.4,b-.4,A-a+.8,B-b+.8);c.clip();
-      if(f.vitre){const [p,q,P,Q]=f.vitre;parc(c,lieu,[p+dx,q,P+dx,Q],f.ancre,centre,l,t);}
+      if(f.vitre){const [p,q,P,Q]=f.vitre;parc(c,lieu,[p+dx,q,P+dx,Q],f.face,centre,l,t);}
       c.drawImage(image(f.nom),x+dx,y,L,H);
       if(f.devant){const [p,q,P,Q]=f.devant.pose;c.drawImage(image(f.devant.nom),p+dx*.55,q,P,Q);}
       creux(c,f.vide);c.restore();
@@ -196,12 +181,12 @@
   }
 
   const est=id=>Object.hasOwn(lieux,id);
-  const ressources=id=>est(id)?[...lieux[id].couches.map(n=>image(n)),image('parc'),image('feuillage-printemps','residential/')]:[];
+  const ressources=id=>est(id)?[...lieux[id].couches.map(n=>image(n)),...KoreaParc.resources(),image('feuillage-printemps','residential/')]:[];
   // Hana passe de l'un à l'autre par la porte 104, sans repasser par la rue.
   const chambre={id:'chambre',name:'Chambre 104',ko:'104호',street:'residential',custom:true,parent:'gosiwon',spots:[0,0,0,-10],get image(){return image('chambre');},
     room:{npc:null,props:[
       {name:'Choisir une tenue',verbe:'S’habiller',type:'armoire',spot:110/452,marker:.42},
       {name:'Ouvrir le journal',verbe:'Ouvrir',type:'bureau',spot:174/452,marker:.52},
       {name:'Se reposer',verbe:'Se reposer',type:'lit',spot:262/452,marker:.57}]}};
-  window.KoreaSodam={est,lieux,peint,devant,ambiance,humeur,ressources,chambre,parc:PARC,porte:418,rapport:id=>lieux[id]?.large/180};
+  window.KoreaSodam={est,lieux,peint,devant,ambiance,humeur,ressources,chambre,porte:418,rapport:id=>lieux[id]?.large/180};
 })();

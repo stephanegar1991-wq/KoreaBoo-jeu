@@ -85,10 +85,6 @@
       rect(x-4,y-35,8,3,'#f6c575');rect(x-4,y-29,8,1,'#c1ac89');
       ellipse(x,y-1,6,2,'#332730');
     }
-    function alley(x,y,w,h){
-      rect(x,y,w,h,ramp(x,y,w,0,'#24132488','#26162c25','#29182277'));
-      shade(x+w*.5,y+h,w*.86,7,.42);
-    }
     function wayfinder(){
       // The post sits just beyond the head of the tactile strips, behind
       // the walk line. The overhanging tiled roof clears the shop canopy.
@@ -161,7 +157,7 @@
     if(!base){c.translate(panel.recul||0,panel.top);c.scale(panel.ratio,panel.ratio)}
     if(base){
       fascia(0,196,341,139,36,139,55,264,360,.93);
-      alley(431,378,33,196);plate(279,418,'20',.78);plate(750,446,'22',1.04);
+      plate(279,418,'20',.78);plate(750,446,'22',1.04);
       plate(1497,382,'38',.84);plate(2044,469,'40',.8);
       porchLamp(1349,455);
       item(3,811,582,58);
@@ -184,7 +180,6 @@
       tubes([[468,887]],[[488,670]],false);
       tubes([[1052,1413]],[[171,398]],true);
       tubes([[1001,1413]],[[471,666]],true);
-      alley(408,299,15,379);alley(923,423,15,254);alley(1455,366,24,307);
       plate(345,552,'24',.86);plate(885,524,'26');plate(1420,489,'28');
       intercom(348,579,.88);item(2,455,574,37);
       item(4,91,686,87);item(5,482,684,119,97);
@@ -197,7 +192,6 @@
     }else{
       fascia(5,260,524,306,48,571,85,371,550,1.04);
       fascia(6,1046,508,188,58,873,91,1142,539,1.02);
-      alley(692,556,58,304);
       plate(590,705,'34',1.27);plate(774,557,'36',1.24);
       item(3,93,872,150,112);item(4,626,866,106,140);
       item(5,1237,874,112,107);item(2,721,747,50);

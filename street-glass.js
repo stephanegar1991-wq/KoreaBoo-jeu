@@ -203,6 +203,12 @@
     g.translate(tile.width,0);g.scale(-1,1);
     // The distant skyline has already been softened in the scenery pass.
     g.filter=residential?'contrast(1.22) blur(.65px)':'contrast(1.24) saturate(1.12)';
+    // Les maisons sont découpées : dans la vitre, on voit aussi le ciel et la verdure entre elles.
+    if(residential){
+      const fond=g.createLinearGradient(0,0,0,tile.height);
+      for(const [at,ink] of [[0,'#a9d0fd'],[.42,'#cfe6f8'],[.56,'#8fb878'],[1,'#5f8a4c']])fond.addColorStop(at,ink);
+      g.fillStyle=fond;g.fillRect(0,0,tile.width,tile.height);
+    }
     g.drawImage(source,0,0,2172,residential?588:710,0,0,tile.width,tile.height);
     mirrors.set(source,tile);
     return tile;
