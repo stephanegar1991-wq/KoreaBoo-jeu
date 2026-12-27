@@ -18,10 +18,10 @@
       wall: '#473047', accent: '#ffc27d', floor: '#6f485b', npc: { name: 'Yuna', role: 'Barista', x: .835, line: 'La rue veut organiser une soirée de quartier. Si chacun apporte une petite idée, Hongdae brillera à nouveau.' },
       props: [
         { name: 'Comptoir du café', type: 'counter', x: .67, y: .57, w: .23, h: .19, solid: true, questId: 'cafe', description: 'Yuna te sert une boisson et te parle de la fête de Hongdae.', action: 'Commander et discuter', result: 'Tu as rencontré Yuna et lancé les préparatifs du festival.' },
-        { name: 'Table près de la fenêtre', type: 'table', x: .24, y: .67, w: .15, h: .09, solid: true, description: 'Une petite table avec vue sur les cerisiers.' },
+        { name: 'Table sous la fresque', type: 'table', x: .24, y: .67, w: .15, h: .09, solid: true, description: 'Une petite table sous des cerisiers peints sur le mur.' },
         {name:'Passage du personnel',type:'bar-passage',spot:1.15,marker:.65,description:'Accès derrière le comptoir.'},
         {name:'Coin salon',type:'lounge',spot:1.35,marker:.40,description:'Deux clients discutent autour d’un café. Les fauteuils contre le mur restent disponibles.'},
-        {name:'Places près de la fenêtre',type:'window-seat',spot:1.51,marker:.40,description:'Une étudiante travaille sur son ordinateur près de la fenêtre. Une autre place reste libre.'},
+        {name:'Places à la tablette',type:'window-seat',spot:1.51,marker:.40,description:'Une étudiante travaille sur son ordinateur, à la tablette du fond. Une autre place reste libre.'},
         {name:'Poste barista',type:'practice',spot:.913,marker:.31,description:'Le poste de préparation des boissons.'}
       ]
     },
@@ -155,7 +155,7 @@
   function cafeObjective() {
     if(scene!=='interior'||currentShop?.id!=='cafe')return cafeTutorial.stage==='order'?'Retrouver Yuna au Sakura Café.':'Retourner au Sakura Café.';
     if(cafeTutorial.stage==='order')return 'Commander son petit-déjeuner auprès de Yuna.';
-    return cafeTutorial.stage==='table'?'S’installer à la table près de la fenêtre.':'Reprendre la conversation à la table.';
+    return cafeTutorial.stage==='table'?'S’installer à la table sous la fresque.':'Reprendre la conversation à la table.';
   }
   function saveCafeTutorial(){saveJson(cafeOrderKey,cafeTutorial);refreshTrackedQuest();}
 
@@ -1696,21 +1696,21 @@
     if(!cafePending()){
       if(target.type!=='npc'&&type!=='counter')return false;
       if(festivalNeedsBriefing()){openFestivalBriefing();return true;}
-      dialogue('Yuna',chapitre.parole('Yuna')||'Installe-toi, la table près de la fenêtre est à toi.');
+      dialogue('Yuna',chapitre.parole('Yuna')||'Installe-toi, la table sous la fresque est à toi.');
       for(const [label,action] of [...chapitre.propositions('Yuna'),...chapitre.vente(currentShop)])studioButton(label,action);
       studioButton('À bientôt',closeSheet);
       return true;
     }
     if(target.type==='npc'||type==='counter'){
       if(cafeTutorial.stage==='dialogue'){
-        studioTalk('Yuna','Retrouvons-nous à la table près de la fenêtre.',closeSheet,'J’arrive',{humeur:'sourire'});
+        studioTalk('Yuna','Retrouvons-nous à la table sous la fresque.',closeSheet,'J’arrive',{humeur:'sourire'});
       }else if(cafeTutorial.order)openCafeMenu();
       else greetAtCafe();
       return true;
     }
     if(type==='table'){
       if(!cafeTutorial.order){
-        openSheet('Table près de la fenêtre','SAKURA CAFÉ','<p>Commande d’abord ton petit-déjeuner auprès de Yuna.</p>');
+        openSheet('Table sous la fresque','SAKURA CAFÉ','<p>Commande d’abord ton petit-déjeuner auprès de Yuna.</p>');
       }else{
         cafeTutorial.stage='dialogue';
         saveCafeTutorial();
@@ -1755,7 +1755,7 @@
       if(!cafeMenu.some(meal=>meal.id===selected))return;
       cafeTutorial={order:selected,stage:'table',line:0};
       saveCafeTutorial();
-      studioTalk('Yuna','Installe-toi à la table près de la fenêtre, je t’apporte ta commande.',closeSheet,'Merci Yuna !',{humeur:'sourire'});
+      studioTalk('Yuna','Installe-toi à la table sous la fresque, je t’apporte ta commande.',closeSheet,'Merci Yuna !',{humeur:'sourire'});
     });
     $('#sheetActions').appendChild(confirm);
   }

@@ -54,11 +54,11 @@ window.FacadeDepth=(()=>{
       [.14,'M1301 496L1330 470H1365L1362 496L1377 501V539L1340 541L1301 530Z'],
       [0,'M1340 522L1356 512L1373 515L1386 513V548H1345Z']
     ]],
-    restaurant:[368,540,[
+    restaurant:[330,540,[
       [.28,'M1824 466V439L1831 426L1848 434L1862 450H1880V428L1890 426L1897 432H1960L1967 468Z'],
       [0,'M1785 370H2038V376H1785Z M1785 455H1814V489H1785Z M1821 466H1977V467H1821Z M2004 478H2036V537H2006Z']
     ]],
-    karaoke:[393,550,[[0,'M648 415L657 414L671 443V528L657 525Z M805 417H830V464H804Z']]],
+    karaoke:[330,550,[[0,'M648 415L657 414L671 443V528L657 525Z M805 417H830V464H804Z']]],
     arcade:[305,564,[
       [.32,'M1342 512L1375 502H1412V524L1390 537H1342Z M1564 504H1606L1631 512L1630 535H1581L1564 524Z'],
       [.115,'M1305 514L1312 509L1296 480L1304 478L1296 435L1314 452L1322 430L1331 451L1340 444L1336 464L1346 462L1324 501V512H1330V545H1305Z M1658 506L1644 452L1669 444L1682 462L1670 507L1680 508V544H1656Z'],
@@ -68,11 +68,11 @@ window.FacadeDepth=(()=>{
       [.115,'M1988 549V478H1993L1998 456H2029L2026 475L2034 476V460L2040 457L2050 460L2047 477H2062L2059 461L2065 459L2071 462L2069 478L2082 483V549Z'],
       [0,'M1801 473L1807 473L1808 481L1814 482L1813 488L1817 493V501L1821 506L1814 525V549H1801Z']
     ]],
-    respawn:[305,554,[
+    respawn:[279,554,[
       [.36,'M253 412L350 428L381 434V471H253Z M502 435L590 436V467L561 476V502H501Z'],
       [.10,'M158 504V422H260V464H382V505Z M580 504V462H664V504Z']
     ]],
-    kverse:[305,554,[
+    kverse:[293,554,[
       [.35,'M1616 369H1781V425H1616Z M1897 370H2058V423H1897Z'],
       [.085,'M1610 507V428L1777 429V510Z M1893 506V441L1906 434L1922 441L1938 429L1954 440L1972 425L1988 437L2011 426L2030 441L2059 436V508Z']
     ]],
@@ -89,13 +89,122 @@ window.FacadeDepth=(()=>{
       [.09,'M360 469V458L370 457V439L395 438V457L408 457V445H417V456H446V471Z']
     ]]
   };
+  // --- Les boutiques de Hongdae : de vraies pièces, avec un mur au fond -------------------------------
+  // Une seule règle, la même que pour la rue. Tout ce qui s'éloigne va vers l'horizon H, en face de l'œil.
+  // r : la taille du mur du fond, comparée à la façade (1 = contre la vitre). Plus r est petit, plus la pièce est profonde.
+  // oeil et pied : l'horizon et le bas du mur, dans le dessin de la pièce (540 x 180). de, a : la partie du mur visible de la rue ;
+  // la porte vitrée de la pièce, à gauche, n'en fait jamais partie. mur : une colonne de mur nu, qui sert à peindre les côtés (ton : plus sombre).
+  // SOL : le pied des façades. Le sol des boutiques est au niveau du trottoir ; le seuil et les soubassements en cachent le bord.
+  const H=660*724/1080,SOL=565;
+  const boites={
+    cafe:{r:.61,oeil:50.7,pied:123.5,de:51,a:539,mur:54,bois:true},
+    fashion:{r:.58,oeil:51.5,pied:112.9,de:54,a:539,mur:56,bois:true},
+    music:{r:.56,oeil:49.1,pied:121.9,de:52,a:539,mur:54},
+    restaurant:{r:.55,oeil:49.9,pied:116.2,de:50,a:536,mur:50,ton:.74},
+    market:{r:.60,oeil:46.6,pied:118.6,de:53,a:539,mur:54},
+    karaoke:{r:.54,oeil:52.4,pied:105.5,de:53,a:523,mur:54},
+    arcade:{r:.62,oeil:49.9,pied:121.9,de:45,a:538,mur:526,bois:true},
+    photo:{r:.55,oeil:51.5,pied:109.6,de:43,a:539,mur:258,bois:true},
+    respawn:{r:.67,oeil:55.6,pied:139,de:46,a:512,mur:48},
+    kverse:{r:.67,oeil:58.5,pied:145,de:47,a:538,mur:50}
+  };
+  function chambre(pane,room,eye){
+    const {x,w}=pane,b=room.boite,cx=x+w*.5,sol=SOL,f=(sol-H)/(b.pied-b.oeil),s=f*b.r;
+    const ecart=quiet.matches?0:clamp(eye-cx,-760,760);
+    return {f,s,base:cx-room.focus*s,top:H-b.oeil*s,floor:sol,width:540*s,height:180*s,seam:H+(sol-H)*b.r,
+      shift:ecart*(1-b.r),oeil:cx+ecart,face:g=>cx+(g-room.focus)*f};
+  }
+  // Les couleurs viennent du dessin de la pièce, à la même heure : le mur nu ligne par ligne, puis le sol.
+  const palettes=new Map(),LARGE=270,HAUT=90,RANGS=45;
+  let loupe;
+  const encre=(v,k=1)=>'rgb('+v.map(n=>Math.round(clamp(n*k,0,255))).join(',')+')';
+  function palette(id,image,heure,b){
+    const cle=id+heure;let p=palettes.get(id);
+    if(p?.cle===cle)return p;
+    const pied=Math.round(b.pied*RANGS/90),bas=Math.ceil(RoomDepth.seam(id)*HAUT)+1;
+    p={cle,mur:Array.from({length:pied},()=>[150,132,128]),sol:Array.from({length:HAUT-bas},()=>[128,112,112])};
+    try{
+      if(!loupe){loupe=document.createElement('canvas');loupe.width=LARGE;loupe.height=HAUT;loupe=loupe.getContext('2d',{willReadFrequently:true});loupe.imageSmoothingQuality='medium';}
+      loupe.drawImage(image,0,0,LARGE,HAUT);
+      const d=loupe.getImageData(0,0,LARGE,HAUT).data,lis=(x,y)=>[0,1,2].map(i=>d[(y*LARGE+x)*4+i]),milieu=l=>l.sort((m,n)=>m-n)[l.length>>1];
+      const u=Math.round(b.mur/2);
+      const nu=p.mur.map((_,i)=>lis(u,Math.min(HAUT-1,i)));
+      // Une feuille ou une lampe devant le mur ne doit pas y laisser de trait : on garde la couleur la plus fréquente autour.
+      p.mur=nu.map((v,i)=>i<3||i>=pied-2?v:[0,1,2].map(k=>milieu(nu.slice(Math.max(3,i-5),Math.min(pied-2,i+6)).map(m=>m[k]))));
+      p.sol=p.sol.map((_,i)=>{const rang=[];for(let x=Math.round(b.de/2)+2;x<b.a/2-2;x+=3)rang.push(lis(x,bas+i));return [0,1,2].map(k=>milieu(rang.map(v=>v[k])));});
+    }catch{}
+    p.bas=bas*2;palettes.set(id,p);return p;
+  }
+  function boite(c,room,pane,v,light){
+    const {shop}=room,b=room.boite,id=shop.id,image=shop.custom?Venues.vue(shop,light):ShopInteriors.vue(id,light);
+    const W=image.naturalWidth||image.width,G=(image.naturalHeight||image.height)-4,k=G/180,jour=KoreaLumiere.jour(light);
+    const p=palette(id,image,shop.custom?0:Math.round(jour*20),b);
+    const {s,top,oeil,shift,floor}=v,gauche=pane.x-2,droite=pane.x+pane.w+2,haut=pane.y-2,bas=Math.max(floor,pane.y+pane.h)+2;
+    const g=v.base+b.de*s+shift,d=v.base+b.a*s+shift,mur=top+p.bas*s;
+    // Le sol : ses couleurs, rang par rang, puis le reflet du fond, qui reste toujours droit.
+    const sol=c.createLinearGradient(0,mur,0,top+180*s);
+    p.sol.forEach((t,i)=>{if(i%4===0||i===p.sol.length-1)sol.addColorStop(i/(p.sol.length-1),encre(t));});
+    c.fillStyle=sol;c.fillRect(gauche,mur-1,droite-gauche,bas-mur+2);
+    c.save();c.beginPath();c.rect(gauche,mur,droite-gauche,bas-mur);c.clip();
+    c.globalAlpha=b.bois?.15:.21;c.translate(0,2*mur);c.scale(1,-1);
+    c.drawImage(image,b.de*W/540,2+(p.bas-52)*k,(b.a-b.de)*W/540,52*k,g,mur-52*s,d-g,52*s);c.restore();
+    // Les joints du sol : les uns vont vers l'horizon, les autres sont parallèles à la vitrine.
+    const pose=(X,t)=>oeil+(X-oeil)*t,ligne=t=>H+(floor-H)*t,metre=(floor-H)/1.52;
+    c.lineWidth=.7;c.strokeStyle='#22151f';c.globalAlpha=b.bois?.12:.2;c.beginPath();
+    const pas=metre*(b.bois?1.9:.9),G0=v.face(b.de),D0=v.face(b.a);
+    for(let X=G0;X<=D0;X+=pas){c.moveTo(pose(X,b.r),ligne(b.r));c.lineTo(pose(X,1.12),ligne(1.12));}
+    for(let z=0;z<(b.bois?20:7);z++){const y=ligne(1/(1+z*(1/b.r-1)/(b.bois?20:7)));if(y>mur)c.moveTo(gauche,y),c.lineTo(droite,y);}
+    c.stroke();c.globalAlpha=1;
+    // Le plafond, plus sombre en venant vers la rue.
+    if(top>haut){
+      const ciel=c.createLinearGradient(0,top,0,haut);ciel.addColorStop(0,encre(p.mur[1],.74));ciel.addColorStop(1,encre(p.mur[1],.42));
+      c.fillStyle=ciel;c.fillRect(gauche,haut,droite-gauche,top-haut+1);
+      const Y=(top-H)/b.r;c.strokeStyle='#120d18';c.globalAlpha=.3;c.beginPath();
+      for(let X=G0;X<=D0;X+=metre*1.2){c.moveTo(pose(X,b.r),top);c.lineTo(pose(X,1.3),H+Y*1.3);}
+      for(const t of [.8,.92])if(t>b.r){c.moveTo(gauche,H+Y*t);c.lineTo(droite,H+Y*t);}
+      c.stroke();c.globalAlpha=1;
+    }
+    // Le mur du fond et ses meubles, vus de face.
+    c.drawImage(image,b.de*W/540,2,(b.a-b.de)*W/540,p.bas*k,g,top,d-g,p.bas*s);
+    // Les murs de côté : le même mur nu, prolongé jusqu'à la façade. Chaque ligne va vers l'horizon.
+    for(const [coin,X,sens] of [[g,G0,-1],[d,D0,1]]){
+      if(sens<0?coin<=gauche||X>=oeil:coin>=droite||X<=oeil)continue;
+      const bout=pose(X,1.25),n=p.mur.length,bord=(i,t)=>H+(i*180/HAUT*(HAUT/RANGS/2)-b.oeil)*v.f*t;
+      const plan=(i,j)=>{c.beginPath();c.moveTo(coin,bord(i,b.r));c.lineTo(bout,bord(i,1.25));c.lineTo(bout,bord(j,1.25));c.lineTo(coin,bord(j,b.r));c.closePath();};
+      // Chaque bande va jusqu'en bas : la suivante la recouvre, et aucun trait ne reste entre deux bandes.
+      for(let i=0;i<n;i++){if(i&&p.mur[i].every((t,q)=>t===p.mur[i-1][q]))continue;c.fillStyle=encre(p.mur[i],.93*(b.ton||1));plan(i,b.pied/2);c.fill();}
+      // Des moulures sobres : elles montrent la profondeur du mur, qui sans elles paraît vide.
+      c.lineWidth=.9;
+      for(const [encreLigne,force,ecart] of [['#20141f',.2,0],['#fff4e2',.2,1.1]]){
+        c.strokeStyle=encreLigne;c.globalAlpha=force;c.beginPath();
+        for(let q=0;q<3;q++)for(const [y1,y2] of [[.09,.50],[.66,.91]]){
+          const [t1,t2]=[q+.12,q+.88].map(z=>1/(1+z/3*(1/b.r-1))),[i1,i2]=[y1,y2].map(y=>y*b.pied/2);
+          c.moveTo(pose(X,t1)+ecart,bord(i1,t1)+ecart);c.lineTo(pose(X,t2)+ecart,bord(i1,t2)+ecart);c.lineTo(pose(X,t2)+ecart,bord(i2,t2)+ecart);c.lineTo(pose(X,t1)+ecart,bord(i2,t1)+ecart);c.closePath();
+        }
+        c.stroke();
+      }
+      c.globalAlpha=1;
+      const ombre=c.createLinearGradient(coin,0,coin+sens*70,0);
+      ombre.addColorStop(0,'#1a101e70');ombre.addColorStop(.16,'#1a101e30');ombre.addColorStop(1,'#1a101e00');
+      c.fillStyle=ombre;plan(0,b.pied/2);c.fill();
+      // L'angle : une ombre douce de chaque côté de l'arête.
+      const angle=c.createLinearGradient(coin,0,coin-sens*16,0);
+      angle.addColorStop(0,'#1a101e5e');angle.addColorStop(1,'#1a101e00');
+      c.fillStyle=angle;c.fillRect(Math.min(coin,coin-sens*16),top,16,mur-top);
+    }
+    // Le jour entre par la vitrine : il éclaire le sol près de la rue et s'éteint avant le mur.
+    if(light.direct>.02){
+      const clair=c.createLinearGradient(0,mur,0,floor);clair.addColorStop(0,'#fff3d600');clair.addColorStop(1,'#fff3d6');
+      c.save();c.globalCompositeOperation='screen';c.globalAlpha=.2*light.direct;c.fillStyle=clair;c.fillRect(gauche,mur,droite-gauche,bas-mur);c.restore();
+    }
+  }
   function bind(venues,images){
     for(const [id,def] of Object.entries(fronts)){
       const i=venues.findIndex(v=>v.id===id);
       if(i<0)continue;
       const shop=venues[i];
       rooms.set(id,{shop,image:shop.custom?null:images[i>>1],row:shop.custom?0:i%2,
-        focus:def[0],sill:def[1],layers:def[2].map(([z,path])=>[z,new Path2D(path)])});
+        boite:boites[id],focus:def[0],sill:def[1],layers:def[2].map(([z,path])=>[z,new Path2D(path)])});
     }
   }
   // Use the room images already owned by the game and its loading screen.
@@ -112,6 +221,7 @@ window.FacadeDepth=(()=>{
   // The wall and furniture are parallel to the street. A positive camera
   // move uncovers the left of the room. Keep one scale for both axes.
   function project(pane,room,eye){
+    if(room.boite)return chambre(pane,room,eye);
     const {x,y,w}=pane,cx=x+w*.5;
     const floor=room.sill,bottom=floor-y;
     const tunnel=room.shop.id==='club';
@@ -125,7 +235,8 @@ window.FacadeDepth=(()=>{
     const seam=top+(room.shop.id==='photo'?108:RoomDepth.seam(room.shop.id)*180)*s;
     return {base:cx-focus*s,top,floor,width:540*s,height:180*s,seam,shift};
   }
-  function plate(c,room,v,light){
+  function plate(c,room,v,light,pane){
+    if(room.boite)return boite(c,room,pane,v,light);
     // Les boutiques de la grande rue suivent l'heure ; leur vue tient déjà dans une seule image.
     const {shop}=room,image=shop.custom?Venues.vue(shop,light):ShopInteriors.vue(shop.id,light),row=0;
     const {base,top,floor,width,height,seam,shift}=v;
@@ -203,14 +314,18 @@ window.FacadeDepth=(()=>{
   // booths. The back wall is seen behind them, through all three openings.
   const cabinet=new Path2D('M154 818V712H178V692L182 685V673L150 669Q151 648 171 638L199 636Q218 640 224 666L207 668L216 684L232 676L248 692L253 667L273 677L286 696V685H293V677H305V685H323V705H328V674H354V706H410V718H406V818Z');
   function studioDisplay(c,room,v,light){
-    c.save();c.translate(1808+.18*v.shift,540);
-    c.scale(.396,.396);c.translate(-154,-818);
+    // Le meuble est tout près de la vitrine : il a la taille d'un vrai meuble d'un mètre, et ne dépasse pas devant la porte.
+    c.save();c.beginPath();c.rect(1800,300,110,260);c.clip();
+    c.translate(1805+.18*doux(v.shift),548);
+    c.scale(.56,.56);c.translate(-154,-818);
     const contact=c.createLinearGradient(0,818,0,833);
     contact.addColorStop(0,'#321a1bba');contact.addColorStop(1,'#2c142000');
     c.fillStyle=contact;c.fillRect(154,818,253,15);
     c.clip(cabinet);
     c.drawImage(ShopInteriors.vue('photo',light),0,512,1536,512);c.restore();
   }
+  // Ce qui est posé contre la vitre bouge à peine, et ne montre jamais son bord coupé.
+  const doux=x=>46*Math.tanh(x/46);
   function facade(c,id,pane,eye,light,art){
     const room=rooms.get(id);
     if(!room?.image?.naturalWidth)return false;
@@ -222,7 +337,7 @@ window.FacadeDepth=(()=>{
     c.save();c.clip(pane.path);
     if(pane.front)c.clip(pane.front,'evenodd');
     if(pane.hardware)c.clip(pane.hardware,'evenodd');
-    plate(c,room,v,light);
+    plate(c,room,v,light,pane);
     // Occlusion at the recess, kept behind the illuminated merchandise.
     const shade=c.createLinearGradient(0,y,0,y+h);
     shade.addColorStop(0,'#1b132675');shade.addColorStop(.24,'#21152a20');
@@ -230,9 +345,10 @@ window.FacadeDepth=(()=>{
     c.globalAlpha=1-.30*light.night;
     c.fillStyle=shade;c.fillRect(x,y,w,h);c.globalAlpha=1;
     if(id==='photo')studioDisplay(c,room,v,light);
+    const pres=room.boite?doux(v.shift):v.shift;
     for(const [z,mask] of room.layers){
-      c.save();c.translate(z*v.shift,0);c.clip(mask);
-      if(typeof art==='function')art(c,z*v.shift);
+      c.save();c.translate(z*pres,0);c.clip(mask);
+      if(typeof art==='function')art(c,z*pres);
       else if(art){
         if(z)c.clip(pane.path);
         c.drawImage(art,0,0,2172,724);
@@ -272,8 +388,8 @@ window.FacadeDepth=(()=>{
       g.addColorStop(.47,'#d7e6ec32');g.addColorStop(.5,'#abcad114');g.addColorStop(1,'#36243a27');
       leaf.fillStyle=g;leaf.fillRect(0,0,width,height);leaf.restore();
     }
-    c.save();c.setTransform(m);plate(c,room,v,light);c.restore();
+    c.save();c.setTransform(m);plate(c,room,v,light,pane);c.restore();
     return true;
   }
-  return {bind,resources,facade,opening};
+  return {bind,resources,facade,opening,project,boites,horizon:H,sol:SOL,fronts};
 })();

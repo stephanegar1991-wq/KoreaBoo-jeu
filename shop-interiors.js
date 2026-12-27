@@ -2,20 +2,19 @@
 // la rue viennent des planches 3:2 night/rooms et jour/rooms, deux boutiques par planche. Measurements below are in
 // 660 x 220 art coordinates. The back wall, lit floor, mirrors and people
 // have independent depth and are all driven by the outdoor clock.
+// Les boutiques de Hongdae n'ont aucune fenêtre au fond : « windows » n'y décrit que l'imposte au-dessus de la porte.
 (() => {
   'use strict';
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
   const rooms={
     cafe:{
       sill:151,eye:62,door:[19,34,59,145],hue:'#ffbb73',sky:'#99d4eb',polish:.14,
-      windows:[[109,3,423,97]],lights:[[86,52,15],[169,47,37],[270,47,36],[397,47,35],[427,102,40],[563,10,40],[610,10,40]],
-      beams:[[109,141],[145,176],[180,207],[212,237],[241,270],[274,296],[300,338],[343,384],[389,421]],
+      lights:[[86,52,15],[169,47,37],[270,47,36],[397,47,35],[427,102,40],[563,10,40],[610,10,40]],
       marks:[86,105,73], steam:[[163,110],[299,110]]
     },
     fashion:{
       sill:138,eye:63,door:[19,35,59,135],hue:'#ffd7aa',sky:'#b8d7f0',polish:.18,
-      windows:[[116,1,345,48],[394,1,517,47]],lights:[[189,22,25],[290,22,27],[452,22,26],[555,68,22]],
-      beams:[[111,190],[194,249],[262,337],[400,467],[470,515]],
+      lights:[[189,22,25],[290,22,27],[452,22,26],[555,68,22]],
       mirror:[347,11,391,133,21],marks:[67,43,82]
     },
     music:{
@@ -25,9 +24,9 @@
     },
     restaurant:{
       sill:142,eye:61,door:[16,40,55,136],hue:'#ffad62',sky:'#b5dbde',polish:.095,
-      windows:[[11,20,58,32],[118,35,146,84],[182,35,243,84],[284,35,340,84]],
+      windows:[[11,20,58,32]],
       lights:[[70,46,16],[118,36,29],[206,36,30],[320,36,29],[474,38,57],[598,38,53]],
-      beams:[[116,144],[181,241],[284,340]],marks:[83,87,36],steam:[[142,92],[330,92],[482,85]]
+      marks:[83,87,36],steam:[[142,92],[330,92],[482,85]]
     },
     market:{
       sill:145,eye:57,door:[19,38,56,139],hue:'#fff3d4',sky:'#a6dcde',polish:.12,
@@ -36,14 +35,13 @@
     },
     karaoke:{
       sill:129,eye:64,door:[18,35,57,123],hue:'#ffba78',sky:'#abbcf5',polish:.19,
-      windows:[[117,22,222,70],[281,22,368,70]],lights:[[86,40,21],[253,40,25],[401,40,21],[556,126,56]],
-      beams:[[118,219],[282,369]],marks:[87,91,47]
+      lights:[[86,40,21],[253,40,25],[401,40,21],[556,126,56]],
+      marks:[87,91,47]
     },
     arcade:{
       sill:149,eye:61,door:[14,55,46,145],hue:'#fdd4a4',sky:'#9dd8fd',polish:.23,
-      windows:[[9,16,49,43],[197,47,249,121],[284,47,407,121],[450,47,551,121]],
+      windows:[[9,16,49,43]],
       lights:[[131,86,20],[165,23,28],[234,23,26],[298,23,26],[347,23,26],[386,23,26],[453,23,28],[523,23,26],[577,23,26]],
-      beams:[[199,220],[222,249],[285,308],[311,341],[344,374],[376,406],[450,461],[464,491],[494,523],[526,550]],
       mirror:[139,36,636,147,0],marks:[72,83,106]
     },
     photo:{

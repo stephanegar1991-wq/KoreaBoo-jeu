@@ -764,7 +764,7 @@
   }
 
   // Coordinates follow the same panes as StreetGlass, in facade pixels.
-  function windowVisitors(ctx,left,width,h,time){
+  function windowVisitors(ctx,left,width,h,time,regard){
     ctx.save();
     ctx.translate(left,0);
     ctx.scale(width/2172,h/724);
@@ -789,15 +789,15 @@
       for(const x of [272,302]){ctx.fillStyle='#eddac3';ctx.fillRect(x,170,6,6);ctx.fillStyle='#522615';ctx.fillRect(x,170,6,1)}
       ctx.restore();
     }
-    const tint={alpha:.42,color:'#54313e'};
-    // The counter hides her below the waist. Leave the mullion and espresso machine clear.
+    // Yuna sert en terrasse : derrière la vitre, un client attend son café de l'autre côté du comptoir, qui le cache jusqu'à la poitrine.
+    // Il suit la même règle que la pièce : plus loin, donc plus petit, la tête à hauteur d'horizon, et il glisse avec elle.
     ctx.save();
-    ctx.beginPath();ctx.rect(136,388,106,82);ctx.clip();
-    const serve=loop(t,12), reachCup=ease((serve-2)/1.3)-ease((serve-6)/1.4);
-    const sx=178+9*reachCup;
-    figure(ctx,'service',reachCup>.6?3:0,sx,522,119,1,.045*reachCup,0,
-      {alpha:.105,color:'#ed915e'},false);
-
+    ctx.beginPath();ctx.rect(136,388,109,82);ctx.clip();
+    if(present('sakura-client',(climate?.late??0)<.65)){
+      const loin=.8,ligne=window.FacadeDepth?.horizon??442,sol=window.FacadeDepth?.sol??565,taille=adultAt(724,sol)*loin;
+      const glisse=motion.matches?0:30*Math.tanh((regard-176)*(1-loin)/30),coup=loop(t,11)>6.2&&loop(t,11)<9.4;
+      figure(ctx,'waiting',4+Number(coup),176+glisse,ligne+(sol-ligne)*loin,taille,1,.01*Math.sin(t*1.3),0,{alpha:.105,color:'#ed915e'},false);
+    }
     ctx.fillStyle='#fff9ce1f';ctx.fill(new Path2D('M191 388h7l-30 82h-7Z'));
     ctx.restore();
     conseiller(ctx,t);
@@ -836,7 +836,7 @@
   function drawShopLife(ctx, panel, left, width, height, time, camera, viewWidth) {
     const visible = (x, margin) => x + margin > camera && x - margin < camera + viewWidth;
     if (panel === 0) {
-      if(visible(left+.22*width,width*.22))windowVisitors(ctx,left,width,height,time);
+      if(visible(left+.22*width,width*.22))windowVisitors(ctx,left,width,height,time,(camera+viewWidth/2-left)*2172/width);
       if (visible(left + .137*width, width*.09)) sakuraService(ctx,left,width,height,time);
       if (visible(left + .877*width,160)) dinersAtCounter(ctx,left+.877*width,height*.799,height*.165,time);
     }

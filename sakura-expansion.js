@@ -15,8 +15,8 @@
   }
   const extension=load('sakura-extension-v2'), bar=load('sakura-bar-v3'), left=load('sakura-left-v4'), seated=load('sakura-couple-v2'),
     student=load('sakura-student'), visitor=load('sakura-visitor'), visitorIdle=load('sakura-visitor-idle');
-  // La rue vue de jour derrière les mêmes vitres. Tout le reste de ces images est transparent.
-  const jour=Object.fromEntries(['extension','bar','left'].map(n=>[n,load('sakura-'+n+'-jour')]));
+  // Le mur du fond est plein. Seule la porte est vitrée : voici la rue de jour derrière elle, le reste de l'image est transparent.
+  const jour={left:load('sakura-left-jour')};
   const clarte=l=>(1-l.night)*(1-.42*l.gold-.22*l.over);
   function vitres(c,img,light,...cadre){
     const part=clarte(light);
@@ -119,7 +119,10 @@
     c.globalCompositeOperation='source-over';c.globalAlpha=.19+.12*night;
     const shade=c.createLinearGradient(0,0,0,h);
     shade.addColorStop(0,'#1c102866');shade.addColorStop(.58,'#29192308');shade.addColorStop(1,'#21152d48');
-    c.fillStyle=shade;c.fillRect(x,0,width,h);c.restore();
+    c.fillStyle=shade;c.fillRect(x,0,width,h);
+    // En plein jour, la rue éclaire aussi la salle par la vitrine.
+    if(night<1){c.globalCompositeOperation='screen';c.globalAlpha=.15*(1-night)*(1-.6*over);c.fillStyle='#ffe6d4';c.fillRect(x,0,width,h);}
+    c.restore();
   }
   const barSide=[[1318,439],[1379,437],[1381,611],[1290,669],[1290,485],[1318,472]];
   function shape(c,vertices,w,h){
@@ -140,35 +143,40 @@
     c.drawImage(left,0,leftFloor,left.naturalWidth,sh-leftFloor,0,h*sill,dw*left.naturalWidth/leftCut,h*(1-sill));
     grade(c,0,dw,h,light);
   }
-  function leftWindowJoin(c,w,h,light){
+  function finDeFresque(c,w,h,light){
     if(!left.naturalWidth)return;
     const dx=bx(plate.start,w),scale=dx/leftCut,edge=left.naturalWidth-leftCut;
-    // Keep the new window and its complete pendant in front of the old
-    // window section, without repeating the display cabinet itself.
-    const destWidth=edge*scale,top=319;
-    c.save();c.beginPath();c.rect(dx,0,destWidth,h*sill*top/669);c.clip();
+    // La fin de la fresque et sa lampe entière passent devant le mur du comptoir, sans répéter la vitrine.
+    const destWidth=edge*scale,top=440;
+    // Le bord suit le contour de la vitrine : le bouquet reste entier. Les deux dessins n'ont pas tout à fait le même contour ;
+    // entre les deux, on prolonge le mur nu.
+    const contour=points=>{c.beginPath();c.moveTo(dx,0);c.lineTo(dx+destWidth,0);
+      for(const [x,y] of points)c.lineTo(bx(x,w),by(x,y,h));c.lineTo(dx,by(116,points.at(-1)[1],h));c.closePath();c.clip();};
+    const haut=[[200.6,314.8],[180,318.5],[170,320.8],[158,323.4],[148,327.2],[140,332],[134,339.5]];
+    const pose=(x,y,L,H)=>c.drawImage(left,x,y,L,H,dx,by(116,y,h),bx(170,w)-dx,by(116,y+H,h)-by(116,y,h));
+    c.save();contour([...haut,[129,349],[126.2,358],[125.4,368],[125.4,408]]);
+    pose(1512,330,12,63);pose(1572,392,2,16);
+    contour([...haut,[128,348.5],[122,355],[118,361],[116,366]]);
     c.drawImage(left,leftCut,0,edge,top,dx,0,destWidth,h*sill*top/669);
-    vitres(c,jour.left,light,leftCut,0,edge,top,dx,0,destWidth,h*sill*top/669);
     grade(c,dx,destWidth,h,light);c.restore();
-    // The last dark mullion conceals the small difference in window widths.
-    const end=dx+destWidth,wall=bx(230,w);
-    if(wall>end){
-      // Le montant descend jusqu'à la vitrine et passe derrière la cloche à gâteaux.
-      const img=barPlate(),trim=6,bas=by(225,200,h),pied=by(225,319,h),ligne=1000*sill/669;
-      if(img){
-        c.save();c.beginPath();c.rect(end,0,wall-end,pied);
-        // Deux découpes de suite : cloche et plateau se chevauchent.
-        c.moveTo(bx(211,w),by(259,291,h));
-        c.ellipse(bx(259,w),by(259,291,h),bx(307,w)-bx(259,w),by(259,291,h)-by(259,234,h),0,Math.PI,Math.PI*2);c.closePath();
-        c.clip('evenodd');c.beginPath();c.rect(end,0,wall-end,pied);
-        c.rect(bx(206,w),by(206,281,h),bx(312,w)-bx(206,w),by(206,296,h)-by(206,281,h));
-        c.clip('evenodd');
-        c.beginPath();c.rect(end,0,wall-end,pied);c.clip();
-        c.drawImage(img,230-trim,0,trim,200*ligne,end,0,wall-end,bas+.5);
-        c.drawImage(img,230-trim,132*ligne,trim,60*ligne,end,bas,wall-end,pied-bas);
-        grade(c,end,wall-end,h,light);c.restore();
-      }
-    }
+    // Un poteau de bois sépare la fresque du mur du comptoir. Il descend jusqu'à la vitrine et passe derrière la cloche à gâteaux.
+    const img=barPlate();if(!img)return;
+    const a=bx(186,w),b=bx(217,w),pied=by(225,319,h),ligne=1000*sill/669,large=b-a;
+    c.save();c.beginPath();c.rect(a-large*.3,0,large*1.6,pied);
+    // Deux découpes de suite : cloche et plateau se chevauchent.
+    c.moveTo(bx(211,w),by(259,291,h));
+    c.ellipse(bx(259,w),by(259,291,h),bx(307,w)-bx(259,w),by(259,291,h)-by(259,234,h),0,Math.PI,Math.PI*2);c.closePath();
+    c.clip('evenodd');c.beginPath();c.rect(a-large*.3,0,large*1.6,pied);
+    c.rect(bx(206,w),by(206,281,h),bx(312,w)-bx(206,w),by(206,296,h)-by(206,281,h));
+    c.clip('evenodd');
+    // Le même bois que le comptoir, dans le sens du fil.
+    c.drawImage(img,528,520*ligne,100,96*ligne,a,0,large,pied);
+    const nuance=(x,y,u,v,X,Y,L,H,arrets)=>{const g=c.createLinearGradient(x,y,u,v);for(const [p,col] of arrets)g.addColorStop(p,col);c.fillStyle=g;c.fillRect(X,Y,L,H);};
+    nuance(a,0,b,0,a,0,large,pied,[[0,'#150b10d0'],[.09,'#150b1040'],[.13,'#ffd9a052'],[.2,'#ffd9a008'],[.8,'#150b1010'],[.87,'#ffd9a030'],[.91,'#150b1050'],[1,'#150b10d8']]);
+    nuance(0,0,0,pied,a,0,large,pied,[[0,'#160c18a0'],[.45,'#160c1838'],[1,'#160c1800']]);
+    nuance(b,0,b+large*.3,0,b,0,large*.3,pied,[[0,'#160c1870'],[1,'#160c1800']]);
+    nuance(a,0,a-large*.3,0,a-large*.3,0,large*.3,pied,[[0,'#160c1850'],[1,'#160c1800']]);
+    c.restore();
   }
   function drawCentral(c,w,h,light){
     const img=barPlate();if(!img)return;
@@ -180,7 +188,6 @@
     c.save();
     // Do not fade the furniture: only blend the reflected light on the floor.
     c.drawImage(img,plate.start,0,sw,1000*sill,x,0,width,h*sill);
-    vitres(c,barPlate(jour.bar),light,plate.start,0,sw,1000*sill,x,0,width,h*sill);
     const edge=35,count=14;
     strip(plate.start+edge,sw-2*edge,1);
     for(let i=0;i<count;i++){
@@ -199,7 +206,6 @@
   }
   function windowAtmosphere(c,w,h,light,t){
     const l=bx(plate.start,w)/leftCut,sy=h*sill/669;
-    const ex=bx(plate.end,w),es=(w*factor-ex)/(1672-200),ey=h*sill/584;
     const glass=(x,y,width,height,seed)=>{
       c.save();c.beginPath();c.rect(x,y,width,height);c.clip();
       const day=(1-light.night)*(.10-.04*light.over);
@@ -212,17 +218,8 @@
       }
       c.restore();
     };
-    // Door and upper panes remain responsive to the real weather. Avoid the
-    // pendant silhouettes and the bouquets in the lower glazing.
+    // La porte suit le temps qu'il fait dehors.
     glass(77*l,135*sy,160*l,465*sy,31);
-    const cols=[[449,577],[590,673],[692,718],[737,882],[895,1036],[1051,1082],[1102,1191],[1207,1366],[1382,1551],[1573,1660]];
-    for(let i=0;i<cols.length;i++){
-      const [x,r]=cols[i];glass(x*l,13*sy,(r-x)*l,110*sy,90+i*13);
-      if(![1,2,5,6,9].includes(i))glass(x*l,210*sy,(r-x)*l,80*sy,200+i*13);
-    }
-    for(const [x,r] of [[1140,1241],[1252,1351],[1362,1473]]){
-      glass(ex+(x-200)*es,10*ey,(r-x)*es,112*ey,x);
-    }
   }
   function paint(c,w,h,light,t){
     if(!extension.naturalWidth)return;
@@ -232,12 +229,11 @@
     const cut=200,dx=bx(plate.end,w),dw=w*factor-dx;
     const underlap=bx(35,w)-bx(0,w),underCut=cut-underlap/dw*(sw-cut);
     c.drawImage(extension,cut,0,sw-cut,sh*sourceFloor,dx,0,dw,h*sill);
-    vitres(c,jour.extension,light,cut,0,sw-cut,sh*sourceFloor,dx,0,dw,h*sill);
     c.drawImage(extension,underCut,sh*sourceFloor,sw-underCut,sh*(1-sourceFloor),dx-underlap,h*sill,dw+underlap,h*(1-sill));
     grade(c,dx,dw,h,light);
     drawLeft(c,w,h,light);
     drawCentral(c,w,h,light);
-    leftWindowJoin(c,w,h,light);
+    finDeFresque(c,w,h,light);
     if(left.naturalWidth)windowAtmosphere(c,w,h,light,t);
   }
   // Real foreground silhouettes: the glass display and the front bar top,

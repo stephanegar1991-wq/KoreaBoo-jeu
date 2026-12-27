@@ -400,7 +400,7 @@
       dit(c.flowers,'Je suis passée devant la scène. Ces '+centre?.bouquet+', au centre… On s’arrête pour les regarder.');
       dit(c.market?.extra==='lanternes','Tu as trouvé des lanternes sans dépasser le budget ? Il faudra m’apprendre.');
       dit(c.restaurant,'Les bénévoles parlent encore du repas chez Dae.');
-      dit(fini('cafe'),'Installe-toi, la table près de la fenêtre est à toi.');
+      dit(fini('cafe'),'Installe-toi, la table sous la fresque est à toi.');
     }
     if(nom==='Seo-jin'){
       dit(c.fin,'J’ai déjà reçu trois demandes pour la troupe. Tu nous as porté chance.');
