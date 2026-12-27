@@ -1,0 +1,23 @@
+/* Grands écrans : le jeu remplit la fenêtre, et l'interface grandit avec lui pour rester lisible de la même distance.
+   --loupe donne l'agrandissement. Sous 1700 px de large, et sur les écrans tactiles, rien ne change. */
+@media(min-width:1700px) and (min-height:860px) and (hover:hover){
+ :root{--loupe:1.18}
+ .stage{border-radius:0}
+ .hud,.mobile-controls,#nearby,#toast,#accomplie,#menu,.vn-lieu,.vn-outils,.vn-historique,
+ #sheet:not(.grand-soir,.en-chant) .card{zoom:var(--loupe)}
+ #menu,#sheet:not(.dialogue,.grand-soir,.en-chant) .card{max-height:calc(94dvh/var(--loupe))}
+ #conseil{max-width:calc(330px*var(--loupe));padding:calc(12px*var(--loupe)) calc(15px*var(--loupe)) calc(11px*var(--loupe))}
+ #conseil strong{font-size:calc(15.5px*var(--loupe))}
+ #conseil p{font-size:calc(14px*var(--loupe))}
+ #conseil button{font-size:calc(13.5px*var(--loupe));min-height:calc(36px*var(--loupe));padding-inline:calc(15px*var(--loupe))}
+ .bulle{font-size:min(1.06vw,30px)}
+ /* Les repères posés dans le décor : leur texte et leur dessin suivent la même loupe. */
+ .door-hint{font-size:calc(22px*var(--loupe))}
+ #streetLink{font-size:calc(18px*var(--loupe))}
+ #doorHints .door-hint:not(#streetLink) .door-word,#streetLink .verb{font-size:calc(23px*var(--loupe))}
+ #doorHints .door-hint:not(#streetLink) .door-picture{width:calc(19px*var(--loupe));height:calc(19px*var(--loupe))}
+ .door-hint:disabled .door-tag{padding:calc(5px*var(--loupe))}
+ #busBoard{font-size:calc(16px*var(--loupe));padding:calc(7px*var(--loupe)) calc(16px*var(--loupe))}
+ #repere:before{scale:var(--loupe)}
+}
+@media(min-width:2200px) and (min-height:1180px) and (hover:hover){:root{--loupe:1.5}}

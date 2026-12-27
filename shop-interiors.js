@@ -1,4 +1,5 @@
-// The room plates are paired in a 3:2 atlas. Measurements below are in
+// Chaque boutique a deux dessins, « <nom>-nuit » et « <nom>-jour », dans assets/rooms/boutiques. Les vues depuis
+// la rue viennent des planches 3:2 night/rooms et jour/rooms, deux boutiques par planche. Measurements below are in
 // 660 x 220 art coordinates. The back wall, lit floor, mirrors and people
 // have independent depth and are all driven by the outdoor clock.
 (() => {
@@ -39,11 +40,11 @@
       beams:[[118,219],[282,369]],marks:[87,91,47]
     },
     arcade:{
-      sill:149,eye:61,door:[14,55,45,145],hue:'#fdd4a4',sky:'#9dd8fd',polish:.23,
-      windows:[[9,18,49,43],[199,47,248,112],[276,47,405,112],[452,47,550,112]],
-      lights:[[131,89,20],[166,24,28],[233,24,26],[291,24,26],[356,24,26],[407,24,26],[477,24,28]],
-      beams:[[200,218],[222,248],[276,309],[312,340],[344,372],[376,404],[453,486],[490,515],[519,548]],
-      mirror:[171,39,549,148,0],marks:[72,83,106]
+      sill:149,eye:61,door:[14,55,46,145],hue:'#fdd4a4',sky:'#9dd8fd',polish:.23,
+      windows:[[9,16,49,43],[197,47,249,121],[284,47,407,121],[450,47,551,121]],
+      lights:[[131,86,20],[165,23,28],[234,23,26],[298,23,26],[347,23,26],[386,23,26],[453,23,28],[523,23,26],[577,23,26]],
+      beams:[[199,220],[222,249],[285,308],[311,341],[344,374],[376,406],[450,461],[464,491],[494,523],[526,550]],
+      mirror:[139,36,636,147,0],marks:[72,83,106]
     },
     photo:{
       sill:134,eye:63,door:[14,53,45,129],hue:'#ffc994',sky:'#b7d3e2',polish:.14,
@@ -73,9 +74,11 @@
       a.silver=new Path2D();
       if(radius)a.silver.roundRect(x,y,r-x,b-y,[radius,radius,0,0]);
       else{
-        // The studio's two hardwood rails and their supports are in front.
-        for(const [u,v] of [[172,266],[270,349],[354,430],[435,544]])
-          for(const [t,f] of [[39,106],[110,114],[119,147]])a.silver.rect(u,t,v-u,f-t);
+        // Les deux barres du studio, à 1,05 m et 0,80 m du sol, et leurs montants passent devant le miroir.
+        for(const [u,v] of [[174.5,266],[269.5,350.5],[353.5,431.5],[435,544]])
+          for(const [t,f] of [[36,91.2],[94.4,104.4],[107.6,146]])a.silver.rect(u,t,v-u,f-t);
+        // Au-delà des barres, il continue derrière les enceintes, l'ampli et la plante.
+        for(const [u,t,v,f] of [[139,36,174.5,66],[544,36,569,91.2],[569,36,606,76],[606,36,636,66]])a.silver.rect(u,t,v-u,f-t);
       }
     }
     // A standard adult at the door is about four fifths of the opening.
@@ -96,52 +99,40 @@
     g.addColorStop(0,col);g.addColorStop(.38,col+'85');g.addColorStop(1,col+'00');
     c.fillStyle=g;c.globalAlpha=power;c.fillRect(-1,-1,2,2);c.restore();
   }
-  // Recover the outdoor daylight in the painted nocturnal windows. Weight
-  // by cool chroma so ironwork, hanging lamps, blossoms and textiles remain
-  // in front of the sky. Only cache the current room, never the entire atlas.
-  let cached;
-  function prepare(id,image,index){
-    if(cached?.id===id)return cached;
-    const a=rooms[id],w=image.naturalWidth,h=image.naturalHeight/2;
-    const sheet=()=>Object.assign(document.createElement('canvas'),{width:w,height:h-4});
-    const base=sheet(),c=base.getContext('2d');
-    c.drawImage(image,0,(index%2)*h+2,w,h-4,0,0,w,h-4);
-    const daylight=sheet(),d=daylight.getContext('2d');
-    d.scale(w/660,(h-4)/220);d.clip(a.panes);d.drawImage(base,0,0,660,220);
-    if(location.protocol!=='file:'){
-      const pixels=d.getImageData(0,0,w,h-4),data=pixels.data;
-      for(let y=0;y<Math.ceil((h-4)*.7);y++){
-        const sky=clamp(1.1-y/(h*.63));
-        for(let x=0,k=y*w*4;x<w;x++,k+=4){
-          if(!data[k+3])continue;
-          const r=data[k],g=data[k+1],b=data[k+2];
-          const cool=clamp((2*b-g-r+18)/122);
-          const lum=.21*r+.6*g+.19*b;
-          const light=clamp((lum-16)/106);
-          const lift=light*(.12+.88*cool)*(.46+.54*sky);
-          // Keep the street texture. Lifting all blues to one value erases
-          // rooflines and turns distant buildings into flat cyan shapes.
-          data[k]=r+lift*(145-.26*r);
-          data[k+1]=g+lift*(151-.25*g);
-          data[k+2]=b+lift*(93-.21*b);
-        }
-      }
-      d.putImageData(pixels,0,0);
+  // Les deux grands dessins d'une boutique ne se chargent qu'en entrant. Le café a les siens dans sakura-expansion.js.
+  const dessins=new Map();
+  function dessin(id,heure){
+    const nom=id+'-'+heure;
+    if(!dessins.has(nom))dessins.set(nom,Object.assign(new Image(),{src:'assets/rooms/boutiques/'+nom+'.webp'}));
+    return dessins.get(nom);
+  }
+  const load=id=>id==='cafe'?rooms.cafe.atlas:dessin(id,'nuit');
+  const jours=id=>id==='cafe'?[]:[dessin(id,'jour')];
+  const salle=(id,light)=>id==='cafe'?vue(id,light):KoreaLumiere.fondu(dessin(id,'nuit'),dessin(id,'jour'),KoreaLumiere.jour(light),40);
+  // La même pièce vue depuis la rue, plus petite, à la même heure.
+  const vues=new Map();
+  function vue(id,light){
+    const {atlas,atlasJour,index}=rooms[id],n=Math.round(KoreaLumiere.jour(light)*20);
+    let v=vues.get(id);if(!v)vues.set(id,v={toile:document.createElement('canvas'),n:-1});
+    if(v.n!==n&&atlas.naturalWidth&&(!n||atlasJour.naturalWidth)){
+      const w=atlas.naturalWidth,h=atlas.naturalHeight/2,c=(v.toile.width=w,v.toile.height=h,v.toile.getContext('2d'));
+      c.drawImage(atlas,0,(index%2)*h,w,h,0,0,w,h);
+      if(n){c.globalAlpha=n/20;c.drawImage(atlasJour,0,(index%2)*h,w,h,0,0,w,h);}
+      v.n=n;
     }
-    cached={base,daylight,id};
-    return cached;
+    return v.toile;
   }
 
   // Project the footprint of each glazing bar onto the polished floor.
   // The footprint widens towards the observer. All bays share one sun.
-  function floor(c,a,light,lens){
+  function floor(c,a,light,lens,plein){
     const y=a.sill,dy=220-y;
     const {direct,gold,night,angle}=light;
     c.save();
     const ambient=c.createLinearGradient(0,y-3,0,220);
     ambient.addColorStop(0,'#1c102569');ambient.addColorStop(.16,'#2c1f2415');
     ambient.addColorStop(.42,'#17192a0a');ambient.addColorStop(1,'#11192d7b');
-    c.globalAlpha=.69+.19*night;c.fillStyle=ambient;c.fillRect(0,y-3,660,dy+3);
+    c.globalAlpha=(.69+.19*night)*(1-.6*plein);c.fillStyle=ambient;c.fillRect(0,y-3,660,dy+3);
     if(direct>.01){
       c.globalCompositeOperation='screen';
       const sun=c.createLinearGradient(0,y,0,220);
@@ -158,14 +149,12 @@
     c.restore();
   }
   function draw(c,id,image,index,w,h,cam,view,light,t,lens){
-    const a=rooms[id],{base,daylight}=prepare(id,image,index);
+    const a=rooms[id],base=salle(id,light),plein=KoreaLumiere.jour(light),allume=1-.88*plein;
     const cx=(cam+view*.5)*660/w;
     const {night,over,gold,wet,direct}=light;
     const day=(1-night)*(1-.59*gold-.25*over);
     c.save();c.scale(w/660,h/220);
     RoomDepth.plate(c,base,660,220,lens);
-    if(day>.001){c.globalAlpha=day;c.drawImage(daylight,0,0,660,220)}
-    c.globalAlpha=1;
     // Reflected sky and rain sit behind the inner edges of the woodwork.
     c.save();c.clip(a.panes);
     c.globalCompositeOperation='screen';
@@ -188,8 +177,8 @@
     const exposure=c.createLinearGradient(0,0,0,a.sill);
     exposure.addColorStop(0,'#100e24aa');exposure.addColorStop(.32,'#25264316');
     exposure.addColorStop(.83,'#12183100');exposure.addColorStop(1,'#20122021');
-    c.fillStyle=exposure;c.globalAlpha=.5+.36*night+.11*over;c.fillRect(0,0,660,a.sill);
-    c.globalAlpha=1;floor(c,a,light,lens);
+    c.fillStyle=exposure;c.globalAlpha=(.5+.2*night+.11*over)*(1-.72*plein);c.fillRect(0,0,660,a.sill);
+    c.globalAlpha=1;floor(c,a,light,lens,plein);
     if(light.flash>.002){
       c.save();c.clip(a.panes);c.globalCompositeOperation='screen';
       c.fillStyle='#cef0ff';c.globalAlpha=.46*light.flash;c.fillRect(0,0,660,154);c.restore();
@@ -203,9 +192,9 @@
     for(const [x,y,r] of a.lights){
       if(Math.abs(x-cx)>view*330/w+2*r)continue;
       const strength=KoreaSigns.isSoft()?.56:1;
-      HongdaeWeather.shaft(c,x,y,0,a.sill+46-y,r*2.35,a.hue,.10+.095*night+.045*over);
-      halo(c,x,y,r*1.35,r,a.hue,(.128+.168*night+.047*over)*strength);
-      halo(c,x,a.sill+23,r*.43,56,a.hue,(.07+.10*night)*strength);
+      HongdaeWeather.shaft(c,x,y,0,a.sill+46-y,r*2.35,a.hue,(.10+.095*night+.045*over)*allume);
+      halo(c,x,y,r*1.35,r,a.hue,(.128+.168*night+.047*over)*strength*allume);
+      halo(c,x,a.sill+23,r*.43,56,a.hue,(.07+.10*night)*strength*allume);
     }
     halo(c,36,103,112,159,a.sky,.185*day);
     if(id==='market')halo(c,392,83,99,91,'#b7eeff',.23);
@@ -227,7 +216,7 @@
     const side=c.createLinearGradient(0,0,660,0);
     side.addColorStop(0,'#1014275e');side.addColorStop(.09,'#14142900');
     side.addColorStop(.92,'#14142900');side.addColorStop(1,id==='cafe'?'#10142700':'#10142764');
-    c.fillStyle=side;c.fillRect(0,0,660,220);c.restore();
+    c.globalAlpha=1-.7*plein;c.fillStyle=side;c.fillRect(0,0,660,220);c.restore();
   }
 
   // Evaluate overlapping lights in the reference frame of the artwork.
@@ -241,7 +230,7 @@
       total+=weight;moment+=source*weight;
       red+=(color>>16)*weight;green+=((color>>8)&255)*weight;blue+=(color&255)*weight;
     }
-    const lamps=.68+.34*light.night+.14*light.over;
+    const lamps=(.68+.34*light.night+.14*light.over)*(1-.62*KoreaLumiere.jour(light));
     for(const [pos,y,r,col] of a.lights)
       add(pos,grid*.068+r*.54,lamps,col||a.hue);
     const daylight=light.direct*(1-.4*light.over);
@@ -252,7 +241,9 @@
     }
     const hex=v=>Math.round(v/total).toString(16).padStart(2,'0');
     const origin=moment/total*w/grid;
-    return {origin,alpha:.034+.079*total/(1+total),
+    // jour et force servent à lumiere.js : la clarté du ciel qui entre, et ce que donnent les lampes ici.
+    return {origin,alpha:.034+.079*total/(1+total),force:total/(1+total),sombre:a.sombre||1,
+      jour:(1-light.night)*(1-.42*light.gold-.3*light.over)*(a.glass.length?1:.55)+(a.glass.length?0:.25),
       color:'#'+hex(red)+hex(green)+hex(blue),room:{a,w,h,cam:cam+view*.5}};
   }
   function lighting(id,...args){return field(rooms[id],...args);}
@@ -312,21 +303,22 @@
     karaoke:.805,arcade:.531,photo:.57,stationery:.408,flowers:.416
   };
   function bind(shops,images){
+    const moitie=images.length/2;
     shops.forEach(({id},index)=>{
-      rooms[id].atlas=images[index>>1];
+      rooms[id].atlas=images[index>>1];rooms[id].atlasJour=images[moitie+(index>>1)];
       rooms[id].index=index;
     });
   }
   function threshold(c,id,w,h,light,offset=0){
-    const a=rooms[id],image=a.atlas;
-    if(!image?.naturalWidth)return;
-    const sh=image.naturalHeight/2,sw=image.naturalWidth;
+    const a=rooms[id];
+    if(!a.atlas?.naturalWidth)return;
+    const image=vue(id,light),sh=image.height,sw=image.width;
     // At the rear of the space, the floor meets the wall two thirds of
     // the way down the opening. The lens stays level during a pan.
     const aperture=sh*.981,span=aperture*w/h;
     const shift=quiet.matches?0:.092*Math.tanh(offset/360);
     const sx=Math.max(0,Math.min(sw-span,(sightlines[id]-shift)*sw-span/2));
-    const sy=(a.index%2)*sh+3;
+    const sy=3;
     c.drawImage(image,sx,sy,span,aperture,0,0,w,h);
     // Keep the rear floor moving with the shelves. At the threshold the
     // motion must decay to zero, otherwise the tiles slide across the sill.
@@ -370,7 +362,7 @@
     perfume:[553,62,67,97,'M553 111H560V101H568L568 98H578V88L568 85L566 79L570 72L578 69L582 64L591 65L596 70L603 71L606 81L599 87L591 88L590 99H603V94H610V110H619V159H553Z'],
     bar:[101,83,56,52,'M101 101H121V91H124V88H128V90H132V83H136V89H141V92H146V101H157V104H132V135H125V104H101Z'],
     aisle:[92,78,63,64,'M92 78H155V142H92Z'],
-    low:[136,84,62,44,'M136 99H161V85H170V99H198V103H169V128H162V103H136Z'],
+    low:[136,84,62,44,'M136 99H161V87H170V99H196V103H175V128H162V103H136Z'],
     seat:[569,89,75,44,'M569 94Q569 89 576 89H637Q644 89 644 94V133H569Z'],
     cards:[356,86,111,65,'M356 107H362V97H378V107H381V92H385V89H408V107H417V103H447V107H467V151H356Z'],
     bouquet:[168,46,76,93,'M168 101H185L183 80Q165 80 174 70Q174 64 185 66Q191 59 197 66Q204 59 211 66Q217 63 221 68Q231 65 228 74Q232 80 222 80L220 101H244V139H168Z']
@@ -390,7 +382,7 @@
       const [x,y,w,h,mask]=crop;
       c.setTransform(tile.width/w,0,0,tile.height/h,-x*tile.width/w,-y*tile.height/h);
       c.clip(new Path2D(mask));
-      c.drawImage(source,0,index%2*512,1536,512,0,0,660,220);
+      c.drawImage(source,0,0,660,220);
     }else c.drawImage(source,0,0,tile.width,tile.height);
     // Blur the completed cut-out, including its alpha edge, just once.
     const soft=document.createElement('canvas');
@@ -419,13 +411,8 @@
     const a=rooms[id];
     if(!a.windows?.length)return;
     c.save();c.translate(x,y);c.scale(w/660,h/220);c.clip(a.panes);
-    const night=Math.min(.8,.60*l.night+.18*l.over)*(1-.52*l.flash);
-    if(night>.01){
-      c.globalCompositeOperation='multiply';c.globalAlpha=night;
-      c.fillStyle='#28305d';c.fillRect(0,0,660,150);
-    }
-    c.globalCompositeOperation='screen';c.globalAlpha=.13*l.day+.3*l.flash;
+    c.globalCompositeOperation='screen';c.globalAlpha=.05*l.day+.3*l.flash;
     c.fillStyle=a.sky;c.fillRect(0,0,660,150);c.restore();
   }
-  window.ShopInteriors={bind,draw,foreground,height,field,lighting,reflect,threshold,backlight,marker:(id,i)=>rooms[id].marks[i]/220};
+  window.ShopInteriors={bind,load,jours,vue,draw,foreground,height,field,lighting,reflect,threshold,backlight,marker:(id,i)=>rooms[id].marks[i]/220};
 })();

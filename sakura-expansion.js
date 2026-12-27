@@ -406,7 +406,7 @@
     c.save();c.translate(x,foot+1);c.scale(dir,-.33);c.globalAlpha=alpha;
     c.drawImage(img,b.x,b.y,b.w,b.h,-pivot*scale,-b.h*scale,b.w*scale,b.h*scale);c.restore();
   }
-  function renderVisitor(c,a,h){
+  function renderVisitor(c,a,h,light){
     const s=a.state,walking=s.mode==='walk';
     const img=walking?visitor:visitorIdle,frames=bounds(img,walking?4:3,walking?2:1);if(!frames)return;
     const heights=frames.filter(Boolean).map(b=>b.h).sort((a,b)=>a-b);
@@ -418,19 +418,23 @@
     const tour=1-(s.tour||0)/.28,scale=height/typical,opacity=s.opacity,dir=(tour<.5?-s.dir:s.dir)*(1-.4*Math.sin(Math.PI*tour));
     shadow(c,a.x,a.foot,height*.5,h,opacity);
     reflect(c,img,b,a.x,a.foot,scale,b.pivot,dir,.075*opacity);
-    c.save();c.globalAlpha=opacity;c.translate(a.x,a.foot);c.scale(dir,1);
-    c.drawImage(img,b.x,b.y,b.w,b.h,-b.pivot*scale,-b.h*scale,b.w*scale,b.h*scale);c.restore();
+    c.save();c.globalAlpha=opacity;c.translate(a.x,a.foot);c.scale(dir,1);c.imageSmoothingQuality='high';
+    c.drawImage(img,b.x,b.y,b.w,b.h,-b.pivot*scale,-b.h*scale,b.w*scale,b.h*scale);
+    if(light?.room)window.KoreaLumiere?.relief(c,img,[b.x,b.y,b.w,b.h],-b.pivot*scale,-b.h*scale,b.w*scale,b.h*scale,dir<0?-1:1,light,a.x);
+    c.restore();
   }
   function groupMetrics(kind,foot,h){
     const img=kind==='couple'?seated:student,b=bounds(img)?.[0];if(!b)return null;
     const height=seatedHeight(foot,h),scale=height/b.h;
     return {img,b,height,scale,width:b.w*scale};
   }
-  function renderGroup(c,a,h,motion){
+  function renderGroup(c,a,h,motion,light){
     const m=groupMetrics(a.kind,a.foot,h);if(!m)return;
     const {img,b,height,scale,width}=m,x=a.x,foot=a.foot;
     shadow(c,x,foot,width*.93,h);reflect(c,img,b,x,foot,scale,b.w/2,1,.045);
-    c.drawImage(img,b.x,b.y,b.w,b.h,x-width/2,foot-height,width,height);
+    c.save();c.imageSmoothingQuality='high';c.drawImage(img,b.x,b.y,b.w,b.h,x-width/2,foot-height,width,height);
+    if(light?.room)window.KoreaLumiere?.relief(c,img,[b.x,b.y,b.w,b.h],x-width/2,foot-height,width,height,1,light,x);
+    c.restore();
     if(motion)return;
     // Small local cues show that the guests are actually using the cafe,
     // with the furniture and feet staying absolutely still.
@@ -461,8 +465,8 @@
     }
     c.restore();
   }
-  function drawActor(c,a,h,motion){
-    if(a.kind==='visitor')renderVisitor(c,a,h);else renderGroup(c,a,h,motion);
+  function drawActor(c,a,h,motion,light){
+    if(a.kind==='visitor')renderVisitor(c,a,h,light);else renderGroup(c,a,h,motion,light);
   }
   function avoidActors(x,foot,nx,nfoot,w,h){
     for(const kind of ['couple','student']){
@@ -479,9 +483,10 @@
   }
   function lighting(x,w,h,base){
     if(x<=w)return base;
-    const lamps=[1.05,1.20,1.27,1.42,1.50,1.62].map(u=>u*w);
-    const origin=lamps.reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
-    return {...base,origin};
+    // Chaque lampe compte selon sa distance : la lumière tourne en douceur au lieu de sauter d'une lampe à l'autre.
+    let total=0,place=0;
+    for(const u of [.96,1.05,1.20,1.27,1.42,1.50,1.62]){const d=(u*w-x)/(.09*w),k=1/(1+d*d)**2;total+=k;place+=u*w*k;}
+    return {...base,origin:mix(base.origin,place/total,clamp((x-w)/(.05*w),0,1))};
   }
   window.SakuraExpansion={factor,get resources(){return prepare()},extension,seated,student,visitor,geometry,seats,entry,clipStaff,guide,seatMask,coffeeEffect,adultHeight,reset,tick,authorize,hasAccess,behind,inPassage,move,paint,mask,actors,drawActor,lighting,avoidActors,contourne,staffAttention};
 })();

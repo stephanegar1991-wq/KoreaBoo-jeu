@@ -21,8 +21,8 @@ window.Venues=(()=>{
     return {id,name,ko,street,world:x,custom:true,spots:[porte,0,0,n],
       room:{npc:{name:person,role,line},props:porte?[{name:'Chambre 104',verbe:'Entrer',type:'porte',marker:.4}]:[]}};
   }
-  // Ces deux pièces ont leur propre dessin de nuit : le soleil est peint sur leurs murs et leur sol.
-  const nocturnes=['villa','house'],soirs=new Map();
+  // Ces pièces ont leur propre dessin de nuit : la rue se voit par de grandes vitres, ou le soleil est peint sur leurs murs.
+  const nocturnes=['villa','house','apartments','realty','gym'],soirs=new Map();
   function nuit(id){
     if(!soirs.has(id))soirs.set(id,Object.assign(new Image(),{src:'assets/rooms/'+id+'-nuit.webp'}));
     return soirs.get(id);
@@ -46,6 +46,8 @@ window.Venues=(()=>{
     }
     return fondu.toile;
   }
+  // La pièce vue depuis la rue, à la même heure. Le dessin de nuit n'est pris que s'il est déjà là.
+  const vue=(shop,l)=>shop.nuit?.naturalWidth&&l.night>.01?piece(shop,l.night):shop.image;
   // Painted rooms use a 384 x 128 grid. Store the emitting point and
   // spread of each fixture and just the recesses with a view outside.
   // The last list holds small panes, a door or a round mirror (centre and
@@ -53,24 +55,26 @@ window.Venues=(()=>{
   function rig(hue,polish,lights,glass=[],small=[]){
     return {grid:384,hue,sky:'#afdcff',polish,lights,glass,small};
   }
+  // Le club et la salle de jeux n'ont que leurs néons : on y est plus sombre qu'ailleurs, même à midi.
+  const sombre=(part,...reste)=>({...rig(...reste),sombre:part});
   // Sodam est plus long que les autres pièces, la chambre plus courte : même échelle, sources prises dans sodam.js.
   function sodam(id,hue,polish){
     const {large,lampes,fonds,vitre}=window.KoreaSodam.lieux[id],k=384/540,cadre=([x,y,X,Y])=>[x*k,y*k,X*k,Y*k];
     return {...rig(hue,polish,lampes.map(([x,y,,couleur])=>[x*k,y*k,14,couleur]),[vitre,...fonds.map(f=>f.vitre)].filter(Boolean).map(cadre)),grid:large*k};
   }
   const rigs={
-    furniture:rig('#ffc784',.087,[[86,54,13],[154,40,13],[164,27,19],[291,52,14],[339,74,10],[375,35,13]],[],[[262,20,282,55,280,37,13.4]]),
+    furniture:rig('#ffc784',.087,[[86,54,13],[154,40,13],[164,27,19],[291,52,14],[339,74,10],[375,35,13]],[],[[264,20,296,55,280,37,14.2]]),
     apartments:rig('#ffe1ac',.146,[[21,6,16],[76,6,19],[136,25,11],[150,32,12],[324,6,15],[363,6,14]],[[183,5,265,89]]),
     realty:rig('#fff2cd',.126,[[205,15,34],[315,15,32]],[[39,4,152,93]]),
     'local-market':rig('#ebfaff',.16,[[27,4,27],[136,4,27],[235,4,27],[327,30,15,'#ffb078'],[370,30,15,'#ffb078']]),
-    gym:rig('#c5e1ff',.061,[[73,24,17],[131,24,15],[166,24,14]],[[198,16,384,78],[137,36,190,75]]),
+    gym:rig('#c5e1ff',.061,[[93,19,17],[132,19,15],[172,19,14]],[[198,16,384,78],[137,36,190,75]]),
     gosiwon:sodam('gosiwon','#ffe0af',.103),chambre:sodam('chambre','#ffd9a0',.075),
-    pets:rig('#ffe6ae',.095,[[162,6,16],[241,6,16],[277,17,14],[324,17,14]],[],[[10,22,33,56]]),
-    'local-restaurant':rig('#ff9a54',.126,[[65,10,19],[143,10,19],[224,10,19],[303,30,14,'#ffdb93'],[350,30,14,'#ffdb93']],[[7,27,31,76]]),
+    pets:rig('#ffe6ae',.095,[[162,6,16],[241,6,16],[290,19,14],[324,17,14]],[],[[10,22,33,56]]),
+    'local-restaurant':rig('#ff9a54',.126,[[65,10,19],[143,10,19],[224,10,19],[316,8,13,'#ffdb93'],[350,8,13,'#ffdb93'],[372,8,12,'#ffdb93']],[[11,22,36,62]]),
     villa:rig('#ffc17a',.106,[[240,76,21,'#ff8b38'],[93,56,12]],[[78,0,184,91],[11,22,34,61]]),
     house:rig('#ffcb7a',.129,[[56,74,14],[342,36,13]],[[138,22,269,75],[111,22,128,75]]),
-    club:rig('#ec6ade',.175,[[132,5,20],[178,13,16,'#a5a6ff'],[270,10,18],[296,13,18,'#8ba9ff'],[374,4,19,'#95c8ff']]),
-    respawn:rig('#70e8ea',.144,[75,117,185,228,284,328,365].map(x=>[x,56,21])),
+    club:sombre(.80,'#ec6ade',.175,[[132,5,20],[178,13,16,'#a5a6ff'],[270,10,18],[296,13,18,'#8ba9ff'],[374,4,19,'#95c8ff']]),
+    respawn:sombre(.88,'#70e8ea',.144,[75,117,185,228,284,328,365].map(x=>[x,56,21])),
     kverse:rig('#ffa6db',.134,[62,96,164,218,276,310,345].map(x=>[x,10,16]))
   };
   // One reusable transmission map for the current interior. Dark ironwork,
@@ -196,5 +200,5 @@ window.Venues=(()=>{
     const rig=rigs[shop.id];
     return rig.glass.length&&!KoreaSodam.est(shop.id)?glazing(shop,rig,true):null;
   }
-  return {create,load,nuits,paint,lighting,previewMask};
+  return {create,load,nuits,vue,paint,lighting,previewMask};
 })();

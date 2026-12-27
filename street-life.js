@@ -159,6 +159,8 @@
   }
   const shelter=(id,amount=1)=>wetness>.02?{rain:{id,amount}}:null;
   let tintCanvas;
+  // Combien de points de l'écran fait une unité du décor, là où l'on dessine.
+  const nettete=ctx=>{const m=ctx.getTransform();return Math.hypot(m.a,m.b);};
   function figure(ctx,key,frame,x,foot,height,dir=1,tilt=0,lift=0,light=null,shadow=true){
     if(!ready(sheets[key]))return false;
     const street=!light?.room&&key!=='details'&&height<320&&(height>90||key==='cat');
@@ -186,14 +188,15 @@
       }
     }
     if(outside&&climate&&wetness>.02&&!light?.alpha)light={...light,alpha:.052*wetness,color:'#132536'};
-    if(light?.alpha>.002){
+    // Dans une pièce, la lumière se pose après le dessin (lumiere.js) : la personne reste aussi nette que son original.
+    if(light?.alpha>.002&&!light.room){
       tintCanvas??=document.createElement('canvas');
       // Shade tiny figures above display resolution. Downsampling a cat
       // twice at 32 px softens even its paws and tail into the pavement.
-      const h=Math.max(160,Math.ceil(height*(light.echelle||1))),w=Math.ceil(sw*h/sh);
+      const h=Math.max(160,Math.min(sh,Math.ceil(height*nettete(ctx)*1.25))),w=Math.ceil(sw*h/sh);
       // La toile ne fait que grandir : la recréer pour chaque passant coûterait bien plus que de l'effacer.
       if(tintCanvas.width<w||tintCanvas.height<h){tintCanvas.width=Math.max(tintCanvas.width,w);tintCanvas.height=Math.max(tintCanvas.height,h);}
-      const pen=tintCanvas.getContext('2d');
+      const pen=tintCanvas.getContext('2d');pen.imageSmoothingQuality='high';
       pen.globalCompositeOperation='source-over';pen.globalAlpha=1;pen.clearRect(0,0,tintCanvas.width,tintCanvas.height);
       pen.drawImage(source,sx,sy,sw,sh,0,0,w,h);
       pen.globalCompositeOperation='source-atop';
@@ -232,8 +235,9 @@
       ctx.fillStyle='#1b172336';ctx.beginPath();ctx.ellipse(6,1,bodyHeight*.25*wide,bodyHeight*.038*wide,0,0,tau);ctx.fill();
       ctx.restore();
     }
-    ctx.rotate(tilt);
+    ctx.rotate(tilt);ctx.imageSmoothingQuality='high';
     ctx.drawImage(source,sx,sy,sw,sh,-pivot*height/sh,-height-lift,sw*height/sh,height);
+    if(light?.room)window.KoreaLumiere?.relief(ctx,source,[sx,sy,sw,sh],-pivot*height/sh,-height-lift,sw*height/sh,height,dir<0?-1:1,light,x);
     if(glow>.01){
       // Brighter on the hair and the jacket, fading down to the hips. The trousers keep their depth.
       ctx.globalCompositeOperation='screen';
@@ -252,11 +256,11 @@
   let toile;
   // ctx : là où il sera dessiné. On prépare juste assez de détails pour cette taille à l'écran.
   function souple(ctx,image,[sx,sy,sw,sh,pivot],height,{hanche=0,epaule=0,penche=0,tete=0,plie=0,souffle=0}={}){
-    const echelle=Math.min(1,Math.abs(ctx.getTransform().a)*1.12);
+    const echelle=Math.min(2.2,nettete(ctx)*1.25);
     const H=Math.max(160,Math.ceil(height*echelle)),k=H/sh,W=Math.ceil(sw*k),marge=Math.ceil(H*.16),haut=Math.ceil(H*.015);
     toile??=document.createElement('canvas');
     if(toile.width<W+2*marge||toile.height<H+haut){toile.width=Math.max(toile.width,W+2*marge);toile.height=Math.max(toile.height,H+haut);}
-    const c=toile.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,toile.width,toile.height);
+    const c=toile.getContext('2d');c.setTransform(1,0,0,1,0,0);c.imageSmoothingQuality='high';c.clearRect(0,0,toile.width,toile.height);
     const courbe=v=>.5*penche*Math.max(0,(.5-v)/.5)**1.4;
     // Où passe le corps, des cheveux aux pieds.
     const points=[[0,epaule*.3+tete+courbe(0)],[.1,epaule*.6+tete*.45+courbe(.1)],[.22,epaule+courbe(.22)],[.36,(hanche+epaule)*.5+courbe(.36)],[.5,hanche],[.72,hanche*.5+.011*plie],[.93,0],[1,0]];

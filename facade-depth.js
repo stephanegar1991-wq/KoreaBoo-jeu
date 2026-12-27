@@ -126,9 +126,10 @@ window.FacadeDepth=(()=>{
     return {base:cx-focus*s,top,floor,width:540*s,height:180*s,seam,shift};
   }
   function plate(c,room,v,light){
-    const {image,row,shop}=room;
+    // Les boutiques de la grande rue suivent l'heure ; leur vue tient déjà dans une seule image.
+    const {shop}=room,image=shop.custom?Venues.vue(shop,light):ShopInteriors.vue(shop.id,light),row=0;
     const {base,top,floor,width,height,seam,shift}=v;
-    const h=image.naturalHeight/(shop.custom?1:2),w=image.naturalWidth;
+    const h=image.naturalHeight||image.height,w=image.naturalWidth||image.width;
     const paint=()=>c.drawImage(image,0,h*row+2,w,h-4,base+shift,top,width,height);
     paint();
     // The daylight behind equipment is part of the room illustration.
@@ -136,7 +137,7 @@ window.FacadeDepth=(()=>{
     if(shop.custom&&room.sky===undefined)room.sky=Venues.previewMask(shop);
     if(room.sky){
       c.save();c.globalCompositeOperation='multiply';
-      c.globalAlpha=Math.min(.97,.92*light.night+.30*light.over)*(1-.42*light.flash);
+      c.globalAlpha=Math.min(.97,(shop.nuit?0:.92*light.night)+.30*light.over*(1-light.night))*(1-.42*light.flash);
       c.drawImage(room.sky,base+shift,top,width,height);c.restore();
     }else if(!shop.custom){
       ShopInteriors.backlight(c,shop.id,base+shift,top,width,height,light);
@@ -201,14 +202,14 @@ window.FacadeDepth=(()=>{
   // The lens, lamp, cameras and counter are from the same studio as the
   // booths. The back wall is seen behind them, through all three openings.
   const cabinet=new Path2D('M154 818V712H178V692L182 685V673L150 669Q151 648 171 638L199 636Q218 640 224 666L207 668L216 684L232 676L248 692L253 667L273 677L286 696V685H293V677H305V685H323V705H328V674H354V706H410V718H406V818Z');
-  function studioDisplay(c,room,v){
+  function studioDisplay(c,room,v,light){
     c.save();c.translate(1808+.18*v.shift,540);
     c.scale(.396,.396);c.translate(-154,-818);
     const contact=c.createLinearGradient(0,818,0,833);
     contact.addColorStop(0,'#321a1bba');contact.addColorStop(1,'#2c142000');
     c.fillStyle=contact;c.fillRect(154,818,253,15);
     c.clip(cabinet);
-    c.drawImage(room.image,0,0,1536,1024);c.restore();
+    c.drawImage(ShopInteriors.vue('photo',light),0,512,1536,512);c.restore();
   }
   function facade(c,id,pane,eye,light,art){
     const room=rooms.get(id);
@@ -228,7 +229,7 @@ window.FacadeDepth=(()=>{
     shade.addColorStop(.72,'#26172a12');shade.addColorStop(1,'#22171f48');
     c.globalAlpha=1-.30*light.night;
     c.fillStyle=shade;c.fillRect(x,y,w,h);c.globalAlpha=1;
-    if(id==='photo')studioDisplay(c,room,v);
+    if(id==='photo')studioDisplay(c,room,v,light);
     for(const [z,mask] of room.layers){
       c.save();c.translate(z*v.shift,0);c.clip(mask);
       if(typeof art==='function')art(c,z*v.shift);

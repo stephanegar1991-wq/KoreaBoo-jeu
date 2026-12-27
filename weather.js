@@ -413,7 +413,7 @@
   function streetLight(c,cam,w,l,foliage){
     const power=clamp(l.night+l.over*.16)*(soft()?.82:1);
     if(power>.013)collectLights(c,cam,w,foliage);
-    const dark=l.night*.60+l.over*.095;
+    const dark=l.night*.5+l.over*.085;
     c.save();
     if(dark>.001){
       c.globalCompositeOperation='multiply';
@@ -427,8 +427,8 @@
       c.globalAlpha=l.direct;
       const [x,y]=sunPoint(cam,w,l);
       halo(c,cam+x,y,430,333,l.day>.5?'#fff5ce':'#ffb04e',soft()?.025:.066);
-      c.globalCompositeOperation='soft-light';c.fillStyle=l.day>.5?'#fff2dc':'#ffcb89';
-      c.globalAlpha=l.direct*(.16+.13*l.gold);c.fillRect(cam,80,w,layout.bottom);
+      c.globalCompositeOperation='soft-light';c.fillStyle=l.day>.5&&l.gold<.5?'#fff2dc':'#ffb765';
+      c.globalAlpha=l.direct*(.16+.3*l.gold);c.fillRect(cam,80,w,layout.bottom);
     }
     if(l.damp>.01){
       c.globalCompositeOperation='multiply';c.globalAlpha=.52*l.damp;

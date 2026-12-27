@@ -6,6 +6,8 @@
   const ease=u=>clamp(u)**2*(3-2*clamp(u));
   const art=Object.fromEntries(['blocks','district','fest','work','walkdog','delivery','dance'].map(name=>
     [name,Object.assign(new Image(),{src:(['blocks','district','fest'].includes(name)?'assets/':'assets/visages/')+(name==='dance'?'life/dance-poses':'festival/'+name)+'.webp'})]));
+  // Les immeubles de derrière, fenêtres éteintes et béton au soleil.
+  const blocsJour=Object.assign(new Image(),{src:'assets/festival/blocks-jour.webp'});
   const cells={
     blocks:[[22,6,472,977],[526,8,466,975],[1021,15,497,970]],
     district:[[12,97,496,382],[511,41,520,438],[1119,61,356,420],[7,590,494,380],[515,567,503,406],[1031,548,497,428]],
@@ -34,6 +36,8 @@
     c.save();c.translate(x,y);c.rotate(lean);c.scale(dir*h/sh,h/sh);
     const source=name==='blocks'?StreetGlass.distant(art.blocks):name==='fest'?rig():art[name];
     c.drawImage(source,sx,sy,sw,sh,-p,-sh,sw,sh);
+    const part=name==='blocks'?KoreaLumiere.jour(sceneLight):0;
+    if(part>.02){c.globalAlpha=part;c.drawImage(blocsJour,sx,sy,sw,sh,-p,-sh,sw,sh);c.globalAlpha=1;}
     if(name==='blocks'){
       if(!shadows){
         shadows=document.createElement('canvas');
@@ -44,7 +48,7 @@
         pen.filter='none';pen.globalCompositeOperation='source-atop';
         pen.fillStyle='#15385859';pen.fillRect(0,0,shadows.width,shadows.height);
       }
-      c.globalAlpha=clamp(.17+sceneLight.night*.73+sceneLight.wet*.2);
+      c.globalAlpha=clamp(.17*(1-part)+sceneLight.night*.5+sceneLight.wet*.17);
       c.drawImage(shadows,sx,sy,sw,sh,-p,-sh,sw,sh);
     }
     c.restore();
@@ -83,7 +87,7 @@
       const windows=[[[.32,.56],[.28,.72],[.29,.40]],[[.36,.34],[.39,.51],[.32,.68]],[[.32,.28],[.28,.44],[.3,.62]]][id];
       for(const [a,b] of windows){
         const p=clamp(4*(light.night-.31-.26*sin(u*b)));
-        glow(c,x+(a-.5)*h*.48,y-h*(1-b),h*.079,h*.063,'#ffb04e',.05+.51*p);
+        glow(c,x+(a-.5)*h*.48,y-h*(1-b),h*.079,h*.063,'#ffb04e',.05*light.night+.66*p);
       }
     }
     if(lane===0&&(light.morning||light.wet||light.night)){
@@ -454,6 +458,6 @@
     }
     c.restore();
   }
-  window.HongdaeDistrict={florist,extra,images:Object.values(art),progress,decorate,stageArt:()=>art.fest.naturalWidth?rig():null,layer,activities,pavement,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
+  window.HongdaeDistrict={florist,extra,images:[...Object.values(art),blocsJour],progress,decorate,stageArt:()=>art.fest.naturalWidth?rig():null,layer,activities,pavement,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
     courier:{art,cell:cells.work[7]}};
 })();

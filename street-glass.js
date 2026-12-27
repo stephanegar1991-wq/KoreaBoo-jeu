@@ -263,7 +263,8 @@
   function paint(c,bays,source,cam,view,light,residential=false){
     const {night,wet,gold,over,late=0,angle=0,direct=0}=light;
     const sky=reflection(source,residential);
-    const daylight=1-night,eye=cam+view*.5;
+    // En plein jour, les lampes des vitrines sont éteintes : elles ne rayonnent plus sur la vitre.
+    const daylight=1-night,eye=cam+view*.5,eteint=residential||!window.KoreaLumiere?1:1-.92*KoreaLumiere.jour({gold,over,night});
     const clear=daylight*(1-.65*over);
     const sun=gold*(1-over);
     const glint='rgb('+[184+71*sun+41*over,222-26*sun,245-109*sun].map(Math.round).join(',')+')';
@@ -321,14 +322,14 @@
         for(const [cx,cy,radius] of centres){
           const pool=c.createRadialGradient(cx,cy,1,cx,cy,radius);
           stop(pool,bulb,bulb+'70',bulb+'00');
-          c.globalAlpha=.085+.065*night;c.fillStyle=pool;c.fillRect(cx-radius,cy-radius,2*radius,2*radius);
+          c.globalAlpha=(.085+.065*night)*eteint;c.fillStyle=pool;c.fillRect(cx-radius,cy-radius,2*radius,2*radius);
         }
       }
       if(lamps)for(const [lx,ly,rx,ry] of lamps){
         const cx=lx-x,cy=ly-y;
         const pool=c.createRadialGradient(cx,cy,rx*.74,cx,cy,rx*3.1);
         stop(pool,'#ffd582','#ffb9564c','#ffa24000');
-        c.globalAlpha=.17+.23*night;c.fillStyle=pool;
+        c.globalAlpha=(.17+.23*night)*eteint;c.fillStyle=pool;
         c.fillRect(cx-4*rx,cy-4*rx,8*rx,8*rx);
         if(residential||(bays===main[1]&&door?.id!=='photo'))continue;
         c.globalCompositeOperation='source-over';c.globalAlpha=.78;

@@ -14,6 +14,10 @@
   const bench = asset('bench');
   const cloud = asset('cloud');
   const facades = [0, 1, 2].map(index => asset('facades-' + index));
+  // Les mêmes, en plein jour : lampes éteintes, vitres claires, pierre au soleil. « façade-jour » suit la façade du soir au point près.
+  const plein={};
+  for(const nom of ['facades-0','facades-1','facades-2','pavement','lamp','batiments','cours'])plein[nom]=asset(nom+'-jour');
+  const {jour,fondu}=window.KoreaLumiere;
   const balancedFacades = new WeakMap();
   const ready = image => image.complete && image.naturalWidth > 0;
   const gardens = [.728, .504, .523];
@@ -23,7 +27,7 @@
     canvas.width = Math.max(1, Math.round(w)); canvas.height = Math.max(1, Math.round(h));
     return canvas;
   }
-  function repeatStrip(ctx, image, offset, y, tileWidth, tileHeight, viewWidth) {
+  function repeatStrip(ctx, image, offset, y, tileWidth, tileHeight, viewWidth, bord=.5) {
     const first = Math.floor(offset / tileWidth);
     const last = Math.ceil((offset + viewWidth) / tileWidth);
     for (let index = first; index < last; index++) {
@@ -31,13 +35,14 @@
       ctx.save();
       ctx.translate(x + (index % 2 ? tileWidth : 0), y);
       if (index % 2) ctx.scale(-1, 1);
-      ctx.drawImage(image, 0, 0, tileWidth + .5, tileHeight);
+      // Chaque morceau déborde des deux côtés : aucun raccord ne laisse de fente.
+      ctx.drawImage(image, -bord, 0, tileWidth + 2*bord, tileHeight);
       ctx.restore();
     }
   }
 
   function anchored(ctx, image, x, foot, height, anchorX, anchorY) {
-    const width = height * image.naturalWidth / image.naturalHeight;
+    const width = height * (image.naturalWidth||image.width) / (image.naturalHeight||image.height);
     ctx.drawImage(image, x - width * anchorX, foot - height * anchorY, width, height);
   }
 
@@ -476,16 +481,18 @@
 
   // Keep the old paving above the curb. Sample below the texture's baked-in
   // curb for both lanes so the middle of the road has no duplicate sidewalk.
-  let streetSurface;
-  function paintedSurface(ctx,camera,view){
-    if(!streetSurface){
-      const texture=grade(pavement,'stone'),w=1152;
-      streetSurface=surface(w,layout.bottom-front);
+  const streetSurfaces=new Map();
+  function paintedSurface(ctx,camera,view,part){
+    const sol=texture=>{
+      if(streetSurfaces.has(texture))return streetSurfaces.get(texture);
+      const w=1152,streetSurface=surface(w,layout.bottom-front);
       const pen=streetSurface.getContext('2d');
       const kerbHeight=layout.kerb-front,roadY=layout.asphalt-front-6;
       pen.drawImage(texture,0,0,texture.width,texture.height*.175,0,0,w,kerbHeight);
-      pen.drawImage(texture,0,texture.height*.24,texture.width,texture.height*.76,
-        0,roadY,w,streetSurface.height-roadY);
+      // La chaussée est en asphalte : on garde les couleurs du dessin, sans ses dalles, et le grain vient par-dessus.
+      const teinte=surface(6,24),q=teinte.getContext('2d');q.imageSmoothingQuality='high';
+      q.drawImage(texture,0,texture.height*.24,texture.width,texture.height*.76,0,0,6,24);
+      pen.imageSmoothingQuality='high';pen.drawImage(teinte,0,.5,6,23,0,roadY,w,streetSurface.height-roadY);
       for(const row of [layout.far,layout.near]){
         const center=row.center-front;
         for(const offset of [-.26,.26]){
@@ -495,13 +502,15 @@
           pen.fillStyle=track;pen.fillRect(0,y-18,w,36);
         }
       }
-      for(let i=0;i<8600;i++){
-        pen.fillStyle=i%3?'#10193024':'#d7cbae33';
+      for(let i=0;i<15000;i++){
+        pen.fillStyle=i%3?'#10193024':'#d7cbae2b';
         pen.fillRect(random(i)*w,roadY+random(i+830)*(streetSurface.height-roadY),1+random(i+51)*3,1);
       }
-    }
+      streetSurfaces.set(texture,streetSurface);return streetSurface;
+    };
     ctx.save();ctx.translate(camera,0);
-    repeatStrip(ctx,streetSurface,camera,front,streetSurface.width,streetSurface.height,view);
+    const soir=sol(grade(pavement,'stone')),dalles=ready(plein.pavement)?fondu(soir,sol(plein.pavement),part):soir;
+    repeatStrip(ctx,dalles,camera,front,dalles.width,dalles.height,view,2);
     ctx.restore();
   }
 
@@ -510,11 +519,13 @@
     ctx.save();
     const road=ctx.createLinearGradient(0,y,0,bottom);
     road.addColorStop(0,'#0e20339a');road.addColorStop(.55,'#1a2c4391');road.addColorStop(1,'#10213380');
-    ctx.fillStyle=road;ctx.fillRect(camera,y,view,bottom-y);
+    // De jour, la chaussée est un gris clair d'asphalte sec ; le soir, elle redevient bleu nuit.
+    const part=jour(light);
+    ctx.globalAlpha=1-.66*part;ctx.fillStyle=road;ctx.fillRect(camera,y,view,bottom-y);ctx.globalAlpha=1-.5*part;
     const stone=ctx.createLinearGradient(0,y-4,0,y+17);
     stone.addColorStop(0,'#b3b0a896');stone.addColorStop(.21,'#cec9b2b0');
     stone.addColorStop(.28,'#535764cc');stone.addColorStop(.8,'#393c4ce8');stone.addColorStop(1,'#15203098');
-    ctx.fillStyle=stone;ctx.fillRect(camera,y-4,view,21);
+    ctx.fillStyle=stone;ctx.fillRect(camera,y-4,view,21);ctx.globalAlpha=1;
     for(let i=Math.floor(camera/152);i*152<camera+view+152;i++){
       const x=i*152;
       ctx.fillStyle='#101e2d7a';ctx.fillRect(x,y-3,2,17);
@@ -593,7 +604,7 @@
     const depthAt=y=>(1/scaleAt(y)-1)*extent;
     const srcRate=pavement.naturalWidth/textureWidth;
     const period=116;
-    const bands=32, step=(groundStart-rear)/bands;
+    const bands=32, step=(groundStart-rear)/bands,part=jour(light),dalles=fondu(grade(pavement,'stone'),plein.pavement,part);
     for(let i=0;i<bands;i++){
       const y=rear+i*step;
       const scale=scaleAt(y+step/2);
@@ -605,7 +616,7 @@
       if(sy>period)sy=period*2-sy;
       sy=Math.max(0,Math.min(period-height,sy-height/2));
       for(let j=Math.floor(offset/width);j<=(offset+view)/width;j++){
-        ctx.drawImage(grade(pavement,'stone'),0,sy,pavement.naturalWidth,height,j*width-offset,y,width+.6,step+.7);
+        ctx.drawImage(dalles,0,sy,pavement.naturalWidth,height,j*width-offset,y,width+.6,step+.7);
       }
     }
     const shadeFloor=ctx.createLinearGradient(0,rear,0,groundStart);
@@ -613,7 +624,7 @@
     shadeFloor.addColorStop(.14,'#25384671');
     shadeFloor.addColorStop(.67,'#32454a29');
     shadeFloor.addColorStop(1,'#67405c00');
-    ctx.fillStyle=shadeFloor;ctx.fillRect(0,rear,view,groundStart-rear);
+    ctx.globalAlpha=1-.5*part;ctx.fillStyle=shadeFloor;ctx.fillRect(0,rear,view,groundStart-rear);ctx.globalAlpha=1;
     // Pools of light originate at the shop windows, not the camera.
     const off=rearOffset(camera,view);
     for(let i=Math.floor((off-128)/block);i<=(off+view+128)/block;i++){
@@ -621,22 +632,38 @@
         const x=i*block+block*u-off;
         if(!visible(x,120,0,view))continue;
         const color=(u===.568||u===.91)?'#8caedb':'#ffb678';
-        glow(ctx,x,rear+8,78,12,color,.27+light.night*.1);
-        glow(ctx,x+(x-center)*.075,rear+23,37,29,color,.14+light.night*.1);
+        glow(ctx,x,rear+8,78,12,color,(.27+light.night*.1)*(1-.95*part));
+        glow(ctx,x+(x-center)*.075,rear+23,37,29,color,(.14+light.night*.1)*(1-.95*part));
       }
     }
     ctx.restore();
+  }
+  // De jour, l'air efface les couleurs au loin : les tours pâlissent et leurs fenêtres s'éteignent.
+  const brumes=new WeakMap();
+  function brume(image){
+    if(brumes.has(image)||!ready(image))return brumes.get(image)||image;
+    const loin=surface(image.naturalWidth,image.naturalHeight),c=loin.getContext('2d');
+    c.filter='saturate(.3) contrast(.7) brightness(1.35) blur(1.2px)';c.drawImage(image,0,0);c.filter='none';
+    c.globalCompositeOperation='source-atop';c.globalAlpha=.42;c.fillStyle='#c4dbec';c.fillRect(0,0,loin.width,loin.height);
+    brumes.set(image,loin);return loin;
   }
   function horizon(ctx,t,h,camera,view,light) {
     const {night}=light;
     ctx.save();ctx.translate(camera,0);
     // Keep the Namsan summit unique for the entire walk.
     ctx.drawImage(grade(art.seoul,'sky'),-camera*.112,-h*.51,Math.max(3.33*h,view+((3.4+window.HongdaeDistrict.extra)*3*h-view)*.112+6),1.11*h);
+    // À midi, le ciel est la plus grande source de lumière : bleu franc en haut, presque blanc vers les toits.
+    const clair=jour(light)*(1-light.over)*(1-light.gold);
+    if(clair>.01){
+      const bleu=ctx.createLinearGradient(0,-h*.3,0,430);
+      bleu.addColorStop(0,'#3d95e2');bleu.addColorStop(.42,'#84c9f7');bleu.addColorStop(.72,'#cfeafbb0');bleu.addColorStop(1,'#eef6fb00');
+      ctx.globalAlpha=.72*clair;ctx.fillStyle=bleu;ctx.fillRect(0,-h*.51,view,h*.51+430);ctx.globalAlpha=1;
+    }
     weather.sky(ctx,camera,view,t,light,cloud);
     aircraft(ctx,t,camera,view,light);
     flock(ctx,t,camera,view,light);
     ctx.globalAlpha=.83;
-    repeatStrip(ctx,art.towers,camera*.32+438,-323,3150,1110,view);
+    repeatStrip(ctx,fondu(art.towers,brume(art.towers),jour(light)),camera*.32+438,-323,3150,1110,view);
     ctx.globalAlpha=.75;
     distantRail(ctx,camera,view,t);
     ctx.globalAlpha=1;
@@ -647,13 +674,13 @@
     // The rear doors sit on the back edge of the paving. Crop only the
     // transparent border below the painted plinth (row 712 of the source).
     const off=rearOffset(camera,view);
-    const bh=block*712/2172;
+    const bh=block*712/2172,part=jour(light),fonds=fondu(grade(art.buildings,'brick'),plein.batiments,part);
     for(let i=Math.floor(off/block);i<=(off+view)/block;i++){
       const x=i*block-off;
-      ctx.drawImage(grade(art.buildings,'brick'),0,0,2172,712,x-3,rear-bh,block+6,bh+1);
+      ctx.drawImage(fonds,0,0,2172,712,x-3,rear-bh,block+6,bh+1);
       for(const [u,v] of [[.055,.33],[.137,.487],[.705,.335],[.785,.497],[.925,.66]]){
         const lit=clamp((light.phase-.10-random(i*100+u*343)*.64)*8);
-        glow(ctx,x+u*block,rear-bh+v*bh,66,45,'#ffb45c',.06+.48*lit+.05*sin(.19*t+u*94+i));
+        glow(ctx,x+u*block,rear-bh+v*bh,66,45,'#ffb45c',(.06+.48*lit+.05*sin(.19*t+u*94+i))*(1-.95*part));
       }
     }
     const distance=ctx.createLinearGradient(0,15,0,690);
@@ -821,7 +848,7 @@
     if(kind==='lamp'){
       if(!ready(lamp))return;
       shade(ctx,x,y,43,6,.58);
-      anchored(ctx,lamp,x,y,h,.40,.977);
+      anchored(ctx,fondu(lamp,plein.lamp,jour(light)),x,y,h,.40,.977);
       glow(ctx,x+h*.107,y-h*.85,h*.21,h*.24,'#ffb45c',dusk*.68);
       glow(ctx,x+h*.11,y,81,12,'#ffc079',dusk*.44);
       return;
@@ -847,7 +874,7 @@
         h*(lean ? .618 : .691),-1,.018*sin(t*2.7),0,null,false);
       ctx.restore();
     }
-    ctx.drawImage(art.courtyards,...crop,x-w/2,y-h,w,h);
+    ctx.drawImage(fondu(art.courtyards,plein.cours,jour(light)),...crop,x-w/2,y-h,w,h);
     if(!warm)return;
     const lamps=kind==='cart'?[-.19,.2]:kind==='terrace'?[.04]:[.033];
     const v=kind==='cart' ? .728 : kind==='terrace' ? .42 : .67;
@@ -1018,9 +1045,9 @@
     if(!ready(art.flora)||!ready(art.massif))return;
     const t=motion.matches?0:time,soft=window.KoreaSigns.isSoft();
     const {gold,night,day,over}=evening(t);
-    // Les façades sont peintes au crépuscule. En plein jour, un gain uniforme et un
-    // peu chaud rend la lumière de midi sans toucher aux traits noirs.
-    const midi=day*(1-gold)*(1-.8*over);
+    // Les façades ont leur dessin de plein jour. Un gain léger et un peu chaud réunit
+    // le décor, les voitures et les passants sous le même soleil.
+    const midi=.3*day*(1-gold)*(1-.8*over);
     if(midi>.01){
       const ton=[52,48,40].map(v=>Math.round(v*midi)).join(',');
       ctx.save();ctx.globalCompositeOperation='color-dodge';ctx.fillStyle='rgb('+ton+')';
@@ -1049,7 +1076,7 @@
     ctx.scale(view*.5,halfHeight);
     const vignette=ctx.createRadialGradient(0,0,.68,0,0,1.42);
     vignette.addColorStop(0,'#0e051c00');vignette.addColorStop(1,'#10082191');
-    ctx.globalCompositeOperation='multiply';
+    ctx.globalCompositeOperation='multiply';ctx.globalAlpha=1-.62*jour(evening(t));
     ctx.fillStyle=vignette;ctx.fillRect(-1,-1,2,2);
     ctx.restore();
   }
@@ -1057,13 +1084,13 @@
   function streetLamp(ctx,x,h,t,light,soft,flagIndex){
     shade(ctx,x,h*.818,90,12,.54);
     weather.groundShadow(ctx,'lamp',lamp,[0,0,lamp.naturalWidth,lamp.naturalHeight],x,h*.819,h*.56*lamp.naturalWidth/lamp.naturalHeight,h*.56,.4,light);
-    anchored(ctx,lamp,x,h*.819,h*.56,.40,.977);
+    anchored(ctx,fondu(lamp,plein.lamp,jour(light)),x,h*.819,h*.56,.40,.977);
     if(flagIndex!==null)drawFlag(ctx,x,h,t,flagIndex);
   }
 
   // Only upper-storey lights on the café and the club remain.
   function wallLights(ctx,cam,w,l){
-    const on=.065+.24*l.night+.047*l.over;
+    const on=(.065+.24*l.night+.047*l.over)*(1-.9*jour(l));
     for(const [x,y,base] of [[259,294,432],[10042,454,572],[10590,454,572]]){
       if(x<cam-240||x>cam+w+240)continue;
       weather.fixture(ctx,x,y,base,base===572?'#ff985e':'#ffcc85',62,on,l);
@@ -1073,13 +1100,13 @@
   // Two lamp posts per shop panel. The fifth flag is by the station.
   const panelFlags=[[0,null],[null,1],[2,3]];
   function drawScenery(ctx, time, width, height, camera, viewWidth) {
-    if (!ready(pavement) || !facades.every(ready) || !Object.values(art).every(ready)) return false;
+    if (!ready(pavement) || !Object.values(plein).every(ready) || !facades.every(ready) || !Object.values(art).every(ready)) return false;
     const t=motion.matches?0:time, light=evening(t), soft=window.KoreaSigns.isSoft();
     const h=height;
     foliage.length=0;
     horizon(ctx,t,h,camera,viewWidth,light);
     courtyard(ctx,camera,viewWidth,light);
-    paintedSurface(ctx,camera,viewWidth);
+    paintedSurface(ctx,camera,viewWidth,jour(light));
     middleDistance(ctx,camera,viewWidth,h,t,light);
     weather.drops(ctx,camera,viewWidth,light,0);
     cables(ctx,camera,viewWidth,t);
@@ -1121,7 +1148,7 @@
         glow(ctx,x,h*.807,sign.rect[2]*width*.52,76,sign.color,soft ? .055 : .13+.14*light.night);
       }
       const original=balancedFacade(facades[index]);
-      const painting=index===2?tenantFacade(original):original;
+      const painting=fondu(index===2?tenantFacade(original):original,plein['facades-'+index],jour(light));
       ctx.drawImage(painting,left,0,width,h);
       foliage.push({mode:'destination-out',args:[painting,left,0,width,h]});
       weather.roof(ctx,'roof'+index,painting,left,0,width,h,light);
@@ -1184,5 +1211,5 @@
     }
     ctx.restore();
   }
-  window.KoreaDreamsAtmosphere = {floristBike:(ctx,x,y,h)=>{if(ready(art.objects))prop(ctx,1,x,y,h)},evening,drawScenery, drawPetals, skyline:()=>grade(art.buildings,'brick'), finish, images:[...window.HongdaeDistrict.images,...Object.values(art),pavement,tree,lamp,bench,cloud,flagSprite,...facades]};
+  window.KoreaDreamsAtmosphere = {floristBike:(ctx,x,y,h)=>{if(ready(art.objects))prop(ctx,1,x,y,h)},evening,drawScenery, drawPetals, skyline:()=>grade(art.buildings,'brick'), finish, images:[...window.HongdaeDistrict.images,...Object.values(art),...Object.values(plein),pavement,tree,lamp,bench,cloud,flagSprite,...facades]};
 })();

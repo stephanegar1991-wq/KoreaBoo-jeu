@@ -466,17 +466,35 @@
 
   // Pendant un zoom à deux doigts (zoom.js), le décor se dessine plus finement si l'appareil suit.
   let zoomDoigts=null,finesse=1,finesseVoulue=1,rythme=.016;
+  // Sur un grand écran, la toile garde un nombre de pixels raisonnable. Si l'appareil peine plus de trois secondes,
+  // elle perd un peu de finesse, sans changer de taille ; si cela n'aide pas, elle la reprend et n'essaie plus.
+  let pixelsMax=4.7e6,peine=0,essai=null,regle=false;
+  function allege(dt){
+    if(regle||finesse!==1)return;
+    if(essai){
+      if((essai.temps+=dt)<4)return;
+      if(rythme>essai.rythme*.88){pixelsMax=essai.pixels;regle=true;resize();}
+      essai=null;peine=0;return;
+    }
+    peine=rythme>.026?peine+dt:0;
+    if(peine<3)return;
+    const pixels=canvas.width*canvas.height;
+    if(pixels<1.2e6){regle=true;return;}
+    essai={temps:0,rythme,pixels:pixelsMax};pixelsMax=Math.max(1.1e6,pixels*.68);resize();
+  }
   function resize() {
     // Sa vraie taille, même si deux doigts sont en train de la grossir.
     const vue=canvas.getBoundingClientRect(),z=zoomDoigts?.z||1,rect={width:vue.width/z,height:vue.height/z};
     stageWidth=rect.width;stageHeight=rect.height;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)*finesse;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(pixelsMax/Math.max(1,rect.width*rect.height)))*finesse;
     viewH = REF_HEIGHT;
     viewW = Math.max(1, Math.round(viewH*rect.width/Math.max(1,rect.height)));
     const w=Math.max(1,Math.round(rect.width*pixelRatio)),h=Math.max(1,Math.round(rect.height*pixelRatio));
     if(canvas.width!==w)canvas.width=w;
     if(canvas.height!==h)canvas.height=h;
     dpr = Math.min(canvas.width / viewW, canvas.height / REF_HEIGHT);
+    // Changer la taille de la toile remet tout à zéro : on redemande des contours lisses.
+    ctx.imageSmoothingQuality='medium';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Les panoramas sont des images 3:1 : les afficher à leur vrai ratio espace les façades.
     const streetArt = images.find(image => image.naturalWidth && image.naturalHeight);
@@ -809,7 +827,8 @@
     ctx.restore();
   }
 
-  const interiors=Array.from({length:5},(_,i)=>Object.assign(new Image(),{src:'assets/night/rooms'+i+'.webp'}));
+  // Les vues depuis la rue : cinq planches du soir, puis les cinq mêmes en plein jour.
+  const interiors=['night','jour'].flatMap(heure=>Array.from({length:5},(_,i)=>Object.assign(new Image(),{src:'assets/'+heure+'/rooms'+i+'.webp'})));
   ShopInteriors.bind(shops,interiors);
   FacadeDepth.bind(venues,interiors);
   const loader=window.KoreaLoading.create(interiors);
@@ -825,13 +844,14 @@
   const clerkOf=(shop=currentShop)=>KoreaCommercants.de(shop.id);
   const preloadedArt=new Map();
   function roomAssets(id){
-    if(id==='arcade')return DreamStudio.resources;
+    if(id==='arcade')return [...DreamStudio.resources,...ShopInteriors.jours(id)];
     const art=path=>{
       if(!preloadedArt.has(path)){const img=new Image();img.src='assets/'+path+'.webp';preloadedArt.set(path,img)}
       return preloadedArt.get(path);
     };
     if(id==='cafe')return [...SakuraExpansion.resources,...KoreaCommercants.resources('yuna'),art('quests/sakura-breakfast')];
-    const clerk=[...KoreaCommercants.resources(KoreaCommercants.de(id)),...Venues.nuits(id),...KoreaSodam.ressources(id)];
+    const boutique=shops.some(s=>s.id===id);
+    const clerk=[...KoreaCommercants.resources(KoreaCommercants.de(id)),...(boutique?ShopInteriors.jours(id):Venues.nuits(id)),...KoreaSodam.ressources(id)];
     if(id==='fashion')return [...clerk,...festivalCostumes.map(c=>art('festival/'+c.image.replace('.webp','')))];
     return clerk;
   }
@@ -859,7 +879,7 @@
   }
   function drawInteriorScene(){
     // Ici, segmentW et viewW sont la largeur de cette pièce et ce que l'écran en montre.
-    const idx=roomIndex(),image=currentShop.image||interiors[idx>>1],h=viewH,segmentW=largeurPiece(),viewW=vuePiece;
+    const idx=roomIndex(),image=currentShop.image||ShopInteriors.load(currentShop.id),h=viewH,segmentW=largeurPiece(),viewW=vuePiece;
     if(!image.naturalWidth){drawInterior();drawAvatar();return;}
     const t=reducedMotion.matches?0:lastFrame/1000;
     const id=currentShop.id,light=HongdaeWeather.evening(lastFrame/1000);
@@ -911,7 +931,7 @@
     const passe=c=>{const x=lens.project(c.x,c.foot),taille=roomHeight(c.foot);KoreaInterieurs.situe(c.id,x,c.foot,taille*c.taille,{key:c.key});if(aLEcran(x))KoreaInterieurs.dessineClient(ctx,c,x,taille,lightingAt(x));};
     for(const c of clients)if(c.foot<=foot)passe(c);
     const cafeGuests=id==='cafe'?SakuraExpansion.actors(segmentW,h,reducedMotion.matches):[];
-    const drawGuest=g=>SakuraExpansion.drawActor(ctx,g,h,reducedMotion.matches);
+    const drawGuest=g=>SakuraExpansion.drawActor(ctx,g,h,reducedMotion.matches,lightingAt(g.x));
     for(const g of cafeGuests)if(g.foot<=foot)drawGuest(g);
     const portrait=life.people[portraitIndex()];
     const staffClip=id==='cafe'&&SakuraExpansion.clipStaff(ctx,segmentW,h,px,foot);
@@ -931,6 +951,8 @@
       else if(currentShop.custom)RoomDepth.foreground(ctx,id,image,segmentW,h,camera,viewW,px,lens);
       else ShopInteriors.foreground(ctx,id,image,idx,segmentW,h,camera,viewW,px,lens);
     }
+    // Les lampes rayonnent sur toute l'image, sauf si l'appareil peine à suivre.
+    if(rythme<.024)KoreaLumiere.eclat(ctx,(id==='club'||id==='respawn'?.30:.05+.25*light.night+.08*light.gold+.05*light.over));
     // Le signe « … » ou « ! » s'efface pendant que la personne parle : la bulle prend sa place.
     const orateur=KoreaInterieurs.parole()?.qui;
     if(!decorSeul&&!scenette)for(const item of roomTargets()){
@@ -1573,7 +1595,7 @@
     if(shop.id==='arcade')for(const d of DreamStudio.dancers)KoreaTetes.danseuse(d.name);
     KoreaDialogue.prepare(shop.id==='arcade'?DreamStudio.dancers.map(d=>d.name):[shop.room.npc.name],clerkOf(shop));
     returnScene=scene;returnStreetX = clamp(shopWorldX(shop) - player.w / 2, 0, activeWorldWidth() - player.w);
-    startTransition({shop,room:shop.custom?Venues.load(shop):interiors[shops.indexOf(shop)>>1],extra:roomAssets(shop.id)}, () => {
+    startTransition({shop,room:shop.custom?Venues.load(shop):ShopInteriors.load(shop.id),extra:roomAssets(shop.id)}, () => {
       cafeSequence=null; currentShop = shop; scene = 'interior'; if(shop.id==='cafe'){SakuraExpansion.reset();stage.classList.add('sakura-room');} refreshTrackedQuest(); player.x = viewH * (shop.custom?.195:.306); player.y = roomBottom - viewH*.1;
       player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.add('inside'); resetKeys();poseNeuve();entreDans(shop);
     });
@@ -2447,6 +2469,7 @@
     const covered=transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready;
     update(dt);conseils.tic(dt,player.x);
     zoomDoigts.veille();if(dt>0)rythme+=(dt-rythme)*.05;
+    if(!covered&&!document.hidden)allege(dt);
     if(finesse!==finesseVoulue){finesse=finesseVoulue;resize();}
     if(!covered&&(!(chapitre.enCours||KoreaDialogue.actif)||(hiddenFrames=(hiddenFrames+1)%15)===0))draw();
     requestAnimationFrame(frame);

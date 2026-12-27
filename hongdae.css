@@ -39,7 +39,8 @@ button:enabled:active:not(.door-hint,#home),.pad.down{
 button:disabled{opacity:.62;cursor:default}
 @media(prefers-reduced-motion:reduce){button{transition:none}.pad.down,button:enabled:active:not(.door-hint,#home){transform:none}}
 a{color:inherit}
-.app{width:min(100vw,1440px,177.778dvh)}
+/* Le jeu remplit l'écran jusqu'à 2560 px ; au-delà, un cadre reste autour. */
+.app{width:min(100vw,2560px,177.778dvh)}
 .stage{position:relative;overflow:hidden;isolation:isolate;border-radius:12px;box-shadow:0 25px 90px #080415a1;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .game{display:block;width:100%;aspect-ratio:16/9}
 svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;width:23px;height:23px;flex-shrink:0}
