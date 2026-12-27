@@ -158,13 +158,13 @@
       for(let i=0;i<4;i++)rect(1786,606+i*3,23,1,'#464039');
     }
     c.save();c.imageSmoothingQuality='high';
-    if(!base){c.translate(0,panel.top);c.scale(panel.ratio,panel.ratio)}
+    if(!base){c.translate(panel.recul||0,panel.top);c.scale(panel.ratio,panel.ratio)}
     if(base){
       fascia(0,196,341,139,36,139,55,264,360,.93);
       alley(431,378,33,196);plate(279,418,'20',.78);plate(750,446,'22',1.04);
       plate(1497,382,'38',.84);plate(2044,469,'40',.8);
       porchLamp(1349,455);
-      item(4,1326,584,46);item(3,811,582,58);
+      item(3,811,582,58);
       item(2,1520,512,35);item(3,523,581,115,91);
       item(5,593,337,76,57);
       c.save();c.translate(1605,0);c.scale(-1,1);item(0,0,588,130);c.restore();

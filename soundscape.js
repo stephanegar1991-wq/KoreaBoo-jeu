@@ -28,7 +28,7 @@
   }
 
   // --- La table de mixage ------------------------------------------------------------
-  let partition,creuse,fond,monde,proche,envoi,convolution,retour;
+  let partition,creuse,fond,monde,proche,envoi,convolution,retour,plateau;
   function monteTable(){
     const Contexte=window.AudioContext||window.webkitAudioContext;
     ctx=new Contexte();
@@ -37,7 +37,7 @@
     ceiling.threshold.value=-6;ceiling.knee.value=3;ceiling.ratio.value=12;
     ceiling.attack.value=.003;ceiling.release.value=.19;ceiling.connect(master);
     for(const key of Object.keys(levels))buses[key]=gain(ceiling,levels[key]);
-    partition=gain(buses.music,1);creuse=gain(partition,1);
+    partition=gain(buses.music,1);creuse=gain(partition,1);plateau=gain(ceiling,1);
     fond=gain(buses.effects,1);monde=gain(buses.effects,1);proche=gain(buses.effects,1);
     retour=gain(buses.effects,0);convolution=ctx.createConvolver();convolution.connect(retour);envoi=gain(convolution,1);
   }
@@ -145,7 +145,7 @@
     const g=creuse.gain,at=ctx.currentTime+delai;
     g.cancelScheduledValues(at);g.setTargetAtTime(part,at,.05);g.setTargetAtTime(1,at+duree*.62,duree*.22);
   }
-  // Une note douce sur le canal musical : chant du karaoké et jeu de mémoire.
+  // Une note douce sur le canal musical : le jeu de mémoire.
   function partial(hz,to,level,duration,delay=0,pan=0,destination=proche){
     const at=ctx.currentTime+delay,osc=ctx.createOscillator(),pos=ctx.createStereoPanner();
     const env=gain(pos,0);pos.pan.value=pan;pos.connect(destination);
@@ -289,6 +289,42 @@
   }
   // Où en est le morceau joué en ce moment, en secondes : la troupe danse dessus. Rien si on ne l'entend pas.
   const position=id=>actif()&&playing?.id===id?(ctx.currentTime-playing.debut)%playing.source.buffer.duration:null;
+
+  // --- La chanson du karaoké ---------------------------------------------------------------
+  // Deux pistes de même longueur, lues ensemble : la musique, et la voix, qui ne s'entend que si quelqu'un chante.
+  let pistes=null,oubli=0;
+  function prepareChanson(){
+    clearTimeout(oubli);oubli=setTimeout(()=>{pistes=null;},180000);
+    if(!enabled)return Promise.resolve(null);
+    return pistes??=Promise.all(['chanson-musique','chanson-voix'].map(n=>charge(n,44100))).catch(()=>{pistes=null;return null;});
+  }
+  async function chanson(){
+    const deux=await prepareChanson();if(!deux||!actif())return null;
+    const sortie=gain(plateau,Math.min(.9,levels.music*1.18)),[musique,voix]=deux.map(b=>{const s=ctx.createBufferSource();s.buffer=b;return s;});
+    const place=(entree,pan,retard=0,grave=0)=>{
+      let n=entree;if(grave){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=grave;f.Q.value=.4;n=n.connect(f);}
+      if(retard){const r=ctx.createDelay(.5);r.delayTime.value=retard;n=n.connect(r);}
+      const g=gain(sortie,0),pos=ctx.createStereoPanner();pos.pan.value=pan;n.connect(pos);pos.connect(g);return g;
+    };
+    musique.connect(sortie);
+    // La même voix, à quatre endroits : Hana, son amie, et le groupe, de chaque côté et un peu en retard.
+    const parts={hana:[place(voix,.14)],amie:[place(voix,-.3,.012,2100)],groupe:[place(voix,-.7,.021,3600),place(voix,.7,.034,3600)]};
+    // L'écho des micros de karaoké.
+    const echo=ctx.createDelay(.6),tour=gain(echo,.24),mouille=gain(sortie,.17);echo.delayTime.value=.19;parts.hana[0].connect(echo);echo.connect(tour);echo.connect(mouille);
+    let debut=0,finie=false;
+    return {
+      lance(){rehearsal(true);debut=ctx.currentTime+.4;musique.start(debut);voix.start(debut);},
+      // Où en est ce qu'on entend vraiment : le casque et l'écran ont toujours un peu de retard.
+      temps:()=>ctx.currentTime-debut-(ctx.outputLatency||ctx.baseLatency||0),
+      dans:t=>debut+t-ctx.currentTime,
+      voix(niveaux){for(const nom in niveaux)for(const g of parts[nom])glisse(g.gain,niveaux[nom],niveaux[nom]>g.gain.value?.014:.05);},
+      stop(){
+        if(finie)return;finie=true;const now=ctx.currentTime;
+        sortie.gain.setTargetAtTime(0,now,.12);if(debut){musique.stop(now+.7);voix.stop(now+.7);rehearsal(false);}
+        setTimeout(()=>sortie.disconnect(),900);
+      }
+    };
+  }
 
   // --- Allumer et couper -------------------------------------------------------------------
   async function toggleAudio(){
@@ -525,5 +561,5 @@
     if(active)gain.setValueAtTime(0,now);
     else gain.setTargetAtTime(levels.music,now,.08);
   }
-  window.HongdaeAudio={rehearsal,position,get enabled(){return enabled},joue,touche,lettre,marcheur,animal,metier,geste,bus,prepareMusic,door,crossing,landing,cafe,note,titleAudio,toggleAudio,updateAudio,levels,volume};
+  window.HongdaeAudio={rehearsal,position,prepareChanson,chanson,get enabled(){return enabled},joue,touche,lettre,marcheur,animal,metier,geste,bus,prepareMusic,door,crossing,landing,cafe,note,titleAudio,toggleAudio,updateAudio,levels,volume};
 })();

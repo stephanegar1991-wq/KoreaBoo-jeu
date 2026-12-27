@@ -27,6 +27,12 @@
     sage:[['dialogue/avatar-sage',.568,1],['dialogue/avatar-sage-2',.446,1]],coal:[['dialogue/avatar-coal',.539,1],['dialogue/avatar-coal-2',.447,1]]
   };
   const tenues={'lune-mystique':.485,'cinq-couleurs':.526,'voile-defunts':.474};
+  // Le costume de chaque danseuse, assorti à celui de Hana. Seo-jin dirige la troupe : elle garde ses habits.
+  const tenuesTroupe={
+    'Na-ri':{'lune-mystique':.606,'cinq-couleurs':.457,'voile-defunts':.531},'Ji-won':{'lune-mystique':.534,'cinq-couleurs':.521,'voile-defunts':.531},
+    'So-yeon':{'lune-mystique':.528,'cinq-couleurs':.541,'voile-defunts':.553},'Hye-jin':{'lune-mystique':.536,'cinq-couleurs':.513,'voile-defunts':.524},
+    'Yu-jin':{'lune-mystique':.504,'cinq-couleurs':.453,'voile-defunts':.511}
+  };
 
   // --- Expressions ----------------------------------------------------------
   // Une ligne de visages.webp par personnage, dans l'ordre des colonnes.
@@ -91,12 +97,19 @@
     }
     return silhouettes.get(id);
   }
+  // Le dessin d'un personnage, pour une autre mise en scène que la conversation : le duo du karaoké.
+  function dessin(nom){
+    const autre=nom==='Hana'&&api?.avatar(),[fichier,axe,taille]=(autre?avatars[autre]:fixes[nom].poses)[0];
+    return {fichier,axe,taille,retourne:!!autre};
+  }
   function heroine(tenue){
     if(tenue in tenues)return silhouette('hana-'+tenue,[['festival/scene/'+tenue,tenues[tenue],1.04]]);
     const autre=api.avatar();
     return autre?silhouette('avatar-'+autre,avatars[autre],true):silhouette('hana',fixes.Hana.poses);
   }
-  function interlocuteur(nom,ici){
+  function interlocuteur(nom,ici,tenue){
+    const axe=tenuesTroupe[nom]?.[tenue];
+    if(axe)return silhouette(nom+'-'+tenue,[['festival/troupe/'+nom.toLowerCase()+'-'+tenue,axe,1.06]]);
     return fixes[nom]?silhouette(nom,fixes[nom].poses):silhouette('commerce-'+ici.qui,Commerce.poses(ici.qui));
   }
   // Prépare les dessins pendant le trajet vers une boutique.
@@ -129,14 +142,14 @@
     $('.vn-troupe').replaceChildren();$('.vn-historique').hidden=true;
   }
 
-  // options : humeur, tenue (costume de Hana), tous (personne dans l'ombre).
+  // options : humeur, tenue (costume de Hana et de la troupe), tous (personne dans l'ombre).
   function dit(nom,texte,{humeur,tenue=null,tous=false}={}){
     if(!actif)ouvre();
     cancelAnimationFrame(image);clearTimeout(suite);
     phrase=window.KoreaCarnet.typo(texte);pret=false;voix=nom;
     const ici=api.interlocuteur(),ton=humeur||devine(texte),hana=nom==='Hana',qui=fixes[nom]||ici;
     // Une voix sans dessin connu garde son nom, sans prendre l'apparence de quelqu'un d'autre.
-    const dessine=fixes[nom]||ici.qui,elle=heroine(tenue),lui=nom&&!hana&&dessine?interlocuteur(nom,ici):null;
+    const dessine=fixes[nom]||ici.qui,elle=heroine(tenue),lui=nom&&!hana&&dessine?interlocuteur(nom,ici,tenue):null;
     for(const n of $('.vn-troupe').querySelectorAll('.est-hana'))if(n!==elle)n.remove();
     if(!elle.isConnected){elle.classList.add('est-hana');$('.vn-troupe').append(elle);}
     if(lui)place(lui);
@@ -272,5 +285,5 @@
     if(choix){choix.value=reglage.vitesse;choix.onchange=()=>{reglage.vitesse=choix.value;try{localStorage.setItem(cle,JSON.stringify(reglage));}catch{}};}
   }
 
-  window.KoreaDialogue={installe,dit,ferme,prepare,portrait,visage,devine,visages,personnages:Object.keys(fixes),avatars,get actif(){return actif;}};
+  window.KoreaDialogue={installe,dit,ferme,prepare,portrait,dessin,visage,devine,visages,personnages:Object.keys(fixes),avatars,tenuesTroupe,get actif(){return actif;}};
 })();

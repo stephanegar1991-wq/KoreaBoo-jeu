@@ -38,7 +38,7 @@
   const authorize=()=>{training=true;try{localStorage.setItem(key,'yes')}catch{}};
   const hasAccess=()=>training;
   function reset(){
-    clock=0;visitorState={index:0,progress:0,x:.054,y:.724,distance:0,dir:1,offset:0,visible:true,mode:'walk',opacity:0};
+    clock=0;resetVisitor();
   }
   reset();
   const behind=(x,foot,w,h)=>x/w>=geometry.staffStart&&x/w<geometry.counterEnd&&foot/h<=geometry.staffFront;
@@ -325,43 +325,70 @@
     {x:.810,y:.810,wait:5,mode:'order'},{x:.810,y:.810,wait:7,mode:'collect'},
     {x:.105,y:.843},{x:.054,y:.724,wait:8,mode:'outside'},{x:.054,y:.724}
   ];
+  // Yuna sert ici. Le client garde ses distances : il ne s'arrête jamais contre Hana, ni devant elle.
+  const STAFF=.835;
+  const gene=(x,foot,px,playerFoot,h)=>playerFoot>h*.735&&Math.abs(playerFoot-foot)<h*.17&&Math.abs(x-px)<h*.2;
+  function placeLibre(voulu,x,px,w,h){
+    const cote=x<px?-1:1,tient=p=>p>w*.585&&p<w*1.06;
+    for(const c of [cote,-cote])if(tient(px+c*h*.31))return px+c*h*.31;
+    return voulu;
+  }
+  // Hana le contourne d'elle-même, d'un léger pas de côté, sans que rien ne bloque jamais son chemin.
+  function contourne(x,foot,vx,w,h){
+    const s=visitorState,dx=s.x*w-x,dy=foot-(s.y+s.offset)*h;
+    if(!vx||s.opacity<.5||dx*vx<=0||Math.abs(dx)>h*.34||Math.abs(dy)>h*.058)return 0;
+    return (dy<0&&foot>h*(geometry.publicFront+.004)?-1:1)*h*.17;
+  }
   function tick(dt,w,h,px,playerFoot,motion){
     if(dt<=0||motion)return;
     // L'étudiant tape par à-coups, comme ses mains le montrent.
     const son=window.HongdaeAudio;
     if(clock%16<10&&Math.floor(clock/1.35)!==Math.floor((clock+dt)/1.35))son?.joue?.('portable',{x:geometry.student.u*w});
-    clock+=dt;const s=visitorState;s.tour=Math.max(0,(s.tour||0)-dt);const target=route[s.index+1];
-    if(!target){resetVisitor();return;}
-    const start=route[s.index],dx=(target.x-start.x)*w,dy=(target.y-start.y)*h;
-    const length=Math.hypot(dx,dy);
-    if(length<.1||s.progress>=1){
-      if(target.mode==='collect'&&!(s.timer>0))son?.metier?.('cafe',.835*w,'service');
-      if(target.mode==='outside'&&!(s.timer>0))son?.door?.('cafe',.054*w);
-      s.mode=target.mode||'idle';s.timer=(s.timer||0)+dt;if(target.wait)s.vitesse=0;
-      s.opacity=target.mode==='outside'||target.x===.054?0:1;
-      if(s.timer>=(target.wait||0)){s.index++;s.progress=0;s.timer=0;if(s.index>=route.length-1)resetVisitor();}
+    clock+=dt;const s=visitorState,cible=route[s.index+1];s.tour=Math.max(0,(s.tour||0)-dt);
+    if(!cible){resetVisitor();return;}
+    // Hana est-elle posée quelque part, ou seulement de passage ? Il ne s'écarte que si elle s'arrête près de lui.
+    const elan=s.hana===undefined?0:(px-s.hana)/dt;s.hana=px;s.calme=Math.abs(elan)<h*.08?(s.calme||0)+dt:0;
+    const X=s.x*w,debout=['browse','order','collect'].includes(cible.mode);
+    // Quand Hana va vers Yuna ou lui parle, il attend son tour devant la vitrine. Trop longtemps, il repart.
+    const attend=cible.mode==='order'&&!s.parti&&playerFoot>h*.735&&Math.abs(px-STAFF*w)<h*.8;
+    if(attend&&(s.attente=(s.attente||0)+dt)>18){s.index=route.findIndex(r=>r.mode==='outside')-2;s.but=null;return;}
+    let but=s.but??(attend?X:cible.x*w);
+    if((debout||attend)&&s.calme>.25&&gene(but,(s.y+s.offset)*h,px,playerFoot,h))s.but=but=placeLibre(but,X,px,w,h);
+    const dx=but-X,dy=attend?0:(cible.y-s.y)*h,reste=Math.hypot(dx,dy);
+    if(reste<h*.004||(s.mode!=='walk'&&reste<h*.02)){
+      if(!cible.wait){s.index++;s.but=null;s.parti=false;return;}
+      if(cible.mode==='collect'&&!(s.timer>0))son?.metier?.('cafe',STAFF*w,'service');
+      if(cible.mode==='outside'&&!(s.timer>0))son?.door?.('cafe',.054*w);
+      s.mode=attend?'browse':cible.mode;s.vitesse=0;s.opacity=cible.mode==='outside'?0:1;
+      // Il se tourne vers le comptoir, de quelque côté qu'il soit.
+      const face=X>(STAFF+.03)*w?-1:1;if(debout&&s.dir!==face){s.dir=face;s.tour=.28;}
+      if(attend)return;
+      s.timer=(s.timer||0)+dt;
+      if(s.timer>=cible.wait){s.index++;s.timer=0;s.parti=false;if(cible.mode!=='order')s.but=null;if(s.index>=route.length-1)resetVisitor();}
       return;
     }
-    const currentX=s.x*w,currentY=(s.y+s.offset)*h;
+    if(!attend)s.parti=true;
+    const currentY=(s.y+s.offset)*h;
     const sameLane=Math.abs(s.y*h-playerFoot)<h*.095;
-    const ahead=Math.sign(dx)*(px-currentX)>0&&Math.abs(px-currentX)<h*.26;
+    const ahead=Math.sign(dx)*(px-X)>0&&Math.abs(px-X)<h*.26;
     // Smoothly choose a nearby free lane, rather than snapping around Hana.
     const desired=sameLane&&ahead?(s.y*h<playerFoot?-.060:.060):0;
     s.offset=mix(s.offset,desired,1-Math.exp(-dt*5));
-    const height=adultHeight(currentY,h),reste=length*(1-s.progress),halte=target.wait||s.index+2>=route.length;
+    const height=adultHeight(currentY,h),halte=cible.wait||s.index+2>=route.length;
     // Speed up and slow down over one step around each stop.
-    const allure=height*.73*(sameLane&&ahead?.76:1);
+    // Il ne marche jamais collé à elle : s'ils vont du même côté, il ralentit et la laisse partir devant.
+    const ensemble=Math.abs(px-X)<h*.27&&Math.abs(playerFoot-currentY)<h*.17&&Math.abs(elan)>h*.08&&elan*dx>0;
+    const allure=height*.73*(ensemble?.22:sameLane&&ahead?.76:1);
     s.vitesse=Math.min((s.vitesse||0)+allure/.35*dt,allure,halte?allure*.14+Math.sqrt(2*allure/.42*reste):allure);
     const distance=Math.min(reste,s.vitesse*dt);
-    s.progress=clamp(s.progress+distance/length,0,1);
-    s.x=mix(start.x,target.x,s.progress);s.y=mix(start.y,target.y,s.progress);
+    s.x+=dx/reste*distance/w;s.y+=dy/reste*distance/h;
     if(!s.distance&&distance>0)son?.door?.('cafe',.054*w);
     s.distance+=distance;s.mode='walk';son?.marcheur?.('visiteur',2*Math.PI*s.distance/(height*.98),s.x*w);
     // Turn around in about a quarter of a second.
-    const sens=dx>=0?1:-1;if(sens!==s.dir){s.dir=sens;s.tour=.28;}
+    const sens=dx>=0?1:-1;if(Math.abs(dx)>h*.004&&sens!==s.dir){s.dir=sens;s.tour=.28;}
     s.opacity=clamp((s.x-.054)/.008,0,1);
   }
-  function resetVisitor(){visitorState={index:0,progress:0,x:.054,y:.724,distance:0,dir:1,offset:0,mode:'walk',opacity:0};}
+  function resetVisitor(){visitorState={index:0,x:.054,y:.724,distance:0,dir:1,offset:0,mode:'walk',opacity:0};}
   function actors(w,h,motion){
     const s=visitorState,all=[];
     if(!motion&&s.opacity>.02&&visitor.naturalWidth)all.push({kind:'visitor',x:s.x*w,foot:clamp((s.y+s.offset)*h,h*.724,h*.924),state:s});
@@ -456,5 +483,5 @@
     const origin=lamps.reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
     return {...base,origin};
   }
-  window.SakuraExpansion={factor,get resources(){return prepare()},extension,seated,student,visitor,geometry,seats,entry,clipStaff,guide,seatMask,coffeeEffect,adultHeight,reset,tick,authorize,hasAccess,behind,inPassage,move,paint,mask,actors,drawActor,lighting,avoidActors,staffAttention};
+  window.SakuraExpansion={factor,get resources(){return prepare()},extension,seated,student,visitor,geometry,seats,entry,clipStaff,guide,seatMask,coffeeEffect,adultHeight,reset,tick,authorize,hasAccess,behind,inPassage,move,paint,mask,actors,drawActor,lighting,avoidActors,contourne,staffAttention};
 })();

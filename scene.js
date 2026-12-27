@@ -13,6 +13,9 @@
   const prete=img=>img.complete&&img.naturalWidth>0;
   const hasard=i=>(sin(71.37*i+3)*16783.21%1+1)%1;
   const costumeArt=id=>image('festival/scene/'+(C.accords[id]?id:'lune-mystique')+'.webp');
+  // Au festival, chaque danseuse porte la version à ses couleurs du costume choisi par Hana.
+  const danseuses=['Na-ri','Ji-won','So-yeon','Hye-jin','Yu-jin'];
+  const tenueArt=(nom,id)=>image('festival/troupe/'+nom.toLowerCase()+'-'+(C.accords[id]?id:'lune-mystique')+'.webp');
   const RATIO={'lune-mystique':606/900,'cinq-couleurs':460/900,'voile-defunts':434/900};
 
   // --- Fleurs -------------------------------------------------------------
@@ -124,12 +127,13 @@
 
   // --- Troupe -------------------------------------------------------------
   const bornes=[0,420,753,1090,1450,1770,2172],ordre=['Seo-jin','Na-ri','Ji-won','So-yeon','Hye-jin','Yu-jin'];
-  // vol : hauteur du saut, tour : rotation du corps autour de sa taille.
-  function danseuse(c,nom,x,pied,h,rot=0,etire=1,vol=0,tour=0){
-    const planche=image('studio/dancers.webp');if(!prete(planche))return;
-    const i=ordre.indexOf(nom),sx=bornes[i],w=bornes[i+1]-sx,H=planche.naturalHeight,k=h/H;
+  // vol : hauteur du saut, tour : rotation du corps autour de sa taille. costume : celui de Hana ; sans lui, elle garde ses habits.
+  function danseuse(c,nom,x,pied,h,rot=0,etire=1,vol=0,tour=0,costume=null){
+    const art=costume&&danseuses.includes(nom)?tenueArt(nom,costume):null,enScene=art&&!(art.complete&&!art.naturalWidth);
+    const planche=enScene?art:image('studio/dancers.webp');if(!prete(planche))return;
+    const i=ordre.indexOf(nom),sx=enScene?0:bornes[i],w=enScene?art.naturalWidth:bornes[i+1]-sx,H=planche.naturalHeight,k=h/H;
     c.save();c.translate(x,pied);
-    c.fillStyle='#0a051880';c.beginPath();c.ellipse(0,0,h*.15,h*.025,0,0,TOUR);c.fill();
+    c.fillStyle='#0a051880';c.beginPath();c.ellipse(0,0,h*(enScene?.23:.15),h*.025,0,0,TOUR);c.fill();
     if(vol||tour){c.translate(0,-vol-h*.5);c.rotate(tour);c.translate(0,h*.5);}
     c.rotate(rot);c.scale(1/Math.sqrt(etire),etire);c.drawImage(planche,sx,0,w,H,-w*k/2,-H*k,w*k,H*k);c.restore();
   }
@@ -194,14 +198,14 @@
     const pas=s.pas&&m?s.pas:null,elan=(age,duree=.42)=>age>=0&&age<duree?sin(PI*age/duree):0;
     const suivi=pas?elan(pas.age-.09):0,sens=pas?(pas.lane===0?-1:pas.lane===3?1:0):0;
     const vole=m&&s.salto>=0&&s.salto<1.25;
-    if(s.troupe!==false)[['Ji-won',.225],['Na-ri',.315],['So-yeon',.685],['Hye-jin',.775],['Yu-jin',.6]].sort((a,b)=>(Number(b[0]==='Yu-jin')-Number(a[0]==='Yu-jin'))*(vole?-1:1)).forEach(([nom,u],i)=>{
+    if(s.troupe!==false)[['Ji-won',.158],['Na-ri',.272],['So-yeon',.728],['Hye-jin',.842],['Yu-jin',.615]].sort((a,b)=>(Number(b[0]==='Yu-jin')-Number(a[0]==='Yu-jin'))*(vole?-1:1)).forEach(([nom,u],i)=>{
       const saut=(pas?.lane===2?.045:.012)*suivi+.008*coup;
       if(nom==='Yu-jin'&&vole){
         // Élan, envol, réception : elle plie les genoux avant et après, et se regroupe en l'air.
         const a=s.salto,p=unite((a-.25)/.75),plie=a<.25?sin(PI*a/.25):a>1?sin(PI*(a-1)/.25)*.8:0;
-        danseuse(c,nom,X(u),Y(.832),H*.485,0,1-.1*plie-.3*sin(PI*p),H*.24*4*p*(1-p),-TOUR*p*p*(3-2*p));return;
+        danseuse(c,nom,X(u)+L*.05*sin(PI*p),Y(.832),H*.485,0,1-.1*plie-.3*sin(PI*p),H*.24*4*p*(1-p),-TOUR*p*p*(3-2*p),costume);return;
       }
-      danseuse(c,nom,X(u)+sens*suivi*L*.018,Y(nom==='Yu-jin'?.832:.85)-H*saut,H*(nom==='Yu-jin'?.485:.51),m*(.014*sin(temps*PI/2+i*.7)+sens*suivi*.05),1-(pas?.lane===1?.05*suivi:0)-.008*coup);
+      danseuse(c,nom,X(u)+sens*suivi*L*.018,Y(nom==='Yu-jin'?.832:.85)-H*saut,H*(nom==='Yu-jin'?.485:.51),m*(.014*sin(temps*PI/2+i*.7)+sens*suivi*.05),1-(pas?.lane===1?.05*suivi:0)-.008*coup,0,0,costume);
     });
     const e=pas?elan(pas.age):0;
     if(s.costume!==null){
@@ -243,6 +247,11 @@
       c.restore();
     }
   }
+  // Le grand soir, la troupe en costume attend Hana sur la scène de la rue. Chacune se balance à son rythme.
+  function troupe(c,x,pied,h,t,costume){
+    const m=calme?.matches?0:1;
+    [['Ji-won',-158],['Hye-jin',146],['Na-ri',-104],['So-yeon',88],['Yu-jin',26]].forEach(([nom,dx],i)=>danseuse(c,nom,x+dx,pied+(i>1?5:0),h,m*.016*sin(t*(1.3+.13*i)+i*1.9),1-m*.006*(1+sin(t*2.1+i)),0,0,costume));
+  }
   // Rappel des choix sur la scène de la rue, à l'échelle du décor.
   function rue(c,x,t,s){
     if(s.mot)banniere(c,s.mot,s.encre,x,474,104,t);
@@ -268,7 +277,7 @@
     const sol=c.createLinearGradient(0,ih*.86,0,ih);sol.addColorStop(0,'#1a0f2a00');sol.addColorStop(1,'#1a0f2a9c');c.fillStyle=sol;c.fillRect(0,ih*.8,iw,ih*.2);
     const k=min(ih*.82,iw*.5),centre=iw/2,pas=k*.235,rang=p.place==='gauche'?1:p.place==='droite'?5:3;
     const file=['Seo-jin','Ji-won','Na-ri','So-yeon','Hye-jin','Yu-jin'];let j=0;
-    for(let i=0;i<7;i++)if(i!==rang)danseuse(c,file[j++],centre+(i-3)*pas*1.12,ih*(.955-.012*(i%2)),k*.92);
+    for(let i=0;i<7;i++)if(i!==rang)danseuse(c,file[j++],centre+(i-3)*pas*1.12,ih*(.955-.012*(i%2)),k*.92,0,1,0,0,costume);
     hana(c,costume,centre+(rang-3)*pas*1.12,ih*.99,k*.98);
     c.restore();
     if(p.cadre==='etoiles')for(let i=0;i<20;i++){const haut=i<10,x=w*(.03+.105*(i%10)),y=haut?marge*.5:h-bas*.45,r=marge*(.2+.16*hasard(i));if(!haut&&abs(x-w/2)<w*.24)continue;c.fillStyle='#ffe3a3';c.beginPath();for(let q=0;q<8;q++){const a=q*PI/4,l=q%2?r*.35:r*1.5;c.lineTo(x+cos(a)*l,y+sin(a)*l);}c.fill();}
@@ -284,9 +293,9 @@
     return {c:canvas.getContext('2d'),w,h,d};
   }
   function preparer(costume){
-    return [image('loading/hongdae.webp'),image('studio/dancers.webp'),costumeArt(costume)];
+    return [image('loading/hongdae.webp'),image('studio/dancers.webp'),costumeArt(costume),...danseuses.map(nom=>tenueArt(nom,costume))];
   }
   // Attend les illustrations sans jamais bloquer le jeu si l'une d'elles manque.
   const charge=(costume,delai=15000)=>Promise.race([Promise.allSettled(preparer(costume).map(i=>i.decode())),new Promise(r=>setTimeout(r,delai))]);
-  window.KoreaScene={image,prete,fleur,bouquet,points,ecrire,banniere,festival,rue,photo,toile,charge,preparer,TEMPO,RATIO};
+  window.KoreaScene={image,prete,fleur,bouquet,points,ecrire,banniere,festival,rue,troupe,photo,toile,charge,preparer,TEMPO,RATIO};
 })();

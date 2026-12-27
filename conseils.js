@@ -8,6 +8,7 @@
   // dehors : le conseil attend la rue. Dans une pièce, il passerait devant les gens.
   // haut : le conseil reste en haut de l'écran, pour ne pas cacher Hana.
   // tactile : la même phrase pour un écran tactile. presse : passe devant les autres, parce que c'est maintenant que ça compte.
+  // doigts : une règle qui n'existe que sur un écran tactile.
   // s : la situation de Hana, donnée par game.js.
   const liste=[
     {id:'marcher',titre:'Se promener',texte:'Utilise ← et → pour marcher. Appuie deux fois et garde la touche enfoncée pour courir.',tactile:'Garde le doigt sur une flèche pour marcher. Touche-la deux fois pour courir.',cible:'.cluster',haut:true,presse:true,
@@ -26,6 +27,8 @@
     {id:'choisir',titre:'À toi de choisir',texte:s=>s.missions>1?'Plusieurs missions t’attendent. Ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.':'Une mission t’attend. Ouvre le journal et choisis de la suivre : le losange doré t’y mènera.',generique:'Quand plusieurs missions t’attendent, ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.',cible:'#mapButton',presse:true,dehors:true,
       si:s=>s.fait('cafe')&&s.missions>(s.suivie?1:0)},
     {id:'energie',titre:'L’énergie de Hana',texte:'S’entraîner ou rendre un service coûte un éclair. Une nuit en rend deux, sans dépasser trois. Pour en avoir plus, il faut manger.',cible:'#etatHana',dehors:true,
+      si:s=>s.fait('cafe')&&!s.fini},
+    {id:'zoom',doigts:true,titre:'Regarder de près',texte:'Pose deux doigts sur l’écran et écarte-les pour zoomer. Quand tu les lèves, la vue redevient normale.',dehors:true,
       si:s=>s.fait('cafe')&&!s.fini},
     {id:'ferveur',titre:'La ferveur du public',texte:'Chaque préparatif donne envie de venir au festival. Plus la ferveur est haute, plus la fin sera belle. Elle se trouve dans le journal, onglet Carnet.',cible:'#mapButton',dehors:true,
       si:s=>s.fait('arcade')&&!s.danse&&!s.fini},
@@ -87,16 +90,18 @@
       }
       if(!ok){pause=.6;return;}
       attente-=dt;pause-=dt;if(pause>0)return;pause=.4;
-      const s=etat(),c=liste.find(c=>!vus.has(c.id)&&(c.presse||attente<=0)&&(c.presse?attente<=12.5:true)&&(!c.dehors||s.dehors)&&c.si(s)&&!c.fini?.(s));
+      const s=etat(),c=liste.find(c=>!vus.has(c.id)&&(!c.doigts||tactile())&&(c.presse||attente<=0)&&(c.presse?attente<=12.5:true)&&(!c.dehors||s.dehors)&&c.si(s)&&!c.fini?.(s));
       if(c)montre(c,s);
     }
     // Tout ce qui a déjà été expliqué, dans le menu.
     function html(){
-      const s=situation(),bases=liste.filter(c=>['marcher','objectif','parler'].includes(c.id)),autres=liste.filter(c=>!bases.includes(c)&&vus.has(c.id));
+      const s=situation(),ici=liste.filter(c=>!c.doigts||tactile()),bases=ici.filter(c=>['marcher','objectif','parler'].includes(c.id)),autres=ici.filter(c=>!bases.includes(c)&&vus.has(c.id));
       const ligne=c=>'<li><strong>'+C.typo(c.generiqueTitre||dit(c.titre,s))+'</strong><p>'+C.typo(c.generique||tactile()&&c.tactile||dit(c.texte,s))+'</p></li>';
-      return '<ul class="conseils-liste">'+[...bases,...autres].map(ligne).join('')+'</ul>'+(autres.length<liste.length-bases.length?'<p class="carnet-note">D’autres conseils s’ajouteront ici au fil de l’histoire.</p>':'');
+      return '<ul class="conseils-liste">'+[...bases,...autres].map(ligne).join('')+'</ul>'+(autres.length<ici.length-bases.length?'<p class="carnet-note">D’autres conseils s’ajouteront ici au fil de l’histoire.</p>':'');
     }
-    return {tic,html,ferme,parle:()=>{conversations++;},get actuel(){return actuel?.id||null;}};
+    // Le joueur a trouvé tout seul : inutile de le lui expliquer.
+    function acquis(id){if(actuel?.id===id)ferme();if(!vus.has(id)){vus.add(id);saveJson(cle,{vus:[...vus]});}}
+    return {tic,html,ferme,acquis,parle:()=>{conversations++;},get actuel(){return actuel?.id||null;}};
   };
   window.KoreaConseils.liste=liste;
 })();

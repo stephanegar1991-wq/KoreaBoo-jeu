@@ -6,6 +6,8 @@
   const phase=(x,p)=>x-p*Math.floor(x/p);
   const clamp=x=>Math.max(0,Math.min(1,x));
   const ease=x=>clamp(x)**2*(3-2*clamp(x));
+  // Les deux-roues tiennent leur droite, devant le bus. Le livreur ne coupe sa voie que pour s'arrêter.
+  const voie=742,virage=330,roueBus=716;
   const bike=new Image();
   const rides=[['suv',-1,309,6],['cycle',1,235,29],['orange',1,368,59],
     ['truck',-1,260,86],['motor',1,326,113],['sedan',1,311,148],['silver',-1,346,175]];
@@ -65,7 +67,7 @@
   const unitSpeed=car=>car.motion;
   function twoWheels(c,car,y,l){
     const d=car.distance,motor=car.motor;
-    c.save();c.translate(car.x,y);
+    c.save();c.translate(car.x,y);c.scale(car.taille,car.taille);
     c.fillStyle='#160f2375';c.beginPath();c.ellipse(0,0,75,5,0,0,tau);c.fill();
     function draw(c,reflection=false){
       if(motor)scoot(c,car,d,l,reflection);
@@ -84,7 +86,7 @@
       if(still)return;
       // The integrated weather clock slows journeys without repositioning
       // cars that are already visible when a shower begins.
-      const time=HongdaeWeather.trafficTime(l.time),rate=HongdaeWeather.trafficRate();
+      const time=HongdaeWeather.trafficTime(l.time),rate=HongdaeWeather.trafficRate(),zones=[];
       state.time=time;
       for(const [kind,dir,v,start] of rides){
         const period=199,lap=Math.floor((time-start+6)/period);
@@ -103,6 +105,7 @@
           const stop=(address?.x??3643)+350,brake=1.85,launch=brake+.34;
           const dt=elapsed-stop/v-brake*.5,wait=window.KoreaCourier?.wait??27;
           deliveryTime=dt;
+          if(address&&KoreaCourier.coupe)zones.push(...KoreaCourier.coupe(time-dt,address.x*scale,v*scale,brake,launch,virage*scale));
           // Integral of smoothstep. Distance and wheel speed join the
           // cruise segments with zero acceleration, also at the stop.
           const run=(a,b)=>a>=b?a-b*.5:b*(a/b)**3*(1-.5*a/b);
@@ -118,11 +121,12 @@
         const trip={route:start,x:x*scale,dir,kind,speed:speed*scale*rate,motion:speed/v,braking,reserved:plan.reserved,distance:distance*scale,residential:true};
         if(kind==='cycle'||kind==='motor'){
           const courier=address?KoreaCourier.homeJourney(address,deliveryTime,origin,hx,l.time):null;
-          state.rider={...trip,motor:delivery,courier,deliveryTime,address};
+          const part=address?KoreaCourier.ecart(Math.abs(x-address.x),virage):1;
+          state.rider={...trip,motor:delivery,courier,deliveryTime,address,y:address?address.y+(voie-address.y)*part:voie,taille:1+.06*part};
         }
         else state.cars.push(trip);
       }
-      window.HongdaeBus?.queue('residential',state.cars,time);
+      window.HongdaeBus?.queue('residential',state.cars,time,zones);
       for(const car of state.cars)window.HongdaeDistrict?.roadLight?.(car.x,car.dir,car.kind==='truck'?344:252);
     }
     function doorstep(c,left,right){
@@ -130,24 +134,24 @@
       if(!m||m.a.door<left-200||m.a.door>right+200)return;
       KoreaCourier.entrance(c,m);
     }
-    function draw(c,l,left,right){
-      const car=state.rider;
-      if(car&&car.x/scale>left-250&&car.x/scale<right+210){
-        const curb=car.motor?ease((car.deliveryTime+2.2)/2.2)*ease((KoreaCourier.wait+2.3-car.deliveryTime)/2.3)*46:0;
+    // Deux passages : ce qui est entre le trottoir et le bus, puis ce qui roule devant lui.
+    function draw(c,l,left,right,fond=false){
+      const car=state.rider,suite=[];
+      if(car&&car.x/scale>left-250&&car.x/scale<right+210&&car.y<roueBus===fond){
         const m=car.courier;
         if(m&&m.y>610&&m.y<car.address.y){
           const {art,cell}=HongdaeDistrict.courier;
           KoreaCourier.rider(c,art,cell,m,false,scale);
         }
-        twoWheels(c,{...car,worldX:car.x,x:car.x/scale,distance:car.distance/scale},car.motor?710-curb:702,l);
+        suite.push([car.y,()=>twoWheels(c,{...car,worldX:car.x,x:car.x/scale,distance:car.distance/scale},car.y,l)]);
       }
-      for(const a of state.cars){
+      if(!fond)for(const a of state.cars){
         if(a.x/scale<left-357||a.x/scale>right+357)continue;
         const life=KoreaStreetLife,ratio=life.placement(a.kind,a.dir).scale;
-        c.save();c.scale(1/scale,1/scale);
         const foot=a.kind==='truck'?779:a.dir===1?737:718;
-        life.automobile(c,a,foot*scale,ratio,l);c.restore();
+        suite.push([foot,()=>{c.save();c.scale(1/scale,1/scale);life.automobile(c,a,foot*scale,ratio,l);c.restore();}]);
       }
+      for(const [,peint] of suite.sort((a,b)=>a[0]-b[0]))peint();
     }
     function resources(){if(!bike.src)bike.src='assets/residential/cycliste.webp';return [bike,HongdaeDistrict.courier.art.work,HongdaeDistrict.courier.art.delivery]}
     return {state,advance,draw,doorstep,resources};

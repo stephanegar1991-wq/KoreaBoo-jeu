@@ -339,7 +339,7 @@
   }
   // The new section separates Sodam and the park. Keep the approved
   // panorama in native coordinates on both sides of the extension.
-  const passage=blocks.passage,cut=passage.debut,extra=passage.width;
+  const passage=blocks.passage,cut=passage.debut,extra=passage.width,mira=962+passage.recul;
   // La librairie et la fleuriste sont un morceau de rue comme les autres : mêmes lumières de nuit,
   // même pluie, même trottoir. Le passage se peint en dernier, au pixel près, sur le bord des voisins.
   const bande=[{panel:passage,left:cut,x:0,w:extra}];
@@ -418,7 +418,7 @@
   // wall lamps. Their lit displays still cast broad pools on the pavement.
   const shopWindows=[
     [268,123,amber],[670,72,paper],[1074,113,paper],[1460,141,white],
-    [1905,124,cool],[2325,48,paper],[2909,179,'#ffe0ab'],[3704,148,'#ffd3b4'],
+    [1905,124,cool],[2325,48,paper],[2937,179,'#ffe0ab'],[3732,148,'#ffd3b4'],
     [4623,118,'#ffe9c2'],[5164,151,'#ffb467'],[6047,73,amber]
   ];
   function lightStreet(ctx,ground,l,camera,view){
@@ -453,10 +453,10 @@
     ctx.save();ctx.translate(cut*scale,ground-pathY*scale);ctx.scale(scale,scale);
     if((cut+extra+42)*scale>camera-140&&(cut+extra+42)*scale<camera+view+140)
       KoreaDreamsAtmosphere.floristBike(ctx,extra+42,586,71);
-    if((cut+966)*scale>camera-140&&(cut+966)*scale<camera+view+140)
-      HongdaeWeather.litPose(ctx,962,585,162,134,q=>{
-        HongdaeDistrict.florist(q,light.time,962,585,121,quiet.matches,light);
-      },(cut+962)*scale);
+    if((cut+mira)*scale>camera-140&&(cut+mira)*scale<camera+view+140)
+      HongdaeWeather.litPose(ctx,mira,585,162,134,q=>{
+        HongdaeDistrict.florist(q,light.time,mira,585,121,quiet.matches,light);
+      },(cut+mira)*scale);
     ctx.restore();
     life.behind(ctx,ground,light,camera,view,quiet.matches,playerX,image);
     HongdaeWeather.drops(ctx,camera,view,light,0);
@@ -491,7 +491,7 @@
     // The accessible sidewalk ends at the sign, before the lamp plinth (x=64).
     walkStart:90*scale,entryX:38*scale,
     places:[...blocks.places.map(({id,ko,en,x})=>({id,ko,en,x:(x+(x>=cut?extra:0))*scale})),
-      {id:'stationery',x:(cut+355)*scale},{id:'flowers',x:(cut+1150)*scale}],
+      {id:'stationery',x:(passage.origine+355)*scale},{id:'flowers',x:(passage.origine+1150)*scale}],
     get resources(){
       return [...ResidentialDetails.resources(),...life.resources(),...[...blocks.inserts,passage].map(panel=>{
         if(!panel.image.src)panel.image.src=panel.src;

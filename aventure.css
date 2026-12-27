@@ -83,11 +83,22 @@
 .at-photo button:disabled:not([aria-pressed="true"]){opacity:.45}
 
 /* Moon Karaoke */
-.at-ecran{position:relative;border-radius:14px;overflow:hidden;border:1px solid #f09bd566;box-shadow:0 0 26px #a549b34d}
-.at-ecran canvas{width:100%;height:min(42dvh,310px);touch-action:none;cursor:pointer}
-#sheetBody .at-paroles{position:absolute;inset:auto 0 8px;margin:0;text-align:center;font-size:clamp(17px,2.6vw,25px);font-weight:800;color:#fff;text-shadow:0 2px 9px #2b0f45,0 0 2px #2b0f45;pointer-events:none}
-.card-actions button.at-micro{flex:1;min-height:58px;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
-.card-actions button.at-micro:active{filter:brightness(1.25)}
+#sheetBody .ka-titre{margin:0 0 6px;font-size:16px;color:#ffdcae;font-weight:700}
+.ka-titre b{font:700 23px/1.2 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff;margin-right:6px}
+.at-ecran,.at-ecran canvas{position:absolute;inset:0;width:100%;height:100%}
+.at-ecran canvas{touch-action:none;cursor:pointer}
+#sheet.en-chant .card{position:relative}#sheet.en-chant #sheetBody{padding:0;overflow:hidden}
+.card-actions button.at-micro{flex:1;min-height:58px;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .08s,filter .08s}
+.card-actions button.at-micro.tenu{filter:brightness(1.3);transform:scale(.97)}
+/* Pendant la chanson, la salle occupe tout l'écran. */
+#sheet.en-chant .card-actions{position:absolute;z-index:3;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(58vw,600px);margin:0;padding:0;display:flex;flex-wrap:nowrap;gap:10px}
+#sheet.en-chant .card-actions .secondary{flex:none;max-width:38%;font-size:14px;line-height:1.2}
+.ka-lunes{display:flex;gap:7px;margin-bottom:7px}
+.ka-lunes i{width:27px;height:27px;border-radius:50%;background:#3b3357;box-shadow:inset 0 0 0 1px #c9a86a80}
+.ka-lunes .gagnee{background:radial-gradient(circle at 38% 32%,#fffdf2,#ffe7b0 55%,#eebd76);box-shadow:0 0 15px #ffd98a99;animation:kaLune .5s cubic-bezier(.2,1.5,.4,1) both}
+.ka-lunes .gagnee:nth-child(2){animation-delay:.22s}.ka-lunes .gagnee:nth-child(3){animation-delay:.44s}
+@keyframes kaLune{from{transform:scale(0) rotate(-60deg)}}
+#sheetBody .ka-details{display:flex;flex-wrap:wrap;gap:5px 18px;font-size:14px;color:#e4cdee}.ka-details b{color:#ffe1a2}
 
 /* Le geste oublié */
 .at-etapes{display:flex;justify-content:center;gap:9px;margin:4px 0 14px}
@@ -144,13 +155,13 @@ html{-webkit-tap-highlight-color:transparent}
 #accomplie .suite{text-wrap:balance;margin-top:9px;padding-top:8px;border-top:1px solid #ffd6f02e;color:#ffd2e6;font-weight:700;font-size:13px}
 
 /* --- Le grand soir --- */
-#sheet.grand-soir{padding:0;background:#0a0617;backdrop-filter:none}
-#sheet.grand-soir .card{width:100vw;height:100dvh;max-height:none;padding:0;border:0;border-radius:0;box-shadow:none;background:#0a0617;overflow:hidden;animation:none}
-#sheet.grand-soir .card-head{position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0;padding:0;border:0;min-height:0;display:block}
-#sheet.grand-soir .card-head>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#sheet.grand-soir #closeSheet{background:#160c24b8}
+#sheet:is(.grand-soir,.en-chant){padding:0;background:#0a0617;backdrop-filter:none}
+#sheet:is(.grand-soir,.en-chant) .card{width:100vw;height:100dvh;max-height:none;padding:0;border:0;border-radius:0;box-shadow:none;background:#0a0617;overflow:hidden;animation:none}
+#sheet:is(.grand-soir,.en-chant) .card-head{position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0;padding:0;border:0;min-height:0;display:block}
+#sheet:is(.grand-soir,.en-chant) .card-head>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sheet:is(.grand-soir,.en-chant) #closeSheet{background:#160c24b8}
 #sheet.grand-soir .card-actions{display:none}
-#sheet.grand-soir #sheetBody{height:100%}
+#sheet:is(.grand-soir,.en-chant) #sheetBody{height:100%}
 .spectacle{position:relative;height:100%;overflow:hidden}
 .spectacle-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
 .spectacle-jauge{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,48vw);display:flex;align-items:center;gap:11px;font-weight:800;font-size:14px;color:#ffe9c8;text-shadow:0 1px 5px #000}
@@ -214,6 +225,7 @@ html{-webkit-tap-highlight-color:transparent}
  .spectacle-jauge{top:max(74px,calc(env(safe-area-inset-top) + 66px));width:78vw}
  #sheetBody .spectacle-voix{top:max(102px,calc(env(safe-area-inset-top) + 94px))}
 }
+@media(orientation:portrait){#sheet.en-chant .card-actions{width:calc(100vw - 24px);flex-direction:column}#sheet.en-chant .card-actions .secondary{max-width:none}}
 @media(max-width:480px){.journal-tabs button{font-size:11.5px;letter-spacing:-.01em}}
 
 /* --- Téléphone à l'horizontale --- */
@@ -248,8 +260,9 @@ html{-webkit-tap-highlight-color:transparent}
  .at-commande,.at-plat{padding:8px 12px}
  .at-convives{margin-top:7px;gap:6px}.at-convives .studio-portrait{width:min(100%,58px);height:auto}.at-convives button{padding:5px 3px}.at-convives span{font-size:12px}
  .at-rappel{gap:4px}.at-rappel li{padding:5px 10px;font-size:13px}
- .at-ecran canvas{height:42dvh}
- .card-actions button.at-micro{min-height:52px!important}
+ .card-actions button.at-micro{min-height:48px!important}
+ #sheet.en-chant .card-actions{bottom:max(7px,env(safe-area-inset-bottom));margin:0}#sheet.en-chant .card-actions .secondary{font-size:12px;padding-inline:9px}
+ .ka-lunes{margin-bottom:3px}.ka-lunes i{width:20px;height:20px}#sheetBody .ka-titre{margin-bottom:3px;font-size:14px}.ka-titre b{font-size:18px}
  .atelier .at-gestes button{min-height:84px}.at-etapes{margin:2px 0 9px}
  .carnet-liens{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.carnet-liens .studio-portrait{height:46px}.carnet-liens li{padding:6px;gap:8px}
  .carnet-souvenirs canvas{height:112px}
@@ -306,7 +319,7 @@ html{-webkit-tap-highlight-color:transparent}
 #nuit span{font-size:clamp(14px,1.8vw,18px);color:#ffd9a8;font-weight:650}
 #nuit.passe{animation:nuit 3.1s ease both}
 @keyframes nuit{0%{opacity:0;visibility:visible}13%,64%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i,#accomplie{transition:none}}
+@media(prefers-reduced-motion:reduce){.ka-lunes .gagnee{animation:none}.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i,#accomplie{transition:none}}
 
 /* --- Énergie, aides des amies et conseils --- */
 #aideButton{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23ffd0e7'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M9.300%209.500a2.700%202.700%200%201%201%204%202.400c-1%20.6-1.300%201.100-1.300%202.100M12%2017v.2'/%3E%3C/svg%3E")}

@@ -107,7 +107,7 @@
     {indice:'rehearsal-return',t:'On t’attend au studio, non ? J’entends la musique d’ici.',ou:'street'},
     {indice:'music',t:'Chez Glow Beauty, Jun regarde le costume avant de choisir une couleur.',ou:'street'},
     {indice:'photo',t:'Pour une photo nette, il faut attendre le bon moment. Et ne pas rire.',ou:'street'},
-    {indice:'karaoke',t:'Au karaoké, monte doucement, puis laisse redescendre. Sans forcer !',ou:'street'},
+    {indice:'karaoke',t:'Au karaoké, pars pile sur la note, et tiens-la jusqu’au bout. Sans forcer !',ou:'street'},
     {indice:'festival-rest',t:'Il se fait tard. Une bonne nuit, et tout ira mieux demain.',si:c=>!c.matin},
     {indice:'grand-soir',t:'La scène ? Juste après le Moon After Dark. Dépêche-toi !'},
     // Indices · missions secondaires

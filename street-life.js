@@ -319,12 +319,12 @@
   // sol: position along the pavement when the scenery itself moves with the camera.
   // Indoors, interieurs.js brings its own clock (t) and its own memory of the feet (carnet).
   const marcheurs=new Map(),virages=new Map();
-  function marcheur(ctx,id,key,x,foot,height,dir,light=null,{sol=x,bouge=true,lean=0,facteur=1,cadre=0,profil=1,t=lastShot,carnet=marcheurs}={}){
+  function marcheur(ctx,id,key,x,foot,height,dir,light=null,{sol=x,bouge=true,lean=0,facteur=1,cadre=0,profil=1,t=lastShot,carnet=marcheurs,muet=false}={}){
     if(carnet===marcheurs)window.KoreaPassants?.vu(id,x,foot,height);
     const D=window.KoreaDemarche;
     if(!D||!window.HongdaeWalkers||motion.matches)return bouge?walk(ctx,key,x,foot,height,dir,sol*dir,light):stand(ctx,key,x,foot,height,dir,t,light,lean);
     const m=D.suit(carnet,id,{t,sol,hauteur:height,sens:dir,bouge,facteur});
-    if(bouge)window.HongdaeAudio?.marcheur?.(id,m.phase,x);
+    if(bouge&&!muet)window.HongdaeAudio?.marcheur?.(id,m.phase,x);
     const calme=1-Math.min(1,m.poids*1.5);
     const p=x*.013+foot*.007,souffle=Math.sin(t*1.78+p),tilt=(lean+.008*Math.sin(t*1.17+p)+.003*souffle)*calme;
     gait(ctx,key,x,foot,height*(1+.0035*souffle*calme),m.dir*profil,m.phase/tau,light,{weight:m.poids,pieds:m.pieds,tilt,cadre});
@@ -794,17 +794,36 @@
 
     ctx.fillStyle='#fff9ce1f';ctx.fill(new Path2D('M191 388h7l-30 82h-7Z'));
     ctx.restore();
+    conseiller(ctx,t);
+    ctx.restore();
+  }
+
+  // À l'étage de Seoul Style, un conseiller range les vêtements. Il a la taille des mannequins voisins, le sol de l'étage reste caché
+  // sous le rebord, et la vitre le voile autant qu'eux. À la fermeture, il s'éloigne vers le fond : la nuit, il n'y a plus personne.
+  const etage={la:0,t:-Infinity,vues:[]};
+  function auFond(raised){
+    if(typeof document==='undefined'||!document.createElement)return null;
+    if(etage.vues[+raised])return etage.vues[+raised];
+    // Peint à petite taille : ses bords et ses détails s'adoucissent comme derrière un verre.
+    const toile=document.createElement('canvas');toile.width=66;toile.height=132;
+    const p=toile.getContext('2d');p.imageSmoothingQuality='high';
+    p.drawImage(stylist,raised?400:0,0,400,800,0,0,66,132);
+    p.globalCompositeOperation='source-atop';p.fillStyle='#5a5866';p.globalAlpha=.4;p.fillRect(0,0,66,132);
+    return etage.vues[+raised]=toile;
+  }
+  function conseiller(ctx,t){
+    const ouvert=(climate?.night??0)<.3?1:0,dt=t-etage.t;etage.t=t;
+    etage.la=!(dt>=0&&dt<=.5)||motion.matches?ouvert:etage.la+Math.max(-dt/1.8,Math.min(dt/1.8,ouvert-etage.la));
+    if(!ready(stylist)||etage.la<=0)return;
+    const check=loop(t,9),lift=ease((check-1.6)/.85)-ease((check-5.3)/.95),raised=lift>.52,part=ease(etage.la),h=84+7*part;
     ctx.save();
     ctx.beginPath();ctx.rect(758,196,84,140);ctx.clip();
-    const check=loop(t,9),lift=ease((check-1.6)/.85)-ease((check-5.3)/.95);
-    if(ready(stylist)){
-      const raised=lift>.52;
-      ctx.translate(782+2*lift,337);
-      ctx.rotate(.018*Math.sin(t*1.6)-.018*lift);
-      ctx.drawImage(stylist,raised?400:0,0,400,800,-22,-125,62.5,125);
-
-    }
-    ctx.restore();
+    ctx.translate(782+1.5*lift+9*(1-part),343-3*(1-part));
+    ctx.rotate(.013*Math.sin(t*1.6)-.013*lift);
+    ctx.globalAlpha*=.8*part;
+    const vue=auFond(raised);
+    if(vue)ctx.drawImage(vue,-.176*h,-h,h/2,h);
+    else ctx.drawImage(stylist,raised?400:0,0,400,800,-.176*h,-h,h/2,h);
     ctx.restore();
   }
 
@@ -917,9 +936,12 @@
     [86,  -1,530,'silver','silver']
   ];
   function vehicles(time,world){
-    if(motion.matches)return [];
-    time=weather()?.trafficTime(time)??time;
-    const cars=[];
+    return motion.matches?[]:circulation(weather()?.trafficTime(time)??time,world).filter(car=>!car.velo);
+  }
+  // Tout ce qui roule, cycliste compris : dans la voie du bus, chacun attend son tour.
+  function circulation(time,world){
+    const cars=[],velo=deuxRoues(time,world);
+    if(velo&&!velo.motor)cars.push({...velo,velo:true,dir:-1,route:'velo',demi:65});
     for(const [start,dir,rate,a,b] of routes){
       const lap=Math.floor((time-start)/96);
       const age=time-start-lap*96;
@@ -937,7 +959,7 @@
       const x=dir>0?distance-800:world+800-distance;
       cars.push({kind,x,dir,distance,speed:rate+19.84*Math.cos(age*.64+start)});
     }
-    return window.HongdaeBus?.queue('street',cars,time)??cars;
+    return window.HongdaeBus?.queue('street',cars,time,window.KoreaCourier?.passages?.(time))??cars;
   }
   function shine(ctx,x,y,w,h,rgb,amount){
     ctx.save();ctx.translate(x,y);ctx.scale(w,h);
@@ -1035,6 +1057,10 @@
   function traffic(time,world){
     if(motion.matches)return null;
     time=weather()?.trafficTime(time)??time;
+    const rider=deuxRoues(time,world);
+    return rider&&!rider.motor?circulation(time,world).find(car=>car.velo)??rider:rider;
+  }
+  function deuxRoues(time,world){
     const lap=Math.floor(time/48),motor=lap%2===0;
     if(window.HongdaeDistrict&&world>window.HongdaeDistrict.crossing+640){
       const rider=window.HongdaeDistrict.travel(time,lap*48+2,motor?1:-1,motor?423:399,world,240,motor?105:65);

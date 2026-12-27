@@ -11,6 +11,7 @@
   font:15px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#130d20
 }
 *{box-sizing:border-box}
+html,body,dialog,.sheet{touch-action:pan-x pan-y}
 body{margin:0;display:grid;place-items:center;height:100dvh;background:radial-gradient(ellipse at 60% 5%,#332342,#20132f 54%,#100c19);overflow:hidden}
 button,input,select{font:inherit;color:inherit}
 button{

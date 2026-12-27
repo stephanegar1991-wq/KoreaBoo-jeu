@@ -1,5 +1,5 @@
 // Activités jouables des préparatifs. Chacune s'affiche dans la fiche du jeu, se joue au clavier,
-// à la souris ou au doigt, et rend un résultat à chapitre.js. Aucune ne peut bloquer l'histoire.
+// à la souris ou au doigt, et rend un résultat à chapitre.js. Aucune ne peut bloquer l'histoire. Le karaoké est dans karaoke.js.
 (() => {
   'use strict';
   const C=window.KoreaCarnet,S=window.KoreaScene;
@@ -216,63 +216,6 @@
     pose();
   }
 
-  // --- Moon Karaoke -------------------------------------------------------
-  // Maintenir pour monter, relâcher pour descendre. Paroles originales du projet.
-  const melodie=[[1.2,2.7,.35],[2.9,4.2,.55],[4.4,5.9,.72],[6.4,7.7,.5],[7.9,9.1,.3],[9.3,10.8,.45],[11.3,12.5,.62],[12.7,13.8,.82],[14,15.3,.6],[15.8,17,.42],[17.2,19.3,.7]];
-  const paroles=[[0,'Sous les lanternes de Hongdae'],[5.9,'la nuit n’est plus si noire'],[10.9,'une main pour me guider'],[15.5,'une chanson pour y croire']];
-  // Les notes de la mélodie, dans le ton de la musique du karaoké.
-  const gamme=[0,2,5,7,9,12,14];
-  const DUREE=20;
-  const hauteur=t=>melodie.find(([a,b])=>t>=a&&t<=b)?.[2]??null;
-  function karaoke(host,{bouton,vider,portrait,valider}){
-    function partenaire(){
-      host.innerHTML='<div class="atelier at-karaoke">'+consigne('Sol','Avec qui veux-tu chanter la première chanson ?')+'<div class="at-convives at-duo" role="group" aria-label="Partenaire">'+C.amis.map(nom=>'<button type="button" data-duo="'+nom+'">'+portrait(nom)+'<span>'+nom+'</span></button>').join('')+'</div></div>';
-      vider();host.querySelectorAll('[data-duo]').forEach(b=>b.onclick=()=>chante(b.dataset.duo));
-    }
-    function chante(duo){
-      host.innerHTML='<div class="atelier at-karaoke"><div class="at-ecran"><canvas aria-label="Ligne de chant"></canvas><p class="at-paroles" aria-live="off"></p></div><p class="at-reponse">Appuie et maintiens pour monter, relâche pour descendre. Suis les barres dorées.</p></div>';
-      vider();
-      const canvas=host.querySelector('canvas'),texte=host.querySelector('.at-paroles');
-      const pousse=bouton('Chanter ↑',()=>{});pousse.classList.add('at-micro');
-      let appui=false,voix=.35,vitesse=0,dernier=0,bon=0,total=0,finie=false,chantee=-1;const traine=[];
-      const presse=e=>{e.preventDefault();appui=true;},lache=()=>{appui=false;};
-      pousse.onpointerdown=canvas.onpointerdown=presse;ecoute(window,'pointerup',lache);ecoute(window,'pointercancel',lache);ecoute(window,'blur',lache);
-      ecoute(document,'keydown',e=>{if([' ','ArrowUp','Enter'].includes(e.key)&&!e.target.closest?.('[data-fin]')){e.preventDefault();appui=true;}},true);
-      ecoute(document,'keyup',e=>{if([' ','ArrowUp','Enter'].includes(e.key)&&!e.target.closest?.('[data-fin]')){e.preventDefault();lache();}},true);
-      const conclut=()=>{if(finie)return;finie=true;stop();const justesse=Math.round(100*bon/Math.max(.01,total));resultat(duo,total<4?0:justesse);};
-      bouton('Laisser '+duo+' finir la chanson',conclut,false).dataset.fin='';
-      boucle(t=>{
-        const dt=Math.min(.05,t-dernier);dernier=t;
-        vitesse+=((appui?1.15:-1.05)-vitesse)*(1-Math.exp(-dt*6.5));voix=Math.max(.04,Math.min(.96,voix+vitesse*dt*.75));
-        if(voix<=.04||voix>=.96)vitesse*=.5;
-        const rang=melodie.findIndex(([a,b])=>t>=a&&t<=b);
-        if(rang>=0&&rang!==chantee){chantee=rang;const [a,b,v]=melodie[rang];window.HongdaeAudio?.note?.(247*2**(gamme[Math.round((v-.3)*12)]/12),.07,b-a+.3);}
-        const note=hauteur(t);if(note!==null){total+=dt;if(Math.abs(voix-note)<.13)bon+=dt;}
-        traine.push([t,voix,note!==null&&Math.abs(voix-note)<.13]);while(traine[0][0]<t-1.6)traine.shift();
-        const {c,w,h}=S.toile(canvas),X=u=>w*(.24+(u-t)*.15),Y=v=>h*(.9-.8*v);
-        const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#28114a');g.addColorStop(1,'#5c1f5e');c.fillStyle=g;c.fillRect(0,0,w,h);
-        c.strokeStyle='#ffffff14';c.lineWidth=1;for(let i=1;i<6;i++){c.beginPath();c.moveTo(0,h*i/6);c.lineTo(w,h*i/6);c.stroke();}
-        for(const [a,b,v] of melodie){
-          if(X(b)<-20||X(a)>w+20)continue;
-          const actif=t>=a&&t<=b,r=h*.045;c.fillStyle=actif?'#ffe9b3':'#e6b765';c.shadowColor='#ffcb6b';c.shadowBlur=actif?h*.09:0;
-          c.beginPath();c.roundRect(X(a),Y(v)-r,X(b)-X(a),r*2,r);c.fill();c.shadowBlur=0;
-        }
-        c.strokeStyle='#ffffff40';c.beginPath();c.moveTo(X(t),0);c.lineTo(X(t),h);c.stroke();
-        for(let i=1;i<traine.length;i++){c.strokeStyle=traine[i][2]?'#ffc2ea':'#a98bff';c.globalAlpha=i/traine.length;c.lineWidth=h*.028;c.lineCap='round';c.beginPath();c.moveTo(X(traine[i-1][0]),Y(traine[i-1][1]));c.lineTo(X(traine[i][0]),Y(traine[i][1]));c.stroke();}
-        c.globalAlpha=1;c.fillStyle='#fff';c.shadowColor='#ff86d2';c.shadowBlur=h*.12;c.beginPath();c.arc(X(t),Y(voix),h*.042,0,7);c.fill();c.shadowBlur=0;
-        const ligne=paroles.filter(([a])=>a<=t).at(-1)[1];if(texte.textContent!==ligne)texte.textContent=ligne;
-        if(t>=DUREE)conclut();
-      });
-    }
-    function resultat(duo,justesse){
-      son(justesse>=45?'amis':'laugh');
-      const mot=justesse>=75?'La salle entière reprend le refrain avec vous !':justesse>=45?'Vous riez autant que vous chantez. C’est ça, un bon karaoké.':'Personne n’a chanté juste, et tout le monde en redemande.';
-      host.innerHTML='<div class="atelier at-karaoke"><div class="at-commande">'+portrait(duo)+'<div><strong>Hana et '+duo+' · '+justesse+'\u00a0%</strong><p>'+C.typo(mot)+'</p></div></div></div>';
-      vider();bouton('Finir la soirée ensemble',()=>valider({duo,justesse})).focus({preventScroll:true});bouton('Changer de duo',partenaire,false);
-    }
-    partenaire();
-  }
-
   // --- Le geste oublié · mémoire des mouvements ----------------------------
   const gestes=[['←','Vague','ArrowLeft'],['↓','Racine','ArrowDown'],['↑','Envol','ArrowUp'],['→','Vent','ArrowRight']];
   const series=[[2,0,3],[2,0,3,1],[2,0,3,1,2]];
@@ -303,5 +246,5 @@
     montre('Regarde bien…');
   }
 
-  window.KoreaAteliers={market,restaurant,calligraphie,bouquets,beaute,photo,karaoke,memoire,stop,flou,hauteur,melodie,series,DUREE,boucle};
+  window.KoreaAteliers={market,restaurant,calligraphie,bouquets,beaute,photo,memoire,stop,flou,series,boucle,ecoute,ensuite:f=>nettoyage.push(f)};
 })();

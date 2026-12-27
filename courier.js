@@ -236,6 +236,25 @@
   const period=476,margin=340,speed=407,brake=2.12,launch=2.31;
   const ramp=(age,duration)=>age>=duration?age-duration/2:
     duration*(age/duration)**3*(1-age/(2*duration));
+  // Le livreur roule à droite de la ligne jaune, hors de la voie du bus. Il ne coupe cette voie
+  // que pour rejoindre le trottoir et en repartir, le long d'une courbe qui dépend du chemin parcouru.
+  const voie=1098,virage=560;
+  const ecart=(d,long)=>ease((d-18)/long);
+  // Quand et où il coupe la voie : le bus et les voitures d'en face le laissent passer (transit.js).
+  function coupe(stop,x,v,freine,lance,long,demi=120){
+    return [{id:stop+'a',de:stop-(long+18)/v-freine/2,a:stop-.3,g:x-long-18-demi,d:x+demi},
+      {id:stop+'d',de:stop+wait+.3,a:stop+wait+(long+18)/v+lance/2,g:x-demi,d:x+long+18+demi}];
+  }
+  function passages(time){
+    const lap=Math.floor(time/period),liste=[];
+    for(const n of [lap,lap+1])for(const a of stops){
+      if(n<0)continue;
+      const stop=n*period+a.start+(a.x+margin)/speed+brake/2;
+      if(time<stop-20||time>stop+wait+8)continue;
+      liste.push(...coupe(stop,a.x,speed,brake,launch,virage));
+    }
+    return liste;
+  }
   function trip(time,world){
     if(time<0)return null;
     const lap=Math.floor(time/period),age=time-lap*period;
@@ -252,8 +271,8 @@
     const x=a.x+(approach?-1:1)*speed*ramp(elapsed,duration);
     if(x>world+margin)return null;
     const rate=ease(elapsed/duration)*(light?.ratio??1);
-    const parked=span(t,-2.35,0)*(1-span(depart,0,2.4));
-    return {a,stop,t,x,y:a.y+12*(1-parked),distance:x+margin,dir:1,motor:true,
+    const part=ecart(abs(x-a.x),virage);
+    return {a,stop,t,x,y:mix(a.y,voie,part),taille:1+.06*part,distance:x+margin,dir:1,motor:true,
       speed:rate*speed,reserved:light?.reserved??false,braking:light?.brake||span(t,-brake,-1)*(1-span(t,0,.6))};
   }
   const route=()=>({lastStop:-1,leg:0,side:0});
@@ -301,7 +320,7 @@
     if(!tr)return;
     const {a,t,stop}=tr;
     const m=journey(a,t,stop,hx,main,now);
-    m.x+=tr.x-a.x;m.y+=tr.y-a.y;
+    m.x=tr.x+(m.x-a.x)*tr.taille;m.y=tr.y+(m.y-a.y)*tr.taille;m.h*=tr.taille;
     current={...tr,m};
   }
   // Steer sidewalk users around the crossing point, not into the wall.
@@ -346,10 +365,10 @@
   }
   function street(c,art,cell,cam,view,enqueue,light){
     if(!current)return;
-    const {a,x,y,m,distance,braking,speed:v}=current;
+    const {a,x,y,m,distance,braking,speed:v,taille}=current;
     entrance(c,m,light);
     if(x>=cam-175&&x<=cam+view+175)enqueue(y,()=>{
-      shadow(c,x,y,a.h*.64);c.save();c.translate(x,y);
+      shadow(c,x,y,a.h*taille*.64);c.save();c.translate(x,y);c.scale(taille,taille);
       if(light.damp>.025){
         c.save();c.scale(1,-.28);c.globalAlpha*=.16*light.damp;
         scooter(c,art,a.h,distance);c.restore();
@@ -367,5 +386,5 @@
       rider(c,art,cell,{...m,y:m.y+bounce});
     });
   }
-  window.KoreaCourier={layout,motion,wait,entry,inside,street,scooter,rider,entrance,begin,pass,playerLane,trip,stops,period,homes,homeJourney};
+  window.KoreaCourier={layout,motion,wait,entry,inside,street,scooter,rider,entrance,begin,pass,playerLane,trip,passages,coupe,ecart,stops,period,homes,homeJourney};
 })();

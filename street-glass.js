@@ -107,7 +107,7 @@
     for(const dx of [-9,4])pane.hardware.rect(mid+dx,440,5,50);
   }
   // Dream Books et Bloom & Love, mesurés sur passage-printemps.webp. Le chariot de livres et la plante restent dehors.
-  const passage=[],vitre=(t,...panes)=>bay(passage,t,panes,ResidentialBlocks.passage.debut);
+  const passage=[],vitre=(t,...panes)=>bay(passage,t,panes,ResidentialBlocks.passage.origine);
   vitre(.6,...grid([[156,197],[204,245],[251,292]],[[213,286]])).room=2;
   vitre(.6,...grid([[419,459],[466,506],[514,554]],[[213,286]])).room=3;
   vitre(.9,[132,405,184,500],[192,405,240,405,240,508,213,508,213,500,192,500],[247,405,298,508]);
@@ -241,7 +241,7 @@
     hall:['#285559','#ffe6c4',.92,.97]
   };
   function material(bays,x,y){
-    if(bays===passage)return y<330?finishes.flat:x<ResidentialBlocks.passage.debut+750?finishes.books:finishes.florist;
+    if(bays===passage)return y<330?finishes.flat:x<ResidentialBlocks.passage.origine+750?finishes.books:finishes.florist;
     if(bays===tenants)return x<900?finishes.studio:finishes.beauty;
     if(bays===main[0])return x<540?finishes.cafe:x<990?finishes.fashion:x<1500?finishes.beauty:finishes.kitchen;
     if(bays===main[1])return x<550?finishes.market:x<1000?finishes.karaoke:x<1720?finishes.studio:finishes.photo;
@@ -417,6 +417,8 @@
       FacadeDepth.facade(c,id,tenants[id==='respawn'?0:1],eye,light,art);
     },
     passage(c,cam,view,light,source){paint(c,passage,source,cam,view,light,true)},
+    // La nuit, une chambre est-elle allumée ? De 0 à 1.
+    allumee(room,{late=0}){return occupancy[room]*(1-late)+lateOccupancy[room]*late;},
     behind(c,name,draw){
       c.save();clipPane(c,rooms[name]);draw();c.restore();
     },

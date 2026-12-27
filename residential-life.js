@@ -105,15 +105,6 @@
     melange.globalAlpha=1-part;melange.drawImage(jour,0,0);melange.globalAlpha=part;melange.drawImage(nuit,0,0);
     c.drawImage(a,0,0,w,h,x,y,w,h);
   }
-  // Les fils passent devant la colline : elle glisse avec le regard, pas eux.
-  const fils=[[112.3,102.6,-9],[117.6,113.2,3.5],[131.6,124,-8.5]],surFil=(f,x)=>f[0]+(f[1]-f[0])*(x-1084)/157;
-  function retend(c,encre){for(const f of fils)line(c,1040,surFil(f,1040),1270,surFil(f,1270),encre,2);}
-  function colline(source){
-    const p=tile(300,246);p.drawImage(source,1000,56,300,246,0,0,300,246);
-    for(const f of fils)for(let x=0;x<300;x+=2){const y=surFil(f,x+1000);p.drawImage(source,x+1000,y+f[2],2,6,x,y-59,2,6);}
-    return p.canvas;
-  }
-  const hill=path('M1084 62H1236L1241 152L1231 180L1217 205L1198 219L1180 263L1156 289L1097 279L1064 235L1074 210L1056 172Z');
   function wind(x,t,l){
     const a=t-x*.0017;
     return (.53+.62*l.wind+.38*l.gust)*(.75*sin(1.43*a)+.35*sin(2.07*a+.3)+.19*sin(3.67*a+1));
@@ -134,8 +125,8 @@
     const buissons=[[38,222,36,72,2],[82,318,17,26,1.4],[34,480,34,30,1.6],[78,505,22,22,1.4],[722,196,72,62,2.4],[812,182,58,60,2.3],
       [676,356,42,40,1.7],[690,506,50,24,1.7],[815,506,38,24,1.8],[128,222,18,30,1.2],[392,250,20,44,1.4],[593,512,26,23,1.5],
       [946,146,34,34,1.3],[1312,140,24,36,1.3],[1012,275,60,14,1],[1272,275,60,14,1],[1022,532,24,18,1.1],[1280,520,40,22,1.1]
-    ].map(([x,y,w,h,power])=>({x:x+passage.debut,y,w,h,power}));
-    let original,ombre=0,grise={};
+    ].map(([x,y,w,h,power])=>({x:x+passage.origine,y,w,h,power}));
+    let original,ombre=0;
     // Each clipping path follows the fabric inside its own pane. The top
     // stays pinned. Bars, window frames, pegs and balcony rails are fixed.
     const cloth=[
@@ -162,24 +153,9 @@
     }
     function breeze(c,l,cam,view,shade,strips){
       const ici=strips[0].panel===passage;
-      const left=cam/scale,right=left+view/scale,eye=(left+right)*.5;
+      const left=cam/scale,right=left+view/scale;
       const t=l.time;
       if(!ici){original=strips[0].panel;ombre=shade;fabric(c,l,left,right,shade,strips);}
-      // The mountain sits behind the opening in the trees. Limit its
-      // travel to the overscan hidden behind the near crowns.
-      if(!ici&&right>2722&&left<2923){
-        // La nuit, elle reste en place : la lune et les étoiles suivent déjà la silhouette de la tour.
-        const dx=31*Math.tanh((eye-2820)/312)*(1-l.night);
-        c.save();c.translate(1673,0);c.clip(hill);
-        for(const [key,a] of [['day',1],['night',shade]]){
-          if(!original[key]||!a)continue;
-          c.globalAlpha=a;
-          // Use one continuous sample for the ridge and Namsan tower.
-          c.drawImage(grise[key]??=colline(original[key]),40-dx,0,223,246,1040,56,223,246);
-          retend(c,key==='day'?'#8292a1':'#1b2238');
-        }
-        c.restore();
-      }
       for(const p of ici?buissons:pieces){
         const {x,y,w,h,power}=p;
         if(x+w<left||x-w>right)continue;
@@ -323,30 +299,19 @@
         panes(c,'ongi',()=>tv(332,462,28,17,43));
         steam(c,389,241,night*.52,t,.6);
       }
-      // Quelqu'un traverse la pièce, puis revient. Dans l'ombre de la maison, mais avec un vrai corps et de vrais pas.
-      for(const [room,x,y,w,h,qui,taille,pied,delay] of [
-        ['flatWest',493,140,112,73,'coat',63,214,12],['flatEast',669,253,94,82,'sage',69,336,4],
-        ['villa',4041,185,98,62,'tan',72,266,19],['hanok',4729,241,34,67,'coal',72,322,7]
-      ]){
-        if(!sees(x,137))continue;
-        const tour=31+x%7,u=t+delay,pas=phase(u,tour)*taille*.62;
-        if(pas>w+44)continue;
-        const dir=Math.floor(u/tour)%2?-1:1;
-        panes(c,room,()=>{
-          c.beginPath();c.rect(x,y,w,h);c.clip();
-          // Let the jambs hide each end of the crossing.
-          KoreaStreetLife.walk(c,qui,dir>0?x-22+pas:x+w+22-pas,pied,taille,dir,pas,{alpha:.24+.05*night,color:'#33242f'});
-        });
-      }
+      // Les habitants chez eux : de temps en temps, une ombre traverse une pièce. Voir silhouettes.js.
+      KoreaSilhouettes.dessine(c,l,left,right,t);
       if(sees(660)){
-        // Une voisine sort arroser son balcon : d'abord derrière la vitre, puis dehors, entre ses plantes et la rambarde.
-        const visit=event(t,61,6,17,3);
-        if(visit>0&&original?.day&&present('balcony',fair>.5&&night<.65)){
-          const dehors=visit>.5,x=716+46*(1-ease(visit*2));
-          const elle=()=>person(c,2,x,208,67,dehors?tone:unit(tone+.22),dehors?.03*sin(t*1.57):0);
-          if(dehors){
-            c.save();c.beginPath();c.rect(650,120,136,86);c.clip();elle();
-            c.globalAlpha=ease((visit-.95)*20)*fair;
+        // Parfois, une voisine sort arroser son balcon. Chez elle, ce n'est qu'une ombre qui marche ; on la voit vraiment une fois dehors.
+        const S=KoreaSilhouettes,v=35,marche=S.duree(60,v),dehors=12.5,u=phase(t,211)-47,fin=2*marche+dehors;
+        if(u>0&&u<fin&&original?.day&&present('balcony',fair>.5&&night<.65)){
+          const visit=min(S.doux((u-marche)/.5),S.doux((fin-marche-u)/.5)),x=716,retour=u>fin/2;
+          if(visit<1)panes(c,'flatEast',()=>S.derriere(c,l,t,{id:'balcon',qui:'rose',taille:67,pied:208,sens:retour?1:-1,alpha:1-visit,
+            x:retour?716+S.trajet(60,v,u-marche-dehors):776-S.trajet(60,v,u),bouge:u<marche||u>marche+dehors}));
+          const elle=()=>person(c,2,x,208,67,tone,.03*sin(t*1.57));
+          if(visit>0){
+            c.save();c.beginPath();c.rect(650,120,136,86);c.clip();c.globalAlpha=visit;elle();
+            c.globalAlpha=ease((u-marche-1.2)*2)*ease((fin-marche-1.2-u)*2)*fair;
             for(let k=0;k<7;k++){const a=phase(t*1.7+k/7);line(c,695-a*5,184+9*a,694-a*5,187+9*a,'#e1f6ffe0',.7);}
             c.globalAlpha=1;
             for(let b=697;b<730;b+=6.1)line(c,b,176,b,206,'#3a2c28',1);
@@ -354,7 +319,7 @@
             c.clip(balcon);c.drawImage(original.day,646,120,146,88,646,120,146,88);
             if(ombre>0&&original.night){c.globalAlpha=ombre;c.drawImage(original.night,646,120,146,88,646,120,146,88);}
             c.restore();
-          }else panes(c,'flatEast',elle);
+          }
         }
       }
       if(sees(1450,270)){
@@ -710,7 +675,7 @@
     }
     // Devant la librairie et chez Mira : un lecteur qui tourne ses pages, une cliente et son bouquet.
     function clientele(c,t,l,see){
-      const sec=l.wet<.2,tone=unit(l.night*.5+l.over*.14),lit=passage.debut+254,sent=passage.debut+1368;
+      const sec=l.wet<.2,tone=unit(l.night*.5+l.over*.14),lit=passage.origine+254,sent=passage.origine+1368;
       if(see(lit,60)&&present('lecteur',sec&&l.late<.2&&l.night<.75)){
         shade(c,lit,591,16);
         HongdaeWeather.litPose(c,lit,591,110,130,q=>voisin(q,phase(t+3,8.5)<1.15?4:3,lit,591,1,tone,.006*sin(t*1.35)),lit*scale);
@@ -834,6 +799,8 @@
     }
     function ahead(c,l,ground,cam,view){
       for(const a of nearWalkers)drawWalker(c,a,l.time,l,ground,cam/scale,(cam+view)/scale);
+      if(!road.state.cars.length&&!road.state.rider)return;
+      c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);road.draw(c,l,cam/scale,(cam+view)/scale,true);c.restore();
     }
     return {road:road.state,breeze,behind,ahead,front,resources};
   }

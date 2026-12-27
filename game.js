@@ -455,10 +455,13 @@
     }
   }
 
+  // Pendant un zoom à deux doigts (zoom.js), le décor se dessine plus finement si l'appareil suit.
+  let zoomDoigts=null,finesse=1,finesseVoulue=1,rythme=.016;
   function resize() {
-    const rect = canvas.getBoundingClientRect();
+    // Sa vraie taille, même si deux doigts sont en train de la grossir.
+    const vue=canvas.getBoundingClientRect(),z=zoomDoigts?.z||1,rect={width:vue.width/z,height:vue.height/z};
     stageWidth=rect.width;stageHeight=rect.height;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)*finesse;
     viewH = REF_HEIGHT;
     viewW = Math.max(1, Math.round(viewH*rect.width/Math.max(1,rect.height)));
     const w=Math.max(1,Math.round(rect.width*pixelRatio)),h=Math.max(1,Math.round(rect.height*pixelRatio));
@@ -1370,7 +1373,7 @@
       const nextX = clamp(player.x + player.vx * dt, 12, activeWorldWidth() - player.w - 12);
       if(currentShop.id==='cafe'){
         const oldFoot=player.y+player.h,oldX=player.x+player.w/2;
-        const nextFoot=oldFoot+player.vy*dt;
+        const nextFoot=oldFoot+(player.vy+(iy?0:SakuraExpansion.contourne(oldX,oldFoot,player.vx,segmentW,viewH)))*dt;
         const movedTo=SakuraExpansion.move(oldX,oldFoot,nextX+player.w/2,nextFoot,segmentW,viewH);
         if(SakuraExpansion.avoidActors(oldX,oldFoot,movedTo.x,movedTo.foot,segmentW,viewH)){
           player.x=movedTo.x-player.w/2;player.y=movedTo.foot-player.h;
@@ -1567,7 +1570,7 @@
     });
   }
 
-  const sheetModes=['dialogue','vn-pret','vn-recit','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','bilan-ouvert'];
+  const sheetModes=['dialogue','vn-pret','vn-recit','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','en-chant','bilan-ouvert'];
   // bruit : le papier qu'on entend quand la fiche s'ouvre. Une conversation s'ouvre sans bruit.
   function openSheet(title, tag, body, actions = [], bruit = 'feuille') {
     if(title&&!sheet.classList.contains('open'))HongdaeAudio.touche(bruit);
@@ -2060,6 +2063,12 @@
     libre:()=>welcome.hidden&&!transition&&!menu.open&&!sheet.classList.contains('open')&&!scenette&&!cafeSequence&&!HongdaeBus.busy&&!KoreaRecit.actif&&!$('#accomplie.show')&&!$('#nuit').getAnimations().some(a=>a.playState==='running'),
     situation:()=>({fait:past,dehors:scene!=='interior',jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,eclairs:chapitre.eclairs(),suivie:!!trackedMission(),missions:availableJournalMissions().length,
       services:chapitre.annexes().length,...chapitre.amities()})});
+  // Deux doigts grossissent le décor dans la rue et les pièces, ou toute la fiche pendant une conversation.
+  zoomDoigts=KoreaZoom({
+    quoi:()=>!welcome.hidden||menu.open||transition||document.getElementById('streetLoading')?null:sheet.classList.contains('open')?{id:'fiche',noeuds:[sheet]}:
+      {id:'monde',noeuds:[canvas,$('#bulle'),$('#doorHints'),repere],coupe:canvas.clientHeight<stage.clientHeight-1},
+    net:oui=>{finesseVoulue=oui&&rythme<.024?clamp(Math.sqrt(3e6/Math.max(1,canvas.width*canvas.height)),1,Math.min(1.5,Math.max(1,(window.devicePixelRatio||1)/2))):1;},
+    calme:()=>reducedMotion.matches,utilise:()=>conseils.acquis('zoom')});
   $('#aideButton').onclick=()=>{menu.close();openSheet('Comment jouer','PETIT RAPPEL',conseils.html());sheet.classList.add('atelier-ouvert');studioButton('J’ai compris',closeSheet);};
 
   const journalTabs = [['main','Principales'],['side','Secondaires'],['done','Terminées'],['book','Carnet']];
@@ -2408,6 +2417,8 @@
     // street on every frame during a download or a network error.
     const covered=transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready;
     update(dt);conseils.tic(dt,player.x);
+    zoomDoigts.veille();if(dt>0)rythme+=(dt-rythme)*.05;
+    if(finesse!==finesseVoulue){finesse=finesseVoulue;resize();}
     if(!covered&&(!(chapitre.enCours||KoreaDialogue.actif)||(hiddenFrames=(hiddenFrames+1)%15)===0))draw();
     requestAnimationFrame(frame);
   }

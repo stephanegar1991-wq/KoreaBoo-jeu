@@ -76,23 +76,49 @@ window.HongdaeBus=(()=>{
     const x=info('street').x-HongdaeDistrict.crossing;
     return x>body.front+218||x< -body.rear-218;
   };
+  // Le livreur coupe la voie pour rejoindre le trottoir : on le laisse passer. Chacun décide une seule
+  // fois, assez tôt pour lever le pied sans piler. Rend la vitesse à ne pas dépasser.
+  const passages={},decisions={};let allure=1;
+  function cede(choix,zones,t,front,longueur,v,delai=0){
+    let vitesse=Infinity;
+    for(const z of zones){
+      if(t>=z.a||t<z.de-6)continue;
+      choix[z.id]??=front<=z.d||t+delai+(front+longueur-z.g)/Math.max(60,v)+.7<z.de;
+      if(!choix[z.id]&&front-z.d<2200)vitesse=Math.min(vitesse,Math.max(0,front-z.d-40)/Math.max(.05,z.a-t));
+    }
+    return vitesse;
+  }
   // Retain a following car's position when its free-running route would
   // otherwise overtake the stopped bus. Sampling twice must be idempotent.
-  const following=new Map(),leader={};
-  state.queue=(scene,cars,t)=>{
+  const following=new Map(),leader={},frein=420;
+  state.queue=(scene,cars,t,zones=[])=>{
     const bus=info(scene);
-    let tail=bus.x+body.rear+14;
+    passages[scene]=zones;
+    // Deux files : ceux qui suivent le bus, et ceux qui le précèdent.
+    let tail={x:bus.x+body.rear+14,v:bus.speed*allure},suite=null;
     leader[scene]=-Infinity;
     const lane=cars.filter(c=>c.dir<0).sort((a,b)=>a.x-b.x);
     for(const car of lane){
       const key=scene+':'+car.route;
       const prev=following.get(key);
-      const half=KoreaStreetLife.dimensions[car.kind].length*KoreaStreetLife.placement(car.kind,-1).px/2;
+      const half=car.demi??KoreaStreetLife.dimensions[car.kind].length*KoreaStreetLife.placement(car.kind,-1).px/2;
       const raw=car.x;
       const dt=prev?t-prev.t:Infinity;
       const continuous=dt>=0&&dt<1.5&&raw<=prev.raw+1;
       const ahead=continuous&&bus.x<prev.bus+2000?prev.ahead:raw+half<bus.x-body.front-75;
-      let limit=ahead?-Infinity:tail+half+75;
+      const devant=ahead?suite:tail,choix=continuous?prev.choix:{};
+      let limit=devant?devant.x+half+75:-Infinity;
+      if(!continuous)for(const z of zones){
+        // La rue vient de s'ouvrir : personne n'apparaît sur le chemin du livreur.
+        if(t<z.a&&t>z.de-3&&raw-half<z.d&&raw+half>z.g){choix[z.id]=false;limit=Math.max(limit,z.d+half+40);}
+      }
+      const pas=cede(choix,zones,t,(continuous?prev.x:Math.max(raw,limit))-half,half*2,continuous?prev.speed:car.speed);
+      if(continuous&&dt){
+        // Freiner en douceur, derrière une file comme avant une traversée.
+        const place=devant?prev.x-half-75-devant.x:Infinity;
+        const voulu=Math.min(pas,place<900?devant.v+Math.max(0,place)/1.4:Infinity);
+        if(voulu<prev.speed+290*dt)limit=Math.max(limit,prev.x-dt*Math.max(voulu,prev.speed-frein*dt));
+      }
       if(scene==='street'&&continuous&&prev.x>=HongdaeDistrict.crossing+215+half&&KoreaCrossing.lights(t).red)
         limit=Math.max(limit,HongdaeDistrict.crossing+215+half);
       if(continuous&&prev.x>raw&&prev.x>prev.raw+.01){
@@ -101,12 +127,13 @@ window.HongdaeBus=(()=>{
       if(raw<limit){
         car.x=limit;car.distance-=limit-raw;
         car.speed=continuous?(dt?Math.max(0,(prev.x-limit)/dt):prev.speed):0;
-        car.braking=car.speed<100?1:0;
+        car.braking=car.speed<100||continuous&&(dt?prev.speed-car.speed>90*dt:prev.braking)?1:0;
         car.reserved=true;
       }
-      if(ahead)leader[scene]=Math.max(leader[scene],car.x+half);
-      else tail=car.x+half;
-      following.set(key,{t,raw,bus:bus.x,x:car.x,speed:car.speed,ahead});
+      const dernier={x:car.x+half,v:car.speed};
+      if(ahead){leader[scene]=Math.max(leader[scene],dernier.x);suite=dernier;}
+      else tail=dernier;
+      following.set(key,{t,raw,bus:bus.x,x:car.x,speed:car.speed,braking:car.braking,ahead,choix});
     }
     return cars;
   };
@@ -121,11 +148,15 @@ window.HongdaeBus=(()=>{
     if((!ride||!ride.arriving)&&(elapsed<5||elapsed>=14)){
       const available=info(scene).x-(leader[scene]??-Infinity)-body.front-75;
       if(elapsed<=40||leader[scene]<info(scene).x)dt=Math.min(dt*sat(available/310),Math.max(0,available)/488);
-    }
+      const b=info(scene),attente=elapsed>2.9&&elapsed<14?15.2-elapsed:b.speed<480?1:0;
+      const pas=cede(decisions[scene]??={},passages[scene]??[],traffic,b.x-body.front,body.front+body.rear,488,attente);
+      allure+=Math.max(-.86*requested,Math.min(.6*requested,Math.min(1,pas/488)-allure));
+      dt*=allure;
+    }else allure=1;
     delayed=dt<requested*.95||hold&&elapsed===14;
     if(!ride){
       const next=elapsed+dt;
-      if(elapsed<=40&&next>40){manifest=passengers(++run);returning=false}
+      if(elapsed<=40&&next>40){manifest=passengers(++run);returning=false;decisions[scene]={}}
       elapsed=hold&&elapsed<=14&&next>=14?14:next%52;
     }else{
       const r=ride;

@@ -332,7 +332,7 @@
       }
     }
     if(mounted)window.KoreaScene?.rue(c,stage,t,decor);
-    dancer(c,t,mounted,finished);
+    if(finished&&decor?.costume)window.KoreaScene.troupe(c,stage,787,186,t,decor.costume);else dancer(c,t,mounted,finished);
     if(finished){
       const beat=t*2.68;
       figure(c,'busker',Math.floor(t*5.36)%6,stage-62,794,184,1,sin(beat)*.017,0,{color:'#ffd886',alpha:.085},false);
