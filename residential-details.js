@@ -85,35 +85,6 @@
       rect(x-4,y-35,8,3,'#f6c575');rect(x-4,y-29,8,1,'#c1ac89');
       ellipse(x,y-1,6,2,'#332730');
     }
-    function wayfinder(){
-      // The post sits just beyond the head of the tactile strips, behind
-      // the walk line. The overhanging tiled roof clears the shop canopy.
-      shade(87,588,26,4);
-      rect(88,419,11,169,ramp(88,0,11,0,'#2c1919','#7b4828','#995d33','#61301c','#d79757'));
-      rect(91,448,.9,129,'#edc48680');rect(95,466,.7,109,'#31180f99');
-      for(const y of [461,565,578])rect(87,y,13,3,ramp(87,y,13,0,'#211924','#665543','#b49768','#322932'));
-      rect(86,579,15,9,ramp(86,0,15,0,'#30232a','#877367','#594436'));
-      rect(57,414,119,38,'#291617');rect(58,414,117,34,ramp(0,414,0,34,'#59331f','#af6e3e','#784326','#63361f'));
-      for(let i=0;i<14;i++)rect(61+i*13%45,417+i*2,22+(17*i)%49,.6,i%2?'#fadca62b':'#1f121549');
-      rect(61,418,111,27,'#351c167a');rect(58,447,117,1,'#bd8b52');
-      line('M78 431.5H65M71 425.5L65 431.5L71 437.5','#fff1c8',2.4);
-      c.drawImage(letters,250,1096,220,56,71,417.5,108,27.5);
-      for(const x of [61,172])for(const y of [421,443])ellipse(x,y,1,1,'#dbad6c');
-      rect(58,411,117,5,'#46201a');
-      rect(56,409,121,3,'#9b6036');
-      const roof='M51 402 Q79 405 116 387 Q150 404 182 402 L177 411 Q116 418 56 411Z';
-      c.fillStyle=ramp(0,389,0,24,'#544342','#958471','#393543','#26212a');c.fill(new Path2D(roof));
-      line(roof,'#322126',1.4);
-      for(let i=-9;i<=9;i++){
-        const u=Math.abs(i/9),x=116+6.6*i,y=412-u*u*4;
-        const path='M'+(116+i*6.82)+' '+(389+u*(24-10*u))+' Q'+(x+.23*i)+' '+(404+3*u)+' '+x+' '+y;
-        line(path,'#2f2831',4);line(path,'#948679',2.3);line(path,'#e2c29c',.7);
-        ellipse(x,y,2.4,2.3,'#342b30');ellipse(x+.2,y-.5,1.6,1.3,'#a2917a');
-      }
-      const top='M51 400 Q79 403 116 386 Q152 403 182 400';
-      line(top,'#322629',5);line(top,'#78655a',3);line(top,'#f4cca0',1);
-      ellipse(116,386,5,5,'#352932');ellipse(116,385,3.8,3.5,'#99836b');ellipse(116,385,2,2,'#564039');
-    }
     // Cool the luminaires more than the room. Keep labels, plants and
     // equipment in their painted colours below the fluorescent strips.
     function tubes(columns,rows,cold){
@@ -164,7 +135,7 @@
       item(2,1520,512,35);item(3,523,581,115,91);
       item(5,593,337,76,57);
       c.save();c.translate(1605,0);c.scale(-1,1);item(0,0,588,130);c.restore();
-      item(1,418,586,132);wayfinder();
+      item(1,418,586,132);
       shade(161,582,87,5,.44);shade(738,580,73,4,.34);
       // Résidence Hongdae : lettres de bronze debout sur l'auvent, le nom français sur sa tranche.
       rect(612,363.4,132,1.3,'#3b291f');nom(77,24,678,353.8);nom(103,18,678,377.3);

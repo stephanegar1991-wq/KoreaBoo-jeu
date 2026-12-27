@@ -329,15 +329,19 @@
     // real emitters. Reuse the crown silhouettes placed in this frame.
     // Respect the actual draw order: remove any shopfront hiding leaves
     // before applying the foliage mask, then reuse the buffer for diffusion.
-    diffuse.clearRect(0,0,spill.width,spill.height);
-    diffuse.save();
-    diffuse.scale(spill.width/w,spill.height/bandHeight);diffuse.translate(-cam,-topLight);
-    for(const item of foliage||[]){
-      diffuse.globalCompositeOperation=item.mode;diffuse.drawImage(...item.args);
+    // The ground never emits light at all: it is removed first, completely.
+    for(const [sol,part] of [[true,1],[false,.72]]){
+      diffuse.clearRect(0,0,spill.width,spill.height);
+      diffuse.save();
+      diffuse.scale(spill.width/w,spill.height/bandHeight);diffuse.translate(-cam,-topLight);
+      for(const item of foliage||[]){
+        if(item.mode!=='destination-out'&&!!item.sol!==sol)continue;
+        diffuse.globalCompositeOperation=item.mode;diffuse.drawImage(...item.args);
+      }
+      diffuse.restore();
+      bloom.globalCompositeOperation='destination-out';bloom.globalAlpha=part;
+      bloom.drawImage(spill,0,0,bw,bh);
     }
-    diffuse.restore();
-    bloom.globalCompositeOperation='destination-out';bloom.globalAlpha=.72;
-    bloom.drawImage(spill,0,0,bw,bh);
     bloom.globalAlpha=1;bloom.globalCompositeOperation='source-over';
     diffuse.clearRect(0,0,spill.width,spill.height);
     diffuse.filter='blur(3px)';
@@ -433,7 +437,8 @@
     }
     if(l.damp>.01){
       c.globalCompositeOperation='multiply';c.globalAlpha=.52*l.damp;
-      c.fillStyle='#182a4a';c.fillRect(cam,855,w,layout.bottom-855);
+      // The wet paving is darkened when the floor itself is painted, as one surface.
+      c.fillStyle='#182a4a';c.fillRect(cam,layout.kerb,w,layout.bottom-layout.kerb);
     }
     c.restore();
     if(power>.013)nightLights(c,cam,w,l,power);

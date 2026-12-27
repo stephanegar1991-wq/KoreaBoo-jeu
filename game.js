@@ -184,6 +184,22 @@
     if(scene==='residential'&&Math.abs(x-garden.x)<=garden.radius){const label=chapitre.chat();if(label)return {...garden,label};}
     return routes.find(r=>r.from===scene&&Math.abs(x-r.x)<=r.radius);
   }
+  // Au bout d'une rue qui mène ailleurs, Hana continue toute seule : il suffit de marcher vers la flèche.
+  // Les passages au milieu d'une rue (la traversée, le grand escalier) gardent leur bouton, sinon elle partirait en passant devant.
+  const BOUT=24;
+  function boutDeRue(sens){
+    if(!sens||!player.onGround||transition||HongdaeBus.busy)return null;
+    const debut=streets[scene]?.walkStart??0,fin=activeWorldWidth()-player.w;
+    return (sens<0?player.x<=debut+BOUT:player.x>=fin-BOUT)?routes.find(r=>r.from===scene&&r.bout===sens):null;
+  }
+  // Le premier passage à prendre pour aller d'un lieu à un autre, même s'il y en a plusieurs à traverser.
+  function cheminVers(de,vers){
+    const vus=new Set([de]);let file=routes.filter(r=>r.from===de).map(r=>[r,r.to]);
+    while(file.length){
+      const [premier,ici]=file.shift();if(ici===vers)return premier;if(vus.has(ici))continue;vus.add(ici);
+      file=[...file,...routes.filter(r=>r.from===ici).map(r=>[premier,r.to])];
+    }
+  }
   function showCrossing(route,zoom){
     streetLink.disabled=!route;streetLink.style.opacity='';
     streetLink.hidden=!route;
@@ -199,7 +215,8 @@
       }else streetWord.textContent=label;
     }
     streetLink.setAttribute('aria-label',route.label);
-    streetLink.toggleAttribute('data-return',route.to==='street');
+    // Quand un panneau du décor porte déjà le nom du lieu, c'est lui que l'on touche.
+    streetLink.toggleAttribute('data-return',!!route.marker);
     const marker=route.marker;
     const px=zoom*stageWidth/viewW,py=zoom*stageHeight/viewH;
     if(marker){
@@ -300,7 +317,7 @@
   }
   function placeRepere(street,zoom){
     let x=null;
-    if(cible&&street&&!transition&&!HongdaeBus.busy)x=cible.scene===scene?cible.shop?shopWorldX(cible.shop):cible.x:routes.find(r=>r.from===scene&&r.to===cible.scene)?.x;
+    if(cible&&street&&!transition&&!HongdaeBus.busy)x=cible.scene===scene?cible.shop?shopWorldX(cible.shop):cible.x:cheminVers(scene,cible.scene)?.x;
     const ecran=x==null?0:(x-camera)*zoom/viewW*stageWidth,bord=24,cote=ecran<bord?-1:ecran>stageWidth-bord?1:0;
     // Le panneau « Entrer » prend la place du losange quand Hana est devant la porte.
     const cache=x==null||(!cote&&panneaux.some(q=>Math.abs(q.x-ecran)<90))||(!cote&&!streetLink.hidden&&Math.abs(x-player.x-player.w/2)<240);
@@ -557,7 +574,7 @@
     const hint = $('#sceneHint');
     if(streets[scene]){
       title.textContent=streets[scene].title;
-      hint.textContent='Vers Hongdae · panneau à gauche';
+      hint.textContent=streets[scene].indice||'Vers Hongdae · panneau à gauche';
       routeProgressNode.textContent=streets[scene].local+'  ·  '+percent+' %';
     }else if (scene === 'street') {
       title.textContent = 'Hongdae';
@@ -796,7 +813,7 @@
     const running = player.anim === 'run';
     const moving = player.anim === 'walk' || running;
     const bob = moving ? Math.abs(Math.sin(player.walk)) * (running ? 2 : 1.1) : Math.sin(player.idle * 2) * .6;
-    const light = scene==='street'||scene==='residential' ? HongdaeDistrict.illumination(x) : null;
+    const light = scene!=='interior' ? HongdaeDistrict.illumination(x) : null;
     const tint = color => {
       if (!color || !light?.alpha) return color;
       const base = parseInt(color.slice(1), 16), glow = parseInt(light.color.slice(1), 16);
@@ -1018,6 +1035,9 @@
       life?.beginFrame(width,portrait,lastFrame/1000,!!district);
       const time = lastFrame / 1000, x = player.x + player.w/2;
       let foot=player.y+player.h;
+      // Au bord de la place, Hana est encore sur les dernières marches.
+      if(scene==='place')foot+=KoreaPlayground.pente(x)*KoreaPlayground.METRE;
+      const montee=transition?.crossing?.montee;KoreaPlayground.hana=montee?montee.z:0;
       if(!district){
         KoreaCourier.begin(HongdaeWeather.trafficTime(time),worldW,x,camera,visibleWidth,reducedMotion.matches,time);
         foot+=KoreaCourier.playerLane(x,ground)-ground;
@@ -1025,14 +1045,14 @@
       const shop=nearestStreetShop();
       if(shop?.custom)Venues.load(shop);
       if(district){
-        district.background(ctx,ground,time,camera,visibleWidth,x,!!crossingHere());
+        district.background(ctx,ground,time,camera,visibleWidth,x,crossingHere());
         foot+=district.road.playerOffset||0;
       }
       else{
         KoreaCrossing.focus=smooth((375-Math.abs(x-HongdaeDistrict.crossing))/245);
         drawStreetBackground(visibleWidth);
         lightEntrance(shop);
-
+        KoreaPlayground.enseigne(ctx,ground,time,camera,visibleWidth,crossingHere()?.to==='playground');
       }
       if(!player.onGround){
         ctx.fillStyle='#10233155';ctx.beginPath();ctx.ellipse(x,ground,32-(ground-foot)*.06,4,0,0,Math.PI*2);ctx.fill();
@@ -1044,6 +1064,12 @@
           const height=382;
           life.drawPerson(ctx,portrait,seat.x,seat.top+height,height,seat.dir,seat.phase,seat.walk,null,time,avatar,
             false,false,null,{weight:seat.walk?.52:0,turn:0,pace:0,air:0});
+          return;
+        }
+        // Dans l'escalier, elle suit la même règle de profondeur que les marches.
+        if(montee){
+          const oeil=camera+visibleWidth/2;
+          life.drawPerson(ctx,portrait,oeil+montee.k*(x-oeil),ground+montee.pied,viewH*life.adultHeight*montee.k,player.dir,player.walk,player.anim!=='idle',{crossing:true},time,avatar,false,false,cover,movement);
           return;
         }
         if (!portrait || !life.drawPerson(ctx,portrait,x,foot,viewH*life.adultHeight,player.dir,player.walk,player.anim !== 'idle',null,time,avatar,!player.onGround,player.anim==='run',cover,movement)) {
@@ -1068,7 +1094,7 @@
     const target = transition||route||HongdaeBus.busy?null:street?nearestStreetShop():nearestInteriorTarget();
     const x=player.x+player.w/2;
     audio.updateAudio({street,walking:player.anim!=='idle'&&player.onGround,running:player.anim==='run',
-      phase:player.walk,time:lastFrame/1000,x,residential:!!district,
+      phase:player.walk,time:lastFrame/1000,x,residential:scene==='residential',parc:district?.parc?scene:null,
       room:currentShop?.id,largeur:largeurPiece(),voisin:returnScene,dialogue:KoreaDialogue.actif,transport:street?HongdaeBus.info(scene):null,parapluie:avatar.umbrella>=0&&HongdaeBus.cover>.5,
       flock:district?.road.flock,concert:KoreaPetiteScene.maintenant().nom==='festival',
       traffic:district?district.road.rider:life.traffic(lastFrame/1000,worldW),
@@ -1099,7 +1125,7 @@
       const duration=transitionLength();
       const p=clamp(transition.time/duration,0,1);
       const alpha=transition.phase==='wait'?0:transition.crossing&&!reducedMotion.matches?
-        clamp(((transition.phase==='out'?p:1-p)-.63)/.37,0,1):
+        clamp(1-(transition.phase==='out'?duration-transition.time:transition.time)/.544,0,1):
         transition.phase==='out'?(transition.crossing?p:clamp((p-.58)/.42,0,1)):1-p;
       transition.loading.opacity(alpha*alpha*(3-2*alpha));
     }
@@ -1347,7 +1373,7 @@
     // Keep acceleration, jump height and foot contacts stable on slower screens.
     if(scene==='interior'&&currentShop?.id==='cafe'&&stepCafe(dt)){updateTransition(dt);return;}
     const steps=Math.ceil(dt*120);
-    for(let i=0;i<steps;i++)movePlayer(dt/steps);
+    for(let i=0;i<steps&&!transition;i++)movePlayer(dt/steps);
     updateTransition(dt);
   }
   // She is always seen from the side. To turn round, her profile narrows, then opens on the
@@ -1375,7 +1401,8 @@
   function movePlayer(dt) {
     const running = keys.run || !!(sprintHold && keys[sprintHold.action]);
     if (scene !== 'interior') {
-      const input = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      const input = (keys.right ? 1 : 0) - (keys.left ? 1 : 0),suite=boutDeRue(input);
+      if(suite){changeStreet(suite,true);return;}
       const height=viewH*window.KoreaStreetLife.adultHeight;
       const walkSpeed=walkingSpeed(height);
       const speed=running?370:walkSpeed,oldSpeed=Math.abs(player.vx);
@@ -1447,7 +1474,7 @@
   const trafficNow=()=>HongdaeWeather.trafficTime(lastFrame/1000);
   const smooth=a=>{a=clamp(a,0,1);return a*a*(3-2*a)};
   function endCrossing(){
-    KoreaCrossing.release(trafficNow());
+    if(!transition?.crossing?.passage)KoreaCrossing.release(trafficNow());
     stage.classList.remove('crossing');
     movement.turn=movement.depth=0;movement.back=false;
     if(!streets[scene])poseNeuve();
@@ -1457,7 +1484,7 @@
     const tr=transition,walk=tr.crossing;
     const time=lastFrame/1000;
     HongdaeWeather.advance(time);
-    const safe=KoreaCrossing.ready(time,trafficNow(),worldW,streets.residential);
+    const safe=!!walk.passage||KoreaCrossing.ready(time,trafficNow(),worldW,streets.residential);
     walk.elapsed+=dt;
     const last=player.x;
     const p=smooth(walk.elapsed/walk.align);
@@ -1471,15 +1498,16 @@
     advancePose(dt,distance,height,walkingSpeed(height),370);
     if(!safe||p<1)return;
     tr.phase='out';tr.time=0;walk.phase=player.walk;
-    if(!streets[scene])audio.crossing();
+    if(!walk.passage&&!streets[scene])audio.crossing();
   }
   function depthStep(dt=0){
     const tr=transition,walk=tr.crossing;
     if(!walk||tr.phase==='wait'||reducedMotion.matches)return;
+    if(walk.passage){pasDePassage(tr,walk,dt);return;}
     const back=tr.phase==='in';
     const u=clamp(tr.time/transitionLength(),0,1),p=back?1-u:u;
     const progress=(p<.24?p*p/.48:p-.12)/.88;
-    // The residential side is a lateral walk beneath the Hanok sign.
+    // The residential side is a lateral walk beneath the wooden arrow.
     // Keep both feet at pavement level and drive the gait by stride length.
     if(streets[scene]){
       const dx=walk.edge-walk.pavement,last=player.x,height=viewH*KoreaStreetLife.adultHeight;
@@ -1498,7 +1526,57 @@
     player.anim=movement.weight>.08?'walk':'idle';
     player.walk=walk.phase+(back?walk.sideCycles+(1-progress)*1.35:progress*1.35)*Math.PI*2;
   }
+  // Aller au Playground, en revenir, monter ou descendre son grand escalier : aucune route à traverser.
+  // Sur le côté, Hana marche à sa vitesse. Dans l'escalier, on la voit de dos en montant, de face en descendant.
+  const ESCALIER={duree:4.2,part:.66,foulee:1.72};
+  function pasDePassage(tr,walk,dt){
+    const entree=tr.phase==='in',voie=entree?walk.passage.entre:walk.passage.sort,height=viewH*KoreaStreetLife.adultHeight;
+    const u=clamp(tr.time/transitionLength(),0,1),p=entree?1-u:u,elan=!entree&&walk.elan||entree&&walk.tenu,avance=elan?p:(p<.24?p*p/.48:p-.12)/.88;
+    movement.depth=movement.pivot=0;
+    if(voie.escalier){
+      const loin=ESCALIER.part*avance;walk.montee=KoreaPlayground.chemin(loin);
+      movement.turn=smooth(p/.12);movement.back=!entree;movement.weight=smooth(p/.12);
+      player.anim=movement.weight>.08?'walk':'idle';
+      // Deux marches par pas : le pied tombe à chaque demi-tour de la foulée.
+      const metres=KoreaPlayground.escalier.fond*(entree?ESCALIER.part-loin:loin);
+      player.walk=walk.phase+metres/ESCALIER.foulee*Math.PI*2;
+      return;
+    }
+    walk.montee=null;movement.turn=0;movement.back=false;
+    const bord=voie.bord-player.w/2,la=entree?walk.pavement:walk.center,last=player.x;
+    player.x=la+(bord-la)*avance;
+    const sens=Math.sign(entree?la-bord:bord-la);if(entree)player.dir=sens;else face(sens);
+    const marche=walkingSpeed(height),court=elan&&walk.elan>marche*1.35;
+    player.anim=court?'run':elan||smooth(p/.24)>.08?'walk':'idle';
+    const distance=Math.abs(player.x-last);
+    if(distance<height)advancePose(dt,distance,height,marche,370,false,court);
+  }
+  function dureePassage(){
+    const walk=transition.crossing,entree=transition.phase==='in',voie=entree?walk.passage.entre:walk.passage.sort;
+    if(voie.escalier)return ESCALIER.duree;
+    const loin=Math.abs(voie.bord-player.w/2-(entree?walk.pavement:walk.center)),marche=walkingSpeed(viewH*KoreaStreetLife.adultHeight);
+    // Dans l'élan, elle garde sa vitesse. Si la touche est relâchée en route, elle finit d'entrer en marchant.
+    if(walk.elan&&(!entree||walk.tenu))return Math.max(.12,loin/Math.max(marche,walk.elan));
+    return clamp(loin/(.88*marche),.7,3.2);
+  }
+  // Les touches ou les doigts encore posés, dans le sens où elle avance.
+  const encoreTenue=sens=>[...heldKeys.values(),...heldPointers.values()].some(h=>h.action===(sens<0?'left':'right'));
+  function prendPassage(route,seule){
+    const elan=seule?Math.abs(player.vx):0;
+    const next=streets[route.to],vitesse=walkingSpeed(viewH*KoreaStreetLife.adultHeight),large=KoreaPlayground.escalier.bas-1.6;
+    const center=route.sort.escalier?clamp(player.x,KoreaPlayground.monde(-large)-player.w/2,KoreaPlayground.monde(large)-player.w/2):player.x;
+    const walk={passage:route,elapsed:0,align:Math.max(.001,Math.abs(center-player.x)*1.5/vitesse),center,start:player.x,phase:player.walk,pavement:route.arrival-player.w/2,elan:elan&&Math.max(elan,vitesse),seule};
+    resetKeys(seule);stage.classList.add('crossing');
+    startTransition({district:next},()=>{
+      scene=route.to;player.x=walk.pavement;player.y=ground-player.h;player.vy=0;player.onGround=true;
+      canvas.setAttribute('aria-label',next?.title||'Rue de Hongdae explorable');
+      resetKeys(seule);poseNeuve();walk.phase=player.walk;walk.tenu=!!walk.elan&&!route.entre.escalier&&encoreTenue(route.bout);
+    },walk);
+    // Personne à laisser passer, rien à viser : elle ne marque aucun arrêt.
+    if(walk.elan&&transition)transition.phase='out';
+  }
   function transitionLength(){
+    if(!reducedMotion.matches&&transition?.crossing?.passage)return dureePassage();
     return reducedMotion.matches ? .15 : transition?.crossing ? 1.47 : scene==='street' ? .46 : .25;
   }
   function updateTransition(dt) {
@@ -1507,7 +1585,7 @@
     transition.time += dt;
     if(transition.crossing){
       HongdaeWeather.advance(lastFrame/1000);
-      KoreaCrossing.ready(lastFrame/1000,trafficNow(),worldW,streets.residential);
+      if(!transition.crossing.passage)KoreaCrossing.ready(lastFrame/1000,trafficNow(),worldW,streets.residential);
       depthStep(dt);
     }
     if (transition.phase === 'out' && transition.time >= transitionLength()) {
@@ -1515,16 +1593,18 @@
       transition.apply(); transition.phase = 'in'; transition.time = 0;
       if(transition.crossing)depthStep();
     } else if (transition.phase === 'in' && transition.time >= transitionLength()) {
-      if(transition.crossing)endCrossing();
+      const walk=transition.crossing;
+      if(walk)endCrossing();
       transition.loading.close();
       transition = null;
+      if(walk?.seule)reprend(walk.tenu?walk.elan*walk.passage.bout:0);
     }
   }
 
   function startTransition(destination, apply, crossing=null) {
     if (transition) return;
     if(!crossing&&!destination.bus)audio.door(destination.shop?.id||currentShop?.id);
-    audio.prepareMusic(destination.district?'residential':destination.shop?.id);
+    audio.prepareMusic(destination.district?destination.district.musique||'residential':destination.shop?.id);
     const loading=loader.travel(destination,()=>{
       if(destination.bus){HongdaeBus.cancel();player.y=ground-player.h;player.anim='idle';poseNeuve();movement.turn=0;movement.back=false}
       if(crossing){player.x=crossing.start;endCrossing()}
@@ -1532,15 +1612,21 @@
     });
     transition = { loading, apply, crossing, phase: crossing?'wait':'out', time: 0 };
   }
-  function changeStreet(route){
+  // Arrivée de l'autre côté, elle continue si la touche est toujours enfoncée.
+  function reprend(vitesse){
+    for(const h of [...heldKeys.values(),...heldPointers.values()])if(h.action!=='jump')setKey(h.action,true);
+    if(vitesse)player.vx=vitesse;
+  }
+  function changeStreet(route,seule=false){
+    if(route.passage)return prendPassage(route,seule);
     const next=streets[route.to];
     const center=next?route.x-player.w/2:player.x;
     const align=Math.abs(center-player.x);
-    const walk={elapsed:0,align:Math.max(.12,align*1.5/walkingSpeed(viewH*KoreaStreetLife.adultHeight)),center,start:player.x};
+    const walk={elapsed:0,align:Math.max(.12,align*1.5/walkingSpeed(viewH*KoreaStreetLife.adultHeight)),center,start:player.x,seule};
     walk.pavement=next?route.arrival-player.w/2:player.x;
     walk.edge=(next||streets[scene]).entryX-player.w/2;
     walk.sideCycles=Math.abs(walk.pavement-walk.edge)/(viewH*KoreaStreetLife.adultHeight*HanaMoon.stride(0));
-    resetKeys();
+    resetKeys(seule);
     KoreaCrossing.request(trafficNow());
     stage.classList.add('crossing');
     startTransition({district:next},()=>{
@@ -1550,7 +1636,7 @@
       player.vy=0;player.onGround=true;player.dir=next?1:-1;
       if(!next)audio.crossing();
       canvas.setAttribute('aria-label',next?.title||'Rue de Hongdae explorable');
-      resetKeys();poseNeuve();
+      resetKeys(seule);poseNeuve();
     },walk);
   }
 
@@ -1578,10 +1664,14 @@
     }
     releaseControl(hold.action);
   }
-  function resetKeys() {
-    heldPointers.clear();
-    heldKeys.clear();
-    sprintHold=lastTap=null;
+  // garde : d'une rue à l'autre, on se souvient des touches encore enfoncées. Voir reprend.
+  function resetKeys(garde) {
+    if(garde!==true){
+      heldPointers.clear();
+      heldKeys.clear();
+      sprintHold=null;
+    }
+    lastTap=null;
     // The upper body and the feet settle on their own: see finitSonPas.
     movement.turn=movement.depth=movement.drive=movement.pivot=0;movement.back=false;
     landingTime=1;
@@ -2113,7 +2203,7 @@
   const conseils=KoreaConseils({loadJson,saveJson,
     libre:()=>welcome.hidden&&!transition&&!menu.open&&!sheet.classList.contains('open')&&!scenette&&!cafeSequence&&!HongdaeBus.busy&&!KoreaRecit.actif&&!$('#accomplie.show')&&!$('#nuit').getAnimations().some(a=>a.playState==='running'),
     situation:()=>({fait:past,dehors:scene!=='interior',jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,eclairs:chapitre.eclairs(),repos:festivalRestReady(),suivie:!!trackedMission(),missions:availableJournalMissions().length,
-      services:chapitre.annexes().length,...chapitre.amities()})});
+      services:chapitre.annexes().length,lieu:scene,fleche:scene!=='interior'&&routes.some(r=>r.from===scene&&r.bout&&Math.abs(player.x-r.x)<620),...chapitre.amities()})});
   // Deux doigts grossissent le décor dans la rue et les pièces, ou toute la fiche pendant une conversation.
   zoomDoigts=KoreaZoom({
     quoi:()=>!welcome.hidden||menu.open||transition||document.getElementById('streetLoading')?null:sheet.classList.contains('open')?{id:'fiche',noeuds:[sheet]}:
@@ -2490,6 +2580,8 @@
           const district=streets.residential;
           loading.close();startTransition({district},()=>{scene='residential';player.x=pin.world-player.w/2;resetKeys()});
         }else if(pin)player.x=shopWorldX(pin)-player.w/2;
+        const parc=streets[lieu]?.parc&&streets[lieu];
+        if(parc){loading.close();startTransition({district:parc},()=>{scene=lieu;player.x=(Number(params.get('x'))||routes.find(r=>r.to===lieu).arrival)-player.w/2;resetKeys()});}
         const point={bus:HongdaeBus.stops.street.x,passage:window.HongdaeDistrict.crossing,amis:1100,couple:4565,musique:6200,chat:7760,route:4720,festival:11970,metro:13250,club:10316,cerisier:2250}[lieu];
         if(Number.isFinite(point))player.x=point-player.w/2;
         if (lieu === 'moon-after-dark' && life?.extraStreet()) {
@@ -2498,7 +2590,7 @@
         // Paint the real first frame before the loading layer starts fading.
         if(welcome.hidden)draw();else drawWelcome(0);
         requestAnimationFrame(frame);
-        if(pin?.street==="residential")return;
+        if(parc||pin?.street==="residential")return;
         devoiler(loading,()=>{if(!welcome.hidden)$('#play').focus({preventScroll:true})});
         if(accueil)loader.prepare(nouvelleHistoire()?KoreaRecit.precharge(KoreaRecit.prologue[0]):null);
       },accueil);

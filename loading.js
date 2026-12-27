@@ -2,7 +2,8 @@
 (() => {
   'use strict';
   const screen=document.getElementById('streetLoading'), stage=screen.parentNode;
-  const [hongdae,residential]=screen.querySelectorAll('.load-view');
+  const vues=[...screen.querySelectorAll('.load-view')],[hongdae,residential]=vues;
+  const vueDe=nom=>vues.find(v=>v.dataset.vue===nom)||residential;
   const logo=screen.querySelector('.load-logo'), failure=screen.querySelector('.load-failure');
   const [retry,cancel]=failure.querySelectorAll('button');
   const bar=screen.querySelector('.load-track'), count=screen.querySelector('.load-meter span');
@@ -36,7 +37,7 @@
     const resources=[...new Set([logo,view,...images])];
     const controls=[...stage.children].filter(el=>el!==screen&&!el.inert);
     controls.forEach(el=>{el.inert=true});
-    for(const art of [hongdae,residential])art.hidden=art!==view;
+    for(const art of vues)art.hidden=art!==view;
     screen.querySelector('#loadPlace').textContent=title;
     screen.querySelector('.load-local').textContent=local;
     screen.style.opacity=onCancel?'0':'1';
@@ -95,7 +96,7 @@
     const life=window.KoreaStreetLife;
     const characters=life.people;
     const street=[...characters,...life.props,...BusArt.images,...window.KoreaDreamsAtmosphere.images,
-      ...window.KoreaSigns.images,...interiors,...FacadeDepth.resources('street')];
+      ...window.KoreaSigns.images,KoreaPanneaux.image(),...interiors,...FacadeDepth.resources('street')];
     const home={title:'Hongdae',local:'홍대',images:street},rue=[residential,...street];
     return {
       // Le menu ne demande que son illustration : la rue se télécharge derrière lui.
@@ -114,8 +115,9 @@
         let target=home;
         if(district){
           if(!district.image.src)district.image.src=district.src;
-          target={title:district.title,local:district.local,view:residential,
-            images:[...characters,...BusArt.images,district.image,...(district.resources||[]),...FacadeDepth.resources('residential')]};
+          const vue=vueDe(district.vue);if(!vue.src)vue.src=vue.dataset.src;
+          target={title:district.title,local:district.local,view:vue,
+            images:[...characters,...BusArt.images,KoreaPanneaux.image(),district.image,...(district.resources||[]),...(district.parc?life.props:FacadeDepth.resources('residential'))]};
         }else if(shop){
           const sign=window.KoreaSigns.byId[shop.id];
           target={title:shop.name,local:shop.ko||sign?.ko||shop.name,images:[room,...extra,...characters,...life.props]};

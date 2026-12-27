@@ -465,18 +465,18 @@
     }
   }
   let dernierRappel=-1;
-  function updateAudio({street,walking,running,phase,time,x,traffic,cars=[],paused,residential=false,room=null,flock,concert,dialogue=false,transport=null,parapluie=false,largeur=0,voisin='street'}){
+  function updateAudio({street,walking,running,phase,time,x,traffic,cars=[],paused,residential=false,room=null,flock,concert,dialogue=false,transport=null,parapluie=false,largeur=0,voisin='street',parc=null}){
     if(!actif())return;
     const l=window.KoreaDreamsAtmosphere.evening(time),now=ctx.currentTime;
     if(room!==lieu)pieds.clear();
     oreille=x;dedans=!street;lieu=!street&&pieces[room]?room:null;humide=street?l.damp:0;pause=paused&&!dialogue;
-    acoustique(lieu?pieces[lieu].echo:residential?'quartier':'rue');
+    acoustique(lieu?pieces[lieu].echo:residential||parc?'quartier':'rue');
     // On se parle : la musique et l'ambiance reculent. Un menu les éloigne davantage.
     const recul=dialogue?.52:paused?.41:1;
     glisse(fond.gain,dialogue?.68:paused?.45:1,.3);glisse(monde.gain,dialogue?.6:paused?.35:1,.2);
     const pres=(u,r)=>Math.exp(-.5*((u-x)/r)**2);
     // petite-scene.js dit où joue le guitariste, et ce qui se passe sur la scène.
-    const S=window.KoreaPetiteScene,scene=street&&!residential?S?.maintenant():null,guitare=scene?S.guitare():null;
+    const S=window.KoreaPetiteScene,scene=street&&!residential&&!parc?S?.maintenant():null,guitare=scene?S.guitare():null;
     const joueur=guitare!==null&&time%16<14?pres(guitare,330):0;
     const stage=concert&&scene?pres(11970,495):0;
     // Le musicien de la rue ne joue pas dans le même ton que la musique du jeu : elle lui laisse la place.
@@ -485,7 +485,7 @@
 
     // Le lieu lui-même. De jour comme de nuit, la rue reste derrière la vitre et entre quand la porte s'ouvre.
     const nuit=Math.sin(l.night*Math.PI/2),jour=Math.cos(l.night*Math.PI/2),bruine=1-.45*l.wet;
-    const quartier=residential||!street&&voisin==='residential';
+    const quartier=residential||!!parc||!street&&voisin==='residential';
     const nomJour=quartier?'quartier-jour':'rue-jour',nomNuit=quartier?'quartier-nuit':'rue-soir';
     if(street){
       lit(nomJour,1.25*jour*bruine);lit(nomNuit,1.2*nuit*bruine*(1-.3*l.late));
@@ -511,7 +511,8 @@
     // Le public de la scène reste là pendant le spectacle, quand la danse occupe l'écran.
     if(stage>.01)lit('festival',stage*(pause?2.9:2.1),{pan:.4*cote(11970-x)});
     if(street&&!pause){
-      if(residential)calme(x,time,l,flock,pres,cars,traffic,transport);
+      if(parc)jardin(parc,x,time,l,jour,nuit);
+      else if(residential)calme(x,time,l,flock,pres,cars,traffic,transport);
       else{
         rue({x,l,cars,traffic,transport});
         // Il reprend au début d'une phrase après chaque pause, comme sur le dessin.
@@ -542,6 +543,20 @@
     }
     lastBeat=beat;
     range();
+  }
+  // Le Playground : la rumeur de Hongdae derrière les arbres, les oiseaux qui s'y cachent, la toile de la scène quand le vent la gonfle.
+  let dernierNid=-1,dernierPli=-1;
+  function jardin(parc,x,time,l,jour,nuit){
+    const P=window.KoreaPlayground,bas=parc==='playground',pres=(u,r)=>Math.exp(-.5*((u-x)/r)**2);
+    lit('rue-jour',(bas?.62:.3)*jour*(1-.4*l.wet),{id:'rumeur-jour',filtre:'lowpass',hz:bas?3200:1500,lisse:.4});
+    lit('rue-soir',(bas?.7:.42)*nuit*(1-.4*l.wet)*(1-.3*l.late),{id:'rumeur-nuit',filtre:'lowpass',hz:bas?3200:1700,lisse:.4});
+    const nid=Math.floor(time/5.7),arbres=bas?[-17.4,-4.4,14.9,19.6]:[-14.6,-8.4,9.4,28];
+    if(nid!==dernierNid){
+      dernierNid=nid;const u=P.monde(arbres[nid%arbres.length]),v=(l.day+.7*l.morning)*(1-l.wet)*pres(u,900);
+      if(v>.12&&Math.random()<.72)for(let i=0;i<2+nid%2;i++)joue('moineau',{x:u,vol:.62*v,delai:i*(.16+Math.random()*.1)});
+    }
+    const pli=Math.floor(time/3.1),toile=P.monde(P.toileX(parc)),force=(l.gust*.8+Math.max(0,l.wind-.25)*.5)*pres(toile,620);
+    if(pli!==dernierPli){dernierPli=pli;if(force>.12)joue('tissu',{x:toile,vol:Math.min(1.5,2.4*force),rate:.62});}
   }
   // Le quartier résidentiel : plus calme, avec ce qui s'y voit.
   function calme(x,time,l,flock,pres,cars,traffic,transport){

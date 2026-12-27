@@ -9,6 +9,8 @@
   };
   const layout=window.KoreaStreetLife.roadLayout;
   const pavement = asset('pavement');
+  // Le trottoir, déjà en perspective exacte : voir Tests/decors-trottoir.cjs.
+  const trottoir = asset('trottoir');
   const tree = asset('tree');
   const lamp = asset('lamp');
   const bench = asset('bench');
@@ -16,7 +18,7 @@
   const facades = [0, 1, 2].map(index => asset('facades-' + index));
   // Les mêmes, en plein jour : lampes éteintes, vitres claires, pierre au soleil. « façade-jour » suit la façade du soir au point près.
   const plein={};
-  for(const nom of ['facades-0','facades-1','facades-2','pavement','lamp','batiments','cours'])plein[nom]=asset(nom+'-jour');
+  for(const nom of ['facades-0','facades-1','facades-2','pavement','trottoir','lamp','batiments','cours'])plein[nom]=asset(nom+'-jour');
   const {jour,fondu}=window.KoreaLumiere;
   const balancedFacades = new WeakMap();
   const ready = image => image.complete && image.naturalWidth > 0;
@@ -479,8 +481,8 @@
     ctx.restore();
   }
 
-  // Keep the old paving above the curb. Sample below the texture's baked-in
-  // curb for both lanes so the middle of the road has no duplicate sidewalk.
+  // Sample below the texture's baked-in curb for both lanes, so the middle of
+  // the road has no duplicate sidewalk. The sidewalk itself is drawn by dallage.
   const streetSurfaces=new Map();
   function paintedSurface(ctx,camera,view,part){
     const sol=texture=>{
@@ -488,7 +490,7 @@
       const w=1152,streetSurface=surface(w,layout.bottom-front);
       const pen=streetSurface.getContext('2d');
       const kerbHeight=layout.kerb-front,roadY=layout.asphalt-front-6;
-      pen.drawImage(texture,0,0,texture.width,texture.height*.175,0,0,w,kerbHeight);
+      pen.fillStyle='#8d8884';pen.fillRect(0,0,w,kerbHeight);
       // La chaussée est en asphalte : on garde les couleurs du dessin, sans ses dalles, et le grain vient par-dessus.
       const teinte=surface(6,24),q=teinte.getContext('2d');q.imageSmoothingQuality='high';
       q.drawImage(texture,0,texture.height*.24,texture.width,texture.height*.76,0,0,6,24);
@@ -512,6 +514,33 @@
     const soir=sol(grade(pavement,'stone')),dalles=ready(plein.pavement)?fondu(soir,sol(plein.pavement),part):soir;
     repeatStrip(ctx,dalles,camera,front,dalles.width,dalles.height,view,2);
     ctx.restore();
+    dallage(ctx,camera,view,part);
+  }
+  // Un seul sol, du fond des ruelles à la bordure : un seul dessin, les mêmes dalles de 1,20 m sur 0,80 m, et des joints qui partent
+  // tous vers le même point, à hauteur des yeux, en face du joueur. Le dessin se répète tous les 4,8 mètres.
+  // Dans les ruelles, tout le sol suit la règle des passants et des objets (1 à la façade, moins au loin). Devant les façades, chaque
+  // rangée de dalles avance avec la rue : rien ne glisse sous les murs, les bancs ou les pieds. Seuls les joints s'inclinent quand on avance.
+  const LIGNE=907,FOND=728,RECUL=12,RANG=.8,MOTIF=4.8*1080*.186/1.65,rapproche=y=>(y-eye)/(LIGNE-eye);
+  const plat=surface(1,1);plat.getContext('2d').fillRect(0,0,1,1);
+  let rangees=null;
+  function rangs(){
+    if(rangees)return rangees;
+    const loin=RECUL/rapproche(front)-RECUL,bord=i=>eye+(LIGNE-eye)*RECUL/(RECUL+loin-i*RANG);rangees=[];
+    for(let i=0;bord(i)<layout.kerb;i++){
+      const a=bord(i),b=Math.min(layout.kerb,bord(i+1));
+      // Un point de plus en haut : deux rangées voisines ne laissent jamais de fente.
+      rangees.push({haut:Math.floor(a+.001)-1,bas:Math.ceil(b),recul:(a+b)/2-eye});
+    }
+    return rangees;
+  }
+  function dalles(ctx,img,centre,haut,bas,recul){
+    const w=img.naturalWidth||img.width,pas=MOTIF*recul/(LIGNE-eye),r=centre-Math.round(centre/pas)*pas;
+    ctx.save();ctx.transform(1,0,-r/recul,1,centre+r*eye/recul,0);
+    ctx.drawImage(img,0,haut-FOND,w,bas-haut,-w/2,haut,w,bas-haut);ctx.restore();
+  }
+  const pierres=part=>fondu(trottoir,plein.trottoir,part);
+  function dallage(ctx,camera,view,part){
+    const img=pierres(part);for(const r of rangs())dalles(ctx,img,camera+view/2,r.haut,r.bas,r.recul);
   }
 
   function curb(ctx,camera,view,h,light){
@@ -526,10 +555,12 @@
     stone.addColorStop(0,'#b3b0a896');stone.addColorStop(.21,'#cec9b2b0');
     stone.addColorStop(.28,'#535764cc');stone.addColorStop(.8,'#393c4ce8');stone.addColorStop(1,'#15203098');
     ctx.fillStyle=stone;ctx.fillRect(camera,y-4,view,21);ctx.globalAlpha=1;
-    for(let i=Math.floor(camera/152);i*152<camera+view+152;i++){
-      const x=i*152;
+    // Les pierres de la bordure font 1,2 m, comme les dalles.
+    const pierre=MOTIF/4*rapproche(y);
+    for(let i=Math.floor(camera/pierre)-1;i*pierre<camera+view+pierre;i++){
+      const x=i*pierre;
       ctx.fillStyle='#101e2d7a';ctx.fillRect(x,y-3,2,17);
-      if(i%10===4){
+      if(i%10===7){
         ctx.fillStyle='#141e2bd9';ctx.fillRect(x+5,y+18,75,14);
         ctx.fillStyle='#787777';for(let j=0;j<10;j++)ctx.fillRect(x+9+7*j,y+19,2.2,12);
       }
@@ -594,31 +625,10 @@
   const rearOffset = (camera,view) => (camera+view/2+1120)*rearScale-view/2;
   const groundStart = front;
   function courtyard(ctx,camera,view,light){
+    // The same slabs as the sidewalk, from the same drawing: one floor, one vanishing point.
+    const part=jour(light),center=view/2;
+    dalles(ctx,pierres(part),camera+center,FOND,front,front-eye);
     ctx.save();ctx.translate(camera,0);
-    // Reuse the actual wet sidewalk, stopping before its curb. The tile joints
-    // converge toward the viewer's horizon and meet the front paving 1:1.
-    const center=view/2;
-    const textureWidth=1152;
-    const extent=groundStart-eye;
-    const scaleAt=y=>(y-eye)/extent;
-    const depthAt=y=>(1/scaleAt(y)-1)*extent;
-    const srcRate=pavement.naturalWidth/textureWidth;
-    const period=116;
-    const bands=32, step=(groundStart-rear)/bands,part=jour(light),dalles=fondu(grade(pavement,'stone'),plein.pavement,part);
-    for(let i=0;i<bands;i++){
-      const y=rear+i*step;
-      const scale=scaleAt(y+step/2);
-      const width=textureWidth*scale;
-      const offset=(camera+center)*scale-center;
-      const depth=depthAt(y+step/2)*srcRate;
-      const height=Math.min(period,step*srcRate/(scale*scale));
-      let sy=depth%(period*2);
-      if(sy>period)sy=period*2-sy;
-      sy=Math.max(0,Math.min(period-height,sy-height/2));
-      for(let j=Math.floor(offset/width);j<=(offset+view)/width;j++){
-        ctx.drawImage(dalles,0,sy,pavement.naturalWidth,height,j*width-offset,y,width+.6,step+.7);
-      }
-    }
     const shadeFloor=ctx.createLinearGradient(0,rear,0,groundStart);
     shadeFloor.addColorStop(0,'#0e2330b5');
     shadeFloor.addColorStop(.14,'#25384671');
@@ -814,35 +824,6 @@
     [14180,.76,'bed',125],[14550,.46,'bikes',126],[14900,.57,'lamp',410]
   ].sort((a,b)=>a[1]-b[1]);
 
-  function paving(ctx,camera,view,center){
-    ctx.save();
-    const at=(x,s)=>[center+(x-center)*s,eye+(front-eye)*s];
-    // Warm paver strips and narrow granite borders at the mouths of the paths.
-    for(const [x,w] of [[85,242],[809,154],[1480,193],[2320,288],[3200,182],
-        [4000,148],[4880,222],[5820,152],[6490,194],[8040,251],[8440,177],[9836,187],[10870,246],[11370,278],[12272,152],[13040,229],[13730,207]]){
-      if(!visible(center+(x-center)*rearScale,w/2,camera,view))continue;
-      for(const [u,span,tint] of [[x,w,'#b67a5536'],[x-w/2,13,'#17233766'],[x+w/2,13,'#17233766'],
-          [x-w/2+7,5,'#e8c89c72'],[x+w/2-7,5,'#e8c89c72']]){
-        const a=u-span/2,b=u+span/2;
-        ctx.fillStyle=tint;ctx.beginPath();
-        ctx.moveTo(...at(a,rearScale));ctx.lineTo(...at(b,rearScale));
-        ctx.lineTo(...at(b,1));ctx.lineTo(...at(a,1));ctx.closePath();ctx.fill();
-      }
-      ctx.strokeStyle='#35263454';ctx.lineWidth=1.3;ctx.beginPath();
-      for(let d=0;d<1.38;d+=.135){
-        const s=1/(1+d);
-        ctx.moveTo(...at(x-w/2+10,s));ctx.lineTo(...at(x+w/2-10,s));
-      }
-      ctx.stroke();
-    }
-    for(const s of [.51,.69,.91]){
-      const y=eye+(front-eye)*s;
-      ctx.fillStyle='#19273e52';ctx.fillRect(camera,y,view,2.7*s);
-      ctx.fillStyle='#dfcfb744';ctx.fillRect(camera,y-1.6*s,view,1.35*s);
-    }
-    ctx.restore();
-  }
-
   function fixture(ctx,kind,x,y,h,t,light){
     const dusk=clamp(1-light.day*.76-light.morning*.45);
     if(kind==='lamp'){
@@ -896,7 +877,6 @@
 
   function middleDistance(ctx,camera,view,h,t,light){
     const center=camera+view/2;
-    paving(ctx,camera,view,center);
     let next=0;
     for(const lane of [0,1,2]){
       window.HongdaeDistrict.layer(ctx,lane,camera,view,eye,front,t,light,shade,glow);
@@ -967,7 +947,9 @@
     for(let i=0;i<rows;i++){
       const depth=i/rows;
       const dx=light.wet*3*sin(i*.5+t*2)+(random(i)-.5)*depth*26;
-      ctx.globalAlpha=strength*(.35+random(i+31)*.65)*(1-depth*.48);
+      // Sur le trottoir, le reflet naît peu à peu et laisse voir les dalles : aucune ligne ne sépare le sol sec du sol mouillé.
+      const pose=start+(depth+.5/rows)*span<layout.kerb?.62*clamp(depth*span/46):1;
+      ctx.globalAlpha=strength*pose*(.35+random(i+31)*.65)*(1-depth*.48);
       ctx.drawImage(wet,0,205-(i+1)*204/rows,wet.width,204/rows,dx,depth*span,view,span/rows+.25);
     }
     ctx.restore();
@@ -1100,13 +1082,20 @@
   // Two lamp posts per shop panel. The fifth flag is by the station.
   const panelFlags=[[0,null],[null,1],[2,3]];
   function drawScenery(ctx, time, width, height, camera, viewWidth) {
-    if (!ready(pavement) || !Object.values(plein).every(ready) || !facades.every(ready) || !Object.values(art).every(ready)) return false;
+    if (!ready(pavement) || !ready(trottoir) || !Object.values(plein).every(ready) || !facades.every(ready) || !Object.values(art).every(ready)) return false;
     const t=motion.matches?0:time, light=evening(t), soft=window.KoreaSigns.isSoft();
     const h=height;
     foliage.length=0;
+    // Le sol n'est pas une lampe : la nuit, il ne rayonne jamais, ni dans les ruelles ni devant.
+    foliage.push({sol:true,mode:'source-over',args:[plat,camera,FOND,viewWidth,layout.kerb-FOND]});
     horizon(ctx,t,h,camera,viewWidth,light);
     courtyard(ctx,camera,viewWidth,light);
     paintedSurface(ctx,camera,viewWidth,jour(light));
+    // Sous la pluie, la pierre fonce partout pareil, du fond des ruelles à la bordure, sans toucher aux objets posés dessus.
+    if(light.damp>.01){
+      ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.52*light.damp;ctx.fillStyle='#182a4a';
+      ctx.fillRect(camera,FOND,viewWidth,layout.kerb-FOND);ctx.restore();
+    }
     middleDistance(ctx,camera,viewWidth,h,t,light);
     weather.drops(ctx,camera,viewWidth,light,0);
     cables(ctx,camera,viewWidth,t);
@@ -1211,5 +1200,5 @@
     }
     ctx.restore();
   }
-  window.KoreaDreamsAtmosphere = {nuage:cloud,floristBike:(ctx,x,y,h)=>{if(ready(art.objects))prop(ctx,1,x,y,h)},evening,drawScenery, drawPetals, skyline:()=>grade(art.buildings,'brick'), finish, images:[...window.HongdaeDistrict.images,...Object.values(art),...Object.values(plein),pavement,tree,lamp,bench,cloud,flagSprite,...facades]};
+  window.KoreaDreamsAtmosphere = {nuage:cloud,floristBike:(ctx,x,y,h)=>{if(ready(art.objects))prop(ctx,1,x,y,h)},evening,drawScenery, drawPetals, skyline:()=>grade(art.buildings,'brick'), finish, images:[...window.HongdaeDistrict.images,...Object.values(art),...Object.values(plein),pavement,trottoir,tree,lamp,bench,cloud,flagSprite,...facades]};
 })();

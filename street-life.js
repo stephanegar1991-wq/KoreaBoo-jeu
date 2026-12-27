@@ -368,6 +368,13 @@
     const bend=.5+.5*Math.cos(beat*2);
     return guestPose(ctx,key,x,foot,h*(1-.027*bend),dir,.034*Math.sin(beat),light,beat,.15+.10*bend);
   }
+  // Répéter une danse : des pas marqués sur place, un par temps, les genoux souples et les épaules qui suivent.
+  // Tous les huit temps, la personne se tourne de l'autre côté.
+  function repete(ctx,key,x,foot,h,dir,temps,light){
+    if(motion.matches||!window.HongdaeWalkers)return stand(ctx,key,x,foot,h,dir,0,light);
+    const tour=loop(temps/8,2),u=loop(tour,1)*8,sens=tour<1?1:-1,profil=u<.35?u/.35:u>7.65?(8-u)/.35:1,plie=.5+.5*Math.cos(temps*tau);
+    return guestPose(ctx,key,x+h*.05*Math.sin(temps*Math.PI/2),foot,h*(1-.036*plie),dir*sens*(.55+.45*profil),.05*Math.sin(temps*Math.PI/2)+.016*Math.sin(temps*Math.PI),light,temps*Math.PI,.4+.16*plie);
+  }
   function drawPerson(ctx,image,x,foot,height,dir,phase,walking,light,time=0,look=null,airborne=false,running=false,cover=null,movement=null){
     if(!ready(image))return false;
     const t=clock(time),key=image===hana?.sheet?'hana':avatars[people.indexOf(image)];
@@ -1266,7 +1273,7 @@
   const dessin=(key,image)=>{const poses=atlas[key],debout=poses?.[2];return poses&&ready(sheets[key])?{source:image||texture(key),boite:debout&&!(image&&image.width<debout[0]+debout[2])?debout:poses[0]}:null;};
   window.KoreaStreetLife={ people, dessin, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)),terrace,photographer],
     backstreet, photoRoute, admission, traffic, vehicles, figure, roadLayout, dimensions, placement,
-    beginFrame, present, enqueue, parked, walk, marcheur, souple, vire, stand, groove, automobile, riders,
+    beginFrame, present, enqueue, parked, walk, marcheur, souple, vire, stand, groove, repete, automobile, riders,
     drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook, tenue,
     adultHeight, extraStreet:() => ready(nightclub) ? extension+(window.HongdaeDistrict?.extra||0) : 0 };
 })();

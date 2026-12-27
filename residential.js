@@ -313,21 +313,10 @@
     }
     ctx.restore();
   }
-  const marker={x:116*scale,dy:(431-pathY)*scale,width:124*scale,height:38*scale};
-  function highlightSign(ctx,ground,l){
-    const pulse=quiet.matches?.7:.5+.5*Math.sin(l.time*3);
-    ctx.save();ctx.translate(marker.x,ground+marker.dy);ctx.scale(scale,scale);
-    ctx.globalCompositeOperation='screen';
-    ctx.shadowColor='#ffbf5d';ctx.shadowBlur=9;
-    ctx.strokeStyle='#ffde9e';ctx.lineWidth=1.6;
-    ctx.globalAlpha=.72+.23*pulse;
-    ctx.beginPath();ctx.roundRect(-58,-16,117,33,2);ctx.stroke();
-    ctx.fillStyle='#ffbf64';ctx.globalAlpha=.085+.065*pulse;ctx.fill();
-    ctx.globalAlpha=.84;ctx.shadowBlur=5;ctx.strokeStyle='#fff9da';ctx.lineWidth=2.3;
-    ctx.beginPath();ctx.moveTo(-38,.5);ctx.lineTo(-51,.5);
-    ctx.moveTo(-45,-5.5);ctx.lineTo(-51,.5);ctx.lineTo(-45,6.5);ctx.stroke();
-    ctx.restore();
-  }
+  // Le panneau vers Hongdae se tient contre le pilier de la boutique de meubles, entre sa vitrine et sa porte :
+  // il ne cache ni le nom, ni la porte, et laisse libre la bande podotactile.
+  const FLECHE=[256*scale,-1,-294],marker=KoreaPanneaux.repere(...FLECHE);
+  const panneau=(c,ground,l,montre)=>KoreaPanneaux.pose(c,{x:FLECHE[0],sens:FLECHE[1],dy:FLECHE[2],pied:ground-12,l,montre});
   // The new section separates Sodam and the park. Keep the approved
   // panorama in native coordinates on both sides of the extension.
   const passage=blocks.passage,cut=passage.debut,extra=passage.width,mira=962+passage.recul;
@@ -403,7 +392,7 @@
     ctx.restore();
     neighbourhood(ctx,ground,light,camera,view);
     lightStreet(ctx,ground,light,camera,view);
-    if(available)highlightSign(ctx,ground,light);
+    if(camera<FLECHE[0]+60)panneau(ctx,ground,light,available?.to==='street');
     HongdaeBus.stop(ctx,ground,light);
     // Le vélo de livraison attend devant la jardinière du parc, à côté de Bloom & Love, sans cacher le banc.
     // Mira arrose les tulipes posées devant sa vitrine.
@@ -444,7 +433,7 @@
   }
   // Les promeneurs du parc se voient aussi par les fenêtres de Sodam.
   KoreaParc.gens=life.promenade;
-  const crossing=HongdaeDistrict.crossing,arrival=164*scale;
+  const crossing=HongdaeDistrict.crossing,arrival=190*scale;
   const residential={title:'Rue résidentielle',local:'주택가',width,image,
     ahead:life.ahead,road:life.road,heightAboveWalk:pathY*scale,
     // The accessible sidewalk ends at the sign, before the lamp plinth (x=64).
@@ -462,7 +451,7 @@
     scenes:{residential},
     routes:[
       {from:'street',to:'residential',x:crossing,arrival,radius:206,label:'Traverser — Rue résidentielle'},
-      {from:'residential',to:'street',x:94*scale,arrival:crossing,radius:87*scale,marker,
+      {from:'residential',to:'street',bout:-1,x:94*scale,arrival:crossing,radius:87*scale,marker,
        label:'Retour — Rue principale',shortLabel:'Rue principale'}
     ]
   };

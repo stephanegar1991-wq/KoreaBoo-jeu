@@ -103,6 +103,18 @@
     {t:'Un spectacle sur le chemin du retour. C’est pour ça que j’aime Hongdae.',de:'public',si:c=>c.nuit},
     {t:'Encore une, et on va au Moon. Promis.',de:'public',si:c=>c.nuit},
 
+    // Le Playground : le pied de l'escalier (playground) et la place, en haut (place).
+    {t:'Rendez-vous sur les marches ? Comme tout le monde, alors !',ou:'playground'},
+    {t:'La vue est mieux d’en haut. Courage, il n’y a que dix-huit marches.',ou:'playground'},
+    {t:'Le cube jaune expose des aquarelles, cette semaine.',ou:'playground',si:c=>!c.nuit},
+    {t:'C’est ici que Hongdae a appris à danser, tu savais ?',ou:['playground','place']},
+    {t:'Les cerisiers perdent leurs pétales. Il faut en profiter maintenant.',ou:['playground','place'],si:c=>!c.nuit&&!c.pluie},
+    {t:'Sous la toile, on reste au sec. Bonne idée, cette scène.',ou:'place',si:c=>c.pluie},
+    {t:'Le soir, quand les guirlandes s’allument, je ne rentre plus.',ou:'place',si:c=>c.nuit||c.couchant},
+    {t:'Je viens ici pour ne rien faire. C’est tout un art.',ou:'place',si:c=>!c.nuit},
+    {t:'Un peu plus de rose dans le ciel… Voilà.',de:'peintre'},
+    {t:'Je peins la même tour depuis un mois. Elle, elle ne bouge pas.',de:'peintre'},
+
     // Indices · missions principales
     {indice:'cafe',t:'Yuna ouvre toujours la première, au Sakura Café.',ou:'street'},
     {indice:'arcade',t:'Ça danse au Dream Dance Studio ! Passe voir, la porte est ouverte.',ou:'street'},
@@ -143,7 +155,7 @@
   const texte=(p,c)=>typeof p.t==='function'?p.t(c):p.t;
   // Ce qu'une personne peut dire ici et maintenant. cherche(id) : Hana a besoin de cet indice.
   const possibles=(c,famille='passant')=>phrases.filter(p=>
-    (p.de?p.de===famille:famille!=='file')&&(!p.ou||p.ou===c.rue)&&(!p.j||p.j.includes(c.jour))&&(!p.indice||c.cherche(p.indice))&&(!p.si||p.si(c)));
+    (p.de?p.de===famille:famille!=='file')&&(!p.ou||[].concat(p.ou).includes(c.rue))&&(!p.j||p.j.includes(c.jour))&&(!p.indice||c.cherche(p.indice))&&(!p.si||p.si(c)));
   // Une phrase déjà entendue ne revient pas tant qu'il en reste d'autres. Les indices passent souvent devant.
   function choisit(c,famille,dites,hasard=Math.random){
     let liste=possibles(c,famille);if(!liste.length)return null;
@@ -158,8 +170,8 @@
   // street-life.js signale chaque piéton dessiné. bulle.js dessine la bulle : elle suit la personne qui parle, montre son visage
   // et ne couvre ni un autre visage, ni un panneau, ni un bouton.
   const vus=new Map(),dites=new Set(),repos=new Map();
-  const famille=id=>/^(laisse|photographe|modele)$/.exec(id)?.[0]||(/^(file|public)\d/.exec(id)?.[1]||'passant');
-  const parlant=/^(rue\d|maison\d|file\d|public\d|laisse$|photographe$|modele$|cliente-photo$)/;
+  const famille=id=>/^(laisse|photographe|modele|peintre)$/.exec(id)?.[0]||(/^(file|public)\d/.exec(id)?.[1]||'passant');
+  const parlant=/^(rue\d|maison\d|parc\d|file\d|public\d|laisse$|photographe$|modele$|cliente-photo$|peintre$)/;
   let bulle=null,parle=null,prochaine=5,rueAvant=null,avantT=0;
   // habit : {key, image}, le dessin que porte cette personne, pour montrer le même visage.
   function vu(id,x,pied,hauteur,habit){vus.set(id,{x,pied,hauteur,habit});}
