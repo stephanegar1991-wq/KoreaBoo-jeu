@@ -320,7 +320,7 @@
   // Indoors, interieurs.js brings its own clock (t) and its own memory of the feet (carnet).
   const marcheurs=new Map(),virages=new Map();
   function marcheur(ctx,id,key,x,foot,height,dir,light=null,{sol=x,bouge=true,lean=0,facteur=1,cadre=0,profil=1,t=lastShot,carnet=marcheurs,muet=false}={}){
-    if(carnet===marcheurs)window.KoreaPassants?.vu(id,x,foot,height);
+    if(carnet===marcheurs)window.KoreaPassants?.vu(id,x,foot,height,{key,image:light?.portrait});
     const D=window.KoreaDemarche;
     if(!D||!window.HongdaeWalkers||motion.matches)return bouge?walk(ctx,key,x,foot,height,dir,sol*dir,light):stand(ctx,key,x,foot,height,dir,t,light,lean);
     const m=D.suit(carnet,id,{t,sol,hauteur:height,sens:dir,bouge,facteur});
@@ -573,6 +573,8 @@
         marcheur(ctx,'photographe','tan',x,foot,ph,1,shelter(3,ease(-pause/1.5)+ease((pause-14)/1.5)),{bouge:moving,profil:v.profil});
         return;
       }
+      // Il parle aussi pendant qu'il cadre.
+      window.KoreaPassants?.vu('photographe',x,foot,ph,{key:'tan'});
       const shot=pause%7,frame=shot<.7||shot>6.6?0:shot<1.3||shot>6?1:2;
       const sw=photographer.naturalWidth/3,sh=photographer.naturalHeight,w=ph*sw/sh;
       ctx.save();ctx.translate(x,foot);ctx.scale(v.profil,1);ctx.rotate(.011*Math.sin(t*2.7));
@@ -744,7 +746,7 @@
         // From profile while walking to the relaxed waiting pose, through a half turn.
         // The last two have no waiting drawing in the same clothes: they simply stand still.
         const v=vire('file'+id,!moving&&id<guests.length);
-        window.KoreaPassants?.vu('file'+id,x+dx,y,height);
+        window.KoreaPassants?.vu('file'+id,x+dx,y,height,{key:guests[id]||['sage','coat'][id-4]});
         if(!v.pose)marcheur(ctx,'file'+id,guests[id]||['sage','coat'][id-4],x+dx,y,height,-1,cover,{sol:dx+(depth*46),bouge:arriving,profil:v.profil});
         else{
           // The phone and the umbrella use the same hand.
@@ -1215,7 +1217,9 @@
     return pedestrianLooks.get(id);
   }
   const furnishings={plant:load('prop-3'),table:terrace};
-  window.KoreaStreetLife={ people, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)),terrace,photographer],
+  // Le dessin d'un passant de profil, bras le long du corps : tetes.js y découpe son visage.
+  const dessin=(key,image)=>{const poses=atlas[key];return poses&&ready(sheets[key])?{source:image||texture(key),boite:poses[2]||poses[0]}:null;};
+  window.KoreaStreetLife={ people, dessin, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)),terrace,photographer],
     backstreet, photoRoute, admission, traffic, vehicles, figure, roadLayout, dimensions, placement,
     beginFrame, present, enqueue, parked, walk, marcheur, souple, vire, stand, groove, automobile, riders,
     drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook,

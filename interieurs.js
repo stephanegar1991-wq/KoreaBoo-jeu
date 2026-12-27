@@ -161,8 +161,10 @@
 
   // --- Ce qui se dit ---------------------------------------------------------------
   const dire=(qui,texte)=>{const duree=lecture(texte);ici.parole={id:++nombre,qui,texte,reste:duree};return duree;};
-  const situe=(qui,x,haut)=>ici?.places.set(qui,{x,haut});
-  function parole(){const p=ici?.parole,l=p&&ici.places.get(p.qui);return l?{...p,...l}:null;}
+  // Où est chacun, Hana comprise : la bulle montre celui qui parle et ne couvre personne. habit : le dessin d'un client.
+  const personne=new Map();
+  const situe=(qui,x,pied,hauteur,habit)=>ici?.places.set(qui,{x,pied,hauteur,habit});
+  const parole=()=>{const p=ici?.parole;return p&&ici.places.has(p.qui)?{...p,commerce:ici.qui}:null;};
 
   // --- Le commerçant ---------------------------------------------------------------
   // Où il regarde quand personne n'a besoin de lui : son travail, la porte, un rayon, un client, ou Hana qui passe.
@@ -369,6 +371,7 @@
     ctx.restore();
   }
   window.KoreaInterieurs={saluts,communs,troupe,pieces,pauses,affluence,salut,entre,sort,tic,repond,aurevoir,commercant,danseuse,dessineClient,situe,parole,
+    get presents(){return ici?.places||personne;},
     get clients(){return ici?.clients||[];},
     etat:()=>ici&&{lieu:ici.lieu,t:ici.t,accueil:!!ici.accueil,parole:ici.parole?.texte||null,dir:ici.clerk?.dir,pose:ici.clerk?.pose,sert:!!ici.service?.sert,phase:ici.repet?.phase,
       clients:ici.clients.map(c=>({key:c.key,x:c.x,foot:c.foot,alpha:c.alpha,etape:c.etapes[c.i].type,vitesse:c.vitesse}))}};

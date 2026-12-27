@@ -324,22 +324,23 @@
   }
   function faitParler(street,zoom){
     if(!street){
-      KoreaPassants.dedans({t:lastFrame/1000,parole:KoreaInterieurs.parole(),largeur:stageWidth,evite:coinsHud(),
+      KoreaPassants.dedans({t:lastFrame/1000,parole:KoreaInterieurs.parole(),gens:KoreaInterieurs.presents,lieu:currentShop?.id,largeur:stageWidth,hauteur:stageHeight,evite:[...panneaux,...coinsHud()],
         libre:!transition&&!menu.open&&!sheet.classList.contains('open')&&welcome.hidden&&!scenette&&$('#conseil').hidden,
         ecran:(x,y)=>[(x-camera)/viewW*stageWidth,y/viewH*stageHeight]});
       return;
     }
-    KoreaPassants.suit({t:lastFrame/1000,rue:scene,x:player.x+player.w/2,largeur:stageWidth,evite:panneaux,contexte:contextePassants,
+    KoreaPassants.suit({t:lastFrame/1000,rue:scene,x:player.x+player.w/2,largeur:stageWidth,hauteur:stageHeight,evite:[...panneaux,...coinsHud()],contexte:contextePassants,
+      hana:{x:player.x+player.w/2,pied:player.y+player.h,hauteur:viewH*window.KoreaStreetLife.adultHeight},
       libre:street&&!transition&&!HongdaeBus.busy&&!menu.open&&!sheet.classList.contains('open')&&welcome.hidden&&$('#conseil').hidden,
       ecran:(x,y)=>[(x-camera)*zoom/viewW*stageWidth,(y-streetTop)*stageHeight/streetSpan]});
   }
 
-  // Ce qui est affiché en haut de l'écran : les bulles des pièces s'écartent. Mesuré deux fois par seconde au plus.
+  // Ce qui est affiché par-dessus le décor : les bulles s'en écartent. Mesuré deux fois par seconde au plus.
   let coins=[],coinsVus=-1;
   function coinsHud(){
     if(Math.abs(lastFrame-coinsVus)<500)return coins;coinsVus=lastFrame;
     const cadre=stage.getBoundingClientRect();
-    coins=[...document.querySelectorAll('.hud-location-stack,.hud .utility')].map(n=>n.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:(r.left+r.right)/2-cadre.left,y:(r.top+r.bottom)/2-cadre.top,w:r.width,h:r.height}));
+    coins=[...document.querySelectorAll('.hud-location-stack,.hud .utility,.cluster,#interactFloat,#nearby,#accomplie,#streetLink')].filter(n=>n.checkVisibility?.({opacityProperty:true,visibilityProperty:true})??true).map(n=>n.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:(r.left+r.right)/2-cadre.left,y:(r.top+r.bottom)/2-cadre.top,w:r.width,h:r.height}));
     return coins;
   }
   // --- La vie des pièces (interieurs.js) ---
@@ -869,20 +870,19 @@
     const staffX=id==='cafe'?.835*segmentW:lens.project((currentShop.spots||stations[idx])[3]*segmentW,lens.feet);
     const selected=nearestInteriorTarget();
     const aLEcran=x=>x>camera-h*.3&&x<camera+viewW+h*.3;
-    // Une bulle se place au-dessus du signe « … » ou « ! ».
-    const marque=pied=>pied-roomHeight(pied)-h*.06;
+    KoreaInterieurs.situe('Hana',px,foot,roomHeight(foot));
     const clerk=()=>{
       if(decorSeul)return;
       const a=KoreaInterieurs.commercant();if(!a||!aLEcran(staffX))return;
       if(id==='cafe'){
-        const f=h*.699;KoreaInterieurs.situe('commercant',staffX,marque(f));
+        const f=h*.699;KoreaInterieurs.situe('commercant',staffX,f,roomHeight(f));
         const clipped=SakuraExpansion.clipStaff(ctx,segmentW,h,staffX,f);
         KoreaCommercants.dessine(ctx,'yuna',staffX,f,roomHeight(f),a.dir,lightingAt(staffX),a.corps,a.pose);
         if(clipped)ctx.restore();
         SakuraExpansion.mask(ctx,image,segmentW,h,staffX,f,light);
         return;
       }
-      const tint=lightingAt(staffX);KoreaInterieurs.situe('commercant',staffX,marque(lens.feet));
+      const tint=lightingAt(staffX);KoreaInterieurs.situe('commercant',staffX,lens.feet,roomHeight(lens.feet));
       ctx.save();
       if(lens.counter){
         tint.behindCounter=true;
@@ -892,13 +892,13 @@
       ctx.restore();
     };
     if(id==='arcade'){if(!decorSeul)for(const npc of DreamStudio.dancers){
-      const x=lens.project(npc.x*segmentW,lens.feet);KoreaInterieurs.situe(npc.name,x,marque(lens.feet));if(!aLEcran(x))continue;
+      const x=lens.project(npc.x*segmentW,lens.feet);KoreaInterieurs.situe(npc.name,x,lens.feet,roomHeight(lens.feet)*.96);if(!aLEcran(x))continue;
       DreamStudio.draw(ctx,npc,x,lens.feet,roomHeight(lens.feet)*.96,lightingAt(x),KoreaInterieurs.danseuse(npc.name)||{});
     }}
     else if(id==='cafe'||lens.counter||foot>=lens.feet)clerk();
     // Les clients de passage : ceux du fond avant Hana, ceux de devant après elle.
     const clients=decorSeul?[]:[...KoreaInterieurs.clients].sort((a,b)=>a.foot-b.foot);
-    const passe=c=>{const x=lens.project(c.x,c.foot),taille=roomHeight(c.foot);KoreaInterieurs.situe(c.id,x,c.foot-taille*1.01);if(aLEcran(x))KoreaInterieurs.dessineClient(ctx,c,x,taille,lightingAt(x));};
+    const passe=c=>{const x=lens.project(c.x,c.foot),taille=roomHeight(c.foot);KoreaInterieurs.situe(c.id,x,c.foot,taille*c.taille,{key:c.key});if(aLEcran(x))KoreaInterieurs.dessineClient(ctx,c,x,taille,lightingAt(x));};
     for(const c of clients)if(c.foot<=foot)passe(c);
     const cafeGuests=id==='cafe'?SakuraExpansion.actors(segmentW,h,reducedMotion.matches):[];
     const drawGuest=g=>SakuraExpansion.drawActor(ctx,g,h,reducedMotion.matches);
@@ -920,9 +920,12 @@
       if(currentShop.custom)RoomDepth.foreground(ctx,id,image,segmentW,h,camera,viewW,px,lens);
       else ShopInteriors.foreground(ctx,id,image,idx,segmentW,h,camera,viewW,px,lens);
     }
+    // Le signe « … » ou « ! » s'efface pendant que la personne parle : la bulle prend sa place.
+    const orateur=KoreaInterieurs.parole()?.qui;
     if(!decorSeul&&!scenette)for(const item of roomTargets()){
       if(item.type==='exit'||item.prop?.type==='bar-passage'||(id==='cafe'&&cafeSequence))continue;
       const isStaff=item.type==='npc',active=selected?.x===item.x;
+      if(isStaff&&orateur&&(orateur==='commercant'||orateur===item.npc.name))continue;
       if(id==='cafe'&&!active&&Math.abs(item.x-px)>h*.24)continue;
       if(id!=='cafe'&&!isStaff&&Math.abs(item.x-px)<h*.095)continue;
       if(id==='cafe'&&item.prop?.type==='practice'&&!SakuraExpansion.behind(px,foot,segmentW,h))continue;
@@ -1554,6 +1557,7 @@
   }
 
   function enterShop(shop) {
+    if(shop.id==='arcade')for(const d of DreamStudio.dancers)KoreaTetes.danseuse(d.name);
     KoreaDialogue.prepare(shop.id==='arcade'?DreamStudio.dancers.map(d=>d.name):[shop.room.npc.name],clerkOf(shop));
     returnScene=scene;returnStreetX = clamp(shopWorldX(shop) - player.w / 2, 0, activeWorldWidth() - player.w);
     startTransition({shop,room:shop.custom?Venues.load(shop):interiors[shops.indexOf(shop)>>1],extra:roomAssets(shop.id)}, () => {

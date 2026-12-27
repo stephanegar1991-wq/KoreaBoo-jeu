@@ -145,41 +145,39 @@
   }
 
   // --- La bulle ---------------------------------------------------------------
-  // street-life.js signale chaque piéton dessiné. La bulle suit la personne qui parle.
+  // street-life.js signale chaque piéton dessiné. bulle.js dessine la bulle : elle suit la personne qui parle, montre son visage
+  // et ne couvre ni un autre visage, ni un panneau, ni un bouton.
   const vus=new Map(),dites=new Set(),repos=new Map();
   const famille=id=>/^(laisse|photographe|modele)$/.exec(id)?.[0]||(/^file\d/.test(id)?'file':'passant');
   const parlant=/^(rue\d|maison\d|file\d|laisse$|photographe$|modele$|cliente-photo$)/;
-  let boite=null,parle=null,prochaine=5,rueAvant=null,avantT=0;
-  function vu(id,x,pied,hauteur){if(parlant.test(id))vus.set(id,{x,pied,hauteur});}
+  let bulle=null,parle=null,prochaine=5,rueAvant=null,avantT=0;
+  // habit : {key, image}, le dessin que porte cette personne, pour montrer le même visage.
+  function vu(id,x,pied,hauteur,habit){vus.set(id,{x,pied,hauteur,habit});}
+  function prete(){
+    if(!bulle){const calque=document.querySelector('#bulle');if(calque)bulle=new window.Bulle(calque);}
+    return bulle;
+  }
   function tait(){
     if(!parle)return;
-    parle=null;boite?.classList.remove('visible');
+    parle=null;bulle.fermer();
   }
-  // La bulle s'ouvre avec sa phrase, à sa taille.
-  function ouvre(id,phrase){
-    parle={id,bec:0};boite.firstElementChild.textContent=C.typo(phrase).replace(/(\S)-(?=\S)/g,'$1\u2060-\u2060');
-    parle.w=boite.offsetWidth;parle.h=boite.offsetHeight;boite.classList.add('visible');
+  function ouvre(id,phrase,qui){parle={id};bulle.dire({texte:C.typo(phrase),...qui});}
+  // La tête et le corps d'une personne, à leur place sur l'écran.
+  function situe(p,ecran){
+    const [x,haut]=ecran(p.x,p.pied-p.hauteur),bas=ecran(p.x,p.pied)[1],h=bas-haut;
+    return {x,y:haut+h*.07,r:h*.075,corps:[x-h*.13,haut,x+h*.13,bas]};
   }
-  // Au-dessus de la tête, entière à l'écran. cote : dans une pièce, elle s'écarte aussi de ce qui est affiché en haut.
-  function pose(px,py,largeur,evite,dt,cote){
-    const {w,h}=parle,dansEcran=x=>Math.max(w/2+10,Math.min(largeur-w/2-10,x));let cx=dansEcran(px),bas=py-13;
-    if(cote){
-      bas=Math.max(h+6,bas);
-      for(const e of evite)if(Math.abs(e.x-cx)<w/2+e.w/2+6&&bas+9>e.y-e.h/2&&bas-h<e.y+e.h/2+4){
-        // S'il suffit de descendre un peu, elle reste au-dessus de la personne.
-        const descend=e.y+e.h/2+4-(bas-h);if(descend<=16){bas+=descend;continue;}
-        const g=e.x-(e.w+w)/2-8,d=e.x+(e.w+w)/2+8,gauche=g>=w/2+6&&(Math.abs(g-px)<Math.abs(d-px)||d>largeur-w/2-6);cx=gauche?g:Math.min(largeur-w/2-6,d);
-      }
-      parle.ecart=parle.ecart===undefined?cx-px:parle.ecart+(cx-px-parle.ecart)*Math.min(1,dt*9);cx=px+parle.ecart;
-    }else for(const e of evite)if(Math.abs(e.x-cx)<w/2+e.w/2&&bas>e.y-e.h/2&&bas-h<e.y+e.h/2)bas=e.y-e.h/2-12;
-    // Monter au-dessus d'un panneau se fait en douceur, jamais d'un coup.
-    parle.bas=parle.bas===undefined?bas:parle.bas+(bas-parle.bas)*Math.min(1,dt*9);
-    boite.style.transform='translate3d('+(cx-w/2).toFixed(1)+'px,'+(parle.bas-h).toFixed(1)+'px,0)';
-    boite.style.setProperty('--bec',Math.max(16,Math.min(w-16,px-cx+w/2)).toFixed(1)+'px');
+  // gens : tous ceux qu'on voit, Hana comprise. evite : panneaux et boutons, {x, y, w, h} autour de leur milieu.
+  function pose(id,gens,dt,{ecran,largeur,hauteur,evite=[],lieu}){
+    const autres=[];
+    for(const [nom,p] of gens)if(nom!==id&&p.hauteur){const q=situe(p,ecran);if(q.x>-q.r&&q.x<largeur+q.r)autres.push(q);}
+    // Sur un téléphone tenu debout, le bas de l'écran appartient aux commandes.
+    bulle.placer(dt,{tete:situe(gens.get(id),ecran),autres,plan:lieu,marges:[0,0,Math.max(0,bulle.calque.clientHeight-(hauteur||1e9)),0],
+      eviter:evite.map(e=>[e.x-e.w/2,e.y-e.h/2,e.x+e.w/2,e.y+e.h/2])});
   }
-  // Une fois par image, après le dessin de la rue. ecran(x, y) donne la place sur l'écran, evite : les panneaux déjà affichés.
-  function suit({t,libre,x,rue,contexte,ecran,largeur,evite=[]}){
-    boite??=document.querySelector('#bulle');if(!boite)return;
+  // Une fois par image, après le dessin de la rue. ecran(x, y) donne la place sur l'écran. hana : {x, pied, hauteur}.
+  function suit({t,libre,x,rue,contexte,ecran,largeur,hauteur,evite,hana}){
+    if(!prete())return;
     const dt=t-avantT;avantT=t;
     if(!libre||rue!==rueAvant||dt<0||dt>2){
       tait();if(rue!==rueAvant||dt<0)prochaine=t+5;else prochaine=Math.max(prochaine,t+3);
@@ -189,32 +187,38 @@
       // Assez près pour l'entendre, assez loin pour qu'on ne croie pas que c'est Hana qui parle.
       let choix=null,pres=330;
       for(const [id,p] of vus){
+        if(!parlant.test(id))continue;
         const [px]=ecran(p.x,0),d=Math.abs(p.x-x);
         if(d>105&&d<pres&&px>largeur*.08&&px<largeur*.92&&t-(repos.get(id)??-99)>25){pres=d;choix=id;}
       }
       const phrase=choix&&choisit(contexte(),famille(choix),dites);
       if(phrase){
-        ouvre(choix,phrase);parle.fin=t+2.4+phrase.length*.055;repos.set(choix,t);
+        const {habit}=vus.get(choix);
+        ouvre(choix,phrase,habit&&window.KoreaTetes?.passant(habit));parle.fin=t+2.4+phrase.length*.055;repos.set(choix,t);
       }else prochaine=t+1;
     }
     if(parle){
-      const p=vus.get(parle.id),[px,py]=p?ecran(p.x,p.pied-p.hauteur):[];
+      const p=vus.get(parle.id),px=p?ecran(p.x,0)[0]:0;
       if(!p||t>parle.fin||px<-10||px>largeur+10){tait();prochaine=t+9+Math.random()*5;}
-      else pose(px,py,largeur,evite,dt);
+      else{if(hana)vus.set('hana',hana);pose(parle.id,vus,dt,{ecran,largeur,hauteur,evite,lieu:rue});}
     }
     vus.clear();
   }
-  // Dans une pièce, interieurs.js décide qui parle. parole : {id, texte, x, haut}, ou rien. La même bulle, une à la fois.
+  // Dans une pièce, interieurs.js décide qui parle. parole : {id, qui, commerce, texte}, ou rien. gens : où est chacun.
   let pret=0;
-  function dedans({t,libre,parole,ecran,largeur,evite=[]}){
-    boite??=document.querySelector('#bulle');if(!boite)return;
+  function visageDe({qui,commerce,texte},gens){
+    const V=window.KoreaTetes,habit=gens.get(qui).habit;if(!V)return {};
+    return habit?V.passant(habit):qui==='commercant'?V.commercant(commerce):{...V.danseuse(qui),fort:/sept, huit/.test(texte)};
+  }
+  function dedans({t,libre,parole,gens,ecran,largeur,hauteur,evite,lieu}){
+    if(!prete())return;
     const dt=Math.max(0,t-avantT);avantT=t;prochaine=Math.max(prochaine,t+3);
-    const [px,py]=parole?ecran(parole.x,parole.haut):[],visible=libre&&parole&&px>-10&&px<largeur+10;
+    const px=parole?ecran(gens.get(parole.qui).x,0)[0]:0,visible=libre&&parole&&px>-10&&px<largeur+10;
     // Le temps que la bulle précédente s'efface, la suivante attend.
     if(parle&&(!visible||parle.id!==parole.id)){tait();pret=t+.24;}
     if(!visible||t<pret&&!parle)return;
-    if(!parle)ouvre(parole.id,parole.texte);
-    pose(px,py,largeur,evite,dt,true);
+    if(!parle)ouvre(parole.id,parole.texte,visageDe(parole,gens));
+    pose(parole.qui,gens,dt,{ecran,largeur,hauteur,evite,lieu});
   }
   window.KoreaPassants={phrases,texte,possibles,choisit,vu,suit,dedans,tait};
 })();

@@ -55,5 +55,5 @@
     const {hauteur:h,...forme}=window.KoreaStreetLife.souple(ctx,img,[0,0,l,img.naturalHeight,poses[pose][1]*l],hauteur*taille,corps);
     return window.KoreaStreetLife.figure(ctx,'service',0,x,pied,h,dir,0,0,{...lumiere,...forme});
   }
-  window.KoreaCommercants={gens,lieux,de,poses,resources,dessine,SERVICE};
+  window.KoreaCommercants={gens,lieux,de,poses,image,resources,dessine,SERVICE};
 })();

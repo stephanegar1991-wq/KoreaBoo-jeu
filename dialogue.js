@@ -285,5 +285,5 @@
     if(choix){choix.value=reglage.vitesse;choix.onchange=()=>{reglage.vitesse=choix.value;try{localStorage.setItem(cle,JSON.stringify(reglage));}catch{}};}
   }
 
-  window.KoreaDialogue={installe,dit,ferme,prepare,portrait,dessin,visage,devine,visages,personnages:Object.keys(fixes),avatars,tenuesTroupe,get actif(){return actif;}};
+  window.KoreaDialogue={installe,dit,ferme,prepare,portrait,dessin,visage,devine,couleur:nom=>fixes[nom]?.couleur,visages,personnages:Object.keys(fixes),avatars,tenuesTroupe,get actif(){return actif;}};
 })();
