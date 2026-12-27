@@ -494,7 +494,7 @@
     const beam=lighting(l,worldX,field);
     const size=w<=114&&h<=104?256:w<=232&&h<=210?512:768;
     if(!poseTiles.has(size))poseTiles.set(size,canvas(size,size).getContext('2d'));
-    const q=poseTiles.get(size),scale=Math.min(2,size/w,size/h);
+    const q=poseTiles.get(size),scale=Math.min(2,size/w,size/h);q.imageSmoothingQuality='medium';
     const W=Math.ceil(w*scale),H=Math.ceil(h*scale),left=x-w/2,top=y-h;
     q.clearRect(0,0,W,H);q.save();q.scale(scale,scale);q.translate(-left,-top);
     paint(q);q.restore();
@@ -543,7 +543,7 @@
     bodyTile??=canvas(1024,512).getContext('2d');
     const q=bodyTile;
     if(W>q.canvas.width||H>q.canvas.height){q.canvas.width=W;q.canvas.height=H;}
-    q.clearRect(0,0,W,H);q.drawImage(image,...box,0,0,W,H);
+    q.imageSmoothingQuality='medium';q.clearRect(0,0,W,H);q.drawImage(image,...box,0,0,W,H);
     q.save();q.globalCompositeOperation='source-atop';
     sheen(q,x-dir*width/2,x+dir*width/2,0,0,W,H);q.restore();
     c.drawImage(q.canvas,0,0,W,H,sx,top,sw,sh);
@@ -582,6 +582,9 @@
   // An alpha silhouette is projected around the planted foot. For rim light,
   // subtract a shifted copy from the original to isolate the illuminated edge.
   const cut=canvas(320,352),p=cut.getContext('2d');
+  // Même lissage que la rue (resize, dans game.js). Un dessin demandé avec deux lissages différents dans la même image
+  // est décodé à nouveau à chaque fois par le navigateur : 90 ms par personnage, et le jeu tombe à 4 images par seconde.
+  p.imageSmoothingQuality='medium';
   // glow: 0 for everyone, up to 1 for Hana at night. A second, softer edge then closes her outline.
   function silhouette(c,src,crop,x,foot,w,h,pivot,dir,tilt,lift,l,onGround=true,local=null,glow=0){
     if(!l||h<24||h>410||foot>1230||foot<540)return;
