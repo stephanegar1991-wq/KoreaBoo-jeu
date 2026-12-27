@@ -1,6 +1,7 @@
 // Coordinates on the 540 x 180 room survey. The floor starts below the
 // last solid object. The second value is the clerk's foot line. A third
 // value places the counter lip in front of the clerk, in the same grid.
+// Sodam's corridor and Hana's room keep this height but have their own width.
 window.RoomDepth=(()=>{
   'use strict';
   const rooms={
@@ -8,7 +9,7 @@ window.RoomDepth=(()=>{
     restaurant:[119,131],market:[122,118,84],karaoke:[112,131],
     arcade:[124,134],photo:[112,130],stationery:[131,138],flowers:[126,136],
     furniture:[146,150],apartments:[134,129,91],realty:[136,141],
-    'local-market':[149,143,101],gym:[145,149],gosiwon:[140,136,97],
+    'local-market':[149,143,101],gym:[145,149],gosiwon:[138,129,86.5],chambre:[154,150],
     pets:[131,128,86],'local-restaurant':[138,144],villa:[137,143],
     house:[138,145],club:[147,150],respawn:[139,145],kverse:[145,149]
   };
@@ -16,7 +17,7 @@ window.RoomDepth=(()=>{
   // Effective standing height at the rear line in the additional rooms,
   // measured from a nearby door, counter or chair instead of the viewport.
   const statures={furniture:84,apartments:83,realty:84,'local-market':88,
-    gym:85,gosiwon:86,pets:84,'local-restaurant':88,villa:86,house:85,
+    gym:85,gosiwon:85.2,chambre:93.9,pets:84,'local-restaurant':88,villa:86,house:85,
     club:83,respawn:87,kverse:89};
   function height(id,y,h){
     const [seam]=rooms[id],size=statures[id],eye=seam-size*1.03;
@@ -68,7 +69,6 @@ window.RoomDepth=(()=>{
     realty:[255,89,30,40,'M256 129L258 96Q258 89 265 90H278Q282 90 282 96L284 129Z'],
     'local-market':[276,99,77,47,'M276 146V115H280V106L284 102L290 103L293 100L298 104L304 100L314 103L320 100L325 106L330 105L331 100L336 106L341 104L346 107L350 104L353 117V146Z'],
     gym:[122,92,82,44,'M122 136V98Q125 91 131 96Q136 91 142 96Q147 91 152 96Q157 91 163 96Q168 91 173 96Q178 91 183 96Q188 91 194 96Q200 91 204 98V136Z'],
-    gosiwon:[281,85,36,54,'M291 139V117L282 104L287 102L285 96L292 98L295 88L301 95L306 90L309 97L315 96L311 104L316 107L306 117V139Z'],
     pets:[116,14,100,66,'M116 80V36H119Q124 30 130 36H135Q141 29 150 36H159Q169 27 180 36H189Q201 28 211 36H216V80Z'],
     'local-restaurant':[79,90,25,42,'M84 132L80 96Q80 91 83 92H96L102 132Z'],
     villa:[403,89,47,45,'M404 134V108Q403 104 412 103L416 92Q429 89 446 92L445 103Q451 103 449 108V134Z'],
@@ -81,7 +81,7 @@ window.RoomDepth=(()=>{
   // audience side of the walking lane, away from doors and action markers.
   const near={
     furniture:[483,153,75],apartments:[502,144,92],realty:[37,154,58],
-    'local-market':[31,151,61],gym:[471,154,60],gosiwon:[476,144,82],
+    'local-market':[31,151,61],gym:[471,154,60],
     pets:[473,151,58],'local-restaurant':[41,148,70],villa:[44,153,65],
     house:[475,161,28],club:[476,155,47],respawn:[31,144,83],kverse:[481,144,72]
   };

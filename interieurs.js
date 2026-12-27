@@ -59,7 +59,7 @@
     apartments:{monde:[1,1],rayons:[.17,.56,.74],clients:[['J’ai du courrier ?','Une carte postale ! Quelle chance.'],['L’ascenseur est réparé ?','Depuis ce matin. Croisons les doigts.']]},
     realty:{monde:[1,0],rayons:[.2,.29,.36,.5],clients:[['Vous avez quelque chose avec un balcon ?','Petit, mais plein sud.'],['C’est loin du métro ?','Quatre minutes. Trois en courant.']]},
     'local-market':{monde:[2,1],rayons:[.16,.26,.4,.55,.67],clients:[['Il reste du lait à la banane ?','Un seul ! Dépêchez-vous.'],['Un sachet, s’il vous plaît.','Tout de suite !'],['C’est ouvert toute la nuit ?','Oui. Et moi aussi, hélas.']]},
-    gosiwon:{monde:[1,1],rayons:[.42,.56,.7],clients:[['Il y a encore de l’eau chaude ?','Oui, mais faites vite !'],['Je sors ! Je rentrerai tard.','La lampe du couloir restera allumée.']]},
+    gosiwon:{monde:[1,1],rayons:[.294,.41,.7,.9],clients:[['Il y a encore de l’eau chaude ?','Oui, mais faites vite !'],['Je sors ! Je rentrerai tard.','La lampe du couloir restera allumée.']]},
     pets:{monde:[1,0],rayons:[.18,.31,.44,.55],clients:[['Mon chat ne mange plus que le bleu…','Il a bon goût.'],['Il mord, le petit gris ?','Seulement les lacets.']]},
     'local-restaurant':{monde:[1,2],rayons:[.2,.55,.72,.82],clients:[['La même soupe que d’habitude !','Avec un couvercle bien fermé.'],['Je peux en emporter ?','Pour vous, toujours.'],['C’était comme chez ma grand-mère.','Alors revenez dimanche !']]},
     kverse:{monde:[2,1],rayons:[.15,.29,.43,.76,.86],clients:[['L’album est sorti ?','Ce matin. Il en reste trois.'],['Vous auriez la carte de… non, rien.','Deuxième tiroir. Je ne dirai rien.']]},
@@ -143,6 +143,8 @@
     hasard=o.hasard||Math.random;
     const lieu=o.lieu,troupeIci=lieu==='arcade';
     ici={...o,moment:o.moment||{},t:0,parole:null,file:[],places:new Map(),pas:new Map(),clients:[],service:null,suivant:entre2(3,9),accueil:null,regard:{fin:0,dir:1,tete:0,penche:0}};
+    // Dans sa chambre, Hana est seule.
+    if(!troupeIci&&!o.qui)return;
     const versPorte=o.sortie<o.staff?-1:1;
     if(troupeIci){
       ici.troupe=o.danseuses.map((d,i)=>({...acteur(1,0,i*1.7),nom:d.name,x:d.x*o.largeur,force:0}));
@@ -354,7 +356,7 @@
       else if(!a.dit&&a.t>.42){a.dit=true;a.fin=a.t+dire(ici.troupe?ici.troupe[a.qui].nom:'commercant',a.texte);}
       else if(a.dit&&a.t>a.fin)ici.accueil=null;
     }
-    if(ici.troupe)ticTroupe(dt,s);else{ticClients(dt,s);ticCommercant(dt,s);}
+    if(ici.troupe)ticTroupe(dt,s);else if(ici.clerk){ticClients(dt,s);ticCommercant(dt,s);}
   }
   // Hana salue quelqu'un en arrivant : un signe de tête en retour. En partant : une petite révérence.
   const qui=nom=>ici?.troupe?ici.troupe.find(a=>a.nom===nom):ici?.clerk;

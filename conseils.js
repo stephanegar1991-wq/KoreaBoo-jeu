@@ -19,6 +19,8 @@
       si:s=>!s.dehors&&!s.fait('cafe'),fini:s=>s.conversations>0||s.dehors},
     {id:'fatigue',titre:'Hana est fatiguée',texte:'Un repas rend deux éclairs, un encas un seul, une bonne nuit deux. En attendant, les missions principales restent possibles.',cible:'#etatHana',presse:true,
       si:s=>s.eclairs===0&&!s.fini},
+    {id:'chambre',titre:'Rentrer dormir',texte:'La journée est finie. À Sodam Residence, au bout du couloir, la porte 104 mène à la chambre de Hana. Son lit l’attend.',cible:'#missionTracker',presse:true,dehors:true,
+      si:s=>s.repos&&!s.fini},
     {id:'aide',titre:s=>s.inseparables.length>1?'Tes amies vont t’aider à danser':s.inseparables[0]+' va t’aider à danser',
       texte:s=>(s.inseparables.length>1?'Chacune aide à sa façon.':C.aides[s.inseparables[0]])+' Avant chaque danse, tu choisis deux amies.',generique:'À cinq cœurs, une amie peut t’aider pendant une danse. Tu en choisis deux avant de commencer.',generiqueTitre:'L’aide des amies',cible:'#mapButton',presse:true,
       si:s=>s.inseparables.length>0},

@@ -6,7 +6,7 @@ window.Venues=(()=>{
     realty:['Daon Realty','Jiyoon','Agente immobilière','Les studios près de la résidence se libèrent souvent à la rentrée.',.71],
     market:['Haru Mart','Jisoo','Caissière','On vient de recevoir des boissons au yuzu.',.87],
     gym:['Core Fit','Taeho','Coach','Pense à bien t’échauffer avant de monter sur les tapis.',.279],
-    gosiwon:['Sodam Residence','Minseo','Responsable du goshiwon','Le couloir dessert les chambres. La petite cuisine est commune.',.22,.484],
+    gosiwon:['Sodam Residence','Minseo','Responsable du goshiwon','Le couloir dessert les chambres. La petite cuisine est commune.',134/796,418/796],
     pets:['Paw Prints','Jiho','Soigneur','Tu as vu le chat près du jardin ? Je lui laisse toujours de l’eau dehors.',.72],
     restaurant:['Jeongdam Table','Eunji','Restauratrice','Installe-toi. Le bouillon mijote depuis ce matin.',.34],
     villa:['Villa en briques','M. Baek','Habitant','Bienvenue dans notre maison. La lumière est très douce ici, en fin de journée.',.65],
@@ -16,10 +16,10 @@ window.Venues=(()=>{
     respawn:['RESPAWN','Hyun','Gérant du PC Bang','Les habitués se retrouvent ici pour jouer en équipe après les cours.',.31]
   };
   function create(id,x,street,ko){
-    // n : où se tient l'habitant. lit : la porte de la chambre où Hana se repose.
-    const [name,person,role,line,n,lit]=data[id];
-    return {id,name,ko,street,world:x,custom:true,spots:[lit,0,0,n],
-      room:{npc:{name:person,role,line},props:lit?[{name:'Se reposer',type:'lit'}]:[]}};
+    // n : où se tient l'habitant. porte : celle de la chambre de Hana, dans le couloir de Sodam.
+    const [name,person,role,line,n,porte]=data[id];
+    return {id,name,ko,street,world:x,custom:true,spots:[porte,0,0,n],
+      room:{npc:{name:person,role,line},props:porte?[{name:'Chambre 104',verbe:'Entrer',type:'porte',marker:.4}]:[]}};
   }
   // Ces deux pièces ont leur propre dessin de nuit : le soleil est peint sur leurs murs et leur sol.
   const nocturnes=['villa','house'],soirs=new Map();
@@ -53,13 +53,18 @@ window.Venues=(()=>{
   function rig(hue,polish,lights,glass=[],small=[]){
     return {grid:384,hue,sky:'#afdcff',polish,lights,glass,small};
   }
+  // Sodam est plus long que les autres pièces, la chambre plus courte : même échelle, sources prises dans sodam.js.
+  function sodam(id,hue,polish){
+    const {large,lampes,fonds,vitre}=window.KoreaSodam.lieux[id],k=384/540,cadre=([x,y,X,Y])=>[x*k,y*k,X*k,Y*k];
+    return {...rig(hue,polish,lampes.map(([x,y,,couleur])=>[x*k,y*k,14,couleur]),[vitre,...fonds.map(f=>f.vitre)].filter(Boolean).map(cadre)),grid:large*k};
+  }
   const rigs={
     furniture:rig('#ffc784',.087,[[86,54,13],[154,40,13],[164,27,19],[291,52,14],[339,74,10],[375,35,13]],[],[[262,20,282,55,280,37,13.4]]),
     apartments:rig('#ffe1ac',.146,[[21,6,16],[76,6,19],[136,25,11],[150,32,12],[324,6,15],[363,6,14]],[[183,5,265,89]]),
     realty:rig('#fff2cd',.126,[[205,15,34],[315,15,32]],[[39,4,152,93]]),
     'local-market':rig('#ebfaff',.16,[[27,4,27],[136,4,27],[235,4,27],[327,30,15,'#ffb078'],[370,30,15,'#ffb078']]),
     gym:rig('#c5e1ff',.061,[[73,24,17],[131,24,15],[166,24,14]],[[198,16,384,78],[137,36,190,75]]),
-    gosiwon:rig('#ffe0af',.103,[[50,11,17],[161,11,17],[263,11,17],[365,11,17],[49,56,10],[144,34,11],[202,34,11],[259,34,11],[323,34,11]],[[346,28,380,83]]),
+    gosiwon:sodam('gosiwon','#ffe0af',.103),chambre:sodam('chambre','#ffd9a0',.075),
     pets:rig('#ffe6ae',.095,[[162,6,16],[241,6,16],[277,17,14],[324,17,14]],[],[[10,22,33,56]]),
     'local-restaurant':rig('#ff9a54',.126,[[65,10,19],[143,10,19],[224,10,19],[303,30,14,'#ffdb93'],[350,30,14,'#ffdb93']],[[7,27,31,76]]),
     villa:rig('#ffc17a',.106,[[240,76,21,'#ff8b38'],[93,56,12]],[[78,0,184,91],[11,22,34,61]]),
@@ -128,6 +133,7 @@ window.Venues=(()=>{
   }
   function lighting(id,...args){return ShopInteriors.field(rigs[id],...args);}
   function paint(c,shop,w,h,t,l,cam,view,lens){
+    if(KoreaSodam.est(shop.id)){KoreaSodam.peint(c,shop,w,h,t,l,cam,view,lens);return;}
     const id=shop.id,a=rigs[id],club=id==='club',screens=id==='respawn';
     const {shaft,halo}=HongdaeWeather;
     const night=shop.nuit?.naturalWidth?0:l.night,cover=l.over*(shop.nuit?.naturalWidth?1-l.night:1);
@@ -188,7 +194,7 @@ window.Venues=(()=>{
   }
   function previewMask(shop){
     const rig=rigs[shop.id];
-    return rig.glass.length?glazing(shop,rig,true):null;
+    return rig.glass.length&&!KoreaSodam.est(shop.id)?glazing(shop,rig,true):null;
   }
   return {create,load,nuits,paint,lighting,previewMask};
 })();
