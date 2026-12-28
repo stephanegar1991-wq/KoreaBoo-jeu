@@ -583,14 +583,14 @@
   }
   // La rue industrielle, piétonne : un vélo, une trottinette ou un skate qui passe, le club derrière sa grande porte, les tables du gril et de la tente, une clim, des moineaux.
   function forge(x,time,l,jour,pres,cars,traffic,transport){
-    const R=window.KoreaIndustrielle,ici=(u,r)=>pres(R.monde(u),r),pan=u=>cote(R.monde(u)-x),{club,pig,tente,seven,lapin,escalier}=R.lieu;
+    const R=window.KoreaIndustrielle,ici=(u,r)=>pres(R.monde(u),r),pan=u=>cote(R.monde(u)-x),{club,pig,tente,seven,lapin,fin}=R.lieu;
     rue({x,l,cars,traffic,transport});
     // Le club n'ouvre que le soir : la salle s'entend par la porte.
     const porte=club.x+9.7;if(l.day+l.morning<.35)lit('lounge',ici(porte,520)*.5,{id:'club',filtre:'lowpass',hz:620,pan:pan(porte),lisse:.4});
-    const tables=ici(pig.x+2.6,420)+.8*ici(tente.x+3.6,380);
-    lit('resto',tables*.55*(1-l.late*.9)*(1-l.wet*.5),{pan:pan(x<R.monde(tente.x+7)?tente.x+3.6:pig.x+2.6),filtre:'lowpass',hz:3000});
+    const tables=ici(pig.x+3.8,440)+.8*ici(tente.x+3.6,380);
+    lit('resto',tables*.55*(1-l.late*.9)*(1-l.wet*.5),{pan:pan(x<R.monde(tente.x+7)?tente.x+3.6:pig.x+3.8),filtre:'lowpass',hz:3000});
     lit('clim',ici(seven.x+5.4,230)*.42,{pan:pan(seven.x+5.4)});
-    const nid=Math.floor(time/6.3),arbres=[lapin.x+1,escalier.x+1.7,R.lieu.entree.x+5.3,R.lieu.jardin.x+2];
+    const nid=Math.floor(time/6.3),arbres=[lapin.x+1,fin.x+1.3,R.lieu.entree.x+5.3,R.lieu.jardin.x+2];
     if(nid!==dernierNid){
       dernierNid=nid;const u=arbres[nid%4],v=(l.day+.7*l.morning)*(1-l.wet)*ici(u,820);
       if(v>.12&&Math.random()<.6)for(let i=0;i<2;i++)joue('moineau',{x:R.monde(u),vol:.55*v,delai:i*(.17+Math.random()*.1)});
