@@ -83,9 +83,12 @@
     text(main?'주택가':'홍대',70,-140,12,'#42382e',43);
     text(main?'RESID.':'HONGDAE',70,-128,8,'#243246',46);
     for(let i=0;i<5;i++)box(50,-118+i*6,39-i%2*13,1.8,'#778581');
-    for(const i of [-78,5])box(i,-62,9,62,grad(i,0,i+9,0,...metal),2);
-    for(let i=0;i<3;i++)box(-94,-86+i*12,124,10,vertical(-86+i*12,10,'#e0b07c','#995734','#573326'),2,'#553b2f');
-    box(-96,-49,128,10,vertical(-49,10,'#f7cf91','#975433','#422d26'),2,'#453532');
+    // Dans la grande rue, on s'assoit sur le banc rouge de la place, posé sous l'abri : il n'en faut pas un deuxième.
+    if(!main){
+      for(const i of [-78,5])box(i,-62,9,62,grad(i,0,i+9,0,...metal),2);
+      for(let i=0;i<3;i++)box(-94,-86+i*12,124,10,vertical(-86+i*12,10,'#e0b07c','#995734','#573326'),2,'#553b2f');
+      box(-96,-49,128,10,vertical(-49,10,'#f7cf91','#975433','#422d26'),2,'#453532');
+    }
     box(113,-244,38,61,'#fff0c8',8,'#283840',3);
     box(116,-241,32,34,'#245896',5);
     text('01',132,-225,19,'#fff8e6',28);

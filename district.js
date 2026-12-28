@@ -346,7 +346,7 @@
     const {enqueue,figure}=window.KoreaStreetLife;
     window.KoreaPetiteScene.suit(t,light,{jour,fete:!!window.KoreaFete?.etat().soir,camera,vue:view});
     c.save();
-    const stopX=window.HongdaeBus?.stops.street.x??11186;
+    const stopX=window.HongdaeBus?.stops.street.x??4880;
     const signs=Object.values(window.KoreaSigns?.byId||{}).map(({panel,rect,color})=>[(panel+rect[0]+rect[2]/2)*3240,color,rect[2]*3240*.33]);
     for(const [x,hue,span=0] of [...signs,[10042,'#12f9ff'],[10316,'#ffab49'],[10590,'#12f9ff'],[stopX,'#83deff'],[11970,'#ffc052'],[12500,'#67e2e4'],[13320,'#53dfbd']]){
       registerLight(x,hue,.018+light.night*.092+light.wet*.021,span?208:305,false,span);
@@ -387,10 +387,12 @@
     banners(c,camera,view,t,light,glow);
     if(visible(stopX,310)){
       window.BusArt?.stop(c,stopX,852,light.night,true);
-      for(const [i,x] of [[4,stopX+240],[5,stopX+176]]){
+      // Ils bavardent debout, entre le banc et le lampadaire, sans cacher l'horaire. S'il pleut, ils se mettent sous l'abri.
+      const abri=window.KoreaStreetLife.present('stop-abri',light.wet>.3);
+      for(const [i,x,sens] of abri?[[4,stopX-83,-1],[5,stopX+88,1]]:[[4,stopX+215,1],[5,stopX+139,-1]]){
         if(!window.KoreaStreetLife.present('stop-'+i,i===4||light.late<.55))continue;
-        const y=i===4?856:860;
-        enqueue(y,()=>figure(c,'waiting',i*2+Number(sin(t*1.6+i)>.2),x,y,i===4?181:194,i===4?-1:1,sin(t*1.9+i)*.012));
+        const y=abri?870:i===4?888:882;
+        enqueue(y,()=>figure(c,'waiting',i*2+Number(sin(t*1.6+i)>.2),x,y,(i===4?186:198)*(abri?.985:1),sens,sin(t*1.9+i)*.012));
       }
     }
     const courier=window.KoreaCourier;

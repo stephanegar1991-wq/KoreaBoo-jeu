@@ -637,29 +637,28 @@
   }
 
   // Guests retain their identity across the change of slot, including at the loop boundary.
-  const interval=7.6, spacing=94, first=61;
-  function admission(time,slot){
-    const cycle=Math.floor(time/interval),t=time-cycle*interval;
+  // Les nouveaux arrivent à pied du métro et du parc. plus : combien de tours avant leur arrivée dans la file.
+  const interval=7.6, spacing=94, first=61, arrivee=7.28, pas=150, ralenti=.66;
+  function admission(time,slot,plus=0){
+    const cycle=Math.floor(time/interval)+plus,t=time-cycle*interval;
     const id=(cycle+slot)%6;
     const approach=ease((t-.35)/.8),enter=ease((t-3.54)/1.44);
     const step=ease((t-4.1-slot*.37)/1.14);
     const start=first+spacing*slot;
     const progress=slot===0?44*approach+31*enter:slot===4?0:spacing*step;
-    // Every fourth arrival waits for a friend behind the timetable.
+    // Every fourth arrival walks in with a friend, side by side in the same step.
     // The vacant slot rolls forward with the rest of the line.
     const pair=cycle%4===1;
     if(slot===4 && cycle%4===0)return null;
     const arriving=slot===4 || (slot===3 && pair);
-    const delay=pair && slot===4?.42:0;
-    const arrival=unit((t-3.32-delay)/(3.96-delay));
-    // Walk in from beyond the right edge, then brake over the last half second.
-    const arrivalStep=arrival<.84?arrival/.92:1-(1-arrival)**2/.2944;
-    const origin=875+(pair&&slot===4?spacing:0);
-    const x=arriving?origin-(origin-start+spacing)*arrivalStep:start-progress;
+    if(plus&&!arriving)return null;
+    // Un pas régulier depuis le bout de la rue, puis un court freinage derrière le dernier de la file.
+    const reste=Math.max(0,arrivee-t),chemin=reste<ralenti?pas*reste*reste/(2*ralenti):pas*(reste-ralenti/2);
+    const x=arriving?start-spacing+chemin:start-progress;
     const depth=slot===0?enter:0;
     const moving=slot===0?(approach>0&&approach<1)||(enter>0&&enter<1)
-      :arriving?arrival>0&&arrival<1:step>0&&step<1;
-    return {id,x,depth,moving,arriving,distance:arriving?origin-x:progress+depth*92};
+      :arriving?reste>0:step>0&&step<1;
+    return {id,x,depth,moving,arriving,distance:arriving?-x:progress+depth*92};
   }
 
   function velvet(ctx,x,y){
@@ -739,42 +738,46 @@
 
   function drawNightclub(ctx,left,width,h,time,camera,view){
     const x=left+width*extension*.46;
-    if(!ready(nightclub)||x<camera-h||x>camera+view+h)return;
-    const size=h*.69,foot=h*.803,t=clock(time),phase=t%interval;
-    drawProp(ctx,nightclub,x,foot,size);
-    const k=size/1254;
-    ctx.drawImage(upperWall(),x-425*k,foot-size+269*k,894*k,319*k);
-    if(climate){
-      const w=size*nightclub.naturalWidth/nightclub.naturalHeight;
-      weather()?.roof(ctx,'club',nightclub,x-w/2,foot-size,w,size,climate);
+    if(!ready(nightclub)||x>camera+view+h)return;
+    // Ceux qui viennent faire la queue se voient jusqu'au bout de la rue, même quand le club est hors de l'écran.
+    const size=h*.69,foot=h*.803,t=clock(time),phase=t%interval,proche=x>=camera-h;
+    if(proche){
+      drawProp(ctx,nightclub,x,foot,size);
+      const k=size/1254;
+      ctx.drawImage(upperWall(),x-425*k,foot-size+269*k,894*k,319*k);
+      if(climate){
+        const w=size*nightclub.naturalWidth/nightclub.naturalHeight;
+        weather()?.roof(ctx,'club',nightclub,x-w/2,foot-size,w,size,climate);
+      }
+      if(climate)StreetGlass.clubDepth(ctx,x,foot-size,size,camera,view,climate,nightclub);
+      clubLights(ctx,x,foot,size,t);
     }
-    if(climate)StreetGlass.clubDepth(ctx,x,foot-size,size,camera,view,climate,nightclub);
-    clubLights(ctx,x,foot,size,t);
     // The club opens at sunset: nobody queues in broad daylight.
     if(!present('club-queue',!climate||climate.day+climate.morning<.35))return;
     const pose=phase<.52?0:phase<1.17?1:phase<2.1?2:phase<3.36?3:phase<4.46?4:phase<5.9?5:0;
-    enqueue(foot+5,()=>figure(ctx,'security',pose,x-82,foot+5,h*.196,1,.009*Math.sin(t*2)));
-    for(let slot=0;slot<=4;slot++){
-      const guest=admission(t,slot);
+    if(proche)enqueue(foot+5,()=>figure(ctx,'security',pose,x-82,foot+5,h*.196,1,.009*Math.sin(t*2)));
+    for(let plus=0;plus<=3;plus++)for(let slot=plus?3:0;slot<=4;slot++){
+      const guest=admission(t,slot,plus);
       if(!guest)continue;
-      const {id,x:dx,depth,moving,distance,arriving}=guest;
-      const y=foot+3+id%2*5-depth*41, height=adultAt(h,y)*[.98,1.02,.99,1.03,.96,1.01][id]*(1-depth*.2);
-      if(depth===1||x+dx>camera+view+90)continue;
+      const {id,x:dx,depth,moving,arriving}=guest;
+      if(depth===1||x+dx>camera+view+90||x+dx<camera-90||arriving&&moving&&motion.matches)continue;
+      // Il marche avec les passants, au bord du trottoir, puis se range contre la façade en rejoignant la file.
+      const large=ease((dx-430)/230),file=foot+3+id%2*5-depth*41,voie=918+id%3*5,seul=dx>520;
+      const libre=large&&window.KoreaTrottinette?.ecarte('street',x+dx,voie)||voie;
+      const y=file+large*((large&&window.KoreaCourier?.pass('club'+id,x+dx,libre,-pas).y||libre)-file);
+      const height=adultAt(h,y)*[.98,1.02,.99,1.03,.96,1.01][id]*(1-depth*.2);
       enqueue(y,()=>{
         ctx.save();
         if(depth>.51){
           ctx.beginPath();ctx.rect(x-53,foot-250,106*(1-ease((depth-.51)/.49)),265);ctx.clip();
         }
-        if(arriving&&window.HongdaeDistrict){
-          // New visitors step out from behind the bus-stop timetable.
-          ctx.beginPath();ctx.rect(x-80,foot-300,828,350);ctx.clip();
-        }
         const cover=(id===0||id===2)&&dx>50?shelter(id+1,ease((dx-50)/82)):null;
         // From profile while walking to the relaxed waiting pose, through a half turn.
         // The last two have no waiting drawing in the same clothes: they simply stand still.
         const v=vire('file'+id,!moving&&id<guests.length);
-        window.KoreaPassants?.vu('file'+id,x+dx,y,height,{key:guests[id]||['sage','coat'][id-4]});
-        if(!v.pose)marcheur(ctx,'file'+id,guests[id]||['sage','coat'][id-4],x+dx,y,height,-1,cover,{sol:dx+(depth*46),bouge:arriving,profil:v.profil});
+        // Il ne parle de la file qu'une fois arrivé dedans.
+        if(!seul)window.KoreaPassants?.vu('file'+id,x+dx,y,height,{key:guests[id]||['sage','coat'][id-4]});
+        if(!v.pose)marcheur(ctx,'file'+id,guests[id]||['sage','coat'][id-4],x+dx,y,height,-1,cover,{sol:dx+(depth*46),bouge:arriving,profil:v.profil,muet:seul});
         else{
           // The phone and the umbrella use the same hand.
           const gesture=!moving&&!cover&&(slot===0?phase>1.1&&phase<3.41:Math.sin(t*1.38+id*4.3)>.32);
@@ -783,7 +786,7 @@
         ctx.restore();
       });
     }
-    enqueue(foot+16,()=>velvet(ctx,x+27,foot+16));
+    if(proche)enqueue(foot+16,()=>velvet(ctx,x+27,foot+16));
   }
 
   // Coordinates follow the same panes as StreetGlass, in facade pixels.
@@ -969,8 +972,8 @@
   }
   // Tout ce qui roule, cycliste compris : dans la voie du bus, chacun attend son tour.
   function circulation(time,world){
-    const cars=[],velo=deuxRoues(time,world);
-    if(velo&&!velo.motor)cars.push({...velo,velo:true,dir:-1,route:'velo',demi:65});
+    const cars=[],velo=deuxRoues(time,world,false);
+    if(velo)cars.push({...velo,velo:true,dir:-1,route:'velo',demi:65});
     for(const [start,dir,rate,a,b] of routes){
       const lap=Math.floor((time-start)/96);
       const age=time-start-lap*96;
@@ -978,7 +981,8 @@
         const kind=lap%2?b:a;
         const half=dimensions[kind].length*placement(kind,dir).px/2;
         const car=window.HongdaeDistrict.travel(time,start+lap*96,dir,rate,world,800,half);
-        if(car.distance<=world+1600)cars.push({kind,dir,route:start,...car,speed:car.speed*(weather()?.trafficRate()??1)});
+        // Une voiture retardée derrière le bus reste dans la rue jusqu'à ce qu'elle en sorte vraiment.
+        if(dir<0||car.distance<=world+1600)cars.push({kind,dir,route:start,...car,speed:car.speed*(weather()?.trafficRate()??1)});
         continue;
       }
       // Integrate small variations in cruising speed; distance is continuous.
@@ -988,7 +992,7 @@
       const x=dir>0?distance-800:world+800-distance;
       cars.push({kind,x,dir,distance,speed:rate+19.84*Math.cos(age*.64+start)});
     }
-    return window.HongdaeBus?.queue('street',cars,time,window.KoreaCourier?.passages?.(time))??cars;
+    return (window.HongdaeBus?.queue('street',cars,time,window.KoreaCourier?.passages?.(time))??cars).filter(car=>car.dir>0||car.x>-800);
   }
   function shine(ctx,x,y,w,h,rgb,amount){
     ctx.save();ctx.translate(x,y);ctx.scale(w,h);
@@ -1085,24 +1089,31 @@
   // ~117 units per metre. Alternate one crossing and a quiet stretch.
   function traffic(time,world){
     if(motion.matches)return null;
-    time=weather()?.trafficTime(time)??time;
-    const rider=deuxRoues(time,world);
-    return rider&&!rider.motor?circulation(time,world).find(car=>car.velo)??rider:rider;
+    return rouleurs(time,world)[0]??null;
   }
-  function deuxRoues(time,world){
-    const lap=Math.floor(time/48),motor=lap%2===0;
+  const rouleurs=(time,world)=>motion.matches?[]:cyclistes(weather()?.trafficTime(time)??time,world);
+  // Le scooter à droite de la ligne, le vélo derrière le bus : parfois les deux, chacun dans sa voie.
+  function cyclistes(time,world){
+    return [deuxRoues(time,world,true),circulation(time,world).find(car=>car.velo)].filter(Boolean);
+  }
+  // Chacun passe toutes les 96 secondes. Retardé, il reste dans la rue jusqu'à ce qu'il en sorte vraiment.
+  function deuxRoues(time,world,motor){
     if(window.HongdaeDistrict&&world>window.HongdaeDistrict.crossing+640){
-      const rider=window.HongdaeDistrict.travel(time,lap*48+2,motor?1:-1,motor?423:399,world,240,motor?105:65);
-      return rider.distance<0||rider.distance>world+480?null:{motor,...rider,speed:rider.speed*(weather()?.trafficRate()??1)};
+      const lap=Math.floor((time-(motor?0:48))/96);if(lap<0)return null;
+      const rider=window.HongdaeDistrict.travel(time,lap*96+(motor?2:50),motor?1:-1,motor?423:399,world,240,motor?105:65);
+      return rider.distance<0||motor&&rider.distance>world+480?null:{motor,...rider,speed:rider.speed*(weather()?.trafficRate()??1)};
     }
+    if(Math.floor(time/48)%2===(motor?1:0))return null;
     const distance=(time%48-(motor?4:7))*(motor?368:302);
     if(distance<0||distance>world+480)return null;
     return {motor,x:motor?distance-240:world+240-distance,distance};
   }
   function road(ctx,t,world,h,camera,view){
     carsOnRoad(ctx,t,world,h,camera,view);
-    const rider=traffic(t,world);
-    if(!rider||!ready(riders)||rider.x<camera-175||rider.x>camera+view+175)return;
+    if(ready(riders))for(const rider of rouleurs(t,world))
+      if(rider.x>=camera-175&&rider.x<=camera+view+175)deuxRouesSurRoute(ctx,rider,t);
+  }
+  function deuxRouesSurRoute(ctx,rider,t){
     const {x,motor,distance}=rider,row=laneOf(motor?1:-1),foot=row.center;
     enqueue(foot,()=>{
       const height=metres*row.scale*(motor ? 1.60 : 1.86),w=height*(motor?1.026:.618);
@@ -1216,7 +1227,7 @@
         // Chacun garde son numéro, même quand un autre est hors de l'écran : sa marche et sa bulle le suivent.
         paths.push(p.x>camera-310&&p.x<camera+view+310&&present('promeneur'+i,!!climate&&S.sort(climate))?p:null);
       });
-      const stopX=window.HongdaeBus?.stops.street.x??11186;
+      const stopX=window.HongdaeBus?.stops.street.x??4880;
       for(let i=0;i<paths.length;i++){
         if(!paths[i])continue;
         const {key,dir,speed,distance,weight,x:raw,tenue:look}=paths[i];
@@ -1275,7 +1286,7 @@
   // Une tenue du soir n'a que la première pose : le visage vient alors de celle-ci.
   const dessin=(key,image)=>{const poses=atlas[key],debout=poses?.[2];return poses&&ready(sheets[key])?{source:image||texture(key),boite:debout&&!(image&&image.width<debout[0]+debout[2])?debout:poses[0]}:null;};
   window.KoreaStreetLife={ people, dessin, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)),terrace,photographer],
-    backstreet, photoRoute, admission, traffic, vehicles, figure, roadLayout, dimensions, placement,
+    backstreet, photoRoute, admission, traffic, rouleurs, vehicles, figure, roadLayout, dimensions, placement,
     beginFrame, present, enqueue, parked, walk, marcheur, souple, vire, stand, groove, repete, automobile, riders,
     drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook, tenue,
     adultHeight, extraStreet:() => ready(nightclub) ? extension+(window.HongdaeDistrict?.extra||0) : 0 };

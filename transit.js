@@ -1,6 +1,7 @@
 // Service 01. The game clock pauses with menus and loading screens.
 window.HongdaeBus=(()=>{
-  const stops={street:{x:11186,to:'residential',label:'Rue résidentielle'},residential:{x:5238,to:'street',label:'Hongdae'}};
+  // Dans la grande rue, l'arrêt est sur la place au cerisier, à côté du Dream Dance Studio : le banc rouge est sous l'abri.
+  const stops={street:{x:4880,to:'residential',label:'Rue résidentielle'},residential:{x:5238,to:'street',label:'Hongdae'}};
   // A single stop coordinate drives shelter, boarding zone and front door.
   const sat=v=>Math.min(1,Math.max(0,v)),ease=v=>sat(v)**2*(3-2*sat(v));
   // Keep the 9.67 m envelope in the far lane. The mirror, door and
@@ -10,6 +11,10 @@ window.HongdaeBus=(()=>{
   const body={front:321*px,rear:1831*px,height:319*scale,scale,px};
   let elapsed=1,ride=null,previous='',delayed=false,clock=0,sway=0;
   let run=0,returning=false,exitClock=0;
+  // Un tour dure 52 secondes. À la 32e, le bus est loin après le bout gauche de la rue : il repart de loin avant le bout droit.
+  const TOUR=52,LOIN=32;
+  // Sa vraie vitesse, freinages compris, et ses feux stop.
+  let reelle=null,appui=0;
   // The next service is chosen only at the offscreen wrap. Keep each
   // passenger and seat on both sides of the loading transition.
   function passengers(n){
@@ -28,15 +33,15 @@ window.HongdaeBus=(()=>{
   document.querySelector('.stage').append(label);
   function info(scene){
     const stop=stops[scene];if(!stop)return null;
-    const t=elapsed>40?elapsed-52:elapsed,delta=t<5?t-5:t>14?t-14:0;
+    const t=elapsed>LOIN?elapsed-TOUR:elapsed,delta=t<5?t-5:t>14?t-14:0;
     const d=Math.abs(delta);
-    const speed=Math.min(d,2)*244;
+    const speed=reelle??Math.min(d,2)*244;
     const travel=Math.sign(delta)*(d<2?122*d*d:488*(d-1));
     const open=ease((t-5.22)/.61)*(1-ease((t-13.11)/.66));
     const brake=ease((t-2.9)/1.2)*(1-ease((t-14)/.6));
     const control=ease((t-4.97)/.34)-ease((t-5.8)/.39)+ease((t-12.77)/.34)-ease((t-13.72)/.28);
     return {...stop,x:stop.x-travel,t,travel,speed,open,blink:t>=2.5&&t%1<.51&&t<15,
-      clock,sway,manifest,braking:brake,control};
+      clock,sway,manifest,braking:Math.max(brake,appui),control};
   }
   function nearby(scene,p){
     return stops[scene]&&p.onGround&&p.x+p.w/2>stops[scene].x-205&&p.x+p.w/2<stops[scene].x+139;
@@ -63,27 +68,37 @@ window.HongdaeBus=(()=>{
     }
     p.vx=p.vy=0;return true;
   };
-  state.cancel=()=>{ride=null;elapsed=10;sway=0};
+  state.cancel=()=>{ride=null;elapsed=10;sway=appui=reelle=0;allure=1;auFeu={}};
   Object.defineProperty(state,'cover',{get:()=>ride?.shade??1});
-  // A full bus needs four seconds to clear the zebra from rest.
-  function mustWait(scene,crossing,t){
-    if(crossing)return true;
-    if(scene!=='street')return false;
-    const signal=KoreaCrossing.lights(t);
-    return signal.red||signal.amber||((t+3)%32)>25.3;
+  // Le bus croise le passage piéton avant son arrêt. Il attend derrière la ligne quand le feu est rouge, ou quand il n'aurait
+  // pas le temps de dégager. Trop près pour freiner, il passe : Hana ne traverse qu'une fois la voie libre.
+  // Les voitures que le bus a retardées suivent la même règle. memo.feu se souvient qu'on a décidé de s'arrêter.
+  const LIGNE=232,CROISIERE=488;let auFeu={};
+  // plafond : la vitesse permise par le livreur, un peu plus loin.
+  function feu(memo,front,longueur,v,t,plafond,ligne=LIGNE){
+    const d=front-HongdaeDistrict.crossing-ligne;
+    if(d<-1){memo.feu=false;return Infinity;}
+    const {red,amber}=KoreaCrossing.lights(t),lent=Math.max(0,CROISIERE-v);
+    const degage=(longueur+2*ligne)/Math.max(60,Math.min(CROISIERE,plafond))+lent*lent/(586*CROISIERE);
+    const ferme=red||amber||d<900&&((t+3)%32+32)%32+d/Math.max(v,60)+degage>31.9;
+    if(!ferme)memo.feu=false;else memo.feu||=d>=v*v/800;
+    return memo.feu?Math.sqrt(660*Math.max(0,d)):Infinity;
   }
   state.clear=()=>{
-    const x=info('street').x-HongdaeDistrict.crossing;
-    return x>body.front+218||x< -body.rear-218;
+    const front=info('street').x-body.front-HongdaeDistrict.crossing;
+    // Un bus qui approche ne compte comme arrêté que s'il a décidé de freiner.
+    return front>218&&(front>720||!!auFeu.feu)||front+body.front+body.rear< -218;
   };
   // Le livreur coupe la voie pour rejoindre le trottoir : on le laisse passer. Chacun décide une seule
   // fois, assez tôt pour lever le pied sans piler. Rend la vitesse à ne pas dépasser.
   const passages={},decisions={};let allure=1;
-  function cede(choix,zones,t,front,longueur,v,delai=0){
+  // arrete : le bus est à son arrêt. Il choisit de nouveau à chaque instant, jusqu'à son départ.
+  function cede(choix,zones,t,front,longueur,v,delai=()=>0,arrete=false){
     let vitesse=Infinity;
     for(const z of zones){
-      if(t>=z.a||t<z.de-6)continue;
-      choix[z.id]??=front<=z.d||t+delai+(front+longueur-z.g)/Math.max(60,v)+.7<z.de;
+      if(t>=z.a||t<z.de-6||arrete&&z.g>=front+longueur)continue;
+      if(arrete)delete choix[z.id];
+      choix[z.id]??=!arrete&&front<=z.d||t+delai(z)+(front+longueur-z.g)/Math.max(60,v)+.7<z.de;
       if(!choix[z.id]&&front-z.d<2200)vitesse=Math.min(vitesse,Math.max(0,front-z.d-40)/Math.max(.05,z.a-t));
     }
     return vitesse;
@@ -92,12 +107,15 @@ window.HongdaeBus=(()=>{
   // otherwise overtake the stopped bus. Sampling twice must be idempotent.
   const following=new Map(),leader={},frein=420;
   state.queue=(scene,cars,t,zones=[])=>{
-    const bus=info(scene);
+    // Sous la pluie, l'horloge de la circulation ralentit : les freinages se comptent sur la même horloge.
+    const bus=info(scene),rythme=HongdaeWeather.trafficRate?.()||1;
     passages[scene]=zones;
     // Deux files : ceux qui suivent le bus, et ceux qui le précèdent.
-    let tail={x:bus.x+body.rear+14,v:bus.speed*allure},suite=null;
+    let tail={x:bus.x+body.rear+14,v:bus.speed},suite=null;
     leader[scene]=-Infinity;
-    const lane=cars.filter(c=>c.dir<0).sort((a,b)=>a.x-b.x);
+    // L'ordre est celui de la route, pas celui des horaires : une voiture en retard reste derrière celle qu'elle suivait.
+    const place=c=>{const p=following.get(scene+':'+c.route);return p&&t>=p.t&&t-p.t<1.5&&c.x<=p.raw+1?Math.max(p.x,c.x):c.x;};
+    const lane=cars.filter(c=>c.dir<0).map(c=>[place(c),c]).sort((a,b)=>a[0]-b[0]).map(c=>c[1]);
     for(const car of lane){
       const key=scene+':'+car.route;
       const prev=following.get(key);
@@ -112,52 +130,62 @@ window.HongdaeBus=(()=>{
         // La rue vient de s'ouvrir : personne n'apparaît sur le chemin du livreur.
         if(t<z.a&&t>z.de-3&&raw-half<z.d&&raw+half>z.g){choix[z.id]=false;limit=Math.max(limit,z.d+half+40);}
       }
-      const pas=cede(choix,zones,t,(continuous?prev.x:Math.max(raw,limit))-half,half*2,continuous?prev.speed:car.speed);
+      const pas=cede(choix,zones,t,(continuous?prev.x:Math.max(raw,limit))-half,half*2,continuous?prev.v:car.speed/rythme);
       if(continuous&&dt){
         // Freiner en douceur, derrière une file comme avant une traversée.
         const place=devant?prev.x-half-75-devant.x:Infinity;
         const voulu=Math.min(pas,place<900?devant.v+Math.max(0,place)/1.4:Infinity);
-        if(voulu<prev.speed+290*dt)limit=Math.max(limit,prev.x-dt*Math.max(voulu,prev.speed-frein*dt));
+        if(voulu<prev.v+290*dt)limit=Math.max(limit,prev.x-dt*Math.max(voulu,prev.v-frein*dt));
       }
-      if(scene==='street'&&continuous&&prev.x>=HongdaeDistrict.crossing+215+half&&KoreaCrossing.lights(t).red)
-        limit=Math.max(limit,HongdaeDistrict.crossing+215+half);
       if(continuous&&prev.x>raw&&prev.x>prev.raw+.01){
-        limit=Math.max(limit,prev.x-dt*Math.min(540,prev.speed+290*dt));
+        // En retard sur son horaire, elle le rattrape sans à-coup et s'arrête au feu comme les autres.
+        const rouge=scene==='street'?feu(choix,prev.x-half,half*2,prev.v,t,pas,215):Infinity;
+        const voulu=Math.min(540,prev.v+290*dt,car.speed/rythme+Math.sqrt(300*(prev.x-raw)));
+        limit=Math.max(limit,prev.x-dt*Math.min(voulu,Math.max(rouge,prev.v-frein*dt)));
+        if(choix.feu)limit=Math.max(limit,Math.min(prev.x,HongdaeDistrict.crossing+215+half));
       }
       if(raw<limit){
         car.x=limit;car.distance-=limit-raw;
-        car.speed=continuous?(dt?Math.max(0,(prev.x-limit)/dt):prev.speed):0;
+        car.speed=continuous?(dt?Math.max(0,(prev.x-limit)/dt)*rythme:prev.speed):0;
         car.braking=car.speed<100||continuous&&(dt?prev.speed-car.speed>90*dt:prev.braking)?1:0;
         car.reserved=true;
       }
-      const dernier={x:car.x+half,v:car.speed};
+      const v=continuous&&prev.x-car.x<900?dt?Math.max(0,(prev.x-car.x)/dt):prev.v:car.speed/rythme,dernier={x:car.x+half,v};
       if(ahead){leader[scene]=Math.max(leader[scene],dernier.x);suite=dernier;}
       else tail=dernier;
-      following.set(key,{t,raw,bus:bus.x,x:car.x,speed:car.speed,braking:car.braking,ahead,choix});
+      following.set(key,{t,raw,bus:bus.x,x:car.x,v,speed:car.speed,braking:car.braking,ahead,choix});
     }
     return cars;
   };
   state.advance=(dt,scene,p,motion,go,ground,crossing,traffic)=>{
     if(!stops[scene])return;
-    const hold=mustWait(scene,crossing,traffic);
-    const before=info(scene).speed;
+    const avant=info(scene),before=avant.speed,front=avant.x-body.front,longueur=body.front+body.rear;
     clock+=dt;
     if(returning)exitClock+=dt;
     // Slow down behind a car that reached the red light first.
-    const requested=dt;
-    if((!ride||!ride.arriving)&&(elapsed<5||elapsed>=14)){
-      const available=info(scene).x-(leader[scene]??-Infinity)-body.front-75;
-      if(elapsed<=40||leader[scene]<info(scene).x)dt=Math.min(dt*sat(available/310),Math.max(0,available)/488);
-      const b=info(scene),attente=elapsed>2.9&&elapsed<14?15.2-elapsed:b.speed<480?1:0;
-      const pas=cede(decisions[scene]??={},passages[scene]??[],traffic,b.x-body.front,body.front+body.rear,488,attente);
-      allure+=Math.max(-.86*requested,Math.min(.6*requested,Math.min(1,pas/488)-allure));
-      dt*=allure;
+    const requested=dt,arrete=elapsed>=5&&elapsed<=14;let hold=false,rouge=Infinity;
+    if(!ride||!ride.arriving){
+      // Une traversée après l'arrêt se juge avec le temps passé à l'arrêt.
+      const porte=stops[scene].x-body.front,delai=z=>avant.t<14.01&&z.g<porte?15.2-avant.t-(front-porte)/CROISIERE:before<480?1:0;
+      const pas=cede(decisions[scene]??={},passages[scene]??[],traffic,front,longueur,CROISIERE,delai,arrete);
+      // Le livreur coupe la voie juste devant : le bus reste à son arrêt, portes fermées, au lieu de partir au pas.
+      hold=arrete&&pas<200;
+      if(!arrete){
+        const available=avant.x-(leader[scene]??-Infinity)-body.front-75;
+        if(elapsed<=LOIN||leader[scene]<avant.x)dt=Math.min(dt*sat(available/310),Math.max(0,available)/CROISIERE);
+        // Pendant que Hana traverse, le bus de la grande rue s'arrête aussi quand on regarde l'autre rue.
+        const place=info('street').x-body.front;
+        if(scene==='street'||crossing)rouge=feu(auFeu,place,longueur,before,traffic,pas);else auFeu={};
+        allure+=Math.max(-.86*requested,Math.min(.6*requested,Math.min(1,pas/CROISIERE,rouge/CROISIERE)-allure));
+        dt*=allure;
+        if(rouge<Infinity)dt=Math.min(dt,Math.max(0,place-HongdaeDistrict.crossing-LIGNE)/CROISIERE);
+      }else allure=1;
     }else allure=1;
     delayed=dt<requested*.95||hold&&elapsed===14;
     if(!ride){
       const next=elapsed+dt;
-      if(elapsed<=40&&next>40){manifest=passengers(++run);returning=false;decisions[scene]={}}
-      elapsed=hold&&elapsed<=14&&next>=14?14:next%52;
+      if(elapsed<=LOIN&&next>LOIN){manifest=passengers(++run);returning=false;decisions[scene]={}}
+      elapsed=hold&&elapsed<=14&&next>=14?14:next%TOUR;
     }else{
       const r=ride;
       const lastX=p.x,lastY=p.y;
@@ -210,7 +238,12 @@ window.HongdaeBus=(()=>{
         }
       }
     }
-    const acceleration=(before-info(scene).speed)/Math.max(.001,requested*244);
+    // Sa vitesse se lit sur la route parcourue. Au bout de la rue, il change de côté sans être vu.
+    const pasFait=requested>.0001?(avant.x-info(scene).x)/requested:before;
+    reelle=Math.abs(pasFait)<900?Math.max(0,pasFait):CROISIERE;
+    const pied=rouge<Infinity&&reelle<480||hold||before-reelle>60*requested;
+    appui+=(Number(pied)-appui)*(1-Math.exp(-requested*8));
+    const acceleration=(before-reelle)/Math.max(.001,requested*244);
     sway+=(Math.max(-1,Math.min(1,acceleration))-sway)*(1-Math.exp(-requested*5));
     const phase=elapsed<4?'approach':elapsed<5.22?'brake':elapsed<13.11?'open':elapsed<14?'close':'depart';
     if(phase!==previous&&Math.abs(stops[scene].x-p.x)<1150)HongdaeAudio.bus(phase,stops[scene].x);

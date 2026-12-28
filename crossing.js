@@ -74,13 +74,13 @@
     if(!call)return false;
     const life=window.KoreaStreetLife;
     const cars=life.vehicles(time,world);
-    const rider=life.traffic(time,world);
+    const riders=life.rouleurs(time,world);
     const courier=window.KoreaCourier?.trip(t,world);
     street.road.sample(time);
     // Keep both approaches on the same timeline throughout the fade.
     // Even an off-camera arrival must inherit its stop on the next visit.
     if(call.go)return true;
-    if(rider)cars.push({...rider,dir:rider.motor?1:-1});
+    for(const rider of riders)cars.push({...rider,dir:rider.motor?1:-1});
     if(courier)cars.push(courier);
     function clear(list,center){
       return list.every(car=>{

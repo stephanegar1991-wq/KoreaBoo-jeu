@@ -22,7 +22,7 @@
   // Jusqu'où l'on roule. Au bout de la rue résidentielle on traverse à pied : Hana descend avant le panneau.
   const limites={street:{debut:80},residential:{debut:390,fin:-100},playground:{fin:-100}};
   // Personne ne laisse sa trottinette sur le passage piéton ou devant la porte du bus : dès qu'on ne la voit plus, elle retourne à la borne.
-  const interdits={street:[[10660,240],[11186,150]],residential:[[5238,150]],playground:[]};
+  const interdits={street:[[10660,240],[4880,150]],residential:[[5238,150]],playground:[]};
   const permis=(lieu,x)=>!(interdits[lieu]||[]).some(([u,r])=>abs(x-u)<r);
 
   // --- La conduite -----------------------------------------------------------------------------------------------------------

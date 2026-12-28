@@ -9,9 +9,10 @@
   const inside=10,entry=8.5,wait=entry*2+inside,mid=wait/2;
   // Centres, sills, clear widths and heights measured on the artwork,
   // in world units on the high street and native pixels in the homes scene.
+  // Aucune livraison entre le bus à l'arrêt et la file de voitures derrière lui (de 4 700 à 8 300) : la voie n'y est pas libre.
   const stops=[
-    ['market',3693,831,143,256,0],['respawn',7138,828,163,252,88],
-    ['fashion',1127,837,113,242,193],['arcade',5465,837,122,254,274],
+    ['market',3693,831,143,256,0],['kverse',9222,828,148,252,88],
+    ['fashion',1127,837,113,242,193],['music',1795,816,127,211,274],
     ['karaoke',4341,821,183,259,382]
   ].map(([shop,door,sill,w,height,start])=>({shop,door,sill,w,height,start,
     x:door-207,y:973,h:209,size:190,pair:true}));
@@ -265,6 +266,7 @@
     if(depart>world/speed+15)return null;
     const line=window.HongdaeDistrict.crossing-215-113;
     const eta=stop+wait+launch/2+(line-a.x)/speed;
+    // Tant qu'il n'est pas reparti, il s'arrêtera avant le passage piéton : il ne retarde pas ceux qui veulent traverser.
     const light=depart>0?window.KoreaCrossing.stop(time,eta,'delivery'):null;
     const approach=t<0,elapsed=approach?-t:max(0,depart-(light?.lost||0));
     const duration=approach?brake:launch;
@@ -273,7 +275,7 @@
     const rate=ease(elapsed/duration)*(light?.ratio??1);
     const part=ecart(abs(x-a.x),virage);
     return {a,stop,t,x,y:mix(a.y,voie,part),taille:1+.06*part,distance:x+margin,dir:1,motor:true,
-      speed:rate*speed,reserved:light?.reserved??false,braking:light?.brake||span(t,-brake,-1)*(1-span(t,0,.6))};
+      speed:rate*speed,reserved:light?.reserved??true,braking:light?.brake||span(t,-brake,-1)*(1-span(t,0,.6))};
   }
   const route=()=>({lastStop:-1,leg:0,side:0});
   const main=route(),local=route();
