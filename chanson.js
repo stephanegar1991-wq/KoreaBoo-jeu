@@ -94,8 +94,9 @@
       return faites;
     };
     d.finies=()=>notes.filter(n=>n.verdict);
-    // La justesse ne compte que ce qui a été chanté. Trop peu de notes : l'amie a fait le travail.
-    d.justesse=()=>{const l=d.finies();return l.length<4?0:round(l.reduce((s,n)=>s+n.note,0)/l.length);};
+    // La justesse compte ce qui a été chanté, sur la moitié de la chanson au moins : trois lunes ne se gagnent pas en quatre notes.
+    // Moins de quatre notes : l'amie a fait le travail.
+    d.justesse=()=>{const l=d.finies();return l.length<4?0:round(l.reduce((s,n)=>s+n.note,0)/max(l.length,Math.ceil(notes.length/2)));};
     return d;
   }
   // Une à trois lunes pour le résultat.

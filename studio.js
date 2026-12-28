@@ -54,10 +54,10 @@
   function rhythm(host,{slow=false,volume=0,window:margin=.22,aides=[],eclairs=0,onStep,onTime,onFinish,onCancel}){
     stop();
     const media=new Audio('assets/audio/arcade.mp3');
-    media.preload='auto';media.volume=Math.max(0,Math.min(1,volume));media.playbackRate=slow?.8:1;
+    media.preload='auto';media.volume=Math.max(0,Math.min(1,volume));media.muted=!volume;media.playbackRate=slow?.8:1;
     const danse=window.KoreaDanse.creer({marge:margin,aides,eclairs}),notes=danse.pas;
     host.innerHTML='<div class="dance-stats"><span id="dance-time">0:30</span><strong id="dance-score">0 pts</strong><span id="dance-combo">Combo 0</span><span id="dance-eclairs" role="img"></span>'+(aides.length?'<span class="dance-amies" role="group" aria-label="Avec toi : '+aides.join(' et ')+'">'+aides.map(nom=>'<i data-aide="'+nom+'">'+portrait(nom)+'</i>').join('')+'</span>':'')+'</div><div class="dance-track" aria-label="Piste de rythme"><div class="dance-hit"></div><div class="dance-notes"></div></div><p class="dance-feedback" aria-live="polite">Prépare-toi…</p><div class="dance-controls">'+moves.map((m,i)=>'<button type="button" class="dance-pad lane-'+i+'" data-lane="'+i+'" aria-label="Mouvement '+m+'">'+m+'</button>').join('')+'</div><p class="dance-tip">Appuie sur les flèches quand les symboles atteignent la ligne lumineuse (clavier, écran ou manette).</p>';
-    let frame=0,ended=false,montree=-1,started=performance.now(),sync=false,attente=true,pausedAt=null,pausedTotal=0;const padHeld=[false,false,false,false];
+    let frame=0,ended=false,montree=-1,started=performance.now(),sync=false,attente=true,pausedAt=null,pausedTotal=0,jouait=false;const padHeld=[false,false,false,false];
     const rate=slow?.8:1;
     const track=host.querySelector('.dance-notes'),feedback=host.querySelector('.dance-feedback'),pads=[...host.querySelectorAll('[data-lane]')],jauge=host.querySelector('#dance-eclairs');
     const peintEclairs=()=>{jauge.innerHTML=window.KoreaBoutique.rangee(danse.eclairs,eclairs);jauge.setAttribute('aria-label','Énergie : '+danse.eclairs);};peintEclairs();
@@ -83,7 +83,9 @@
     }
     media.addEventListener('ended',fallback);
     media.addEventListener('error',fallback);
-    const key=e=>{const i=['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'].indexOf(e.key);if(i>=0){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)hit(i)}};
+    // La danse prend la main au clavier : une barre d'espace nerveuse ne ferme pas la fiche.
+    host.tabIndex=-1;host.style.outline='none';setTimeout(()=>{if(!ended)host.focus({preventScroll:true});},0);
+    const key=e=>{if(e.key===' '&&e.target===host)e.preventDefault();const i=['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'].indexOf(e.key);if(i>=0){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)hit(i)}};
     function hit(i){
       if(ended||pausedAt!==null)return;
       const r=danse.frappe(i,clock());
@@ -96,7 +98,7 @@
       feedback.textContent=r.pas.double?'Pas étoile !':delta<=.05?'Parfait !':delta<=.10?'Excellent !':delta<=.16?'Bien !':'Presque !';
       const pad=host.querySelector('[data-lane="'+i+'"]');pad?.animate([{filter:'brightness(1.7)'},{filter:'brightness(1)'}],{duration:180});
     }
-    function visibility(){if(document.hidden){pausedAt=performance.now();media.pause()}else if(pausedAt!==null){pausedTotal+=performance.now()-pausedAt;pausedAt=null;if(attente)media.play().catch(sansMusique);else if(sync)media.play().catch(()=>{sync=false;started=performance.now()-media.currentTime/rate*1000;pausedTotal=0})}}
+    function visibility(){if(document.hidden){pausedAt=performance.now();jouait=!media.paused;media.pause()}else if(pausedAt!==null){pausedTotal+=performance.now()-pausedAt;pausedAt=null;if(attente)media.play().catch(sansMusique);else if(sync)media.play().catch(()=>{sync=false;started=performance.now()-media.currentTime/rate*1000;pausedTotal=0});else if(jouait){media.currentTime=clock();media.play().catch(()=>{});}}}
     function cleanup(){ended=true;clearTimeout(patience);window.HongdaeAudio.rehearsal(false);cancelAnimationFrame(frame);media.pause();media.removeAttribute('src');media.load();document.removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',visibility);}
     function finish(){
       cleanup();active=null;const accuracy=danse.precision();

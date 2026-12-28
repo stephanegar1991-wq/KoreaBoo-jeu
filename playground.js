@@ -688,8 +688,8 @@
     const h=n<=0?0:min(HAUT,(marche+ease((n-marche)*1.7))*HAUT/e.n);
     return {z,h,k:k(z),pied:pied(h,z)-LIGNE};
   }
-  // Au bord de la place, elle finit de monter les dernières marches : ses pieds sont plus bas que le sol.
-  const pente=x=>max(0,monde(tremie.bord)-x)*HAUT/escalier.n/tremie.marche;
+  // Au bord de la place, elle finit de monter les dernières marches : ses pieds sont plus bas que le sol. x est une place dans la rue, le résultat est en mètres.
+  const pente=x=>max(0,monde(tremie.bord)-x)/METRE*HAUT/escalier.n/tremie.marche;
 
   const calmeRoute=()=>({cars:[],rider:null,flock:null,playerOffset:0});
   const parc=o=>({local:'홍대 놀이터',width:LARGE,parc:true,vue:'playground',musique:'stroll',road:calmeRoute(),heightAboveWalk:LIGNE,places:[],src:DOSSIER+'batiments.webp',

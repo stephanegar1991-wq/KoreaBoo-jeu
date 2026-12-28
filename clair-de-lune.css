@@ -455,6 +455,9 @@ select option{background:#251835;color:#fff}
 .hud-location-stack .location{max-width:100%;margin-right:0}
 #missionTracker{display:flex;align-items:flex-start;gap:8px;max-width:min(100%,260px);width:max-content;margin-left:5px;padding:8px 11px;min-height:44px;text-align:left;pointer-events:auto;
  background:#281932c9;border:1px solid #dcb4e68c;border-radius:12px;color:#fff4fb;box-shadow:0 3px 12px #160b283b;backdrop-filter:blur(5px);font:600 13px/1.35 Nunito,sans-serif}
+/* Hana est derrière le panneau : il s'efface pour laisser voir son visage. Voir degageVisage dans game.js. */
+#missionTracker{transition:opacity .3s}
+.stage.visage-dessous #missionTracker:not(:hover,:focus-visible){opacity:.13}
 #missionTracker .tracker-copy{min-width:0;overflow-wrap:break-word}
 #missionTracker .tracker-diamond{font-size:12px;line-height:1.55;color:#ffd2e8;flex-shrink:0}
 #trackerName{display:block;color:#ffddf1;font-weight:800;font-size:13px;line-height:1.25}

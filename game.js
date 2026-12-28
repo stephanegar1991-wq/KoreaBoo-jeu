@@ -301,6 +301,7 @@
       if(button.hidden!==hidden)button.hidden=hidden;
       if(hidden)continue;
       if(button.disabled===!!active)button.disabled=!active;
+      if(shop){const mot=button.querySelector('.door-word'),dit=porteClose(shop)?'Fermé':'Entrer';if(mot.textContent!==dit){mot.textContent=dit;button.setAttribute('aria-label',dit+' · '+shop.name);}}
       const y=shop?((shop.street==='residential'?635:entrances[shop.id][1])+34-streetTop)*stageHeight/streetSpan:stageHeight*.286;
       const bob=reducedMotion.matches?0:Math.sin(t*2.35+(shop?(shop.x||0):0)*4)*(active?1.25:1.9);
       const margin=active?Math.min(78,stageWidth/2):18;
@@ -386,6 +387,16 @@
     const cadre=stage.getBoundingClientRect();
     coins=[...document.querySelectorAll('.hud-location-stack,.hud .utility,.cluster,#interactFloat,#nearby,#accomplie,#streetLink')].filter(n=>n.checkVisibility?.({opacityProperty:true,visibilityProperty:true})??true).map(n=>n.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:(r.left+r.right)/2-cadre.left,y:(r.top+r.bottom)/2-cadre.top,w:r.width,h:r.height}));
     return coins;
+  }
+  // Sur un petit écran, au bord d'une pièce, le panneau de mission passe devant le visage de Hana et de celle qui l'accueille :
+  // il devient presque transparent tant qu'elle est là.
+  function degageVisage(street,zoom){
+    let cache=false;
+    if(!street&&currentShop&&!transition){
+      const r=coinsHud()[0],pied=player.y+player.h,x=(player.x+player.w/2-camera)*zoom/viewW*stageWidth,tete=(pied-roomHeight(pied)-hautPiece)*zoom/viewH*stageHeight;
+      cache=!!r&&r.x<stageWidth*.4&&r.y<stageHeight*.4&&x<r.x+r.w/2+10&&tete<r.y+r.h/2-4;
+    }
+    stage.classList.toggle('visage-dessous',cache);
   }
   // --- La vie des pièces (interieurs.js) ---
   // Le commerçant connaît Hana quand elle lui a déjà parlé. C'est gardé avec la partie.
@@ -1150,6 +1161,7 @@
     placeEtiquette(pose,zoom,touch);
     placeRepere(street,zoom);
     faitParler(street,zoom);
+    degageVisage(street,zoom);
     HongdaeBus.ui(scene,player,transition||velo||occupee||menu.open||sheet.classList.contains("open"),interact);
     const hint=touch?'':'E · ';
     const cafeTable=!street&&currentShop?.id==='cafe'&&cafePending()&&target?.prop?.type==='table'&&cafeTutorial.order;
@@ -1166,7 +1178,7 @@
     floatButton.hidden=!selle&&!cafeAction&&!scenette&&(!target||(!touch&&(street||target.type==='exit')));
     const actionDisabled=scenette||selle?false:cafeAction?cafeAction.phase!=='seated':!target;
     if(floatButton.disabled!==actionDisabled)floatButton.disabled=actionDisabled;
-    const actionLabel = selle?selle:scenette?'Continuer':cafeAction?(cafeAction.phase==='seated'?'Se lever':'Patiente…'):passage?(inBack?'Sortir du bar':SakuraExpansion.hasAccess()?'Entrer au bar':'Accès'):cafeTable?'S’installer':cafeCounter?'Commander':street ? 'Entrer' : target?.type === 'exit' ? 'Sortir' : target?.type === 'npc' ? 'Parler' : target?.prop?.verbe || 'Interagir';
+    const actionLabel = selle?selle:scenette?'Continuer':cafeAction?(cafeAction.phase==='seated'?'Se lever':'Patiente…'):passage?(inBack?'Sortir du bar':SakuraExpansion.hasAccess()?'Entrer au bar':'Accès'):cafeTable?'S’installer':cafeCounter?'Commander':street ? target&&porteClose(target)?'Fermé':'Entrer' :target?.type === 'exit' ? 'Sortir' : target?.type === 'npc' ? 'Parler' : target?.prop?.verbe || 'Interagir';
     if(floatButton.textContent!==actionLabel)floatButton.textContent=actionLabel;
     if (transition) {
       const duration=transitionLength();
@@ -1425,7 +1437,7 @@
     if(ici.due>chapitre.bourse()){toast(KoreaCarnet.typo('Il te manque '+KoreaCarnet.wons(ici.due-chapitre.bourse())+' pour louer une trottinette aujourd’hui.'));return;}
     if(place?.scene===scene&&place.x>camera-60&&place.x<camera+viewW/Math.max(viewH/streetSpan,.01)+60){toast('Ta trottinette est garée juste à côté.');return;}
     if(place)ici.gare(null);
-    trott.borne=borne;
+    trott.borne=borne;conseils.acquis('trottinette');
     if(ici.louee)sortTrottinette();else vaTrottinette('va',{x:borne.kiosque-borne.cote*30,ecart:-20,apres:()=>{face(borne.cote);vaTrottinette('paie');T.ecran={lieu:scene,etat:'lit'};if(enGestes())KoreaGestes.joue(geste,'paie',{fin:()=>{}});}});
   }
   function sortTrottinette(){
@@ -1882,6 +1894,9 @@
     document.querySelectorAll('.pad.down').forEach(button => button.classList.remove('down'));
   }
 
+  // Après la danse, ceux qui sont devant la scène ne sont plus chez eux. Voir fete.js.
+  const porteClose=shop=>shop.id==='arcade'?KoreaFete.parti('troupe')&&'Le studio est fermé : toute la troupe est au Playground.'
+    :KoreaFete.parti(clerkOf(shop))&&'C’est fermé : '+shop.room.npc.name+' est au Playground.';
   function enterShop(shop) {
     if(shop.id==='arcade')for(const d of DreamStudio.dancers)KoreaTetes.danseuse(d.name);
     KoreaDialogue.prepare(shop.id==='arcade'?DreamStudio.dancers.map(d=>d.name):[shop.room.npc.name],clerkOf(shop));
@@ -1963,7 +1978,7 @@
     if(route)return changeStreet(route);
     if (scene !== 'interior') {
       const shop = nearestStreetShop();
-      if (shop) enterShop(shop); else toast('Approche-toi de l’un des commerces pour entrer.');
+      if (shop) {const absent=porteClose(shop);if(absent)toast(absent);else enterShop(shop);} else toast('Approche-toi de l’un des commerces pour entrer.');
       return;
     }
     const target = nearestInteriorTarget();
@@ -2126,7 +2141,7 @@
     sheet.classList.add('atelier-ouvert');
     const paye=coute(free),fatiguee=paye&&!chapitre.eclairs();
     chapitre.equipe($('#equipe'),fatiguee?'Hana est trop fatiguée pour s’entraîner. '+chapitre.repos()+' lui rendra des éclairs.':paye?'S’entraîner coûte un éclair. Tu progresses à chaque fois.':free&&!chapitre.fini?'La répétition de la troupe ne coûte pas d’énergie.':'Ici, chaque éclair rattrape un pas raté.');
-    for(const [label,slow] of [['Commencer'+(paye?' · 1 ⚡':''),false],['Mode lent',true]])studioButton(label,()=>startStudioRhythm(free,slow),!slow).disabled=fatiguee;
+    for(const [label,slow] of [['Commencer'+(paye?' · 1 ⚡':''),false],['Mode lent'+(paye?' · 1 ⚡':''),true]])studioButton(label,()=>startStudioRhythm(free,slow),!slow).disabled=fatiguee;
     if(fatiguee)studioButton('À bientôt',closeSheet,false);
   }
   // Un entraînement libre coûte un éclair. La première répétition et celle de la troupe font partie de l'histoire.
@@ -2221,7 +2236,8 @@
   }
   function openCostumeConfirmation(costume){
     // Hana porte la tenue pendant que Minji donne son avis.
-    dialogue('Minji','Parfait ! Je te la mets de côté pour le festival.',{humeur:'sourire',tenue:costume.id,tous:true});
+    // Une fois le spectacle dansé, elle ne parle plus du festival comme d'une chose à venir.
+    dialogue('Minji',chapitre.fini||chapitre.carnet.soir?'Parfait ! Je te la garde, pour la prochaine fois.':'Parfait ! Je te la mets de côté pour le festival.',{humeur:'sourire',tenue:costume.id,tous:true});
     studioButton('Réserver « '+costume.name+' »',()=>{
       if(!fittingAvailable()||!festivalCostumes.some(c=>c.id===costume.id))return;
       audio.touche('tissu',{vol:1.6});story.festivalCostume=costume.id;
@@ -2696,12 +2712,15 @@
     loader.rue(loading=>{pret();devoiler(loading,suite);});
   }
   const nouvelleHistoire=()=>!prologueVu&&!story.completed.length&&!cafeTutorial.order;
+  const retientPrologue=()=>{if(!prologueVu){prologueVu=true;saveJson(prologueKey,{vu:true});}};
+  let debut=nouvelleHistoire();
+  const arrivee=()=>{if(debut){debut=false;toast('Trois jours avant le festival · Retrouve Yuna au Sakura Café');}};
   function startGame(){
     showWelcome(false);
     // Une nouvelle histoire s'ouvre sur le prologue. Les parties déjà commencées reprennent directement.
     if(nouvelleHistoire()){
-      montrerPrologue(()=>{prologueVu=true;saveJson(prologueKey,{vu:true});startSound();avecLaRue(()=>toast('Trois jours avant le festival · Retrouve Yuna au Sakura Café'));});
-    }else{startSound();avecLaRue(()=>{});}
+      montrerPrologue(()=>{retientPrologue();startSound();avecLaRue(arrivee);});
+    }else{startSound();avecLaRue(arrivee);}
   }
   function relancer(action){
     // La page repart d'un état propre, sans les raccourcis d'essai de l'adresse.
@@ -2727,7 +2746,7 @@
   });
   $('#journal').onclick=()=>{menu.close();showJournal();};
   $('#customButton').onclick=()=>{menu.close();avecLaRue(()=>openCustomize(false));};
-  $('#prologueButton').onclick=()=>{menu.close();montrerPrologue();};
+  $('#prologueButton').onclick=()=>{menu.close();montrerPrologue(retientPrologue);};
   $('#newGameButton').onclick=()=>{menu.close();openNewGame();};
   const screenButton=$('#screenButton');
   screenButton.hidden=!document.fullscreenEnabled;
@@ -2756,7 +2775,8 @@
       drawWelcome(dt);
       requestAnimationFrame(frame);return;
     }
-    if(!ruePrete){requestAnimationFrame(frame);return;}
+    // Pendant le premier prologue, la musique du titre continue.
+    if(!ruePrete){audio.titleAudio();requestAnimationFrame(frame);return;}
     if(!menu.open&&!document.hidden&&!(transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready))lastFrame+=dt*1000;
     // Keep the fully opaque layer responsive without redrawing the hidden
     // street on every frame during a download or a network error.

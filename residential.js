@@ -400,7 +400,8 @@
     ctx.save();ctx.translate(cut*scale,ground-pathY*scale);ctx.scale(scale,scale);
     if((cut+extra+42)*scale>camera-140&&(cut+extra+42)*scale<camera+view+140)
       KoreaDreamsAtmosphere.floristBike(ctx,extra+42,586,71);
-    if((cut+mira)*scale>camera-140&&(cut+mira)*scale<camera+view+140)
+    // Elle ne les arrose ni sous la pluie, ni la nuit.
+    if((cut+mira)*scale>camera-140&&(cut+mira)*scale<camera+view+140&&KoreaStreetLife.present('mira-dehors',light.wet<.2&&light.night<.5))
       HongdaeWeather.litPose(ctx,mira,585,162,134,q=>{
         HongdaeDistrict.florist(q,light.time,mira,585,121,quiet.matches,light);
       },(cut+mira)*scale);

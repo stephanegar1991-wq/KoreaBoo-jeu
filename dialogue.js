@@ -206,7 +206,8 @@
     if(!actif)return;
     const b=boutons(),garde=document.activeElement?.closest?.('.vn-outils,.vn-historique');
     if(!garde&&b[0]&&!b.includes(document.activeElement)&&(b.length===1||pret))b[0].focus({preventScroll:true});
-    if(!pret||!$('.vn-historique').hidden)return;
+    // La lecture automatique attend le joueur : rien n'avance quand le jeu n'est plus à l'écran.
+    if(!pret||!$('.vn-historique').hidden||document.hidden)return;
     if(passe){if(enchaine())suite=setTimeout(()=>avance(true),70);else regle('passer',false);}
     else if(auto&&enchaine())suite=setTimeout(()=>avance(true),1000+phrase.length*42);
   }
@@ -250,6 +251,8 @@
   function clicBouton(e){
     const b=e.target.closest('button');if(!actif||!b)return;
     if(!pret){e.stopPropagation();e.preventDefault();finit();return;}
+    // Quelqu'un qui touche vite l'écran pour avancer ne choisit pas une réponse qu'il n'a pas encore lue.
+    if(e.isTrusted&&boutons().length>1&&performance.now()-pretA<350){e.stopPropagation();e.preventDefault();return;}
     if(passe&&e.isTrusted)regle('passer',false);
     if(boutons().length>1)journal.push({nom:'Hana',texte:b.textContent.replace(/ · \d\s*$/,''),couleur:fixes.Hana.couleur,choix:true});
   }
@@ -281,6 +284,7 @@
     api.sheet.addEventListener('click',clic);fiche('#sheetActions').addEventListener('click',clicBouton,true);
     api.sheet.addEventListener('wheel',e=>{if(actif&&e.deltaY<0&&!e.ctrlKey&&!e.target.closest('.vn-historique,.card-actions'))historique(true);},{passive:true});
     window.addEventListener('keydown',touche,true);window.addEventListener('keyup',relache,true);
+    document.addEventListener('visibilitychange',()=>{clearTimeout(suite);if(actif&&!document.hidden)suite=setTimeout(apres,400);});
     const choix=document.querySelector('#textSpeed');
     if(choix){choix.value=reglage.vitesse;choix.onchange=()=>{reglage.vitesse=choix.value;try{localStorage.setItem(cle,JSON.stringify(reglage));}catch{}};}
   }

@@ -38,13 +38,13 @@
       n.status='hit';d.combo++;d.best=Math.max(d.best,d.combo);if(ecart<=.10)d.perfect++;else d.good++;
       return {pas:n,ecart,aide};
     };
-    // Le temps passe : les pas oubliés sont perdus, ou rattrapés. Chaque pas rattrapé se mérite par un pas réussi.
+    // Le temps passe : les pas oubliés sont perdus, ou rattrapés. Le premier l'est toujours, les suivants se méritent par un pas réussi.
     d.avance=t=>{
       const faits=[];
       if(!figure&&t>=refrain){figure=true;if(reussis()){ajoute(valeurs.figure,'Yu-jin');faits.push('Yu-jin');}}
       for(const n of pas){
         if(n.status!==null||t<=n.at+portee(n))continue;
-        const possible=reussis()>d.sauves;
+        const possible=reussis()>=d.sauves;
         if(possible&&cris){cris--;d.sauves++;n.status='sauve';ajoute(valeurs.cri,'Yuna');faits.push('Yuna');}
         else if(possible&&d.eclairs){d.eclairs--;d.sauves++;n.status='sauve';ajoute(valeurs.rattrape,'eclairs');faits.push('eclair');}
         else{n.status='miss';d.miss++;d.combo=0;faits.push('rate');}

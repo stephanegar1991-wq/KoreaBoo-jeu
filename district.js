@@ -402,8 +402,8 @@
     // A customer stops at the vinyl bins and continues towards the station.
     const lap=(t+26)%127,arret=12428+225,rampe=.9,wait=lap-arret/126-rampe/2;
     const raw=(window.KoreaDemarche?.escale(lap,126,arret,6,rampe)??126*(lap-Math.max(0,Math.min(6,wait))))-225;
-    const person=courier?.pass('music',raw,886,126);
-    const x=person?.x??raw,shopper=person?.y??886;
+    const person=courier?.pass('music',raw,window.KoreaStreetLife.contourne(raw,886),126);
+    const x=person?.x??raw,shopper=person?.y??window.KoreaStreetLife.contourne(raw,886);
     if(visible(x))enqueue(shopper,()=>{
       const h=193*(1+.001*(shopper-886));
       const attend=wait>0&&wait<6;

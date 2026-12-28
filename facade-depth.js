@@ -33,7 +33,10 @@ window.FacadeDepth=(()=>{
     ]],
     gym:[301,580,[
       [.14,'M1776 511L1780 502H1842V532H1776Z M1775 520H1779V565H1775Z M1839 520H1844V565H1839Z'],
-      [0,'M1736 466L1760 470L1782 492L1770 543L1765 569H1736Z M2046 532L2040 488L2065 463L2081 482V564H2056Z']
+      // Les deux plantes, au plus près des feuilles : aucun morceau de l'ancienne vitre autour.
+      [0,'M1736 474L1740 476L1746 473.5L1748 475L1746 478L1752 481L1755.5 484L1752.5 487L1757 489L1763 487.5L1768 492.5L1763 494L1764 500L1761 503L1768 503.5L1774 505.5L1771 508L1775 512L1770 513L1771 517L1767 521L1762 520.5L1760 523L1765 527L1764 531L1767 532L1769 537L1768 544L1766 548L1769.5 550V569H1736Z'
+        +'M2062.5 530L2062 521L2058.5 515L2056 517L2055.5 513.5L2051 514.5L2047.5 516.5L2050 511.5L2054 508.5L2057.5 507.5L2053 502L2050 500.5L2046.5 499.5L2048 496L2053 495L2050 492L2054 490.5L2058 491.5L2056.5 486L2052 482.5L2054.5 480L2060 479.5L2062 478L2060.5 473L2060 467L2063 468L2066.5 475L2067.5 466L2069 460L2070.5 460.5L2070.5 468L2071 474L2075 469L2079.5 466.5L2077 471.5L2073.5 478L2078 478L2083.5 477L2083 483L2078 485L2077 489L2081.5 490L2083 493L2078.5 494.5L2082.5 499L2078 501.5L2075.5 503.5L2080 505.5L2083.5 511L2078 511.5L2079.5 514.5L2074 514.5L2071.5 519L2071 530Z'
+        +'M2055.3 529H2080L2078.6 545L2076.4 565H2058.8L2056.6 545Z']
     ]],
     gosiwon:[126,550,[]],
     pets:[218,574,[
@@ -214,6 +217,7 @@ window.FacadeDepth=(()=>{
     for(const entry of rooms.values()){
       if(entry.shop.custom&&(entry.shop.street||'street')===street){
         entry.image=Venues.load(entry.shop);images.push(entry.image);
+        if(entry.shop.id==='gym'&&window.KoreaCoach)images.push(...KoreaCoach.resources());
       }
     }
     return images;
@@ -252,6 +256,10 @@ window.FacadeDepth=(()=>{
       c.drawImage(room.sky,base+shift,top,width,height);c.restore();
     }else if(!shop.custom){
       ShopInteriors.backlight(c,shop.id,base+shift,top,width,height,light);
+    }
+    // L'écran du Core Fit montre le même exercice, vu de la rue ou de la salle : même horloge des deux côtés.
+    if(shop.id==='gym'&&window.KoreaCoach){
+      c.save();c.translate(base+shift,top);KoreaCoach.peint(c,width,height,light.time||0,quiet.matches);c.restore();
     }
     // The drift goes to zero at the street threshold. Reproject only the
     // bare floor so vertical edges of tables and shelves remain upright.

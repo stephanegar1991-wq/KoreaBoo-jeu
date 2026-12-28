@@ -207,9 +207,12 @@
   // 0 : J-3, 1 : J-2, 2 : J-1, 3 : le grand soir, 4 : après le festival.
   const moment=(jour,fini)=>fini?4:Math.min(3,Math.max(0,jour-1));
   // Ce que la personne peut dire aujourd'hui, dans l'ordre où elle le dira.
-  function phrases(qui,{jour=1,fini=false,reponse=null,apres=null,invite=true}={}){
+  // danse : Hana vient de danser, mais la soirée n'est pas finie. Plus personne ne parle du spectacle comme d'une chose à venir.
+  const apresDanse='Quelle danse ! File, Yuna te cherche devant la scène.';
+  function phrases(qui,{jour=1,fini=false,danse=false,reponse=null,apres=null,invite=true}={}){
     const p=gens[qui];if(!p)return [];
     const soir=jour>=4&&!fini,m=moment(jour,fini);
+    if(soir&&danse)return [!invite&&(p.sans?.[4]||p.sans?.[3])||apresDanse];
     return [apres&&!soir?apres:null,(!invite&&p.sans?.[m])||p.jours[m],soir?null:reponseDe(qui,reponse)?.rappel].filter(Boolean);
   }
   window.KoreaVoisins={gens,noms,reponseDe,phrases};

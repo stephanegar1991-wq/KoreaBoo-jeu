@@ -494,9 +494,9 @@
         shade(c,banc,579,30);
         KoreaStreetLife.figure(c,'benchdate',f,banc,580,87,1,.005*sin(t*1.8),0,
           {alpha:l.night*.21,color:'#503f56'},false);
-        if(sun>.25){
+        {
           const feeding=event(t,69,2,31,2);
-          if(present('feeder',feeding>.05)){
+          if(present('feeder',feeding>.05&&sun>.25)){
             c.save();
             shade(c,2811,586,14);person(c,0,2811,586,112,.10,.016*sin(t*2.7));
             if(feeding>.45)for(let i=0;i<5;i++){
@@ -564,10 +564,14 @@
         const shelterX=(window.HongdaeBus?.stops.residential.x??5238)/scale;
         const stop=1-ease((Math.abs(a.pos-shelterX)-95)/149);
         a.foot=a.y+stop*5+Math.tanh(avoid)*(9.8+wet*3)-space*(4+wet*1.6);
+        const devant=Math.max(...debout.map(x=>ease((150-Math.abs(a.pos-x))/90)));
+        a.foot+=devant*(Math.max(a.foot,601)-a.foot);
         a.size=a.h*(1+.0028*(a.foot-a.y));
       }
       return actors.sort((a,b)=>a.foot-b.foot);
     }
+    // Le lecteur, la cliente de Mira, la grand-mère et sa petite-fille restent sur le trottoir : on passe devant eux.
+    const debout=[passage.origine+254,passage.origine+1368,6070,6162];
     const nearWalkers=[],laisse=new Map();
     function pedestrians(c,t,l,ground,left,right,hana){
       const life=KoreaStreetLife;

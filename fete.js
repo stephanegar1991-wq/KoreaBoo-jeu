@@ -53,6 +53,9 @@
     {qui:'eun',X:-5,z:4.7,si:c=>c.faits?.includes('invitations')},{qui:'taeho',X:6.8,z:4.7,si:c=>c.faits?.includes('tapis')}
   ];
   const venus=()=>promis.filter(p=>!p.si||p.si(choix));
+  // Après la danse, ils sont tous devant la scène : plus personne n'est chez soi jusqu'au lendemain.
+  // Avant la danse, leurs portes restent ouvertes : Hana peut encore finir une mission, offrir un cadeau ou s'entraîner.
+  const parti=qui=>!!choix.danse&&etat().soir&&(qui==='troupe'||venus().some(p=>p.qui===qui));
   // Combien de passants s'arrêtent, selon la ferveur : de neuf à tous.
   const combien=(ferveur=0)=>9+round((foule.length-9)*min(1,max(0,(ferveur-20)/45)));
 
@@ -191,7 +194,7 @@
       const dir=p.X>14||p.X<MILIEU?1:-1,b=temps*PI-p.i*.23-(p.nom?.6:0),{c}=v;
       // Sous la pluie, chacun ouvre son parapluie et reste. Le premier rang est à l'abri de la toile.
       if(pluie&&!p.nom){
-        const portrait=L.tenue(p.qui,p.tenue);L.marcheur(c,'foule'+p.i,p.qui,x,y,H,dir,{portrait,rain:{id:p.i%4,amount:1},...encre(v)},{bouge:false,lean:.012*sin(b)});
+        const portrait=L.tenue(p.qui,p.tenue);L.marcheur(c,'foule'+p.i,p.qui,x,y,H,dir,{portrait,...L.manche({rain:{id:p.i%4,amount:1}},p.tenue),...encre(v)},{bouge:false,lean:.012*sin(b)});
         window.KoreaPassants?.vu('foule'+p.i,x,ground+y-LIGNE,H,{key:p.qui,image:portrait});continue;
       }
       ombre(v,p.X,p.z,.32,.28);c.save();c.translate(0,y);
@@ -233,5 +236,5 @@
     }
   }
 
-  window.KoreaFete={MILIEU,portique,lampes,troupe,poteaux,fils,stand,fanions,foule,badauds,promis,venus,combien,prepare,avance,etat,resources,habille,fond,devantScene,danseuses,place,gens,appel,entree};
+  window.KoreaFete={MILIEU,portique,lampes,troupe,poteaux,fils,stand,fanions,foule,badauds,promis,venus,parti,combien,prepare,avance,etat,resources,habille,fond,devantScene,danseuses,place,gens,appel,entree};
 })();

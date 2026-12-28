@@ -65,7 +65,7 @@
 
     // Le grand soir
     {t:'C’est ce soir ! La rue ne tient plus en place.',j:[4],si:c=>!c.carnet.soir},
-    {t:'Regarde la lune ! Pleine, exprès pour ce soir.',j:[4],si:c=>c.nuit},
+    {t:'Regarde la lune ! Pleine, exprès pour ce soir.',j:[4],si:c=>c.nuit&&!c.pluie},
     {t:'Tout le quartier monte au Playground. On y va ?',j:[4],ou:['street','residential'],si:c=>!c.carnet.soir},
     {t:'Tu vois les lumières, là-haut ? Ça va commencer !',j:[4],ou:'playground',si:c=>!c.carnet.soir},
     {t:'C’était toi, sur scène ? J’en ai encore des frissons.',j:[4],si:c=>c.carnet.soir},
@@ -88,7 +88,7 @@
     {t:'Ton costume, sous les lumières… Personne ne parlait plus.',j:apres},
 
     // Un coup de pouce, tant que Hana n'a discuté avec aucun commerçant
-    {t:'Discute un moment avec les commerçants. Ils font un prix aux habituées !',ou:'street',si:c=>!Object.keys(c.carnet.voisins).length},
+    {t:'Discute un moment avec les commerçants. Ils gâtent les habituées !',ou:'street',si:c=>!Object.keys(c.carnet.voisins).length},
 
     // Quelques personnes ont leurs propres phrases
     {t:'Non, on ne tire pas ! … Pardon, je parle au chien.',de:'laisse'},
@@ -141,7 +141,7 @@
     {indice:'photo',t:'Pour une photo nette, il faut attendre le bon moment. Et ne pas rire.',ou:'street'},
     {indice:'karaoke',t:'Au karaoké, pars pile sur la note, et tiens-la jusqu’au bout. Sans forcer !',ou:'street'},
     {indice:'festival-rest',t:'Il se fait tard. Une bonne nuit, et tout ira mieux demain.',si:c=>!c.matin},
-    {indice:'grand-soir',t:'La scène ? Au Playground, tout au bout de la rue principale. Dépêche-toi !'},
+    {indice:'grand-soir',t:'La scène ? Au Playground, tout au bout de la rue principale. Dépêche-toi !',ou:['street','residential'],si:c=>!c.carnet.soir},
     // Indices · missions secondaires
     {indice:'porte-bonheur',t:'L’autre soir, chez RESPAWN, une fille criait plus fort que son jeu.',ou:'street'},
     {indice:'barista',t:'Le poste barista ? On y entre par le bout du comptoir.',ou:'street'},

@@ -100,8 +100,15 @@
  #sheetBody .vn-texte{font-size:16px;line-height:1.38}
  #sheet.dialogue .card-actions{margin:0}
  #sheet.dialogue .card-actions:has(button:nth-child(2)){bottom:calc(100% + 26px);width:min(600px,100%);gap:6px}
- #sheet.dialogue .card-actions:has(button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ /* Dès trois réponses, deux colonnes : une pile de boutons cacherait les visages. La dernière prend toute la largeur si elle est seule. */
+ #sheet.dialogue .card-actions:has(button:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #sheet.dialogue .card-actions:has(button:nth-child(3)) button:last-child:nth-child(odd){grid-column:1/-1}
  #sheet.dialogue .card-actions:has(button:nth-child(2)) button{min-height:44px;padding:4px 12px;font-size:15px;border-radius:14px}
+ /* À partir de sept réponses, comme pour choisir un cadeau, trois colonnes : la pile passerait sous les commandes du haut. */
+ #sheet.dialogue .card-actions:has(button:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #sheet.dialogue .card-actions:has(button:nth-child(7)) button{padding:3px 8px;font-size:14px;line-height:1.15}
+ #sheet.dialogue .card-actions:has(button:nth-child(7)) button:last-child{grid-column:auto}
+ #sheet.dialogue .card-actions:has(button:nth-child(7)) button:last-child:nth-child(3n+1){grid-column:1/-1}
  .vn-lieu{font-size:12px;padding:4px 11px}
  .vn-lignes p{font-size:14px;margin-bottom:9px}
 }
