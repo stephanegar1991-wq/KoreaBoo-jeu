@@ -387,7 +387,7 @@
     banners(c,camera,view,t,light,glow);
     if(visible(stopX,310)){
       window.BusArt?.stop(c,stopX,852,light.night,true);
-      for(const [i,x] of [[4,stopX-228],[5,stopX+176]]){
+      for(const [i,x] of [[4,stopX+240],[5,stopX+176]]){
         if(!window.KoreaStreetLife.present('stop-'+i,i===4||light.late<.55))continue;
         const y=i===4?856:860;
         enqueue(y,()=>figure(c,'waiting',i*2+Number(sin(t*1.6+i)>.2),x,y,i===4?181:194,i===4?-1:1,sin(t*1.9+i)*.012));

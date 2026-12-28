@@ -36,6 +36,8 @@
       si:s=>s.lieu==='playground',fini:s=>s.lieu!=='playground'},
     {id:'fleche',titre:'Suis la flèche',texte:'Marche jusqu’au bout de la rue, du côté de la flèche : Hana continue toute seule dans le lieu suivant.',haut:true,dehors:true,
       si:s=>s.fleche,fini:s=>!s.fleche},
+    {id:'trottinette',titre:'Des trottinettes à louer',texte:'Devant la borne, appuie sur E. Aujourd’hui, c’est offert, puis 1 000 ₩ par jour. Garde ← ou → pour rouler, et appuie sur ↓ pour descendre.',tactile:'Devant la borne, touche « Louer ». Aujourd’hui, c’est offert, puis 1 000 ₩ par jour. Garde le doigt sur une flèche pour rouler, et touche « Descendre » où tu veux.',haut:true,dehors:true,
+      si:s=>s.borne&&s.fait('cafe')&&!s.roule,fini:s=>s.roule},
     {id:'ferveur',titre:'La ferveur du public',texte:'Chaque préparatif donne envie de venir au festival. Plus la ferveur est haute, plus la fin sera belle. Elle se trouve dans le journal, onglet Carnet.',cible:'#mapButton',dehors:true,
       si:s=>s.fait('arcade')&&!s.danse&&!s.fini},
     {id:'services',titre:'Quelqu’un a besoin de toi',texte:'Un « ! » au-dessus d’une personne ? Elle a quelque chose à te demander. Tu y gagnes des cœurs, de l’argent ou du public.',cible:'#mapButton',

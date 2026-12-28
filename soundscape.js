@@ -465,7 +465,7 @@
     }
   }
   let dernierRappel=-1;
-  function updateAudio({street,walking,running,phase,time,x,traffic,cars=[],paused,residential=false,room=null,flock,concert,dialogue=false,transport=null,parapluie=false,largeur=0,voisin='street',parc=null}){
+  function updateAudio({street,walking,running,phase,time,x,traffic,cars=[],paused,residential=false,room=null,flock,concert,dialogue=false,transport=null,parapluie=false,largeur=0,voisin='street',parc=null,trottinette=null}){
     if(!actif())return;
     const l=window.KoreaDreamsAtmosphere.evening(time),now=ctx.currentTime;
     if(room!==lieu)pieds.clear();
@@ -537,6 +537,13 @@
       }
     }
 
+    // Les petites roues sur les dalles, et le moteur électrique qui monte avec la vitesse.
+    if(trottinette&&!pause&&trottinette.v>.02){
+      const v=trottinette.v;
+      lit('roule-velo',.34*Math.min(1,v*1.7)*(1+.25*l.damp),{id:'trottinette',vitesse:.62+.62*v,lisse:.1,filtre:'highshelf',hz:2400,dB:l.damp*6});
+      moteur(v,Math.max(0,trottinette.acc));
+    }else moteur(0,0);
+
     // Les pas de Hana tombent quand le pied dessiné touche le sol.
     const beat=Math.floor(phase/Math.PI);
     if(walking&&!paused&&beat!==lastBeat){
@@ -546,6 +553,18 @@
     }
     lastBeat=beat;
     range();
+  }
+  // Un sifflement léger, fait sur place : deux notes voisines, étouffées. Il se tait dès que la trottinette s'arrête.
+  let bobine=null;
+  function moteur(v,effort){
+    if(!bobine){
+      if(v<.02)return;
+      const sortie=ctx.createGain(),filtre=ctx.createBiquadFilter(),notes=[1,2.01].map((rapport,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=i?'sine':'triangle';g.gain.value=i?.32:.7;o.connect(g).connect(filtre);o.start();return {o,rapport};});
+      filtre.type='lowpass';filtre.Q.value=.6;sortie.gain.value=0;filtre.connect(sortie).connect(monde);bobine={sortie,filtre,notes};
+    }
+    const now=ctx.currentTime,note=150+330*v;
+    for(const {o,rapport} of bobine.notes)o.frequency.setTargetAtTime(note*rapport,now,.07);
+    bobine.filtre.frequency.setTargetAtTime(420+1300*v,now,.08);bobine.sortie.gain.setTargetAtTime(v<.02?0:.011+.012*v+.014*effort,now,v<.02?.09:.12);
   }
   // Le Playground : la rumeur de Hongdae derrière les arbres, les oiseaux qui s'y cachent, la toile de la scène quand le vent la gonfle.
   let dernierNid=-1,dernierPli=-1;

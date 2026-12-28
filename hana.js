@@ -4,9 +4,10 @@
   'use strict';
   const sheet=new Image();
   sheet.src='assets/hana/rig-jacket.webp';
-  const surface=document.createElement('canvas'),p=surface.getContext('2d');
-  surface.width=920;surface.height=800;
-  const box=[0,0,920,800,460],tau=Math.PI*2;
+  // The second surface is taller: on the kick scooter she stands above the ground, with a helmet.
+  const surfaces=[800,944].map(height=>Object.assign(document.createElement('canvas'),{width:920,height}));
+  let surface=surfaces[0],p=surface.getContext('2d');
+  const box=[0,0,920,800,460],boxMonture=[0,0,920,944,460],tau=Math.PI*2;
   const {sin,cos,PI}=Math;
   let tinted,signature;
   function material(look,dyes,skins){
@@ -434,10 +435,42 @@
     tient(g,near,-11,88);arm(...near,-11,88,g?.tient.pres,g?.main==='ouverte');p.restore();
     return {image:surface,hip,lean};
   }
+  // On the kick scooter: trottinette.js gives the feet, the hands, the hips and the helmet.
+  function monturePose(m){
+    const T=window.KoreaTrottinette,G=window.KoreaGestes,{hip,shift,lean,tete}=m,c=cos(lean),s=sin(lean),back=spine(0,tete);
+    const inside=([x,y])=>[(x-shift)*c+(y-hip)*s,188-(x-shift)*s+(y-hip)*c],outside=(x,y)=>[shift+x*c-(y-188)*s,hip+x*s+(y-188)*c];
+    // The helmet goes from the handlebar to her head. The nearer hand carries it by its rim.
+    const [hx,hy,hr]=attach(back,0,30),head=outside(hx,hy),k=m.casque,hook=T.CROCHET;
+    const helmet=[mix(hook[0],head[0],k)+20*sin(PI*k)*(1-.4*k),mix(hook[1],head[1],k),mix(hook[2],lean+hr,k)];
+    const rim=[helmet[0]+15*cos(helmet[2])-9*sin(helmet[2]),helmet[1]+15*sin(helmet[2])+9*cos(helmet[2])];
+    function limb(side,[x,y,weight],rest,carry=0){
+      const [sx,sy]=side==='pres'?[-11,88]:[7,88],goal=inside([mix(x,rim[0],carry),mix(y,rim[1],carry)]);let aim=[...goal],angles;
+      for(let i=0;i<4;i++){
+        angles=G.vers(aim[0],aim[1],59,side);const g=grip(...angles,sx,sy);
+        aim=aim.map((n,j)=>n+Math.max(-9,Math.min(9,goal[j]-g[j])));
+      }
+      angles=angles.map((n,i)=>mix(rest[i],n,weight));const [X,Y]=attach(back,sx,sy);
+      if(weight>.35)runningArm(...angles,X,Y);else arm(...angles,X,Y,weight);
+    }
+    const upper=()=>{p.save();p.translate(shift,hip);p.rotate(lean);p.translate(0,-188);};
+    leg(m.loin,hip,-2,lean,shift);
+    upper();limb('loin',m.mains.loin,[.036,.1]);p.restore();
+    p.globalCompositeOperation='source-atop';p.fillStyle='#150e2091';p.fillRect(-230,-72,460,472);p.globalCompositeOperation='source-over';
+    // She gets on and off from the pavement: her foot passes over the deck, then the deck hides it.
+    if(m.dessous)leg(m.pres,hip,2,lean,shift);
+    T.profil(p,m);
+    if(!m.dessous)leg(m.pres,hip,2,lean,shift);
+    upper();torso(back,m.meche,m.souleve);p.restore();
+    T.casque(p,...helmet);
+    upper();limb('pres',m.mains.pres,[.074,.1],m.tient);p.restore();
+    return {image:surface,hip,lean,shift,flight:0,box:boxMonture};
+  }
   function pose({look,dyes,skins,phase,moving,run,jump,rain,time,vertical,movement,action}){
     source=material(look,dyes,skins);
+    const monture=movement?.monture;surface=surfaces[monture?1:0];p=surface.getContext('2d');
     p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,surface.width,surface.height);
-    p.setTransform(2,0,0,2,460,0);
+    p.setTransform(2,0,0,2,460,monture?144:0);
+    if(monture)return monturePose(monture);
     // A gesture only plays on the ground, in profile. It fades as soon as she does something else.
     const g=movement?.geste&&!(movement.air>.01)?movement.geste:null;
     if(action)return cafePose(action,g);

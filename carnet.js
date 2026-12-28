@@ -151,7 +151,18 @@
   const article=id=>articles.find(a=>a.id===id);
   const gagne=(c,{fini=()=>false}={})=>poche+Object.entries(salaires).reduce((s,[id,n])=>s+(fini(id)?n:0),0)+(fini('restaurant')?parPlat*(c.restaurant?.justes.length||0):0)+
     Object.entries(mercis).reduce((s,[id,n])=>s+(c.secondaires[id]==='fait'?n:0),0)+pourboire*c.pourboires;
-  const bourse=(c,contexte)=>Math.max(0,gagne(c,contexte)-c.achats.reduce((s,a)=>s+a.prix,0));
+  // La trottinette : le premier jour est offert, les suivants se paient. Un jour payé vaut à toutes les bornes, jusqu'au soir.
+  const prixTrottinette=1000,rues=['street','residential','playground'];
+  const louee=(c,jour)=>!!c.trottinette?.jours.includes(jour);
+  const locationDue=(c,jour)=>!c.trottinette?.jours.length||louee(c,jour)?0:prixTrottinette;
+  const bourse=(c,contexte)=>Math.max(0,gagne(c,contexte)-c.achats.reduce((s,a)=>s+a.prix,0)-prixTrottinette*Math.max(0,(c.trottinette?.jours.length||0)-1));
+  // Rend le prix payé, ou null si Hana n'a pas assez.
+  function loue(c,contexte,jour){
+    const prix=locationDue(c,jour);if(bourse(c,contexte)<prix)return null;
+    if(!louee(c,jour))c.trottinette.jours.push(jour);return prix;
+  }
+  // Celle qu'elle a laissée dans la rue. La nuit, toutes les trottinettes retournent à leur borne.
+  const garee=(c,jour)=>{const p=c.trottinette?.place;return p&&p.jour===jour?p:null;};
   // Les clients laissent deux pourboires par jour, pas plus. Après le festival, il n'y a plus de limite.
   const pourboireDu=(c,jour)=>jour>=5||c.pourboires<pourboiresParJour*jour;
   // Le prix d'amie : un commerçant avec qui Hana a discuté un moment lui vend tout un cinquième moins cher.
@@ -267,7 +278,7 @@
   const borne=(v,a,b)=>Math.min(b,Math.max(a,Math.round(Number(v))||0));
   // Une sauvegarde absente, ancienne ou abîmée donne toujours un carnet utilisable.
   function charger(donnees){
-    const d=objet(donnees)||{},c={market:null,restaurant:null,stationery:null,flowers:null,music:null,photo:null,karaoke:null,secondaires:{},reponses:{},secrets:{},voisins:{},invites:[],chat:null,soir:null,fin:d.fin===true,achats:[],cadeaux:[],equipe:[],energie:null,pourboires:borne(d.pourboires,0,999)};
+    const d=objet(donnees)||{},c={market:null,restaurant:null,stationery:null,flowers:null,music:null,photo:null,karaoke:null,secondaires:{},reponses:{},secrets:{},voisins:{},invites:[],chat:null,soir:null,fin:d.fin===true,achats:[],cadeaux:[],equipe:[],energie:null,pourboires:borne(d.pourboires,0,999),trottinette:{jours:[],place:null}};
     const m=objet(d.market);if(m)c.market={extra:['lanternes','biscuits'].includes(m.extra)?m.extra:null,reste:borne(m.reste,0,budget)};
     const r=objet(d.restaurant);if(r)c.restaurant={justes:Array.isArray(r.justes)?danseuses.filter(n=>r.justes.includes(n)):[]};
     const s=objet(d.stationery);if(s)c.stationery={mot:parmi(mots,s.mot,'bom'),encre:parmi(encres,s.encre,'nuit')};
@@ -288,6 +299,12 @@
     if(Array.isArray(d.cadeaux))c.cadeaux=amis.filter(nom=>d.cadeaux.includes(nom)&&c.achats.some(x=>article(x.id).ami===nom));
     if(Array.isArray(d.equipe))c.equipe=[...new Set(d.equipe)].filter(nom=>amis.includes(nom)).slice(-placesEquipe);
     const e=objet(d.energie);if(e&&[1,2,3,4].includes(e.jour)){c.energie={jour:e.jour,reste:borne(e.reste,0,energieMax)};if(e.voisin===e.jour)c.energie.voisin=e.jour;}
+    const t=objet(d.trottinette);
+    if(t&&Array.isArray(t.jours)){
+      c.trottinette.jours=[1,2,3,4,5].filter(j=>t.jours.includes(j));
+      const p=objet(t.place);
+      if(p&&rues.includes(p.scene)&&c.trottinette.jours.includes(p.jour)&&Number.isFinite(p.x)&&p.x>0&&p.x<20000)c.trottinette.place={scene:p.scene,x:Math.round(p.x),sens:p.sens<0?-1:1,jour:p.jour};
+    }
     // Une fin déjà obtenue reste acquise, même si les seuils ont changé depuis.
     const g=objet(d.soir);if(g){const f=borne(g.ferveur,0,100);c.soir={ferveur:f,precision:borne(g.precision,0,100),fin:parmi(fins,g.fin,f>=85?'inoubliable':f>=60?'triomphe':'soiree')};}
     return c;
@@ -493,5 +510,5 @@
     return true;
   }
 
-  window.KoreaCarnet={articles,article,salaires,mercis,poche,parPlat,pourboire,pourboiresParJour,pourboireDu,gagne,bourse,sac,saveurs,vendeurs,prixAmi,prixDe,apportDe,energieMax,energieMatin,energieNuit,enEclairs,reconforte,genre,faim,eclairs,depense,regagne,aides,placesEquipe,equipe,choisitAmie,refus,recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,invites,chats,confidences,reponseDe,secrets,secretDe,charger,liens,niveau,prochesDe,inseparables,preparation,curieux,avantDanse,danse,elan,ferveur,fins,nomFin,suivante,journees,heure,issue,aisance,reactions,bavardage,apres,nomDe};
+  window.KoreaCarnet={articles,article,salaires,mercis,poche,parPlat,pourboire,pourboiresParJour,pourboireDu,gagne,bourse,prixTrottinette,louee,locationDue,loue,garee,sac,saveurs,vendeurs,prixAmi,prixDe,apportDe,energieMax,energieMatin,energieNuit,enEclairs,reconforte,genre,faim,eclairs,depense,regagne,aides,placesEquipe,equipe,choisitAmie,refus,recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,invites,chats,confidences,reponseDe,secrets,secretDe,charger,liens,niveau,prochesDe,inseparables,preparation,curieux,avantDanse,danse,elan,ferveur,fins,nomFin,suivante,journees,heure,issue,aisance,reactions,bavardage,apres,nomDe};
 })();

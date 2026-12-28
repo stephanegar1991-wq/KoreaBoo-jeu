@@ -476,6 +476,10 @@
     return {carnet,rencontre,bavarde,gains,annexes,chat:quartier.chat,approcher:quartier.approcher,propositions,parole,espresso,cherche,vente:boutique.vente,bourse:boutique.bourse,eclairs,repos,depense:()=>{const paye=C.depense(carnet,jour());sauve();return paye;},equipe,aides:()=>C.equipe(carnet,contexte()),apports:aidesRecues,signale,
       // Pour les conseils : les amies inséparables, et la première qui n'attend plus qu'un cadeau.
       amities:()=>{const l=C.liens(carnet,contexte());return {inseparables:C.inseparables(carnet,contexte()),amie:C.amis.find(nom=>l[nom]===4&&!carnet.cadeaux.includes(nom))||null};},ongletSecondaires,ongletCarnet,peindreCarnet,ici,etiquette,tache,entrer,applique,
+      // La trottinette du jour : son prix, si elle est déjà louée, et où Hana l'a laissée.
+      trottinette:{get due(){return C.locationDue(carnet,jour());},get louee(){return C.louee(carnet,jour());},get place(){return C.garee(carnet,jour());},
+        loue(){const prix=C.loue(carnet,contexte(),jour());if(prix!==null){sauve();repere=mesure();}return prix;},
+        gare(place){carnet.trottinette.place=place&&{...place,x:Math.round(place.x),jour:jour()};sauve();}},
       get fini(){return carnet.fin;},
       get enCours(){return api.sheet.classList.contains('grand-soir')||KoreaRecit.actif;}};
   };

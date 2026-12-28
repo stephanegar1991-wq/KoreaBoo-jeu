@@ -232,9 +232,11 @@
       // Between two running steps, the contact shadow shrinks and fades with the height.
       const flight=light?.flight||0,near=1-.38*flight,wide=1-.16*flight;
       ctx.save();ctx.globalAlpha*=1-.5*flight;
+      // assise : le milieu et la demi-largeur de ce qui touche le sol, quand ce ne sont pas deux pieds.
+      const [milieu,moitie]=light?.assise||[0,0];
       ctx.fillStyle='#101e2b61';ctx.beginPath();
-      ctx.ellipse(0,0,bodyHeight*.154*near,bodyHeight*.019*near,0,0,tau);ctx.fill();
-      ctx.fillStyle='#1b172336';ctx.beginPath();ctx.ellipse(6,1,bodyHeight*.25*wide,bodyHeight*.038*wide,0,0,tau);ctx.fill();
+      ctx.ellipse(milieu,0,moitie||bodyHeight*.154*near,moitie?moitie*.075:bodyHeight*.019*near,0,0,tau);ctx.fill();
+      ctx.fillStyle='#1b172336';ctx.beginPath();ctx.ellipse(milieu+6,1,moitie?moitie*1.3:bodyHeight*.25*wide,moitie?moitie*.13:bodyHeight*.038*wide,0,0,tau);ctx.fill();
       ctx.restore();
     }
     ctx.rotate(tilt);ctx.imageSmoothingQuality='high';
@@ -397,12 +399,13 @@
         dye:dyes[look?.dye],skin:skins[look?.skin]
       }:null;
       const vertical=movement?.vertical??(airborne?Math.max(-1,Math.min(1,(cover?.vy||0)/1080)):0);
-      const pose=hana.pose({look,dyes,skins,phase,moving,run,jump:airborne,rain,time:t,vertical,movement:motion.matches?null:movement,action:movement?.cafeAction});
+      const pose=hana.pose({look,dyes,skins,phase,moving,run,jump:airborne,rain,time:t,vertical,movement:motion.matches&&!movement?.monture?null:movement,action:movement?.cafeAction});
       // To face the road, the profile narrows and the front or back view opens. The satchel keeps its side.
       if(!motion.matches&&movement?.turn>0){
         const face=movement.turn>.5&&hana.angles?.naturalWidth;
         dir=(face&&!rain?1:dir)*(1-.9*(face?1-movement.turn:Math.min(.5,movement.turn)));
       }
+      if(pose.box)return figure(ctx,key,0,x,foot,height*pose.box[3]/800,dir,0,0,{...light,portrait:pose.image,poseBox:pose.box,assise:window.KoreaTrottinette.assise('profil',foot)});
       if(rain){rain.hip=pose.hip;rain.lean=pose.lean;rain.shift=pose.shift||0;}
       if(rain&&moving)weather()?.splash(ctx,x+dir*height*(run?.25:.17),foot,loop(phase/Math.PI,1),height*.139,wetness);
       return figure(ctx,key,0,x,foot,height,dir,0,0,{...light,portrait:pose.image,airborne,rain,flight:pose.flight,poseBox:hana.box});
@@ -1238,7 +1241,7 @@
           sidestep+=(i<j?-1:1)*ease(1-Math.abs(raw-other.x)/184);
         }
         const laneFree=laneSafe+Math.tanh(sidestep)*14*(1-clearance*.5);
-        const p=window.KoreaCourier?.pass(i,raw,laneFree,dir*speed*weight);
+        const p=window.KoreaCourier?.pass(i,raw,window.KoreaTrottinette?.ecarte('street',raw,laneFree)??laneFree,dir*speed*weight);
         const x=p?.x??raw,foot=Math.max(p?.y??laneFree,886+bypass*26-(1-bypass)*150),height=adultAt(h,foot)*(1+(i%3-1)*.02);
         enqueue(foot,()=>{
           const light=i%3!==1?shelter(i):null;

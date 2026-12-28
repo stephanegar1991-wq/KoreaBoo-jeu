@@ -392,6 +392,7 @@
     ctx.restore();
     neighbourhood(ctx,ground,light,camera,view);
     lightStreet(ctx,ground,light,camera,view);
+    KoreaTrottinette.peintSol(ctx,'residential',camera,view,light);KoreaTrottinette.peintBorne(ctx,'residential',camera,view,light);
     if(camera<FLECHE[0]+60)panneau(ctx,ground,light,available?.to==='street');
     HongdaeBus.stop(ctx,ground,light);
     // Le vélo de livraison attend devant la jardinière du parc, à côté de Bloom & Love, sans cacher le banc.

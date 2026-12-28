@@ -587,8 +587,10 @@
         if(!m.hidden&&m.y<=pathY&&m.x>left-100&&m.x<right+100)walkers.push({rider:m,foot:m.y});
         walkers.sort((a,b)=>a.foot-b.foot);
       }
+      // On contourne les trottinettes, à la borne ou au bord du trottoir.
+      for(const a of walkers)if(!a.rider)a.foot=pathY+(KoreaTrottinette.ecarte('residential',a.pos*scale,ground+(a.foot-pathY)*scale)-ground)/scale;
       for(const a of walkers){
-        if(a.foot>pathY+road.state.playerOffset/scale){
+        if(a.foot>pathY+(road.state.playerOffset+KoreaTrottinette.courant.ecart)/scale){
           nearWalkers.push(a);continue;
         }
         drawWalker(c,a,t,l,ground,left,right);
@@ -810,6 +812,7 @@
     }
     function ahead(c,l,ground,cam,view){
       for(const a of nearWalkers)drawWalker(c,a,l.time,l,ground,cam/scale,(cam+view)/scale);
+      KoreaTrottinette.peintGaree(c,'residential',cam,view,true);
       if(!road.state.cars.length&&!road.state.rider)return;
       c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);road.draw(c,l,cam/scale,(cam+view)/scale,true);c.restore();
     }

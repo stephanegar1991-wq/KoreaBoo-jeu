@@ -377,7 +377,8 @@
     const dir=o.dir,d=tour(HongdaeWeather.walkTime(v.t)*o.v+o.de*long,long+o.pause),X=dir>0?-long/2+d:long/2-d;if(d>long)return;
     const x=vu(X,o.z,v.eye),e=k(o.z),H=METRE*o.taille*e;
     if(loin(v,x-90*e,x+90*e)||!KoreaStreetLife.present(o.id,o.quand(v.l)))return;
-    KoreaStreetLife.marcheur(v.c,o.id,o.qui,x,ground+pied(o.haut?-pente(monde(X)):0,o.z)-LIGNE,H,dir,{rain:v.l.umbrellaWet>.02?{id:o.n,amount:1}:null,alpha:.13*v.l.night,color:'#383c69'},{sol:monde(X)*e});
+    const sol=ground+pied(o.haut?-pente(monde(X)):0,o.z)-LIGNE;
+    KoreaStreetLife.marcheur(v.c,o.id,o.qui,x,o.haut?sol:KoreaTrottinette.ecarte('playground',x,sol),H,dir,{rain:v.l.umbrellaWet>.02?{id:o.n,amount:1}:null,alpha:.13*v.l.night,color:'#383c69'},{sol:monde(X)*e});
   }
   // En haut, ceux qui partent vers la gauche prennent l'escalier : ils descendent avec les marches.
   const derriere=(v,ground,gens)=>{for(const o of gens)if(o.z>=hana)passant(v,ground,o);};
@@ -672,7 +673,7 @@
     sombres.cle=cle;return m.canvas;
   }
   const devant=(gens,avant,branches,fleurs)=>({
-    ahead(ctx,l,ground,camera,view){const v=regard(ctx,ground,l.time,camera,view);for(const o of gens)if(o.z<hana)passant(v,ground,o);},
+    ahead(ctx,l,ground,camera,view){const v=regard(ctx,ground,l.time,camera,view);for(const o of gens)if(o.z<hana)passant(v,ground,o);if(gens===gensRue)KoreaTrottinette.peintGaree(ctx,'playground',camera,view,true);},
     foreground(ctx,time,camera,view,ground,playerX,span,walkLine){
       const v=regard(ctx,ground,time,camera,view);
       if(avant&&pret()){ctx.save();ctx.translate(0,ground-LIGNE);avant(v);ctx.restore();}
