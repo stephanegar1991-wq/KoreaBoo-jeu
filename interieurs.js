@@ -372,7 +372,9 @@
     window.KoreaStreetLife.marcheur(ctx,c.id,c.key,x,c.foot,hauteur*c.taille,c.dir,lumiere,{sol:c.chemin,bouge:c.vitesse>0,lean:c.vitesse?0:.012,t:ici.t,carnet:ici.pas});
     ctx.restore();
   }
-  window.KoreaInterieurs={saluts,communs,troupe,pieces,pauses,affluence,salut,entre,sort,tic,repond,aurevoir,commercant,danseuse,dessineClient,situe,parole,
+  // Les gestes d'un corps, pour ceux qui vivent ailleurs que derrière un comptoir (club.js).
+  const outils={acteur,vise,vu,anime,corps};
+  window.KoreaInterieurs={outils,saluts,communs,troupe,pieces,pauses,affluence,salut,entre,sort,tic,repond,aurevoir,commercant,danseuse,dessineClient,situe,parole,
     get presents(){return ici?.places||personne;},
     get clients(){return ici?.clients||[];},
     etat:()=>ici&&{lieu:ici.lieu,t:ici.t,accueil:!!ici.accueil,parole:ici.parole?.texte||null,dir:ici.clerk?.dir,pose:ici.clerk?.pose,sert:!!ici.service?.sert,phase:ici.repet?.phase,

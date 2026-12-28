@@ -396,6 +396,7 @@
     momentVu=lastFrame;
     // Pendant que Hana traverse le couloir, sa chambre se prépare.
     if(id===KoreaSodam.chambre.parent)KoreaSodam.ressources('chambre');
+    if(id==='club')KoreaClub.entre({moment:momentIci(),calme:reducedMotion.matches});else KoreaClub.sort();
     KoreaInterieurs.entre({lieu:id,qui,largeur,haut:viewH,staff,sortie:exitX(),comptoir:lens.counter,fond:RoomDepth.lane(id,-1e5,staff,viewH),voie:x=>RoomDepth.lane(id,x,staff,viewH),stature:roomHeight,
       danseuses:DreamStudio.dancers,joueur:playerLook(),calme:reducedMotion.matches,moment:momentIci(),maintenant:lastFrame/1000,
       connue:past(id)||voisin||visagesConnus.has(qui),amie:voisin||id==='cafe'&&past('cafe')});
@@ -406,6 +407,7 @@
     const cafe=currentShop.id==='cafe',px=player.x+player.w/2,foot=player.y+player.h;
     if(cafe)SakuraExpansion.tick(dt,segmentW,viewH,px,foot,reducedMotion.matches);
     const neuf=Math.abs(lastFrame-momentVu)>1000;if(neuf)momentVu=lastFrame;
+    KoreaClub.tic(dt);
     KoreaInterieurs.tic(dt,{px,foot,visible:x=>$('#conseil').hidden&&x>camera+viewH*.08&&x<camera+viewW-viewH*.08,occupe:sheet.classList.contains('open')||!!scenette,client:cafe?SakuraExpansion.staffAttention(segmentW):null,
       musique:audio.position('arcade'),danse:!!DreamStudio.active,moment:neuf?momentIci():null});
   }
@@ -889,7 +891,7 @@
     };
     if(id==='cafe')return [...SakuraExpansion.resources,...KoreaCommercants.resources('yuna'),art('quests/sakura-breakfast')];
     const boutique=shops.some(s=>s.id===id);
-    const clerk=[...KoreaCommercants.resources(KoreaCommercants.de(id)),...(boutique?ShopInteriors.jours(id):Venues.nuits(id)),...KoreaSodam.ressources(id)];
+    const clerk=[...KoreaCommercants.resources(KoreaCommercants.de(id)),...(boutique?ShopInteriors.jours(id):Venues.nuits(id)),...KoreaSodam.ressources(id),...(id==='club'?KoreaClub.resources():id==='gym'?KoreaCoach.resources():[])];
     if(id==='fashion')return [...clerk,...festivalCostumes.map(c=>art('festival/'+c.image.replace('.webp','')))];
     return clerk;
   }

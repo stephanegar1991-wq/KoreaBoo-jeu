@@ -22,7 +22,7 @@ window.Venues=(()=>{
       room:{npc:{name:person,role,line},props:porte?[{name:'Chambre 104',verbe:'Entrer',type:'porte',marker:.4}]:[]}};
   }
   // Ces pièces ont leur propre dessin de nuit : la rue se voit par de grandes vitres, ou le soleil est peint sur leurs murs.
-  const nocturnes=['villa','house','apartments','realty','gym'],soirs=new Map();
+  const nocturnes=['villa','house','apartments','realty'],soirs=new Map();
   function nuit(id){
     if(!soirs.has(id))soirs.set(id,Object.assign(new Image(),{src:'assets/rooms/'+id+'-nuit.webp'}));
     return soirs.get(id);
@@ -33,6 +33,7 @@ window.Venues=(()=>{
     return shop.image;
   }
   const nuits=id=>nocturnes.includes(id)?[nuit(id)]:[];
+  const quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let fondu;
   function piece(shop,nuit){
     const part=Math.round(nuit*60)/60;
@@ -67,13 +68,13 @@ window.Venues=(()=>{
     apartments:rig('#ffe1ac',.146,[[21,6,16],[76,6,19],[136,25,11],[150,32,12],[324,6,15],[363,6,14]],[[183,5,265,89]]),
     realty:rig('#fff2cd',.126,[[205,15,34],[315,15,32]],[[39,4,152,93]]),
     'local-market':rig('#ebfaff',.16,[[27,4,27],[136,4,27],[235,4,27],[327,30,15,'#ffb078'],[370,30,15,'#ffb078']]),
-    gym:rig('#c5e1ff',.061,[[93,19,17],[132,19,15],[172,19,14]],[[198,16,384,78],[137,36,190,75]]),
+    gym:rig('#ffe0b4',.061,[[93,19,17],[132,19,15],[172,19,14],[233,7,15],[274,11,14],[303,7,15],[346,8,15]]),
     gosiwon:sodam('gosiwon','#ffe0af',.103),chambre:sodam('chambre','#ffd9a0',.075),
     pets:rig('#ffe6ae',.095,[[162,6,16],[241,6,16],[290,19,14],[324,17,14]],[],[[10,22,33,56]]),
     'local-restaurant':rig('#ff9a54',.126,[[65,10,19],[143,10,19],[224,10,19],[316,8,13,'#ffdb93'],[350,8,13,'#ffdb93'],[372,8,12,'#ffdb93']],[[11,22,36,62]]),
     villa:rig('#ffc17a',.106,[[240,76,21,'#ff8b38'],[93,56,12]],[[78,0,184,91],[11,22,34,61]]),
     house:rig('#ffcb7a',.129,[[56,74,14],[342,36,13]],[[138,22,269,75],[111,22,128,75]]),
-    club:sombre(.80,'#ec6ade',.175,[[132,5,20],[178,13,16,'#a5a6ff'],[270,10,18],[296,13,18,'#8ba9ff'],[374,4,19,'#95c8ff']]),
+    club:sombre(.82,'#ec6ade',.175,[[68.1,23.3,9,'#ffbd6b'],[94.8,23.7,9,'#ffbd6b'],[115.8,26.0,9,'#ffbd6b'],[133.5,7.1,14],[175.4,11.7,14,'#8f96ff'],[211.4,10.3,14],[222.4,45.1,17,'#ffb45e'],[274.6,10.6,14],[300.9,11.5,14,'#8f96ff'],[347.0,11.1,14],[379.4,9.2,13,'#8f96ff']]),
     respawn:sombre(.88,'#70e8ea',.144,[75,117,185,228,284,328,365].map(x=>[x,56,21])),
     kverse:rig('#ffa6db',.134,[62,96,164,218,276,310,345].map(x=>[x,10,16]))
   };
@@ -90,7 +91,7 @@ window.Venues=(()=>{
     p.drawImage(shop.image,0,0,tile.width,tile.height);
     const im=p.getImageData(0,0,tile.width,tile.height),d=im.data;
     const softBox=(x,y,x0,y0,x1,y1,r)=>unit(.5+Math.min(x-x0,y-y0,x1-x,y1-y)/r);
-    const villa=id==='villa',gym=id==='gym',realty=id==='realty';
+    const villa=id==='villa',realty=id==='realty';
     for(let i=0;i<d.length;i+=4){
       const x=(i/4%tile.width)/scale,y=Math.floor(i/4/tile.width)/scale;
       const r=d[i],g=d[i+1],b=d[i+2],lum=.25*r+.62*g+.13*b;
@@ -99,11 +100,7 @@ window.Venues=(()=>{
         let pane=softBox(x,y,...rect,villa&&rect[0]===78?11:3);
         if(rect.length>4)pane*=unit(.5+(rect[6]-Math.hypot(x-rect[4],y-rect[5]))/1.4);
         if(!pane)continue;
-        if(gym){
-          // Reflected skyline, behind the free weights and the cable pulley.
-          pane*=unit((b-r+8)/38)*unit((b-g+13)/31);
-          if(x<192)pane*=.72;
-        }else if(realty){
+        if(realty){
           for(const sx of [71,95,120])for(const sy of [28,48])
             pane*=1-softBox(x,y,sx,sy,sx+20,sy+17,1.3);
         }else if(villa&&rect[0]===78){
@@ -175,26 +172,20 @@ window.Venues=(()=>{
       }
     }
     for(const [i,[x,y,r,col=a.hue]] of a.lights.entries()){
-      const swing=club?Math.sin(t*.84+i)*33:0;
-      const flux=(club?.53:screens?.23:.134+.071*l.night+.028*l.over)*(KoreaSigns.isSoft()?.79:1);
+      // Au club, seuls les projecteurs du plafond bougent ; les suspensions du bar et la lune brillent sans faisceau.
+      const fixe=club&&(y>12||col==='#ffbd6b'),swing=club&&!fixe?Math.sin(t*.42+i*1.9)*33:0;
+      const flux=(club?fixe?.20:.50:screens?.23:.134+.071*l.night+.028*l.over)*(KoreaSigns.isSoft()?.79:1);
       const radius=club?62:r*2.7;
       if(x+radius+35<cam*384/w||x-radius-35>(cam+view)*384/w)continue;
-      if(!screens&&y<70)shaft(c,x,y,swing,119-y,radius,col,flux);
+      if(!screens&&!fixe&&y<70)shaft(c,x,y,swing,119-y,radius,col,flux);
       halo(c,x,y,r*1.55,r*1.4,col,flux*(club?.45:.92));
-      halo(c,x+swing*.83,101,radius*.61,club?12:9,col,flux*.55);
+      if(!fixe)halo(c,x+swing*.83,101,radius*.61,club?12:9,col,flux*.55);
     }
     c.restore();
+    if(id==='gym')KoreaCoach.peint(c,w,h,t,quiet.matches);
     if(!club)return;
     const at=x=>lighting(id,x,w,h,cam,view,l);
-    const life=KoreaStreetLife;
-    c.save();c.beginPath();c.rect(.8*w,0,.19*w,.52*h);c.clip();
-    life.stand(c,'coal',.875*w,.69*h,.40*h,-1,t,at(.875*w),.05*Math.sin(t*5));c.restore();
-    for(const [i,key] of ['lilac','olive','rose','denim'].entries()){
-      const beat=t*4.8+i*2.7;
-      const foot=.823*h;
-      const x=lens.project(w*(.43+.094*i)+h*.009*Math.sin(beat),foot);
-      life.groove(c,key,x,foot,h*.454,i%2?-1:1,beat,at(x));
-    }
+    KoreaClub.peint(c,w,h,t,{cam,view,lens,at,stature:foot=>RoomDepth.height(id,foot,h),calme:quiet.matches});
   }
   function previewMask(shop){
     const rig=rigs[shop.id];

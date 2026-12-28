@@ -11,7 +11,7 @@ window.RoomDepth=(()=>{
     furniture:[146,150],apartments:[134,129,91],realty:[136,141],
     'local-market':[149,143,101],gym:[145,149],gosiwon:[138,129,86.5],chambre:[154,150],
     pets:[131,128,86],'local-restaurant':[138,144],villa:[137,143],
-    house:[138,145],club:[147,150],respawn:[139,145],kverse:[145,149]
+    house:[138,145],club:[147,141,94.5],respawn:[139,145],kverse:[145,149]
   };
   const clamp=x=>Math.min(1,Math.max(0,x));
   // Effective standing height at the rear line in the additional rooms,
@@ -26,13 +26,13 @@ window.RoomDepth=(()=>{
   function lane(id,x,staff,h){
     const [seam,line,desk]=rooms[id];
     const rear=Math.max(.724,(seam+2)/180);
-    if(desk)return rear*h;
+    // At the club the barman is behind his counter, but Hana walks in front
+    // of the people seated in the lounge and of both rows of dancers.
+    if(desk&&id!=='club')return rear*h;
     // The path is tangent to the normal floor at either end of the detour.
-    // At the club leave space for the entire row of dancers, all the
-    // way from the bar to the last dancer in front of the DJ booth.
-    const gap=id==='club'?Math.max(staff-x,x-2.17*h,0):Math.abs(x-staff);
+    const gap=id==='club'?Math.max(1.03*h-x,x-2.36*h,0):Math.abs(x-staff);
     const near=clamp(1-gap/(.32*h));
-    const front=Math.min(.923,Math.max(rear,(line+16)/180));
+    const front=id==='club'?.912:Math.min(.923,Math.max(rear,(line+16)/180));
     return (rear+(front-rear)*near*near*(3-2*near))*h;
   }
   function lens(id,w,h,cam,view,quiet){
