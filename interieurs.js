@@ -31,7 +31,7 @@
   };
   const troupe={
     salut:['Hana ! Échauffe-toi, on reprend.','Te voilà ! On a gardé ta place.','Hana ! Écoute, la musique est prête.'],
-    fete:['Hana ! On se retrouve devant la scène !'],
+    fete:['Hana ! On se retrouve au Playground !'],
     fini:['Hana ! La troupe est au complet.','Te voilà ! On danse, pour le plaisir ?'],
     compte:'Et cinq, six, sept, huit !',
     adieux:['À tout à l’heure !','Reviens danser !','À bientôt, Hana !']
@@ -39,7 +39,7 @@
   const communs={
     retour:['Déjà de retour ?','Tu as oublié quelque chose ?','Encore toi ! Tant mieux.'],
     soir:['Bonsoir, Hana !','Bonsoir, Hana ! La journée a été longue ?'],
-    fete:['Hana ! C’est le grand soir !','Tu n’es pas encore devant la scène ?'],
+    fete:['Hana ! C’est le grand soir !','Tu n’es pas encore au Playground ?'],
     danse:['Hana ! Quelle danse !'],
     fini:['Voilà notre danseuse !','Hana ! On parle encore de ta danse.'],
     adieux:['À bientôt !','Reviens quand tu veux !','À bientôt, Hana !']

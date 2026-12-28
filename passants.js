@@ -33,7 +33,9 @@
     {t:'Trois jours pour tout préparer ? Courage à la troupe !',j:[1]},
     {t:'Une vraie fête de quartier. Ça nous avait manqué.',j:avant},
     {t:'Plus que deux jours ! J’ai déjà choisi ma place.',j:[2]},
-    {t:'La scène se monte, juste après le Moon After Dark.',j:[2],ou:'street'},
+    {t:'Cette année, le festival est au Playground. En haut du grand escalier !',j:[1],ou:['street','residential']},
+    {t:'La scène se monte, au Playground. Tout au bout de la rue !',j:[2],ou:'street'},
+    {t:'Regarde ce portique ! Hier encore, il n’y avait que des pigeons.',j:[2],ou:'place'},
     {t:'C’est demain ! Je ne tiens plus en place.',j:[3]},
     {t:'Demain, je pars plus tôt du travail. Rien ne me fera rater ça.',j:[3]},
     {t:'J’ai prévenu toute ma famille. Il faudra se serrer.',j:[2,3]},
@@ -63,16 +65,24 @@
 
     // Le grand soir
     {t:'C’est ce soir ! La rue ne tient plus en place.',j:[4],si:c=>!c.carnet.soir},
-    {t:'Je garde une place pour mon frère. Il est en retard. Comme toujours.',j:[4],ou:'street',si:c=>!c.carnet.soir},
     {t:'Regarde la lune ! Pleine, exprès pour ce soir.',j:[4],si:c=>c.nuit},
-    {t:'Tout le quartier descend vers la scène. On y va ?',j:[4],ou:'residential',si:c=>!c.carnet.soir},
+    {t:'Tout le quartier monte au Playground. On y va ?',j:[4],ou:['street','residential'],si:c=>!c.carnet.soir},
+    {t:'Tu vois les lumières, là-haut ? Ça va commencer !',j:[4],ou:'playground',si:c=>!c.carnet.soir},
     {t:'C’était toi, sur scène ? J’en ai encore des frissons.',j:[4],si:c=>c.carnet.soir},
-    {t:'Bravo ! Toute la rue tapait des mains !',j:[4],si:c=>c.carnet.soir},
+    {t:'Bravo ! Toute la place tapait des mains !',j:[4],si:c=>c.carnet.soir},
+    // Le public, devant la scène du Playground.
+    {t:'Je garde une place pour mon frère. Il est en retard. Comme toujours.',de:'foule',si:c=>!c.carnet.soir},
+    {t:'J’ai le trac pour elles, et je n’ai même pas de pas à retenir.',de:'foule',si:c=>!c.carnet.soir},
+    {t:'Tu as vu ces costumes ? On dirait que le tissu respire.',de:'foule'},
+    {t:c=>'« '+mot(c)+' »… Un seul mot, et tout est dit.',de:'foule',si:c=>mot(c)},
+    {t:c=>'D’ici, on sent les '+bouquet(c)+'. Les meilleures places, je te dis !',de:'foule',si:c=>bouquet(c)&&!c.pluie},
+    {t:'Pluie ou pas, je ne bouge pas d’ici.',de:'foule',si:c=>c.pluie},
+    {t:'Encore ! Encore ! … Pardon, j’ai crié dans ton oreille ?',de:'foule',si:c=>c.carnet.soir},
 
     // Après le festival
     {t:'Quelle nuit ! J’ai dormi trois heures, et je souris encore.',j:apres,si:c=>c.matin},
     {t:'C’est toi qui as dansé ! Ma fille refait tes gestes dans le salon.',j:apres},
-    {t:'La rue n’avait pas dansé comme ça depuis longtemps.',j:apres},
+    {t:'Le quartier n’avait pas dansé comme ça depuis longtemps.',j:apres},
     {t:'On recommence l’an prochain ? Dis oui !',j:apres},
     {t:'J’ai encore la musique dans la tête.',j:apres},
     {t:'Ton costume, sous les lumières… Personne ne parlait plus.',j:apres},
@@ -131,7 +141,7 @@
     {indice:'photo',t:'Pour une photo nette, il faut attendre le bon moment. Et ne pas rire.',ou:'street'},
     {indice:'karaoke',t:'Au karaoké, pars pile sur la note, et tiens-la jusqu’au bout. Sans forcer !',ou:'street'},
     {indice:'festival-rest',t:'Il se fait tard. Une bonne nuit, et tout ira mieux demain.',si:c=>!c.matin},
-    {indice:'grand-soir',t:'La scène ? Juste après le Moon After Dark. Dépêche-toi !'},
+    {indice:'grand-soir',t:'La scène ? Au Playground, tout au bout de la rue principale. Dépêche-toi !'},
     // Indices · missions secondaires
     {indice:'porte-bonheur',t:'L’autre soir, chez RESPAWN, une fille criait plus fort que son jeu.',ou:'street'},
     {indice:'barista',t:'Le poste barista ? On y entre par le bout du comptoir.',ou:'street'},
@@ -170,8 +180,8 @@
   // street-life.js signale chaque piéton dessiné. bulle.js dessine la bulle : elle suit la personne qui parle, montre son visage
   // et ne couvre ni un autre visage, ni un panneau, ni un bouton.
   const vus=new Map(),dites=new Set(),repos=new Map();
-  const famille=id=>/^(laisse|photographe|modele|peintre)$/.exec(id)?.[0]||(/^(file|public)\d/.exec(id)?.[1]||'passant');
-  const parlant=/^(rue\d|maison\d|parc\d|file\d|public\d|laisse$|photographe$|modele$|cliente-photo$|peintre$)/;
+  const famille=id=>/^(laisse|photographe|modele|peintre)$/.exec(id)?.[0]||(/^(file|public|foule)\d/.exec(id)?.[1]||'passant');
+  const parlant=/^(rue\d|maison\d|parc\d|file\d|public\d|foule\d|laisse$|photographe$|modele$|cliente-photo$|peintre$)/;
   let bulle=null,parle=null,prochaine=5,rueAvant=null,avantT=0;
   // habit : {key, image}, le dessin que porte cette personne, pour montrer le même visage.
   function vu(id,x,pied,hauteur,habit){vus.set(id,{x,pied,hauteur,habit});}

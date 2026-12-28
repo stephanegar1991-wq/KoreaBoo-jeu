@@ -7,7 +7,7 @@
   const jeux={market:'market',restaurant:'restaurant',stationery:'calligraphie',flowers:'bouquets',music:'beaute',photo:'photo',karaoke:'karaoke'};
   const annonces={
     market:'Tu as réuni du ruban, des piles et des boissons.',restaurant:'Les bénévoles sont servis. Dae est fier de toi !',
-    stationery:'Ta bannière sera accrochée au-dessus de la scène.',flowers:'Tes bouquets décorent la scène.',
+    stationery:'Ta bannière est accrochée au-dessus de la scène, au Playground.',flowers:'Tes bouquets décorent la scène. Va les voir au Playground !',
     music:'Ta tenue de scène est complète.',photo:'La photo de l’équipe est prête pour l’affiche.',karaoke:'Une belle soirée avec Yuna et les danseuses.'
   };
   // Ce que dit la partenaire après le duo du karaoké.
@@ -27,9 +27,9 @@
       ['Ara','Voilà la liste. Tu as '+C.wons(C.budget)+', et pas un de plus. S’il reste de quoi, fais plaisir à l’équipe !','sourire']],
     restaurant:[['Dae','Les bénévoles vont avoir besoin d’énergie. Je peux préparer un plat à partager.'],
       ['Dae','Les filles du studio donnent un coup de main aux stands. Prends leurs commandes, et retiens bien qui veut quoi !','sourire']],
-    stationery:[['Eun','On va accrocher une bannière au-dessus de la scène. Un seul mot, peint à la main.'],
+    stationery:[['Eun','On va accrocher une bannière au-dessus de la scène, au Playground. Un seul mot, peint à la main.'],
       ['Eun','Choisis celui que tu veux offrir au quartier. Si ta main hésite, je la guiderai.','sourire']],
-    flowers:[['Mira','Quelques fleurs et branches de cerisier transformeront la petite scène.'],
+    flowers:[['Mira','Quelques fleurs et branches de cerisier transformeront la scène du Playground.'],
       ['Mira','Il me faut trois bouquets. Chaque fleur raconte quelque chose, alors choisis bien !','sourire']],
     music:[['Jun','On essaie ta coiffure et ton maquillage avant la photo de groupe ?','sourire'],
       ['Jun','Regarde ton costume dans le miroir. L’accessoire et la couleur de tes lèvres doivent parler la même langue.']],
@@ -69,7 +69,7 @@
   };
   const bilans={
     soiree:'Les applaudissements sont chaleureux. Des voisins vous rejoignent pour danser au pied de la scène.',
-    triomphe:'Toute la rue applaudit par-dessus la musique. On vous réclame un rappel !',
+    triomphe:'Toute la place applaudit par-dessus la musique. On vous réclame un rappel !',
     inoubliable:'Personne ne veut rentrer. Les mains sont levées, et Hongdae chante avec vous.'
   };
 
@@ -83,8 +83,10 @@
     // 5 : après le festival, plus rien ne se compte.
     const jour=()=>carnet.fin?5:api.jour(),eclairs=()=>C.eclairs(carnet,jour());
     const {eclairsHtml,eclair}=window.KoreaBoutique;
+    // Ce que la place du Playground montre : les choix de Hana, qui a promis de venir, et si le festival est passé.
     function applique(){
-      window.HongdaeDistrict.decorate({...decor(),get fini(){return !!carnet.fin;},get costume(){return api.jour()>3&&!carnet.fin?api.costume()?.id:null;}},api.jour());
+      window.KoreaFete.prepare({...decor(),fini:!!carnet.fin,invites:[...carnet.invites],faits:C.secondaires.map(m=>m.id).filter(id=>etat(id)==='fait'),
+        get costume(){return api.costume()?.id||null;},get ferveur(){return C.elan(C.preparation(carnet,contexte()));}},api.jour());
       window.HongdaeWeather.soiree(api.jour()>3&&!carnet.fin);
     }
     function sauve(){api.saveJson(cle,carnet);applique();api.rafraichir();}
@@ -351,8 +353,8 @@
     const etiquette=()=>carnet.fin?'Revivre le spectacle':carnet.soir?'Retrouver Yuna':'Rejoindre la troupe';
     function tache(){
       if(api.jour()<=3||carnet.fin)return null;
-      return {id:'grand-soir',name:'Le grand soir',description:'Toute la rue est réunie pour le festival des chamans.',
-        objective:carnet.soir?'Retrouver Yuna devant la scène.':'Rejoindre la troupe devant la scène, après le Moon After Dark.',location:'Scène du festival · Hongdae'};
+      return {id:'grand-soir',name:'Le grand soir',description:'Tout le quartier est réuni au Playground pour le festival des chamans.',
+        objective:carnet.soir?'Retrouver Yuna devant la scène.':'Rejoindre la troupe au Playground, tout au bout de la rue principale.',location:'Scène du Playground · Hongdae'};
     }
     function entrer(){
       if(carnet.fin){
@@ -375,7 +377,7 @@
       const parlent=['Yuna',duo,...C.secondaires.filter(m=>m.ami&&etat(m.id)==='fait').map(m=>m.ami)];
       const complices=C.inseparables(carnet,contexte()).filter(nom=>!parlent.includes(nom)).slice(0,2);
       suite([
-        ['Seo-jin','Vous entendez ? Toute la rue est là. On a travaillé pour ça, alors respirez et profitez.','sourire'],
+        ['Seo-jin','Vous entendez ? Tout le quartier est là. On a travaillé pour ça, alors respirez et profitez.','sourire'],
         ['Seo-jin',C.reactions[id]['Seo-jin'],'surprise'],
         ...(etat('porte-bonheur')==='fait'?[['Na-ri','Mon étoile est accrochée à ma manche. Avec elle et avec toi, on ne risque rien !','ravie']]:[]),
         ...(etat('geste')==='fait'?[['Ji-won','On ouvre avec le geste de ta mère. Je te suis, Hana.','douce']]:[]),
@@ -415,7 +417,7 @@
       api.sheet.classList.add('grand-soir');
       const canvas=$('.spectacle-scene'),voix=$('.spectacle-voix'),jauge=$('.spectacle-jauge i'),zone=$('.spectacle');
       let cible=elan/100,chaleur=.08,pas=null,horloge=0,derniereVoix='',envol=null;
-      const annonce=[[0,'Les lumières s’éteignent. La rue se tait.'],[2.2,etat('geste')==='fait'?'Le geste de ta mère ouvre la danse.':'La troupe s’élance.'],...(complice?[[4.6,surScene[complice]]]:[]),[7,C.reactions[costume].public],...(etat('invitations')==='fait'?[[10.8,'Au premier rang, M. Baek bat la mesure avec sa canne.']]:[]),
+      const annonce=[[0,'Les lumières s’éteignent. La place se tait.'],[2.2,etat('geste')==='fait'?'Le geste de ta mère ouvre la danse.':'La troupe s’élance.'],...(complice?[[4.6,surScene[complice]]]:[]),[7,C.reactions[costume].public],...(etat('invitations')==='fait'?[[10.8,'Au premier rang, M. Baek bat la mesure avec sa canne.']]:[]),
         [13.4,etat('defi')==='fait'?'Hye-jin s’efface. Le solo est à toi !':'La foule tape dans ses mains.'],...(etat('tapis')==='fait'?[[17.2,'Yu-jin compte jusqu’à deux…']]:[]),[20,d.lanternes?'Les lanternes se balancent au rythme de la musique.':'Les derniers rangs dansent aussi.'],...(etat('soiree')==='fait'?[[23.2,'Le Moon After Dark a coupé sa musique pour vous écouter.']]:[]),[26,proches.length>4?'Tes amies dansent toutes pour toi. Encore quelques pas !':'Encore quelques pas !']];
       S.preparer(costume);
       A.boucle(t=>{
@@ -430,7 +432,7 @@
       DreamStudio.rhythm($('#dance-game'),{slow:lent,volume:audio.enabled?Math.min(1,audio.levels.music*1.1):0,window:C.aisance(api.studio.xp),aides,eclairs:eclairs(),
         onStep:({lane,score})=>{if(lane!==null)pas={lane,t:horloge};cible=Math.min(1,(elan+Math.min(100,score/29)*C.danse)/100);},
         onTime:t=>{if(envol===null&&t>=18.45&&etat('tapis')==='fait')envol=horloge;const v=annonce.filter(([a])=>a<=t).at(-1)?.[1]||'';if(v!==derniereVoix){derniereVoix=v;voix.textContent=v;
-          // La rue se tait, puis le public réagit à chaque moment fort, de plus en plus fort.
+          // La place se tait, puis le public réagit à chaque moment fort, de plus en plus fort.
           if(t>2)audio.joue('public',{vol:.45+.75*chaleur});}},
         onFinish:r=>{
           const f=C.ferveur(liste,r.accuracy);

@@ -152,6 +152,15 @@
   // --- Scène du festival --------------------------------------------------
   const TEMPO=.4835; // une pulsation du morceau de répétition
   const faisceaux={'lune-mystique':['#d9b8ff','#ffd3ee'],'cinq-couleurs':['#69a9ff','#ff6b62','#ffd968','#ffffff'],'voile-defunts':['#ff8b96','#e8d6ff']};
+  // Le fond du spectacle est la place du Playground, photographiée dans le jeu par Tests/decors-spectacle.cjs.
+  // gauche, haut, largeur, hauteur : le morceau de la place que montre l'image. toit : la hauteur du portique dans le parc. metres : la taille de son dessin.
+  const CADRE={gauche:1461,haut:198,largeur:1400,hauteur:788,toit:528,metre:68.6,metres:3.62};
+  function place(c,w,h,H,y0,t,m){
+    const img=image('festival/parc-soir.webp');if(!prete(img))return;
+    // Le parc a la même échelle que la scène, et la toile commence juste au-dessus du portique. L'image couvre toujours tout l'écran.
+    const {haut,largeur,hauteur,toit,metre,metres}=CADRE,dessus=toit-haut,k=max(H/metres/metre,w*1.03/largeur,y0/dessus,(h-y0)/(hauteur-dessus));
+    c.drawImage(img,w/2-largeur*k/2+m*sin(t*.06)*w*.012,y0-dessus*k,largeur*k,hauteur*k);
+  }
   function plateau(c,H,L,x0,y0){
     const planche=window.HongdaeDistrict?.stageArt?.();
     if(planche)c.drawImage(planche,31,13,710,480,x0,y0,L,H);
@@ -164,12 +173,9 @@
     const m=calme?.matches?0:1,bas=s.bas??.9,H=min(h*(s.haut??.86),w*1.02*480/710),L=H*710/480,x0=(w-L)/2,y0=h*bas-H,ferveur=unite(s.ferveur??.2);
     const X=u=>x0+u*L,Y=v=>y0+v*H,temps=t/TEMPO,coup=m*abs(sin(temps*PI)),costume=C.accords[s.costume]?s.costume:'lune-mystique';
     c.fillStyle='#120b22';c.fillRect(0,0,w,h);
-    const fond=image('loading/hongdae.webp');
-    if(prete(fond)){
-      const k=max(w/1280,h/720)*1.12,fw=1280*k,fh=720*k;
-      c.drawImage(fond,(w-fw)/2+m*sin(t*.06)*w*.012,min(0,h*bas-fh*.88),fw,fh);
-    }
-    const nuit=c.createLinearGradient(0,0,0,h);nuit.addColorStop(0,'#0c0820b8');nuit.addColorStop(.55,'#160c2bbd');nuit.addColorStop(1,'#0a0617f2');
+    place(c,w,h,H,y0,t,m);
+    // Le parc recule dans l'ombre : toute la lumière va à la scène.
+    const nuit=c.createLinearGradient(0,0,0,h);nuit.addColorStop(0,'#0c082066');nuit.addColorStop(.55,'#160c2b80');nuit.addColorStop(1,'#0a0617f2');
     c.fillStyle=nuit;c.fillRect(0,0,w,h);
     if(s.lanternes){
       const planche=window.HongdaeDistrict?.stageArt?.();
@@ -247,16 +253,6 @@
       c.restore();
     }
   }
-  // Le grand soir, la troupe en costume attend Hana sur la scène de la rue. Chacune se balance à son rythme.
-  function troupe(c,x,pied,h,t,costume){
-    const m=calme?.matches?0:1;
-    [['Ji-won',-158],['Hye-jin',146],['Na-ri',-104],['So-yeon',88],['Yu-jin',26]].forEach(([nom,dx],i)=>danseuse(c,nom,x+dx,pied+(i>1?5:0),h,m*.016*sin(t*(1.3+.13*i)+i*1.9),1-m*.006*(1+sin(t*2.1+i)),0,0,costume));
-  }
-  // Rappel des choix sur la scène de la rue, à l'échelle du décor.
-  function rue(c,x,t,s){
-    if(s.mot)banniere(c,s.mot,s.encre,x,474,104,t);
-    if(s.bouquets)[[-172,850,92],[172,850,92]].forEach(([dx,y,h],i)=>{if(s.bouquets[i*2])bouquet(c,s.bouquets[i*2],s.ruban,x+dx,y,h,t);});
-  }
 
   // --- Photo de groupe ----------------------------------------------------
   function photo(c,w,h,p,costume){
@@ -293,9 +289,9 @@
     return {c:canvas.getContext('2d'),w,h,d};
   }
   function preparer(costume){
-    return [image('loading/hongdae.webp'),image('studio/dancers.webp'),costumeArt(costume),...danseuses.map(nom=>tenueArt(nom,costume))];
+    return [image('festival/parc-soir.webp'),image('studio/dancers.webp'),costumeArt(costume),...danseuses.map(nom=>tenueArt(nom,costume))];
   }
   // Attend les illustrations sans jamais bloquer le jeu si l'une d'elles manque.
   const charge=(costume,delai=15000)=>Promise.race([Promise.allSettled(preparer(costume).map(i=>i.decode())),new Promise(r=>setTimeout(r,delai))]);
-  window.KoreaScene={image,prete,fleur,bouquet,points,ecrire,banniere,festival,rue,troupe,photo,toile,charge,preparer,TEMPO,RATIO};
+  window.KoreaScene={image,prete,fleur,bouquet,points,ecrire,banniere,danseuse,faisceaux,festival,photo,toile,charge,preparer,CADRE,TEMPO,RATIO};
 })();

@@ -115,7 +115,7 @@
     {id:'geste',ami:'Ji-won',nom:'Le geste oublié',description:'Ji-won cherche un enchaînement ancien. Hana l’a appris avec sa mère.',lieu:'Dream Dance Studio · Hongdae',apres:'arcade',festival:true},
     {id:'tapis',ami:'Yu-jin',nom:'Un salto pour le refrain',description:'Yu-jin veut tenter un salto sur scène. Il lui faut des tapis, et quelqu’un pour convaincre Taeho.',lieu:'Dream Dance Studio · Hongdae',apres:'arcade',festival:true},
     {id:'chat',nom:'Le chat du jardin',description:'Le chat tigré du jardin ne touche plus à sa gamelle. Jiho compte sur la patience de Hana.',lieu:'Paw Prints · Rue résidentielle',apres:'arcade',effet:'Le chat du jardin a retrouvé l’appétit, et un nom.'},
-    {id:'soiree',nom:'Deux fêtes, un seul soir',description:'Le DJ du Moon After Dark joue en même temps que la troupe, à trente pas de la scène.',lieu:'Moon After Dark · Hongdae',apres:'fashion',festival:true,effet:'Le Moon After Dark a accepté d’attendre la fin du spectacle.'},
+    {id:'soiree',nom:'Deux fêtes, un seul soir',description:'Le DJ du Moon After Dark joue en même temps que la troupe, à deux minutes de la scène.',lieu:'Moon After Dark · Hongdae',apres:'fashion',festival:true,effet:'Le Moon After Dark a accepté d’attendre la fin du spectacle.'},
     {id:'invitations',nom:'Trois invitations',description:'Eun a écrit trois invitations à la main, pour trois voisins qui ne viennent jamais.',lieu:'Dream Books · Rue résidentielle',apres:'stationery',festival:true,effet:'Sora, M. Baek et Haeun ont accepté une place au premier rang.'}
   ];
   const invites=['sora','baek','haeun'];
@@ -375,13 +375,13 @@
   const reactions={
     'lune-mystique':{
       'Seo-jin':'La Lune mystique… Je garderai la scène dans le noir jusqu’à ton premier pas. Ils entendront ta clochette avant de te voir.',
-      public:'Le public allume ses téléphones un par un. Toute la rue ressemble à un ciel étoilé.'},
+      public:'Le public allume ses téléphones un par un. Toute la place ressemble à un ciel étoilé.'},
     'cinq-couleurs':{
-      'Seo-jin':'Les Cinq Couleurs sacrées ! Garde tes éventails ouverts jusqu’à la dernière note, on doit les voir du fond de la rue.',
+      'Seo-jin':'Les Cinq Couleurs sacrées ! Garde tes éventails ouverts jusqu’à la dernière note, on doit les voir du fond du parc.',
       public:'Les enfants reconnaissent les cinq couleurs et agitent des rubans. Des pétales bleus, rouges, jaunes, blancs et noirs volent au-dessus de la foule.'},
     'voile-defunts':{
       'Seo-jin':'Avec le Voile des défunts, bouge lentement. Laisse danser le tissu, et la foule se taira.',
-      public:'Les anciens du quartier se taisent les premiers. Puis toute la rue retient son souffle, sous une pluie de pétales rouges.'}
+      public:'Les anciens du quartier se taisent les premiers. Puis toute la place retient son souffle, sous une pluie de pétales rouges.'}
   };
 
   // Petites phrases des personnages. Seules celles qui correspondent à l'histoire du joueur sont proposées.
@@ -391,7 +391,7 @@
     const servi=c.restaurant?.justes.includes(nom),duo=c.karaoke?.duo===nom,fait=id=>c.secondaires[id]==='fait',centre=fleurs.find(x=>x.id===c.flowers?.bouquets[1]);
     if(jour>=4&&!c.fin){
       if(c.soir)return [nom==='Yuna'?'Te voilà ! Retourne vite devant la scène, je te rejoins.':'Quelle danse ! File, Yuna te cherche devant la scène.'];
-      return [nom==='Yuna'?'Qu’est-ce que tu fais encore ici ? La scène est juste après le Moon After Dark, tout le monde t’attend !':'C’est ce soir ! On se retrouve devant la scène, après le Moon After Dark.'];
+      return [nom==='Yuna'?'Qu’est-ce que tu fais encore ici ? Tout le monde t’attend devant la scène, au Playground !':'C’est ce soir ! On se retrouve au Playground, devant la scène.'];
     }
     if(nom==='Yuna'){
       dit(c.fin,'Quelle soirée ! On m’en parle encore à chaque café.');

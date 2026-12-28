@@ -478,7 +478,9 @@
     // petite-scene.js dit où joue le guitariste, et ce qui se passe sur la scène.
     const S=window.KoreaPetiteScene,scene=street&&!residential&&!parc?S?.maintenant():null,guitare=scene?S.guitare():null;
     const joueur=guitare!==null&&time%16<14?pres(guitare,330):0;
-    const stage=concert&&scene?pres(11970,495):0;
+    // Le festival se joue sur la place du Playground. Plus on s'en éloigne, plus il est sourd : il guide Hana depuis le bout de la rue.
+    const fete=concert&&street&&!residential?window.KoreaPlayground:null,estrade=fete?fete.monde(fete.toileX(parc||'place')):0;
+    const stage=fete&&parc==='place'?pres(estrade,1250):0;
     // Le musicien de la rue ne joue pas dans le même ton que la musique du jeu : elle lui laisse la place.
     glisse(partition.gain,recul*(1-.82*(guitare!==null&&tampons.has('guitare')?pres(guitare,360):0)),.35);
     soundtrack(residential?'residential':room,window.DreamStudio?.active?0:1-(street?.24:.1)*l.wet,.62+.2*Math.max(stage,scene?.nom==='danse'?.7*pres(11970,430):0));
@@ -509,7 +511,8 @@
     if(l.bolt&&storm!==lastStorm){lastStorm=storm;joue('tonnerre',{pan:.5*(Math.random()-.5),vol:street?1:.5,voile:street?0:420});}
 
     // Le public de la scène reste là pendant le spectacle, quand la danse occupe l'écran.
-    if(stage>.01)lit('festival',stage*(pause?2.9:2.1),{pan:.4*cote(11970-x)});
+    if(stage>.01)lit('festival',stage*(pause?2.9:2.1),{pan:.4*cote(estrade-x)});
+    if(fete&&parc!=='place')lit('festival',parc?.95:.6*pres(fete.routes[0].x,1700),{id:'au-loin',filtre:'lowpass',hz:parc?1500:900,pan:parc?.5*cote(estrade-x):.5,lisse:.4});
     if(street&&!pause){
       if(parc)jardin(parc,x,time,l,jour,nuit);
       else if(residential)calme(x,time,l,flock,pres,cars,traffic,transport);

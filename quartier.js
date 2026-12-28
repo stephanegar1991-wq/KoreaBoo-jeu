@@ -74,7 +74,7 @@
       },
       'Minho':()=>{
         if(!etat('soiree'))return ['Un souci avec le festival ?',lance('soiree',[
-          ['Minho','Un problème de calendrier. '+(api.jour()>3?'Ce soir':'Le soir du festival')+', mon DJ joue en même temps que vous. La scène est à trente pas de ma porte.','pensive'],
+          ['Minho','Un problème de calendrier. '+(api.jour()>3?'Ce soir':'Le soir du festival')+', mon DJ joue en même temps que vous. Et le Playground est à deux minutes de ma porte.','pensive'],
           ['Minho','Il ne déplace jamais un set. Mais il achète tous ses disques chez Yeri, au K-VERSE. Si quelqu’un connaît son point faible, c’est elle.','taquine']
         ],'Je vais voir Yeri')];
         if(etat('soiree')==='trouve')return ['Lui confier le vinyle',()=>suite([

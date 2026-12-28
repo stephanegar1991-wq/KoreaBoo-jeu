@@ -8,12 +8,12 @@
   const borne=u=>Math.max(0,Math.min(1,u));
 
   // Ce qui se joue à cette heure-ci. Un jour sur deux, la danseuse et le guitariste échangent leurs heures.
-  // calme : personne ne joue, le matin et au plus profond de la nuit. pluie : le matériel électrique reste couvert. festival : le grand soir.
+  // calme : personne ne joue, le matin et au plus profond de la nuit. pluie : le matériel électrique reste couvert.
+  // Le grand soir, le festival est au Playground : ici, le spectacle continue pour ceux qui passent.
   // sunPath descend toute la nuit : sous .25, il est environ deux heures du matin.
   const nuit=({night=0,sunPath=1})=>night>.5&&sunPath>=.25;
   function programme(l={}){
-    const {jour=1,festival=false,night=0,late=0,day=0,morning=0,gold=0,wet=0}=l;
-    if(festival)return 'festival';
+    const {jour=1,night=0,late=0,day=0,morning=0,gold=0,wet=0}=l;
     if(wet>.2)return 'pluie';
     if(night>.5?!nuit(l):morning>.5||morning>.02&&day<.5)return 'calme';
     // Après-midi, fin de journée, soirée, tard le soir.
@@ -22,7 +22,7 @@
   }
   // Le guitariste n'est jamais à deux endroits. Quand la scène est prise, il joue sur son coin de trottoir, sauf tard le soir ou sous la pluie.
   function musicien(nom,{night=0,late=0}={}){
-    if(nom==='guitare'||nom==='festival')return 'scene';
+    if(nom==='guitare')return 'scene';
     return nom==='danse'&&!(night>.5&&late>.6)?'rue':null;
   }
   // Les trois amis passent la journée devant le café et finissent la soirée devant le Moon After Dark.
@@ -37,27 +37,28 @@
     {cle:'rose',tenue:{dye:5,hair:1,skin:0},dx:212},{cle:'tan',tenue:{dye:4,hair:3,skin:0},dx:-146},{cle:'lilac',tenue:{dye:2,hair:0,skin:2},dx:386}
   ];
   // Combien de personnes s'arrêtent : le milieu de la soirée est le moment le plus animé. Personne ne regarde une scène vide.
-  function public_(nom,{night=0,day=0,morning=0}={}){
+  // Le grand soir, presque tout le monde est monté au parc.
+  function public_(nom,{night=0,day=0,morning=0}={},fete=false){
     if(nom!=='danse'&&nom!=='guitare')return [];
-    if(day+morning>=.35)return jour.slice(0,nom==='danse'?3:2);
-    return soir.slice(0,night>.5?nom==='danse'?6:5:4);
+    if(day+morning>=.35)return jour.slice(0,nom==='danse'&&!fete?3:2);
+    return soir.slice(0,fete?2:night>.5?nom==='danse'?6:5:4);
   }
 
   // --- Ce qui se passe en ce moment ------------------------------------------------
   // Rien ne change sous les yeux du joueur : on attend que l'endroit sorte de l'écran, ou que Hana revienne dans la rue.
   let etat=null,vu=-9;
-  function suit(t,lumiere,{jour:j=1,festival=false,camera=0,vue=0}={}){
+  function suit(t,lumiere,{jour:j=1,fete=false,camera=0,vue=0}={}){
     const voit=(x,r)=>x+r>camera&&x-r<camera+vue,neuf=!etat||t<vu||t-vu>1;vu=t;
-    if(neuf||festival!==(etat.nom==='festival')||!voit(SCENE,640)&&!voit(COIN,240)){
-      const nom=programme({...lumiere,jour:j,festival});
-      etat={...etat,nom,musicien:musicien(nom,lumiere),public:public_(nom,lumiere)};
+    if(neuf||fete!==etat.fete||!voit(SCENE,640)&&!voit(COIN,240)){
+      const nom=programme({...lumiere,jour:j});
+      etat={...etat,nom,fete,musicien:musicien(nom,lumiere),public:public_(nom,lumiere,fete)};
     }
     if(neuf||!voit(CAFE,330)&&!voit(MOON,330))etat.amis=amis(lumiere);
     return etat;
   }
-  const maintenant=()=>etat||{nom:'calme',musicien:null,public:[],amis:'cafe'};
-  // Où l'on entend la guitare. Rien quand il se repose, ou quand la musique du festival prend toute la place.
-  const guitare=()=>{const e=maintenant();return e.nom==='festival'||!e.musicien?null:e.musicien==='scene'?SCENE:COIN;};
+  const maintenant=()=>etat||{nom:'calme',fete:false,musicien:null,public:[],amis:'cafe'};
+  // Où l'on entend la guitare. Rien quand il se repose.
+  const guitare=()=>{const e=maintenant();return !e.musicien?null:e.musicien==='scene'?SCENE:COIN;};
   // Une phrase de seize secondes : il joue, laisse sonner la dernière note, puis salue.
   const MESURE=16,FIN=14,poses=[0,1,0,2,3,2,0,1,3,2,3,4];
   function jeu(t){
@@ -69,6 +70,7 @@
 
   // --- Les promeneurs du soir -----------------------------------------------------
   // Ils traversent toute la rue, mais leurs arrêts sont tous entre le club et le métro : c'est là que le quartier reste animé.
+  // Le grand soir, ils vont tous vers la droite, au parc : les suivre mène Hana au festival.
   // arrets : [endroit, durée en secondes], dans l'ordre où ils les rencontrent.
   const promeneurs=[
     {cle:'rose',tenue:{dye:1,hair:2,skin:0},v:109,sens:1,arrets:[[11524,24],[13470,11]]},
@@ -87,8 +89,8 @@
     }
     return v*(t-retard);
   }
-  function promenade(i,t,monde,escale){
-    const {cle,tenue,v,sens,arrets}=promeneurs[i],long=monde+2*BORD;
+  function promenade(i,t,monde,escale,fete=false){
+    const {cle,tenue,v}=promeneurs[i],sens=fete?1:promeneurs[i].sens,arrets=[...promeneurs[i].arrets].sort((a,b)=>sens*(a[0]-b[0])),long=monde+2*BORD;
     const places=arrets.map(([x,p])=>[sens===1?x+BORD:monde+BORD-x,p]),tour=long/v+arrets.reduce((s,a)=>s+a[1]+RAMPE,0);
     const u=((t+i*tour/promeneurs.length)%tour+tour)%tour,distance=trajet(u,v,places,escale);
     const poids=borne((trajet(u+.04,v,places,escale)-trajet(u-.04,v,places,escale))/(.08*v));

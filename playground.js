@@ -26,10 +26,12 @@
   // [x, y, largeur, hauteur] dans chaque planche, donnés par Tests/decors-playground.cjs.
   const planches=window.PlaygroundPlanches||{};
   const images={},DOSSIER='assets/playground/';
-  const noms=()=>[...Object.keys(planches),'batiments-soir','lointains-soir','sol-place','sol-rue'];
+  const NOMS=[...Object.keys(planches),'batiments-soir','lointains-soir','sol-place','sol-rue'],noms=()=>NOMS;
   const image=nom=>{const i=images[nom]??=new Image();if(!i.src)i.src=DOSSIER+nom+'.webp';return i;};
   const feuillage=()=>{const i=images.feuillage??=new Image();if(!i.src)i.src='assets/residential/feuillage-printemps.webp';return i;};
-  const resources=()=>[...noms().map(image),feuillage(),KoreaPanneaux.image(),...KoreaParc.resources()];
+  const resources=()=>[...noms().map(image),feuillage(),KoreaPanneaux.image(),...KoreaParc.resources(),...fete('resources')||[]];
+  // Ce que fete.js ajoute sur la place les jours de fête.
+  const fete=(quoi,...suite)=>window.KoreaFete?.[quoi](...suite);
   const pret=()=>noms().every(n=>images[n]?.naturalWidth)&&KoreaParc.pret();
   const toile=(w,h)=>{const a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d');};
   // Le soir : les bâtiments ont leur propre dessin, fenêtres allumées. Le reste passe dans l'ombre bleue.
@@ -56,6 +58,11 @@
   // L'image du moment : le jour, l'ombre qui monte, l'or du couchant et le gris de la pluie sur une seule toile.
   // Elle n'est refaite que lorsque la lumière change. Le même calcul que dans parc-rue.js.
   const moments={};
+  // Une planche assemblée par le jeu, comme celle de la fête, suit la même lumière que les autres. soir : sa version de nuit.
+  function ajoute(nom,toile,boites,soir){
+    images[nom]=Object.assign(toile,{naturalWidth:toile.width,naturalHeight:toile.height});planches[nom]=boites;delete moments[nom];
+    if(typeof soir==='string'){encres[nom]=soir;delete nuits[nom];}else nuits[nom]=soir;
+  }
   function moment(nom,{ombre,or,gris}){
     const cle=[ombre,or,gris].map(v=>round(v*28)).join();
     if(cle==='0,0,0')return images[nom];
@@ -443,6 +450,7 @@
     haubans(v,toileA.x,toileA.l,HAUT,toileA.z+3);for(const u of [.03,.3,.7,.96])mat(v,toileA.x+toileA.l*u,HAUT,4.3,toileA.z+1.6);
     voile(v,toileA.x,toileA.l,HAUT,toileA.z);for(const X of [.4,toileA.l-.5])mat(v,toileA.x+X,HAUT,3.9,toileA.z-.1);
     guirlande(v,toileA.x,toileA.l,HAUT,toileA.z-.15);
+    fete('appel',v,toileA.x+toileA.l/2,HAUT+3.9,toileA.z+2,.85);
     maison(v,'maisonBleue',-7.3,HAUT,14);maison(v,'maisonOrange',4.3,HAUT,14);
     face(v,-40,0,80,HAUT,13.3,ton(v,PIERRE,.6));cypres(v,-38,-8,HAUT-.05,13.2,1.75,1.5);cypres(v,8,38,HAUT-.05,13.2,1.75,1.5);
     garde(v,-38,-escalier.haut-.4,HAUT,12.9);garde(v,escalier.haut+.4,38,HAUT,12.9);
@@ -468,6 +476,7 @@
     socle(v,-40,34.6,4.2,.4,.85);socle(v,5.4,34.6,4.2,.4,.85);socle(v,-5,10,4,.3,.6);
     for(const [X,z,r] of [[-19.6,2.3,3.1],[-13.6,1.5,2.4],[-8.6,.7,2.2],[8.9,1.2,2.3],[15.4,2,3],[19.4,.9,2.4]])ombrage(v,X,z,r);
     for(const [X,z,m] of lampesRue)lampadaire(v,X,z,0,m);
+    fete('habille');fete('entree',v);
     banc(v,9.4,3.2);if(couple(v,ground,'couple-escalier',10.6,3.12))ombre(v,10.6,3.1,.7,.2);
     for(const [nom,X,z,l] of [['corbeille',7,3.5,.55],['borne',-8.3,3.4,.8]]){ombre(v,X+l/2,z,l*.62,.3);pose(v,'mobilier',nom,X,0,z,l);}
     lumieres(v,lampesRue.map(([X,,m])=>[X+(m?-1:1)*TETE,'#ffcf9b',.09,250]));
@@ -578,19 +587,22 @@
     peintre(v,ground);
     // La scène, sous la toile.
     haubans(v,scene.x,scene.l,0,scene.z+5.2);for(const u of [.05,.31,.7,.95])mat(v,scene.x+scene.l*u,0,4.3,scene.z+4.8);
-    estrade(v);
-    danseurs(v,ground);
+    fete('appel',v,scene.x+scene.l/2,3.9,scene.z+4.6);
+    estrade(v);fete('fond',v);
+    fete('devantScene',v,danseurs(v,ground));
     for(const X of [.4,scene.l-.5])mat(v,scene.x+X,0,3.9,scene.z+1.5);
     voile(v,scene.x,scene.l,0,scene.z+1.6);guirlande(v,scene.x,scene.l,0,scene.z+1.5);
     pergola(v);arbreRond(v);
-    for(const [nom,X,z,l] of [['corbeille',8.1,4.8,.55],['borne',13.7,6.2,.8]]){ombre(v,X+l/2,z,l*.62,.3);pose(v,'mobilier',nom,X,0,z,l);}banc(v,16.2,4.4);
+    for(const [nom,X,z,l] of [['corbeille',8.1,4.8,.55],['borne',13.7,6.2,.8]]){ombre(v,X+l/2,z,l*.62,.3);pose(v,'mobilier',nom,X,0,z,l);}banc(v,18.75,4.4);
+    fete('place',v);fete('habille');fete('gens',v,ground);
     ouverture(v);
     lumieres(v,[[scene.x+scene.l/2,'#ffbf8c',.085,520],[11.2,'#ffe3c0',.05,300],[18.4,'#ffc88f',.06,320],[-9.2,'#ffcf9b',.05,280]]);
     petalesAuSol(v,90,-3.6,7);
     soleil(v,[-12,-1.5,10,18]);
     ctx.restore();
     panneau(ctx,'place',ground-26,l,montre?.to==='playground');
-    derriere(v,ground,gensPlace);
+    // Le grand soir, personne ne traverse le public.
+    derriere(v,ground,fete('etat')?.soir?gensPlace.filter(o=>o.z<2):gensPlace);
     HongdaeWeather.drops(ctx,camera,view,l,0);petales(v);
   }
   function batiment(v,nom,X,z,l,t,fond){
@@ -599,10 +611,9 @@
     socle(v,X,l,z,.45,.9);pose(v,'batiments',nom,X,0,z,l,{t});
   }
   function peintre(v,ground){debout(v,ground,'peintre','sage',-17.35,8.45,0,1.68,-1,l=>enJournee(l)&&sec(l));}
-  // Avant le festival, des habitants viennent répéter sur la scène. Elle reste libre quand il pleut et tard le soir.
-  let festival=()=>false;
+  // Des habitants viennent répéter sur la scène. Elle reste libre quand il pleut et tard le soir. Le grand soir, la troupe y attend Hana.
   function danseurs(v,ground){
-    if(festival())return;
+    if(fete('danseuses',v))return false;
     const S=window.KoreaPetiteScene,joue=['danse','guitare'].includes(S.programme(v.l)),temps=v.t*S.TEMPO/60,z=scene.z+2.9,h=scene.haut,e=k(z)*METRE;
     for(const [i,[id,qui,X,t,tenue]] of [['danse1','denim',-1.6,1.76,{dye:3,hair:4,skin:0}],['danse2','rose',1.7,1.67,{dye:4,hair:3,skin:0}]].entries()){
       const x=vu(X,z,v.eye);if(loin(v,x-70,x+70)||!KoreaStreetLife.present(id,joue))continue;
@@ -618,6 +629,7 @@
       ombre(v,X,Z,.32,.26);v.c.save();v.c.translate(0,pied(0,Z));
       KoreaStreetLife.groove(v.c,qui,x,0,t*q,X<scene.x+scene.l/2?1:-1,temps*PI-i*.19,{portrait:image,nom:id,alpha:.3*v.l.night+.06*v.l.over,color:'#2a305c'});v.c.restore();
     }
+    return joue;
   }
   const publicPlace=[['tan',-5.3,4.3,1.76,{dye:4,hair:3,skin:0}],['lilac',5.9,4.4,1.66,{dye:2,hair:0,skin:2}],['coal',-4.4,3.9,1.78,{dye:2,hair:0,skin:1}],['rose',5.1,3.8,1.65,{dye:5,hair:1,skin:0}],['sage',6.9,4,1.68,{dye:1,hair:4,skin:0}]];
   const gensPlace=[
@@ -681,9 +693,9 @@
   const calmeRoute=()=>({cars:[],rider:null,flock:null,playerOffset:0});
   const parc=o=>({local:'홍대 놀이터',width:LARGE,parc:true,vue:'playground',musique:'stroll',road:calmeRoute(),heightAboveWalk:LIGNE,places:[],src:DOSSIER+'batiments.webp',
     get image(){return images.batiments??=new Image();},get resources(){return resources();},...o});
-  const playground=parc({title:'Playground',indice:'Monte par le grand escalier',walkStart:52,entryX:-60,background:fondRue,
+  const playground=parc({title:'Playground',indice:'Monte par le grand escalier',fete:'La troupe t’attend en haut de l’escalier',walkStart:52,entryX:-60,background:fondRue,
     ...devant(gensRue,null,[320,1240,2990,3860],[640,1500,2660,3540])});
-  const place=parc({title:'Playground',indice:'Descendre · escalier à gauche',walkStart:monde(tremie.bord)+34,entryX:-60,background:fondPlace,
+  const place=parc({title:'Playground',indice:'Descendre · escalier à gauche',fete:'Rejoins la troupe devant la scène',walkStart:monde(tremie.bord)+34,entryX:-60,background:fondPlace,
     ...devant(gensPlace,rebord,[700,1560,2700,3780],[980,1900,2860,3700])});
   const bout=14256;
   const routes=[
@@ -697,5 +709,5 @@
   window.KoreaPlayground={HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,HAUT,k,pied,vu,monde,escalier,tremie,scene,cubes,lampesRue,lampesPlace,gensRue,gensPlace,chemin,pente,enseigne,ENSEIGNE,resources,pret,routes,
     // Le milieu de la toile de la scène, vu d'en bas ou d'en haut.
     toileX:lieu=>lieu==='playground'?toileA.x+toileA.l/2:scene.x+scene.l/2,
-    set hana(z){hana=z;},set festival(f){festival=f;}};
+    set hana(z){hana=z;},outils:{ton,pose,barre,ombre,socle,eclaire,nappe,trace,loin,vent,ajoute}};
 })();

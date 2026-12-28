@@ -1209,7 +1209,7 @@
       prepareTenues();
       const S=window.KoreaPetiteScene,escale=window.KoreaDemarche?.escale,scene=S?.maintenant();
       if(S&&escale&&!motion.matches)S.promeneurs.forEach((_,i)=>{
-        const p=S.promenade(i,walkingTime,world,escale);
+        const p=S.promenade(i,walkingTime,world,escale,scene.fete);
         // Chacun garde son numéro, même quand un autre est hors de l'écran : sa marche et sa bulle le suivent.
         paths.push(p.x>camera-310&&p.x<camera+view+310&&present('promeneur'+i,!!climate&&S.sort(climate))?p:null);
       });

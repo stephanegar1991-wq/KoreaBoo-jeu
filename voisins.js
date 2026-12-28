@@ -54,7 +54,7 @@
         {id:'mal',texte:'Non. Je les chante toutes mal.',reaction:['Parfait ! Ce sont les pires voix qui font les meilleures soirées.','rire'],rappel:'On m’a demandé quand revenait « celle qui chante mal ». C’est de l’affection.'}]},
     bomi:{nom:'Bomi',jours:[
       'Je cherche la lumière pour l’affiche. Elle arrive vers dix-huit heures et repart sans dire au revoir.',
-      'J’ai photographié la rue pendant qu’on montait la scène. Les gens sourient sans le savoir.',
+      'J’ai photographié la place pendant qu’on montait la scène. Les gens sourient sans le savoir.',
       'Cent vingt photos aujourd’hui. Quelqu’un cligne des yeux sur cent dix-neuf.',
       'Deux batteries, trois cartes mémoire et mes meilleures chaussures. Je vous rejoins au pied de la scène !',
       'J’ai une photo de toi, juste avant le premier pas. Elle est à toi quand tu veux.'],
@@ -62,10 +62,10 @@
         {id:'oublie',texte:'Longtemps, j’ai préféré qu’on m’oublie.',reaction:['Alors je te préviendrai avant chaque photo. Et tu pourras toujours dire non.','douce'],rappel:'Tu vois, l’appareil est posé. Je préviens toujours avant.'},
         {id:'place',texte:'Je laisse la place aux autres.',reaction:['Mauvaise excuse ! La prochaine fois, tu es au milieu.','rire'],rappel:'Au milieu, j’ai dit ! Je n’oublie jamais un cadrage.'}]},
     minho:{nom:'Minho',jours:[
-      'La scène sera juste à côté de ma porte. J’ai prévenu les murs.',
+      'Le festival sera à deux minutes de ma porte. J’ai prévenu les murs.',
       'J’ai inventé un cocktail sans alcool pour la troupe. Il est violet. Na-ri a déjà choisi son nom.',
       'Ce soir, je ferme tôt. Demain, de toute façon, personne ne dormira.',
-      'Dehors, la scène. Dedans, la suite. Commence par la scène !',
+      'Au parc, la scène. Ici, la suite. Commence par la scène !',
       'On a rangé les verres au lever du soleil. Je ne regrette rien.'],
       question:['Un verre en dit long sur quelqu’un. Qu’est-ce que je te sers ?','taquine'],reponses:[
         {id:'matin',texte:'Quelque chose qui a le goût du matin.',reaction:['Yuzu, menthe, un nuage de miel. Je l’appellerai « Six heures ».','sourire'],rappel:'Un « Six heures » ? Il est à la carte, maintenant.'},

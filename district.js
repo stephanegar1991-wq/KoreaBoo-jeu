@@ -16,7 +16,7 @@
     work:[[175,3,114,431,51],[604,3,174,431,53],[997,8,230,426,55],[1423,35,238,399,54],[145,442,135,437,62],[533,593,231,286,70],[1031,442,156,437,55],[1400,443,248,436,114]],
     delivery:[[18,30,693,657],[732,16,697,692],[1482,201,690,486]],
   };
-  let prepared,shadows,quests=0,sceneLight={},lamps=[];
+  let prepared,shadows,quests=0,jour=1,sceneLight={},lamps=[];
   // The semitransparent white matte of the lighting rig must not obscure the street.
   function rig(){
     if(!prepared){
@@ -26,6 +26,17 @@
       pen.drawImage(art.fest,0,0);
       const frame=pen.getImageData(0,0,w,h);
       for(let j=3;j<frame.data.length;j+=4)frame.data[j]=255*ease((frame.data[j]-225)/23);
+      // Between the lanterns of the garland, the matte is opaque but has no colour of its own: it goes too.
+      // Only the small white hearts of the bulbs, closed in by their glow, stay.
+      const d=frame.data,vus=new Uint8Array(w*h);
+      const voile=j=>{const haut=Math.max(d[j],d[j+1],d[j+2]),bas=Math.min(d[j],d[j+1],d[j+2]);return ease((bas-120)/60)*(1-ease((haut-bas-22)/22));};
+      const dedans=i=>{const x=i%w,y=(i-x)/w;return x>=78&&x<742&&y>=565&&y<730;};
+      for(let y=565;y<730;y++)for(let x=78;x<742;x++){
+        const i=y*w+x;if(vus[i]||voile(i*4)<.12)continue;
+        const tache=[i];vus[i]=1;
+        for(let k=0;k<tache.length;k++)for(const n of [tache[k]-1,tache[k]+1,tache[k]-w,tache[k]+w])if(!vus[n]&&dedans(n)&&voile(n*4)>=.12){vus[n]=1;tache.push(n);}
+        if(tache.length>110)for(const n of tache)d[n*4+3]*=1-voile(n*4);
+      }
       pen.putImageData(frame,0,0);
     }
     return prepared;
@@ -62,10 +73,8 @@
   function label(c,value,x,y,px,color){
     c.fillStyle=color;c.font='bold '+px+'px "Malgun Gothic", sans-serif';c.textAlign='center';c.fillText(value,x,y);
   }
-  function progress(count){quests=count;}
-  // Bannière et bouquets choisis par le joueur, visibles sur la scène de la rue.
-  let decor={},jour=1;
-  function decorate(choices,day=jour){decor=choices;jour=day;}
+  // Combien de missions sont terminées, et quel jour on est. Le reste de la fête est au Playground (fete.js).
+  function progress(count,day=jour){quests=count;jour=day;}
   // Buildings share the ground plane and depth transformation of backstreet pedestrians.
   // Position, perspective scale, elevation, height before projection.
   const lots=[
@@ -250,17 +259,15 @@
     const d=steps[(i+1)&15][index],e=steps[(i+2)&15][index];
     return b+.5*f*(d-a+f*(2*a-5*b+4*d-e+f*(3*(b-d)+e-a)));
   }
-  function dancer(c,t,mounted,finished){
+  function dancer(c,t){
     if(!art.dance.naturalWidth)return;
     const cloth=costume??=cutCostume();
     const beat=t*112/60,phase=PI*beat;
     const hip=43*cos(phase)+16*sin(phase*.5);
     const dip=4+11*cos(2*phase-.65)+9*sin(phase*.5);
     const lean=-.036*cos(phase-.48)+.081*sin(phase*.5-.4);
-    // Both decks have different depths. Stay on the deck between the
-    // amplifier cases and the front lip, clear of the concert guitarist.
-    const x=stage+(finished?80:0),floor=mounted?787:794;
-    c.save();c.translate(x,floor);c.scale(.257,.257);
+    // Stay on the deck between the amplifier cases and the front lip.
+    c.save();c.translate(stage,794);c.scale(.257,.257);
     ellipse(c,hip*.34,0,144,16,'#24163442');
     for(const s of [-1,1]){
       const f=beat+.5+(s>0?1:0),count=Math.floor(f/2);
@@ -298,52 +305,15 @@
     c.restore();
   }
 
-  function festival(c,t,light,shade,glow){
+  // La petite scène : petite-scene.js dit qui joue et qui regarde. Le festival, lui, se joue au Playground.
+  function petiteScene(c,t,light,shade,glow){
     const {figure,enqueue,groove,tenue}=window.KoreaStreetLife,S=window.KoreaPetiteScene,{nom,public:gens}=S.maintenant();
-    // La scène se monte à J-2. Le grand soir est le festival. Les autres jours, petite-scene.js dit qui joue et qui regarde.
-    const finished=nom==='festival',mounted=quests>=5&&jour>=2,joue=nom==='danse'||nom==='guitare';
     draw(c,'district',3,stage,824,330);
-    if(mounted){
-      const fabric=c.createLinearGradient(0,500,0,810);
-      fabric.addColorStop(0,'#051c35d3');fabric.addColorStop(1,'#05142573');
-      c.fillStyle=fabric;c.fillRect(stage-215,498,430,312);
-    }
     shade(c,stage,852,372,31,.85);
-    draw(c,'fest',mounted?0:1,stage,854,mounted?407:193);
-    if(mounted){
-      const band=c.createLinearGradient(0,389,0,463);
-      band.addColorStop(0,'#193f46');band.addColorStop(1,'#0f2739');
-      c.fillStyle=band;c.beginPath();c.roundRect(stage-196,389,392,75,12);c.fill();
-      c.strokeStyle='#d19957';c.lineWidth=4;c.stroke();
-      c.shadowColor='#ffad51';c.shadowBlur=9;
-      label(c,'홍대   ✦   LIVE',stage,443,45,'#ffe7bb');c.shadowBlur=0;
-      glow(c,stage,443,253,73,'#ffd688',.11+.13*light.night);
-    }
-    if(quests>=7){
-      draw(c,'fest',3,12782,853,290);
-      glow(c,12782,654,161,99,'#ffb35a',.19+light.night*.17);
-    }
-    if(mounted){
-      for(const side of [-1,1]){
-        const x=stage+side*144;
-        glow(c,x,513,81,73,'#ffd57d',.5+.11*sin(t*2));
-        if(!finished&&!(joue&&light.night>.05))continue;
-        // Le grand soir, les faisceaux balaient la scène. Un soir ordinaire, ils restent sur la personne qui joue.
-        const dest=finished?stage-side*110+sin(t*1.18)*96:stage-side*46+sin(t*.5+side)*14;
-        const hue=side>0?'#64e7e9':'#ffb557',force=finished?1:.7*light.night;
-        window.HongdaeWeather.shaft(c,x,513,dest-x,327,166,hue,.65*force);
-        glow(c,dest,800,97,11,hue,.43*force);
-        registerLight(dest,hue,.068*force,147);
-      }
-    }
-    if(mounted)window.KoreaScene?.rue(c,stage,t,decor);
-    if(joue&&!mounted)glow(c,stage,798,176,17,'#ffc987',.3*light.night);
-    if(finished&&decor?.costume)window.KoreaScene.troupe(c,stage,787,186,t,decor.costume);else if(finished||nom==='danse')dancer(c,t,mounted,finished);
-    if(nom==='guitare')window.HongdaeBlock.guitariste(c,t,stage-(mounted?10:52),794,192,light.night>.05?{color:'#ffd886',alpha:.07*light.night}:null,false);
-    if(finished){
-      const beat=t*2.68;
-      figure(c,'busker',Math.floor(t*5.36)%6,stage-62,794,184,1,sin(beat)*.017,0,{color:'#ffd886',alpha:.085},false);
-    }
+    draw(c,'fest',1,stage,854,193);
+    if(nom==='danse'||nom==='guitare')glow(c,stage,798,176,17,'#ffc987',.3*light.night);
+    if(nom==='danse')dancer(c,t);
+    if(nom==='guitare')window.HongdaeBlock.guitariste(c,t,stage-52,794,192,light.night>.05?{color:'#ffd886',alpha:.07*light.night}:null,false);
     // Le public d'un petit spectacle suit la danse, ou se balance avec la guitare.
     for(const [i,p] of gens.entries()){
       const x=stage+p.dx,y=869+(i%3)*13,h=185+(i*7)%21,dir=p.dx<0?1:-1,temps=S.cadence(nom,t)-i*.19;
@@ -353,10 +323,6 @@
         if(p.cle)groove(c,p.cle,x,y,h,dir,temps,{portrait:image,nom:'public'+i});
         else figure(c,'waiting',p.attente*2+Number(sin(t*.61+i*2.3)>.55),x,y,h,dir,.016*sin(temps),1.2*sin(temps)**2);
       });
-    }
-    for(let i=0;finished&&i<6;i++){
-      const x=stage+[-343,332,-239,236,-150,133][i],y=869+(i%3)*13;
-      enqueue(y,()=>figure(c,'waiting',i*2+Number(sin(t*2.68+i)>.46),x,y,185+(i*7)%21,i%2?1:-1,.022*sin(t*2.68+i),1.7*sin(t*2.68+i)**2));
     }
   }
   function banners(c,camera,view,t,light,glow){
@@ -378,7 +344,7 @@
   function activities(c,t,camera,view,light,shade,glow){
     const visible=(x,r=220)=>x+r>camera&&x-r<camera+view;
     const {enqueue,figure}=window.KoreaStreetLife;
-    window.KoreaPetiteScene.suit(t,light,{jour,festival:quests>=10&&jour>=4&&!decor?.fini,camera,vue:view});
+    window.KoreaPetiteScene.suit(t,light,{jour,fete:!!window.KoreaFete?.etat().soir,camera,vue:view});
     c.save();
     const stopX=window.HongdaeBus?.stops.street.x??11186;
     const signs=Object.values(window.KoreaSigns?.byId||{}).map(({panel,rect,color})=>[(panel+rect[0]+rect[2]/2)*3240,color,rect[2]*3240*.33]);
@@ -417,7 +383,7 @@
         }
       }
     }
-    if(visible(stage,1010))festival(c,t,light,shade,glow);
+    if(visible(stage,1010))petiteScene(c,t,light,shade,glow);
     banners(c,camera,view,t,light,glow);
     if(visible(stopX,310)){
       window.BusArt?.stop(c,stopX,852,light.night,true);
@@ -471,6 +437,6 @@
     }
     c.restore();
   }
-  window.HongdaeDistrict={florist,extra,images:[...Object.values(art),blocsJour],progress,decorate,stageArt:()=>art.fest.naturalWidth?rig():null,layer,activities,pavement,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
+  window.HongdaeDistrict={florist,extra,images:[...Object.values(art),blocsJour],progress,stageArt:()=>art.fest.naturalWidth?rig():null,layer,activities,pavement,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
     courier:{art,cell:cells.work[7]}};
 })();

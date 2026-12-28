@@ -76,7 +76,7 @@
       ]
     },
     flowers: {
-      wall: '#35434b', accent: '#c8e9b5', floor: '#4d655b', npc: { name: 'Mira', role: 'Fleuriste', x: .76, line: 'Quelques fleurs et branches de cerisier transformeront la petite scène.' },
+      wall: '#35434b', accent: '#c8e9b5', floor: '#4d655b', npc: { name: 'Mira', role: 'Fleuriste', x: .76, line: 'Quelques fleurs et branches de cerisier transformeront la scène du Playground.' },
       props: [
         { name: 'Étal de bouquets', type: 'flowers', x: .60, y: .59, w: .24, h: .19, solid: true, questId: 'flowers', description: 'Choisis les fleurs qui décoreront la scène du festival.', action: 'Préparer les décorations', result: 'Les fleurs de Mira décoreront la scène et les stands.' }
       ]
@@ -174,13 +174,14 @@
   const floatButton = $('#interactFloat');
   const {scenes:streets,routes}=window.HongdaeStreets;
   const streetLink=$('#streetLink'),streetWord=streetLink.querySelector('.door-word');
-  const festivalStage={from:'street',stage:true,x:11970,radius:230};
+  // La scène du festival, en haut du grand escalier.
+  const festivalStage={from:'place',stage:true,x:KoreaPlayground.monde(KoreaFete.MILIEU),radius:260};
   // Le jardin de la rue résidentielle, où vit le chat tigré.
   const garden={from:'residential',cat:true,x:streets.residential.places.find(p=>p.id==='garden').x,radius:200};
   function crossingHere(){
     if(!player.onGround||transition||HongdaeBus.busy)return null;
     const x=player.x+player.w/2;
-    if(scene==='street'&&chapitre.ici()&&Math.abs(x-festivalStage.x)<=festivalStage.radius)return {...festivalStage,label:chapitre.etiquette()};
+    if(scene===festivalStage.from&&chapitre.ici()&&Math.abs(x-festivalStage.x)<=festivalStage.radius)return {...festivalStage,label:chapitre.etiquette()};
     if(scene==='residential'&&Math.abs(x-garden.x)<=garden.radius){const label=chapitre.chat();if(label)return {...garden,label};}
     return routes.find(r=>r.from===scene&&Math.abs(x-r.x)<=r.radius);
   }
@@ -311,7 +312,7 @@
     const mission=trackedMission();cible=null;if(!mission)return;
     const [lieu,rue=lieu]=missionPlace(mission).split(' · '),shop=venues.find(v=>v.name===lieu);
     if(shop)cible={scene:shop.street||'street',shop};
-    else if(mission.id==='grand-soir')cible={scene:'street',x:festivalStage.x};
+    else if(mission.id==='grand-soir')cible={scene:festivalStage.from,x:festivalStage.x};
     else if(/jardin/.test(lieu))cible={scene:'residential',x:garden.x};
     else cible={scene:/résidentielle/.test(rue)?'residential':'street'};
   }
@@ -551,6 +552,8 @@
   function shopWorldX(shop) { return shop.world ?? shop.segment * segmentW + shop.x * segmentW; }
   function activeWorldWidth() { return streets[scene]?.width ?? (scene === 'street' ? worldW : currentShop?.id==='cafe'?segmentW*SakuraExpansion.factor:largeurPiece()); }
   function questCount() { return story.completed.length; }
+  // La rue et la place du Playground suivent l'avancement de l'histoire.
+  function avancement(){window.HongdaeDistrict.progress(questCount(),festival.day);KoreaFete.avance(questCount());}
 
   // « ⚡ » devient l'éclair dessiné du jeu.
   function dessineEclairs(node){if(node.textContent.includes('⚡'))node.innerHTML=KoreaBoutique.enDessin(KoreaCarnet.typo(node.innerHTML));}
@@ -571,14 +574,14 @@
     if(updateHud.marker===marker)return;
     updateHud.marker=marker;
     const title = $('#sceneTitle');
-    const hint = $('#sceneHint');
+    const hint = $('#sceneHint'),soir=festival.day>festivalDays&&!chapitre.fini;
     if(streets[scene]){
       title.textContent=streets[scene].title;
-      hint.textContent=streets[scene].indice||'Vers Hongdae · panneau à gauche';
+      hint.textContent=soir&&streets[scene].fete||streets[scene].indice||'Vers Hongdae · panneau à gauche';
       routeProgressNode.textContent=streets[scene].local+'  ·  '+percent+' %';
     }else if (scene === 'street') {
       title.textContent = 'Hongdae';
-      hint.textContent = chapitre.fini?'Promène-toi dans le quartier':festival.day>festivalDays?'Rejoins la troupe devant la scène':'Prépare la fête du quartier';
+      hint.textContent = chapitre.fini?'Promène-toi dans le quartier':soir?'Rejoins la fête au Playground':'Prépare la fête du quartier';
       routeProgressNode.textContent = `홍대  ·  ${Math.round(player.x / Math.max(1, worldW - player.w) * 100)} %`;
     } else {
       title.textContent = currentShop.name;
@@ -597,7 +600,7 @@
       story.completed.push(id);
       const unlocked = availableJournalMissions().some(mission => !previouslyAvailable.has(mission.id));
       if (unlocked) markJournalNews();
-      window.HongdaeDistrict.progress(questCount());
+      avancement();
       saveJson('koreaboo-hongdae-story', story);
       refreshTrackedQuest();
       updateHud();
@@ -1096,7 +1099,7 @@
     audio.updateAudio({street,walking:player.anim!=='idle'&&player.onGround,running:player.anim==='run',
       phase:player.walk,time:lastFrame/1000,x,residential:scene==='residential',parc:district?.parc?scene:null,
       room:currentShop?.id,largeur:largeurPiece(),voisin:returnScene,dialogue:KoreaDialogue.actif,transport:street?HongdaeBus.info(scene):null,parapluie:avatar.umbrella>=0&&HongdaeBus.cover>.5,
-      flock:district?.road.flock,concert:KoreaPetiteScene.maintenant().nom==='festival',
+      flock:district?.road.flock,concert:KoreaFete.etat().soir,
       traffic:district?district.road.rider:life.traffic(lastFrame/1000,worldW),
       cars:district?district.road.cars:street?life.vehicles(lastFrame/1000,worldW):[],
       paused:menu.open||sheet.classList.contains('open')});
@@ -1895,7 +1898,7 @@
   KoreaDialogue.installe({sheet,decor:photoDecor,
     avatar:playerLook,
     interlocuteur:()=>scene==='interior'&&currentShop.room.npc?{role:currentShop.room.npc.role,couleur:currentShop.room.accent,qui:clerkOf()}:{},
-    lieu:()=>(scene==='interior'?currentShop.name:'Hongdae')+(festival.day<=festivalDays?' · J-'+daysBeforeFestival():chapitre.fini?'':' · Le grand soir')});
+    lieu:()=>(scene==='interior'?currentShop.name:streets[scene]?.parc?'Playground':'Hongdae')+(festival.day<=festivalDays?' · J-'+daysBeforeFestival():chapitre.fini?'':' · Le grand soir')});
   function interactStudio(npc){
     if(!story.completed.includes('cafe')){studioTalk(npc.name,'Salut ! On prépare le festival. Passe d’abord voir Yuna au Sakura Café.',closeSheet,'À bientôt');return;}
     if(!story.completed.includes('arcade')){
@@ -2056,7 +2059,7 @@
   festival.organized=festival.organized===true||past('market')||past('restaurant');
   if(!Array.isArray(festival.briefed))festival.briefed=[1];
   if(festival.day>2&&!festival.briefed.includes(2))festival.briefed.push(2);
-  function saveFestival(){saveJson(festivalKey,festival);chapitre.applique();refreshTrackedQuest();}
+  function saveFestival(){saveJson(festivalKey,festival);chapitre.applique();avancement();refreshTrackedQuest();}
   function festivalNeedsBriefing(){return festival.day<=festivalDays&&(festival.day===1 ? ['cafe','arcade','fashion'].every(past)&&!festival.organized : !festival.briefed.includes(festival.day));}
   const rehearsalPending=()=>festival.day===2&&!festivalNeedsBriefing()&&!festival.rehearsed;
   function festivalRestReady(){
@@ -2077,7 +2080,7 @@
       // Le grand soir est la seule mission restante : la suivre guide Hana jusqu'à la scène.
       if(festival.day>festivalDays){followedJournalQuest='grand-soir';saveJson(followKey,{id:'grand-soir'});}
       saveFestival();markJournalNews();refreshTrackedQuest();closeSheet();
-      if(festival.day>festivalDays)passeLaNuit('Le grand soir est arrivé','La troupe t’attend devant la scène',true);
+      if(festival.day>festivalDays)passeLaNuit('Le grand soir est arrivé','La troupe t’attend au Playground',true);
       else passeLaNuit('Le lendemain matin','J-'+daysBeforeFestival()+' avant le festival',true);
     });studioButton('Continuer à explorer',closeSheet,false);
   }
@@ -2244,7 +2247,7 @@
     const others = available.filter(mission => mission.id !== followedJournalQuest);
     const main = available.length||followed
       ? `${selected}${others.length?`<section class="journal-list"><h3>${followed?'Autres missions disponibles':'Missions disponibles'}</h3>${others.map(mission=>detail(mission)).join('')}</section>`:''}`
-      : chapitre.fini?'<p class="journal-empty">Le chapitre 1 est terminé. Retrouve la scène du festival, après le Moon After Dark, pour revivre le spectacle.</p>':'<p class="journal-empty">Toutes les missions principales sont terminées.</p>';
+      : chapitre.fini?'<p class="journal-empty">Le chapitre 1 est terminé. Retrouve la scène du Playground, au bout de la rue principale, pour revivre le spectacle.</p>':'<p class="journal-empty">Toutes les missions principales sont terminées.</p>';
     const archive = history.length ? `<div class="journal-list">${history.map(mission=>detail(mission,true)).join('')}</div>` : '<p class="journal-empty">Aucune mission terminée.</p>';
     const tabs = `<div class="journal-tabs" role="tablist" aria-label="Catégories de missions">${journalTabs.map(([id,label])=>`<button type="button" id="journal-tab-${id}"${id==='side'&&annexes.length?` aria-label="${label}, ${annexes.length} en cours ou à découvrir"`:''} role="tab" data-journal-tab="${id}" aria-selected="${tab===id}" tabindex="${tab===id?0:-1}" aria-controls="journal-panel">${label}${id==='side'&&annexes.length?`<i>${annexes.length}</i>`:''}</button>`).join('')}</div>`;
     const contents = tab==='main'?main:tab==='side'?chapitre.ongletSecondaires((id,name)=>followButton({id,name},followedJournalQuest===id)):tab==='book'?chapitre.ongletCarnet():archive;
@@ -2569,11 +2572,11 @@
     updateHud();
     const life = window.KoreaStreetLife;
     if(!$('#streetLoading .load-failure').hidden)return;
-    const lieu=params.get('lieu'),accueil=!lieu&&!params.has('meteo')&&!params.has('jouer');
+    const demande=params.get('lieu'),lieu=demande==='festival'?festivalStage.from:demande,accueil=!lieu&&!params.has('meteo')&&!params.has('jouer');
     loader.launch(loading=>{
         ruePrete=!accueil;
         resize();
-        window.HongdaeDistrict.progress(questCount());
+        avancement();
         showWelcome(accueil);
         const pin=venues.find(v=>v.id===lieu);
         if(pin?.street==='residential'){
@@ -2581,8 +2584,8 @@
           loading.close();startTransition({district},()=>{scene='residential';player.x=pin.world-player.w/2;resetKeys()});
         }else if(pin)player.x=shopWorldX(pin)-player.w/2;
         const parc=streets[lieu]?.parc&&streets[lieu];
-        if(parc){loading.close();startTransition({district:parc},()=>{scene=lieu;player.x=(Number(params.get('x'))||routes.find(r=>r.to===lieu).arrival)-player.w/2;resetKeys()});}
-        const point={bus:HongdaeBus.stops.street.x,passage:window.HongdaeDistrict.crossing,amis:1100,couple:4565,musique:6200,chat:7760,route:4720,festival:11970,metro:13250,club:10316,cerisier:2250}[lieu];
+        if(parc){loading.close();startTransition({district:parc},()=>{scene=lieu;player.x=(Number(params.get('x'))||(demande==='festival'?festivalStage.x:routes.find(r=>r.to===lieu).arrival))-player.w/2;resetKeys()});}
+        const point={bus:HongdaeBus.stops.street.x,passage:window.HongdaeDistrict.crossing,amis:1100,couple:4565,musique:6200,chat:7760,route:4720,'petite-scene':11970,metro:13250,club:10316,cerisier:2250}[lieu];
         if(Number.isFinite(point))player.x=point-player.w/2;
         if (lieu === 'moon-after-dark' && life?.extraStreet()) {
           player.x = images.length * segmentW + .026 * segmentW - player.w / 2;
