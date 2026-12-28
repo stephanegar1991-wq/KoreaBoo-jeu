@@ -152,7 +152,7 @@
   const gagne=(c,{fini=()=>false}={})=>poche+Object.entries(salaires).reduce((s,[id,n])=>s+(fini(id)?n:0),0)+(fini('restaurant')?parPlat*(c.restaurant?.justes.length||0):0)+
     Object.entries(mercis).reduce((s,[id,n])=>s+(c.secondaires[id]==='fait'?n:0),0)+pourboire*c.pourboires;
   // La trottinette : le premier jour est offert, les suivants se paient. Un jour payé vaut à toutes les bornes, jusqu'au soir.
-  const prixTrottinette=1000,rues=['street','residential','playground'];
+  const prixTrottinette=1000,rues=['street','residential','playground','industrielle'];
   const louee=(c,jour)=>!!c.trottinette?.jours.includes(jour);
   const locationDue=(c,jour)=>!c.trottinette?.jours.length||louee(c,jour)?0:prixTrottinette;
   const bourse=(c,contexte)=>Math.max(0,gagne(c,contexte)-c.achats.reduce((s,a)=>s+a.prix,0)-prixTrottinette*Math.max(0,(c.trottinette?.jours.length||0)-1));

@@ -35,7 +35,7 @@
     {id:'playground',titre:'Le grand escalier',texte:'La place du Playground est en haut. Approche-toi des marches et appuie sur E pour monter.',tactile:'La place du Playground est en haut. Approche-toi des marches, puis touche « Monter ».',haut:true,presse:true,dehors:true,
       si:s=>s.lieu==='playground',fini:s=>s.lieu!=='playground'},
     {id:'fleche',titre:'Suis la flèche',texte:'Marche jusqu’au bout de la rue, du côté de la flèche : Hana continue toute seule dans le lieu suivant.',haut:true,dehors:true,
-      si:s=>s.fleche,fini:s=>!s.fleche},
+      si:s=>s.fleche==='vers'&&s.fait('cafe'),fini:s=>!s.fleche},
     {id:'trottinette',titre:'Des trottinettes à louer',texte:'Devant la borne, appuie sur E. Aujourd’hui, c’est offert, puis 1 000 ₩ par jour. Garde ← ou → pour rouler, et appuie sur ↓ pour descendre.',tactile:'Devant la borne, touche « Louer ». Aujourd’hui, c’est offert, puis 1 000 ₩ par jour. Garde le doigt sur une flèche pour rouler, et touche « Descendre » où tu veux.',generique:'La première journée est offerte, puis c’est 1 000 ₩ par jour. Descends où tu veux : la nuit, la trottinette retourne à sa borne.',haut:true,dehors:true,
       si:s=>s.borne&&s.fait('cafe')&&!s.roule,fini:s=>s.roule},
     {id:'ferveur',titre:'La ferveur du public',texte:'Chaque préparatif donne envie de venir au festival. Plus la ferveur est haute, plus la fin sera belle. Elle se trouve dans le journal, onglet Carnet.',cible:'#mapButton',dehors:true,

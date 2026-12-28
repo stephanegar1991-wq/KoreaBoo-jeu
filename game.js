@@ -1213,7 +1213,7 @@
       // En trottinette, elle roule au bord du trottoir : plus près de nous, donc un peu plus grande.
       const roule=T.attache(trott),voie=roule?T.VOIES[scene]-ground:trott.ecart,grandeur=viewH*life.adultHeight*T.taille(ground+voie);
       foot+=voie;suisTrottinette(x,foot,voie);
-      const montee=transition?.crossing?.montee;KoreaPlayground.hana=montee?montee.z:voie?2976/(foot-659)-12:0;
+      const montee=transition?.crossing?.montee;KoreaPlayground.hana=KoreaIndustrielle.hana=montee?montee.z:voie?2976/(foot-659)-12:0;
       if(!district){
         KoreaCourier.begin(HongdaeWeather.trafficTime(time),worldW,x,camera,visibleWidth,reducedMotion.matches,time);
         if(!roule)foot+=KoreaCourier.playerLane(x,ground)-ground;
@@ -1233,6 +1233,7 @@
         if(T.garee('street')!==null)life.enqueue(T.garee('street')+.5,()=>T.peintGaree(ctx,'street',camera,visibleWidth));
         lightEntrance(shop);
         KoreaPlayground.enseigne(ctx,ground,time,camera,visibleWidth,crossingHere()?.to==='playground');
+        KoreaIndustrielle.enseigne(ctx,ground,time,camera,visibleWidth,crossingHere()?.to==='industrielle');
       }
       if(!player.onGround){
         ctx.fillStyle='#10233155';ctx.beginPath();ctx.ellipse(x,ground,32-(ground-foot)*.06,4,0,0,Math.PI*2);ctx.fill();
@@ -1279,7 +1280,7 @@
     const target = transition||route||velo||occupee||HongdaeBus.busy?null:street?nearestStreetShop():nearestInteriorTarget();
     const x=player.x+player.w/2;
     audio.updateAudio({street,walking:player.anim!=='idle'&&player.onGround,running:player.anim==='run',
-      phase:player.walk,time:lastFrame/1000,x,residential:scene==='residential',parc:district?.parc?scene:null,
+      phase:player.walk,time:lastFrame/1000,x,residential:scene==='residential',parc:district?.parc&&!district.ateliers?scene:null,ateliers:!!district?.ateliers,
       room:currentShop?.id,largeur:largeurPiece(),voisin:returnScene,dialogue:KoreaDialogue.actif,transport:street?HongdaeBus.info(scene):null,parapluie:avatar.umbrella>=0&&HongdaeBus.cover*trott.parapluie>.5,
       trottinette:T.attache(trott)?{v:Math.abs(trott.v)/T.VITESSE,acc:trott.acc}:null,
       flock:district?.road.flock,concert:KoreaFete.etat().soir,
@@ -2255,7 +2256,7 @@
   KoreaDialogue.installe({sheet,decor:photoDecor,
     avatar:playerLook,
     interlocuteur:()=>scene==='interior'&&currentShop.room.npc?{role:currentShop.room.npc.role,couleur:currentShop.room.accent,qui:clerkOf()}:{},
-    lieu:()=>(scene==='interior'?currentShop.name:streets[scene]?.parc?'Playground':'Hongdae')+(festival.day<=festivalDays?' · J-'+daysBeforeFestival():chapitre.fini?'':' · Le grand soir')});
+    lieu:()=>(scene==='interior'?currentShop.name:streets[scene]?.nom||(streets[scene]?.parc?'Playground':'Hongdae'))+(festival.day<=festivalDays?' · J-'+daysBeforeFestival():chapitre.fini?'':' · Le grand soir')});
   function interactStudio(npc){
     if(!story.completed.includes('cafe')){studioTalk(npc.name,'Salut ! On prépare le festival. Passe d’abord voir Yuna au Sakura Café.',closeSheet,'À bientôt');return;}
     if(!story.completed.includes('arcade')){
@@ -2564,7 +2565,7 @@
   const conseils=KoreaConseils({loadJson,saveJson,
     libre:()=>welcome.hidden&&!transition&&!menu.open&&!sheet.classList.contains('open')&&!scenette&&!cafeSequence&&!HongdaeBus.busy&&!KoreaRecit.actif&&!$('#accomplie.show')&&!$('#nuit').getAnimations().some(a=>a.playState==='running'),
     situation:()=>({fait:past,dehors:scene!=='interior',jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,eclairs:chapitre.eclairs(),repos:festivalRestReady(),suivie:!!trackedMission(),missions:availableJournalMissions().length,
-      services:chapitre.annexes().length,lieu:scene,borne:!!T.bornes[scene]&&portraitIndex()===4&&Math.abs(T.bornes[scene].x-player.x)<700,roule:trott.mode!=='pied',fleche:scene!=='interior'&&routes.some(r=>r.from===scene&&r.bout&&Math.abs(player.x-r.x)<620),...chapitre.amities()})});
+      services:chapitre.annexes().length,lieu:scene,borne:!!T.bornes[scene]&&portraitIndex()===4&&Math.abs(T.bornes[scene].x-player.x)<700,roule:trott.mode!=='pied',fleche:scene!=='interior'&&routes.filter(r=>r.from===scene&&r.bout&&Math.abs(player.x-r.x)<620).map(r=>r.bout===player.dir?'vers':'pres')[0],...chapitre.amities()})});
   // Deux doigts grossissent le décor dans la rue et les pièces, ou toute la fiche pendant une conversation.
   zoomDoigts=KoreaZoom({
     quoi:()=>!welcome.hidden||menu.open||transition||document.getElementById('streetLoading')?null:sheet.classList.contains('open')?{id:'fiche',noeuds:[sheet]}:

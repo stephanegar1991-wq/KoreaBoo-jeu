@@ -456,8 +456,8 @@
     }
     if(traffic){
       const dx=traffic.x-x,roule=Math.min(1,(traffic.speed??410)/410),dir=traffic.dir??(traffic.motor?1:-1);
-      lit(traffic.motor?'roule-scooter':'roule-velo',autourDe(traffic.x,traffic.motor?520:300)*(.2+.8*roule)*(traffic.motor?1.35:.8),{id:'deux-roues',pan:cote(dx),
-        vitesse:(.78+.22*roule)*(1-.06*Math.tanh(dx/260)*dir),lisse:.12});
+      lit(traffic.motor?'roule-scooter':'roule-velo',autourDe(traffic.x,traffic.motor?520:300)*(.2+.8*roule)*(traffic.motor?1.35:.8)*(traffic.force||1),{id:'deux-roues',pan:cote(dx),
+        vitesse:(.78+.22*roule)*(1-.06*Math.tanh(dx/260)*dir)*(traffic.ton||1),lisse:.12});
     }
     if(transport){
       const dx=transport.x-x,arret=1-Math.min(1,transport.speed/200),v=autourDe(transport.x,620);
@@ -465,7 +465,7 @@
     }
   }
   let dernierRappel=-1;
-  function updateAudio({street,walking,running,phase,time,x,traffic,cars=[],paused,residential=false,room=null,flock,concert,dialogue=false,transport=null,parapluie=false,largeur=0,voisin='street',parc=null,trottinette=null}){
+  function updateAudio({street,walking,running,phase,time,x,traffic,cars=[],paused,residential=false,room=null,flock,concert,dialogue=false,transport=null,parapluie=false,largeur=0,voisin='street',parc=null,ateliers=false,trottinette=null}){
     if(!actif())return;
     const l=window.KoreaDreamsAtmosphere.evening(time),now=ctx.currentTime;
     if(room!==lieu)pieds.clear();
@@ -476,10 +476,10 @@
     glisse(fond.gain,dialogue?.68:paused?.45:1,.3);glisse(monde.gain,dialogue?.6:paused?.35:1,.2);
     const pres=(u,r)=>Math.exp(-.5*((u-x)/r)**2);
     // petite-scene.js dit où joue le guitariste, et ce qui se passe sur la scène.
-    const S=window.KoreaPetiteScene,scene=street&&!residential&&!parc?S?.maintenant():null,guitare=scene?S.guitare():null;
+    const S=window.KoreaPetiteScene,scene=street&&!residential&&!parc&&!ateliers?S?.maintenant():null,guitare=scene?S.guitare():null;
     const joueur=guitare!==null&&time%16<14?pres(guitare,330):0;
     // Le festival se joue sur la place du Playground. Plus on s'en éloigne, plus il est sourd : il guide Hana depuis le bout de la rue.
-    const fete=concert&&street&&!residential?window.KoreaPlayground:null,estrade=fete?fete.monde(fete.toileX(parc||'place')):0;
+    const fete=concert&&street&&!residential&&!ateliers?window.KoreaPlayground:null,estrade=fete?fete.monde(fete.toileX(parc||'place')):0;
     const stage=fete&&parc==='place'?pres(estrade,1250):0;
     // Le musicien de la rue ne joue pas dans le même ton que la musique du jeu : elle lui laisse la place.
     glisse(partition.gain,recul*(1-.82*(guitare!==null&&tampons.has('guitare')?pres(guitare,360):0)),.35);
@@ -516,6 +516,7 @@
     if(street&&!pause){
       if(parc)jardin(parc,x,time,l,jour,nuit);
       else if(residential)calme(x,time,l,flock,pres,cars,traffic,transport);
+      else if(ateliers)forge(x,time,l,jour,pres,cars,traffic,transport);
       else{
         rue({x,l,cars,traffic,transport});
         // Il reprend au début d'une phrase après chaque pause, comme sur le dessin.
@@ -579,6 +580,21 @@
     }
     const pli=Math.floor(time/3.1),toile=P.monde(P.toileX(parc)),force=(l.gust*.8+Math.max(0,l.wind-.25)*.5)*pres(toile,620);
     if(pli!==dernierPli){dernierPli=pli;if(force>.12)joue('tissu',{x:toile,vol:Math.min(1.5,2.4*force),rate:.62});}
+  }
+  // La rue industrielle, piétonne : un vélo, une trottinette ou un skate qui passe, le club derrière sa grande porte, les tables du gril et de la tente, une clim, des moineaux.
+  function forge(x,time,l,jour,pres,cars,traffic,transport){
+    const R=window.KoreaIndustrielle,ici=(u,r)=>pres(R.monde(u),r),pan=u=>cote(R.monde(u)-x),{club,pig,tente,seven,lapin,escalier}=R.lieu;
+    rue({x,l,cars,traffic,transport});
+    // Le club n'ouvre que le soir : la salle s'entend par la porte.
+    const porte=club.x+9.7;if(l.day+l.morning<.35)lit('lounge',ici(porte,520)*.5,{id:'club',filtre:'lowpass',hz:620,pan:pan(porte),lisse:.4});
+    const tables=ici(pig.x+2.6,420)+.8*ici(tente.x+3.6,380);
+    lit('resto',tables*.55*(1-l.late*.9)*(1-l.wet*.5),{pan:pan(x<R.monde(tente.x+7)?tente.x+3.6:pig.x+2.6),filtre:'lowpass',hz:3000});
+    lit('clim',ici(seven.x+5.4,230)*.42,{pan:pan(seven.x+5.4)});
+    const nid=Math.floor(time/6.3),arbres=[lapin.x+1,escalier.x+1.7,R.lieu.entree.x+5.3,R.lieu.jardin.x+2];
+    if(nid!==dernierNid){
+      dernierNid=nid;const u=arbres[nid%4],v=(l.day+.7*l.morning)*(1-l.wet)*ici(u,820);
+      if(v>.12&&Math.random()<.6)for(let i=0;i<2;i++)joue('moineau',{x:R.monde(u),vol:.55*v,delai:i*(.17+Math.random()*.1)});
+    }
   }
   // Le quartier résidentiel : plus calme, avec ce qui s'y voit.
   function calme(x,time,l,flock,pres,cars,traffic,transport){

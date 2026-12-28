@@ -12,17 +12,17 @@
 
   // --- Les lieux -------------------------------------------------------------------------------------------------------------
   // On roule et on se gare au bord du trottoir, jamais sur la route ni devant une porte. La place du parc et les pièces sont à pied.
-  const VOIES={street:940,residential:929,playground:936};
+  const VOIES={street:940,residential:929,playground:936,industrielle:938};
   // x : le milieu de la borne. cote : le côté du kiosque. Les trottinettes attendent contre la façade, tournées vers la rue.
   const RANG=868,KIOSQUE=863,PLACE=67;
-  const bornes={street:{x:10925,cote:1},residential:{x:4063,cote:1}};
+  const bornes={street:{x:10925,cote:1},residential:{x:4063,cote:1},industrielle:{x:5138,cote:1}};
   for(const b of Object.values(bornes))Object.assign(b,{kiosque:b.x+b.cote*105,places:[0,1,2].map(i=>b.x+b.cote*(50-PLACE*i)),sens:-b.cote});
   // La zone où l'on peut louer va des trottinettes jusqu'à un pas après le kiosque.
   const ZONE=130,pres=(b,x,plus=0)=>abs(x-b.x-b.cote*20)<ZONE+plus;
   // Jusqu'où l'on roule. Au bout de la rue résidentielle on traverse à pied : Hana descend avant le panneau.
-  const limites={street:{debut:80},residential:{debut:390,fin:-100},playground:{fin:-100}};
+  const limites={street:{},residential:{debut:390,fin:-100},playground:{fin:-100},industrielle:{debut:150}};
   // Personne ne laisse sa trottinette sur le passage piéton ou devant la porte du bus : dès qu'on ne la voit plus, elle retourne à la borne.
-  const interdits={street:[[10660,240],[4880,150]],residential:[[5238,150]],playground:[]};
+  const interdits={street:[[10660,240],[4880,150]],residential:[[5238,150]],playground:[],industrielle:[]};
   const permis=(lieu,x)=>!(interdits[lieu]||[]).some(([u,r])=>abs(x-u)<r);
 
   // --- La conduite -----------------------------------------------------------------------------------------------------------
@@ -31,7 +31,7 @@
   const ANCRE=157.5,PONT=338.5,TROTTOIR=369,GUIDON=[(210-ANCRE)*CORPS,399-310*CORPS],PRES=22,LOIN=-36,DEBOUT=-11,CROCHET=[47,172,2.35];
   // Les places de chaque borne : 1, une trottinette attend. 0, la place est libre.
   const garnie=()=>[1,1,0];
-  const creer=()=>({rangees:{street:garnie(),residential:garnie()},but:null,mode:'pied',t:0,v:0,acc:0,roue:0,ecart:0,devie:0,vue:0,parapluie:1,arret:null,sortie:null,pied:{etape:'sol',appui:null,t:0,pos:[DEBOUT,TROTTOIR,0]}});
+  const creer=()=>({rangees:Object.fromEntries(Object.keys(bornes).map(lieu=>[lieu,garnie()])),but:null,mode:'pied',t:0,v:0,acc:0,roue:0,ecart:0,devie:0,vue:0,parapluie:1,arret:null,sortie:null,pied:{etape:'sol',appui:null,t:0,pos:[DEBOUT,TROTTOIR,0]}});
   // attache : Hana et sa trottinette ne font qu'un seul dessin.
   const attache=e=>e.mode==='monte'||e.mode==='roule'||e.mode==='descend';
   // Une image de conduite. x : le milieu de Hana. sens : son côté. entree : -1, 0 ou 1. Rend la nouvelle vitesse, et le côté où se tourner.
@@ -120,7 +120,8 @@
     }
     return teinte.c.canvas;
   }
-  const morceau=(c,nom,x,y,l,h)=>{const [a,b,w,t]=planche[nom];c.drawImage(planchePeinte(),a,b,w,t,x,y,l??w,h??t);};
+  // Tant que la planche n'est pas arrivée, on ne dessine rien : une toile vide bloquerait le jeu.
+  const morceau=(c,nom,x,y,l,h)=>{if(!pret())return;const [a,b,w,t]=planche[nom];c.drawImage(planchePeinte(),a,b,w,t,x,y,l??w,h??t);};
   // Le casque, posé sur la tête de Hana ou accroché au guidon. Son milieu est celui de la tête.
   const CASQUE=.24/(3*.34);
   function casque(c,x,y,r,k=1){c.save();c.translate(x,y);c.rotate(r);c.scale(-k,k);morceau(c,'casque',-32.7,-34.3,292*CASQUE,262*CASQUE);c.restore();}

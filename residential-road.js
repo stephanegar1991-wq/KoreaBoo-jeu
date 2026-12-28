@@ -156,5 +156,7 @@
     function resources(){if(!bike.src)bike.src='assets/residential/cycliste.webp';return [bike,HongdaeDistrict.courier.art.work,HongdaeDistrict.courier.art.delivery]}
     return {state,advance,draw,doorstep,resources};
   }
-  window.ResidentialRoad={create};
+  // Le même cycliste roule aussi dans la rue industrielle.
+  const deuxRoues=(c,car,y,l)=>{if(bike.naturalWidth)twoWheels(c,car,y,l);};
+  window.ResidentialRoad={create,deuxRoues,velo:()=>{if(!bike.src)bike.src='assets/residential/cycliste.webp';return bike;}};
 })();

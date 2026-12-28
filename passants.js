@@ -113,6 +113,17 @@
     {t:'Un spectacle sur le chemin du retour. C’est pour ça que j’aime Hongdae.',de:'public',si:c=>c.nuit},
     {t:'Encore une, et on va au Moon. Promis.',de:'public',si:c=>c.nuit},
 
+    // La rue industrielle, la rue piétonne des clubs.
+    {t:'Pas une seule voiture, ici. On peut marcher au milieu de la rue !',ou:'industrielle'},
+    {t:'Rendez-vous au lapin doré ? Comme d’habitude, alors.',ou:'industrielle'},
+    {t:'Avant, ici, on fabriquait des vis. Maintenant, on fabrique du bruit.',ou:'industrielle'},
+    {t:'GHOST TRACK a retrouvé le disque préféré de ma mère. J’ai un peu pleuré.',ou:'industrielle'},
+    {t:'Chez INK TIGER, il faut réserver trois mois avant. Ça laisse le temps d’avoir peur.',ou:'industrielle',si:c=>!c.nuit},
+    {t:'J’ai perdu ma voix chez BAM SORI hier soir. Aucun regret.',ou:'industrielle'},
+    {t:'Chez PIG & SOJU, il faut venir tôt. Ou très tard.',ou:'industrielle',si:c=>c.couchant||c.nuit},
+    {t:'La file du III HOUSE n’avance pas. Mais elle danse déjà.',ou:'industrielle',si:c=>c.nuit&&!c.pluie},
+    {t:'Un tteokbokki sous la tente pendant qu’il pleut… Je ne demande rien d’autre.',ou:'industrielle',si:c=>c.pluie},
+
     // Le Playground : le pied de l'escalier (playground) et la place, en haut (place).
     {t:'Rendez-vous sur les marches ? Comme tout le monde, alors !',ou:'playground'},
     {t:'La vue est mieux d’en haut. Courage, il n’y a que dix-huit marches.',ou:'playground'},
