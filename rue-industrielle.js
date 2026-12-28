@@ -17,7 +17,7 @@
     {id:'back',l:7.2,H:5.95,cote:'beton',atlas:'facades-2'},{id:'ghost',l:6.8,H:6.45,cote:'brique',atlas:'facades-2'},{id:'cour',l:2.4,r:3},
     // De BAM SORI à URI, l'ordre est celui de l'image de Nadia (KoreaBoo_Rue3_02_Insolite.png).
     {id:'uri',l:6.4,H:3.5,cote:'beton',atlas:'facades-4'},{id:'fente',l:1.2,r:6},{id:'hostel',l:5.8,H:7.7,cote:'beton',atlas:'facades-4'},{id:'godong',l:7.2,H:6.4,cote:'carreaux',atlas:'facades-3'},{id:'escalier',l:5.2,r:16},{id:'bam',l:7.6,H:7.3,cote:'brique',atlas:'facades-3'},
-    {id:'jardin',l:4,r:3},{id:'seven',l:7,H:5.2,cote:'carreaux',atlas:'facades-5'},{id:'livraison',l:1.6,r:6},
+    {id:'jardin',l:4,r:3},{id:'seven',l:7,H:5.2,cote:'beton',atlas:'facades-5'},{id:'livraison',l:1.6,r:6},
     {id:'pig',l:7.6,H:4.62,cote:'brique',atlas:'facades-5'},{id:'tente',l:7.2,r:3.4},{id:'club',l:15.4,H:6.4,cote:'brique',atlas:'facades-6'},{id:'fin',l:9}];
   const LONG=LIEUX.reduce((s,o)=>s+o.l,0),DEMI=LONG/2;
   {let x=LONG;for(const o of LIEUX){x-=o.l;o.x=x;}}
@@ -33,10 +33,13 @@
     place:(o,x,X,y)=>KoreaTrottinette.ecarte('industrielle',x,y)});
   const {HORIZON,LIGNE,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,vu,images,image,feuillage,pret,ton,regard,loin,pose,pan,perle,trace,plat,face,barre,ombre,socle,ombrage,arbre,
     eclaire,nappe,lampadaire,seoul,brume,sol,mouille,passant,derriere,lumieres,soleil,premierPlan}=moteur;
+  // Tout ce qui est accroché aux murs est en relief : relief.js, mesuré dans Tests/relief-rue-industrielle.cjs.
+  const {cadre,mur:enRelief}=KoreaRelief(moteur,window.IndustriellePlanches?.reliefs||{},window.IndustriellePlanches?.boites||{});
   // Le moteur compte depuis le milieu du lieu, le plan depuis le bout gauche.
   const M=x=>x-DEMI,monde=x=>MILIEU+M(x)*METRE;
   const resources=()=>[...NOMS.map(image),feuillage(),KoreaPanneaux.image(),window.ResidentialRoad.velo(),...KoreaParc.resources()];
   const melange=(v,jour,soir,f=1)=>{const n=v.h.ombre;return 'rgb('+jour.map((c,i)=>round(borne((c+(soir[i]-c)*n)*f,0,255))).join()+')';};
+  // marge : ce qui dépasse d'un lieu, en mètres. Un arbre loin derrière un mur se voit bien avant le mur : sans elle, il apparaîtrait d'un coup.
   const visible=(v,x,l,z=ZF,marge=0)=>!loin(v,vu(M(x)-marge,z,v.eye),vu(M(x+l)+marge,z,v.eye));
 
   // --- Les pièces derrière les vitres --------------------------------------------------------------------------------------------------
@@ -124,31 +127,51 @@
   }
 
   // --- Les bâtiments ----------------------------------------------------------------------------------------------------------------------
-  // Le côté d'un bâtiment ne se voit que d'un bord, au-dessus du voisin ou dans une ruelle. Sous 4,6 m, le mur du dessin ; au-dessus, le même sans son socle.
-  function cote(v,o,X,voisin){
+  // Un mur de face, à ses vraies proportions : on n'en montre que la largeur et la hauteur demandées. part : de gauche à droite. bas : où l'on commence, en hauteur.
+  function deFace(v,atlas,id,X,h,z,l,{t,part:[a,b]=[0,1],bas=0,nu=false}={}){
+    const m=mesures[id];if(!m)return;const [L,T]=m,e=l/((b-a)*L),y=min(T,bas+t/e);
+    enRelief(v,cadre({A:[X,z],B:[X+l,z],x:[a*L,b*L],h:[bas,y],bas:h,haut:t,nu,dessin:[0,0,L,T]}),atlas,id,()=>pose(v,atlas,id,X,h,z,l,{t,part:[a,b],rang:[1-y/T,1-bas/T]}));
+  }
+  // Un mur de biais ou vu par la tranche. A et B : ses bords gauche et droit, [X, z]. x, y : la partie du dessin, en mètres.
+  function deBiais(v,atlas,id,A,B,h,t,{x,y,ombre=.2,nu=false,etage=false,entre,quoi}={}){
+    const m=mesures[id];if(!m)return;const [L,T]=m;x??=[0,L];y??=[0,T];
+    enRelief(v,cadre({A,B,x,h:y,bas:h,haut:t,ombre,nu,etage,dessin:[0,0,L,T]}),atlas,id,()=>pan(v,atlas,id,[A[0],B[0]],h,A[1],B[1],t,{part:[x[0]/L,x[1]/L],rang:[1-y[1]/T,1-y[0]/T],ombre,entre}),quoi);
+  }
+  // Le côté d'un bâtiment ne se voit que d'un bord, au-dessus du voisin ou dans une ruelle. Un étage après l'autre, chacun à la vraie taille du dessin.
+  // suite : la même maison, au-delà du mur bas qui ferme la cour.
+  const FOND_COTE=6.5;
+  function cote(v,o,X,voisin,suite=false){
     // Dans la ruelle en escalier, les murs ont leur propre dessin.
-    const H=o.H,de=voisin?.H||0,p=voisin?.r??7;if(H-de<.15||voisin?.id==='escalier')return;
-    const u=min(1,p/6.3),T=4.67,gauche=X===o.x,plus={face:gauche?-1:1,part:gauche?[u,0]:[0,u]},pied=[M(X),M(X)];
-    if(de<T)pan(v,'murs',o.cote,pied,de,ZF,ZF+p,min(H,T)-de,{...plus,rang:[1-min(1,min(H,T)/T),1-de/T]});
-    if(H>T)pan(v,'murs',o.cote,pied,max(de,T),ZF,ZF+p,H-max(de,T),{...plus,rang:[.04,.04+(H-max(de,T))/T*.86]});
+    const H=o.H,r=voisin?.r??6,de=voisin?.H||(suite?2.6:0),p=suite?FOND_COTE-r:r,z=suite?ZF+r:ZF,m=mesures[o.cote];if(H-de<.15||voisin?.id==='escalier'||!m||suite&&(voisin?.H||r>=5))return;
+    const [L,T]=m,gauche=X===o.x,Y=M(X)+(gauche?.05:-.05),pres=[Y,z],fond=[Y,z+p],[A,B]=gauche?[fond,pres]:[pres,fond],long=min(L,p);
+    // Au fond d'une cour étroite, on choisit le bout du mur où les objets sont entiers.
+    const x=suite?o.cote==='beton'?[L-r-long,L-r]:[3.05,3.05+long]:p<4?o.cote==='beton'?[L-long,L]:[0,min(long,3.05)]:[0,long];
+    // Au-dessus du premier étage, le haut du mur se répète : les tuyaux droits continuent, sans second coude ni second climatiseur.
+    const rang=o.cote==='beton'?1.42:1.65;
+    // Tout le mur d'abord, puis tout ce qu'il porte : aucun étage ne coupe le tuyau de celui d'en dessous.
+    for(const quoi of suite?['mur']:['mur','objets'])for(let bas=0,i=0;bas<H-.1;i++){
+      const fin=min(H,bas+(i?rang:T)),d=max(bas,de),haut=i?T-.2:fin;if(fin-d>.05)deBiais(v,'murs',o.cote,A,B,d,fin-d,{x,y:[haut-(fin-d),haut],etage:!!i,nu:suite,quoi});bas=fin;
+    }
   }
   function batiment(v,o){
+    // L'étage du PIG & SOJU est en retrait : on le voit avant la façade.
+    if(o.id==='pig'&&visible(v,o.x,o.l,ZF,4.5))etage(v,o);
     if(!visible(v,o.x,o.l,ZF,.6))return;
     for(const q of PIECES[o.id]||[])piece(v,o,q);
     if(o.id==='ink')tigre(v,o);
-    if(o.id==='pig'){etage(v,o);grillades(v,o);}
-    const m=mesures[o.id];if(m)pose(v,o.atlas,o.id,M(o.x)+m[0],m[1],ZF,m[2],{t:m[3]});
-    if(o.id==='pig')baies(v,o);
+    if(o.id==='pig')grillades(v,o);
+    // La façade et tout ce qu'elle porte. Les objets dépassent un peu de ses bords : le cadre est plus large qu'elle.
+    const m=mesures[o.id];if(m)enRelief(v,cadre({A:[M(o.x-1),ZF],B:[M(o.x+o.l+1),ZF],x:[-1,o.l+1],h:[-.1,12],bas:-.1,dessin:m}),o.atlas,o.id,()=>{if(o.id==='pig')baies(v,o);pose(v,o.atlas,o.id,M(o.x)+m[0],m[1],ZF,m[2],{t:m[3]});});
     socle(v,M(o.x),o.l,ZF,.42,.8);
   }
   // Le grand tigre de néon, dans la vitrine d'INK TIGER.
   function tigre(v,o){
     const box=planches.lapin?.eteint;if(!box)return;
     const t=1.92,l=t*box[2]/box[3],X=M(o.x+2.3)-l/2;
-    pose(v,'lapin','eteint',X,.27,ZF+.12,l,{t});
+    pose(v,'lapin','eteint',X,.27,ZF+.34,l,{t});
     if(v.neon>.02){
       const f=calme.matches?1:.94+.06*sin(v.t*7.3)*sin(v.t*2.1);
-      v.c.save();v.c.globalAlpha*=min(1,v.neon*1.5)*f;const b=planches.lapin.allume,e=k(ZF+.12)*METRE;v.c.drawImage(images.lapin,...b,vu(X,ZF+.12,v.eye),pied(.27,ZF+.12)-t*e,l*e,t*e);v.c.restore();
+      v.c.save();v.c.globalAlpha*=min(1,v.neon*1.5)*f;const b=planches.lapin.allume,e=k(ZF+.34)*METRE;v.c.drawImage(images.lapin,...b,vu(X,ZF+.34,v.eye),pied(.27,ZF+.34)-t*e,l*e,t*e);v.c.restore();
       eclaire(v,M(o.x+2.3),1.25,ZF,1.7,'#ff3b34',.55*v.neon*f);
     }
   }
@@ -197,19 +220,18 @@
   }
   // La nuit très tard et sous la pluie, les baies vitrées sont fermées : on voit toujours la salle derrière.
   function baies(v,o){
-    if(!v.baies)return;const n=6,x0=.62,L=(6.98-x0)/n,h=SALLE.bas,t=2.79,noir=ton(v,[44,44,54]),{c}=v;
+    if(!v.baies)return;const z=ZF+.17,n=6,x0=.56,L=(7.04-x0)/n,h=SALLE.bas,t=2.79,noir=ton(v,[44,44,54]),{c}=v;
     for(let i=0;i<n;i++){
-      const X=M(o.x+x0+i*L),a=vu(X,ZF,v.eye),w=L*k(ZF)*METRE,y=pied(h+t,ZF),H=t*k(ZF)*METRE;
+      const X=M(o.x+x0+i*L),a=vu(X,z,v.eye),w=L*k(z)*METRE,y=pied(h+t,z),H=t*k(z)*METRE;
       c.save();c.beginPath();c.rect(a,y,w,H);c.clip();c.fillStyle='rgba(150,176,206,.1)';c.fillRect(a,y,w,H);vitre(v,a,y,w,H,1-v.h.ombre);c.restore();
-      for(const [x,b,l,q] of [[0,0,.055,t],[L-.055,0,.055,t],[0,0,L,.3],[0,t-.07,L,.07],[0,1.02,L,.05]])face(v,X+x,h+b,l,q,ZF,noir);
-      face(v,X+(i%2?.09:L-.12),h+.95,.03,.32,ZF,ton(v,[196,170,120]));
+      for(const [x,b,l,q] of [[0,0,.055,t],[L-.055,0,.055,t],[0,0,L,.3],[0,t-.07,L,.07],[0,1.02,L,.05]])face(v,X+x,h+b,l,q,z,noir);
+      face(v,X+(i%2?.09:L-.12),h+.95,.03,.32,z-.03,ton(v,[196,170,120]));
     }
   }
   // L'étage est en retrait derrière la terrasse, avec un parasol à droite, comme sur l'image de Nadia.
   function etage(v,o){
     const h=4.62,z=ZF+2.7,m=mesures.baie,L=m?.[0]||4.4,H=m?.[1]||2.7;
-    arbre(v,'rond1',M(o.x+6.7),0,ZF+8,8);
-    for(const [x,cote] of [[.12,-1],[.12+L,1]])pan(v,'murs','brique',[M(o.x+x),M(o.x+x)],h,z,z+4,H-.1,{face:cote,part:cote<0?[.7,0]:[0,.7],ombre:.24,rang:[.05,.6]});
+    for(const [x,cote] of [[.12,-1],[.12+L,1]]){const pres=[M(o.x+x),z],loin=[M(o.x+x),z+3];deBiais(v,'murs','brique',...(cote<0?[loin,pres]:[pres,loin]),h,H-.1,{x:[0,3],y:[4.4-(H-.1),4.4],ombre:.24,nu:true});}
     pose(v,'etage','baie',M(o.x+.12),h,z,L);eclaire(v,M(o.x+.12+L/2),h+1.3,z,2.6,'#ffb868',.28*v.neon);
     const p=mesures.parasol,gens=v.monde&&!v.fermee&&KoreaStreetLife.present('ind-terrasse',sec(v.l));
     const petite=x=>{face(v,M(x-.4),h+.7,.8,.05,ZF+1.15,ton(v,[150,92,56]));for(const u of [-.3,.26])face(v,M(x+u),h,.05,.7,ZF+1.15,ton(v,[96,58,40]));};
@@ -220,7 +242,10 @@
 
   // --- Entre les bâtiments ------------------------------------------------------------------------------------------------------------------
   const PAVE=[134,120,118];
-  const mur=(v,o,id,h,t,{part,x=o.x,l=o.l,r=o.r}={})=>pose(v,'murs',id,M(x),h,ZF+r,l,{t,part});
+  const mur=(v,o,id,h,t,{part,x=o.x,l=o.l,r=o.r,nu}={})=>deFace(v,'murs',id,M(x),h,ZF+r,l,{t,part,nu});
+  // plusTard : dessiné après les côtés des bâtiments, du plus loin au plus proche.
+  const plusTard=(v,z,peint)=>v.cours.push([z,peint]);
+  const range=(v,id,x,z,...reste)=>plusTard(v,z,()=>objet(v,id,x,z,...reste));
   const objet=(v,id,x,z,l,{h=0,miroir=false,atlas='mobilier',pas=.5}={})=>{if(!h)ombre(v,M(x+l/2),z-.03,l*pas,.32);pose(v,atlas,id,M(x),h,z,l,{miroir});};
   function guirlande(v,[x0,h0,z0],[x1,h1,z1],n,creux,couleur='#ffcf8f'){
     const {c}=v,point=u=>[M(x0+(x1-x0)*u),h0+(h1-h0)*u-creux*4*u*(1-u),z0+(z1-z0)*u];if(loin(v,min(vu(M(x0),z0,v.eye),vu(M(x1),z1,v.eye)),max(vu(M(x0),z0,v.eye),vu(M(x1),z1,v.eye))))return;
@@ -234,24 +259,24 @@
   }
   // La place du lapin, un peu en retrait, comme sur l'image de Nadia : la grande fresque en hauteur, le lapin doré à taille humaine devant elle, les arbres derrière le mur.
   function placeLapin(v){
-    const o=lieu.lapin;if(!visible(v,o.x,o.l,ZF,1))return;
+    const o=lieu.lapin;if(!visible(v,o.x,o.l,ZF,9))return;
     arbre(v,'rond0',M(o.x+1.5),0,ZF+8,7.6);arbre(v,'rond1',M(o.x+5.4),0,ZF+8.6,8.2,{miroir:true});arbre(v,'ginkgo1',M(o.x+8.6),0,ZF+9,8.4);
     face(v,M(o.x),0,o.l,4.72,ZF+o.r,ton(v,[104,92,88]));face(v,M(o.x),1.24,o.l,.09,ZF+o.r-.03,ton(v,[140,126,120]));pose(v,'murs','fille',M(o.x),1.3,ZF+o.r,o.l,{t:3.26});face(v,M(o.x),4.56,o.l,.16,ZF+o.r-.02,ton(v,[84,76,76]));
     socle(v,M(o.x),o.l,ZF+o.r,.5,.8);
     for(const x of [1.6,3.8,6])eclaire(v,M(o.x+x),2.9,ZF+o.r,2.1,'#ffd0a4',.3*v.neon);
     // L'arbre de la place a son carré de terre et sa bordure.
-    for(const [x,id,t,m] of [[.5,'rond1',4,false]]){const z=ZF+3.4;plat(v,M(o.x+x-.55),1.1,.02,z-.5,z+.5,ton(v,[96,72,60]));arbre(v,id,M(o.x+x),0,z,t,{miroir:m,force:1.15});}
+    for(const [x,id,t,m] of [[.5,'rond1',4,false]]){const z=ZF+3.4;plat(v,M(o.x+x-.55),1.1,.02,z-.5,z+.5,ton(v,[96,72,60]));plusTard(v,z,()=>arbre(v,id,M(o.x+x),0,z,t,{miroir:m,force:1.15}));}
     ombrage(v,M(o.x+.9),ZF+1.6,2.2);
     const box=mesures.lapin;if(box){const z=ZF+2.3,l=1.5;ombre(v,M(o.x+3.8),z-.18,l*.56,.42);pose(v,'lapin','lapin',M(o.x+3.8)-l/2,0,z,l);
       eclaire(v,M(o.x+3.8),1.2,z,1.2,'#ffcf86',.3*v.neon);nappe(v,M(o.x+3.8),z-.6,2.4,'#ffd79a',.4*v.neon);
       if(v.l.strength>.2&&!calme.matches)eclaire(v,M(o.x+3.64),1.62,z,.34,'#fff3cf',.4*v.l.strength*(.5+.5*sin(v.t*.9)));}
-    for(const x of [.5,5.55])objet(v,'banc',o.x+x,ZF+1.05,1.5);
+    for(const x of [.5,5.55])range(v,'banc',o.x+x,ZF+1.05,1.5);
     guirlande(v,[o.x,4.7,ZF+.2],[o.x+o.l,4.9,ZF+3.4],15,.26);guirlande(v,[o.x,4.9,ZF+3.6],[o.x+o.l,4.6,ZF+.2],15,.26);
   }
   function courette(v){
-    const o=lieu.cour;if(!visible(v,o.x,o.l,ZF,1))return;
-    arbre(v,'rond1',M(o.x+1.1),0,ZF+4.4,6);mur(v,o,'carreaux',0,2.6,{part:[.02,.5]});socle(v,M(o.x),o.l,ZF+o.r,.5,.7);
-    objet(v,'casiers',o.x+.2,ZF+1.7,.52,{atlas:'trottoir'});objet(v,'palette',o.x+.85,ZF+2.6,1.2,{atlas:'trottoir'});
+    const o=lieu.cour;if(!visible(v,o.x,o.l,ZF,7))return;
+    arbre(v,'rond1',M(o.x+1.1),0,ZF+4.4,6);mur(v,o,'carreaux',0,3.1,{part:[.385,.908]});socle(v,M(o.x),o.l,ZF+o.r,.5,.7);
+    range(v,'palette',o.x+1.15,ZF+2.6,1.2,{atlas:'trottoir'});range(v,'casiers',o.x+1.7,ZF+1.7,.52,{atlas:'trottoir'});
   }
   // La ruelle en escalier de l'image de Nadia. Elle s'ouvre large sur la rue, puis se resserre et monte entre les vieilles maisons.
   // La fresque se voit donc de face en passant, et l'on devine tout l'escalier derrière. z : depuis les façades. n marches de h sur g.
@@ -276,12 +301,14 @@
     const X=M(o.x),fin=ZF+e.z+e.n*e.g,H=e.n*e.h,entre=[vu(X,ZF,v.eye)-1,vu(X+o.l,ZF,v.eye)+1];
     pose(v,'ruelle','bout',X+.7,H,ZF+e.bout,5,{t:4.38,rang:[.124,1]});if(v.neon>.02)eclaire(v,X+3.1,H+2.4,ZF+e.bout-.1,1.7,'#ffb860',.4*v.neon);
     monteurs(v,o,true);
+    const {c}=v;c.save();c.beginPath();c.rect(entre[0],-900,entre[1]-entre[0],2600);c.clip();
     for(const [cote,z0,z1,nom,h,t,part,ombre] of MURS){
-      const a=rive(cote,z0),b=rive(cote,z1);
+      const a=rive(cote,z0),b=rive(cote,z1),L=mesures[nom]?.[0]||5;
       // La face de la maison du dessus, derrière le mur le plus proche.
-      if(z0){const l=cote<0?a+.4:o.l+.4-a,x=cote<0?X-.4:X+a;pose(v,'ruelle',nom==='m1'?'m1':nom==='m3'?'m3':nom,x,h+t*.4,ZF+z0,l,{t:t*.6,part:cote<0?[.62-l/5,.62]:[.02,.02+l/5],rang:[0,.6]});face(v,x-.05,h+t-.05,l+.1,.16,ZF+z0-.02,ton(v,[128,110,106]));face(v,x,h+t*.4,l,t*.6,ZF+z0,'#1c2340',.24);}
-      pan(v,'ruelle',nom,[X+a,X+b],h,ZF+z0,ZF+z1,t,{face:-cote,part:cote<0?part:[part[1],part[0]],entre,ombre});
+      if(z0){const l=cote<0?a+.4:o.l+.4-a,x=cote<0?X-.4:X+a;deFace(v,'ruelle',nom,x,h+t*.4,ZF+z0,l,{t:t*.6,part:cote<0?[.62-l/5,.62]:[.02,.02+l/5],bas:mesures[nom][1]*.4});face(v,x-.05,h+t-.05,l+.1,.16,ZF+z0-.02,ton(v,[128,110,106]));face(v,x,h+t*.4,l,t*.6,ZF+z0,'#1c2340',.24);}
+      const pres=[X+a,ZF+z0],loin=[X+b,ZF+z1];deBiais(v,'ruelle',nom,...(cote<0?[pres,loin]:[loin,pres]),h,t,{x:part.map(u=>u*L),ombre,entre});
     }
+    c.restore();
     for(let i=e.n-1;i>=0;i--){
       const z=ZF+e.z+i*e.g,h=i*e.h,z2=z+e.g+.02,a=rive(-1,z-ZF),b=rive(1,z-ZF),l=b-a,r=i*5%12,u=.02+(.94-l/5)*hasard(i,9);
       if(h+e.h<2.04)trace(v,[[X+a,h+e.h,z],[X+b,h+e.h,z],[X+rive(1,z2-ZF),h+e.h,z2],[X+rive(-1,z2-ZF),h+e.h,z2]],ton(v,[150,122,116]));
@@ -289,12 +316,13 @@
     }
     // Le muret de pierre suit la pente, à gauche ; à droite, une rampe d'acier.
     const z0=e.z-.3,z1=e.z+e.n*e.g,m0=rive(-1,z0),m1=rive(-1,z1),q=.16,m=.3;
-    pan(v,'ruelle','peint',[X+m0+q,X+m1+q],[0,H],ZF+z0,ZF+z1,m,{part:[0,1],entre,rang:[.9,.985],ombre:.12});
+    if(v.eye>vu(X+m0+q,ZF+z0,v.eye))trace(v,[[X+m0+q,0,ZF+z0],[X+m0+q,m,ZF+z0],[X+m1+q,H+m,ZF+z1],[X+m1+q,H,ZF+z1]],ton(v,[126,100,100]));
+    c.save();c.globalAlpha*=.45;pan(v,'ruelle','peint',[X+m0+q,X+m1+q],[0,H],ZF+z0,ZF+z1,m,{part:[0,1],entre,rang:[.9,.985],ombre:.12});c.restore();
     trace(v,[[X+m0,m,ZF+z0],[X+m0+q,m,ZF+z0],[X+m1+q,H+m,ZF+z1],[X+m1,H+m,ZF+z1]],ton(v,[188,160,148]));barre(v,[[X+m0+q,m,ZF+z0],[X+m1+q,H+m,ZF+z1]],ton(v,[70,54,58]),.018);
     pose(v,'ruelle','peint',X+m0,0,ZF+z0,q,{t:m+.02,part:[.1,.14],rang:[.9,.985]});face(v,X+m0-.02,m-.02,q+.04,.05,ZF+z0-.01,ton(v,[200,172,158]));
     const rampe=[];for(let i=0;i<=e.n;i+=6){const z=e.z+i*e.g,h=i*e.h,x=X+rive(1,z)-.16;rampe.push([x,h+.9,ZF+z]);barre(v,[[x,h,ZF+z],[x,h+.9,ZF+z]],ton(v,[52,52,62]),.04);}barre(v,rampe,ton(v,[86,86,98]),.05);
     // L'ombre bleue du soir monte avec l'escalier.
-    {const {c}=v,g=c.createLinearGradient(0,pied(H,fin),0,pied(0,ZF+e.z));g.addColorStop(0,'rgba(34,40,96,.36)');g.addColorStop(.6,'rgba(34,40,96,.12)');g.addColorStop(1,'rgba(34,40,96,0)');trace(v,[[X+rive(-1,z0),0,ZF+z0],[X+m1,H,fin],[X+rive(1,z1),H,fin],[X+rive(1,z0),0,ZF+z0]],g);}
+    {const g=c.createLinearGradient(0,pied(H,fin),0,pied(0,ZF+e.z));g.addColorStop(0,'rgba(34,40,96,.36)');g.addColorStop(.6,'rgba(34,40,96,.12)');g.addColorStop(1,'rgba(34,40,96,0)');trace(v,[[X+rive(-1,z0),0,ZF+z0],[X+m1,H,fin],[X+rive(1,z1),H,fin],[X+rive(1,z0),0,ZF+z0]],g);}
     monteurs(v,o,false);
     // Les lanternes aux murs, les suspensions vertes, les câbles et le caisson des ateliers.
     const lumiere=(id,x,h,z,r,force)=>{const m=mesures[id];if(!m)return;pose(v,'choses',id,X+x-m[0]/2,h,ZF+z,m[0]);eclaire(v,X+x,h+m[1]*.4,ZF+z,r,'#ffb450',force*v.neon);};
@@ -305,19 +333,19 @@
     nappe(v,X+2.6,ZF+.5,2.4,'#ffb870',.55*v.neon);
   }
   function passages(v){
-    let o=lieu.fente;if(visible(v,o.x,o.l,ZF,1)){mur(v,o,'brique',0,4.6,{part:[.3,.5]});if(v.lueur>.02)eclaire(v,M(o.x+.6),2.6,ZF+5.6,1.5,'#ffb877',.55*v.lueur);objet(v,'poubelles',o.x-.08,ZF+4.4,1.36);}
-    o=lieu.livraison;if(visible(v,o.x,o.l,ZF,1)){mur(v,o,'brique',0,4.67,{part:[.1,.36]});if(v.lueur>.02)eclaire(v,M(o.x+.8),2.7,ZF+5.6,1.6,'#d8ecff',.5*v.lueur);objet(v,'cartons',o.x+.3,ZF+1.4,1.07);}
-    o=lieu.jardin;if(visible(v,o.x,o.l,ZF,1.5)){
+    let o=lieu.fente;if(visible(v,o.x,o.l,ZF,1)){mur(v,o,'brique',0,4.6,{part:[.3,.5]});if(v.lueur>.02)eclaire(v,M(o.x+.6),2.6,ZF+5.6,1.5,'#ffb877',.55*v.lueur);range(v,'poubelles',o.x-.02,ZF+4.4,1.24);}
+    o=lieu.livraison;if(visible(v,o.x,o.l,ZF,1)){mur(v,o,'brique',0,4.67,{part:[.1,.36]});if(v.lueur>.02)eclaire(v,M(o.x+.8),2.7,ZF+5.6,1.6,'#d8ecff',.5*v.lueur);range(v,'cartons',o.x+.3,ZF+1.4,1.07);}
+    o=lieu.jardin;if(visible(v,o.x,o.l,ZF,7)){
       arbre(v,'rond0',M(o.x+3.6),0,ZF+7,5.6);mur(v,o,'beton',0,3,{part:[.3,.94]});face(v,M(o.x),2.94,o.l,.12,ZF+o.r-.02,ton(v,[112,102,100]));socle(v,M(o.x),o.l,ZF+o.r,.45,.7);
-      plat(v,M(o.x+1.45),1.1,.02,ZF+1.75,ZF+2.6,ton(v,[96,72,60]));arbre(v,'rond1',M(o.x+2),0,ZF+2.2,5.7,{force:1.2});ombrage(v,M(o.x+2),ZF+.7,2.3);
-      objet(v,'poubelle',o.x+.25,ZF+1.6,.64,{atlas:'trottoir'});objet(v,'banc',o.x+1.25,ZF+.75,1.5);
+      plat(v,M(o.x+1.45),1.1,.02,ZF+1.75,ZF+2.6,ton(v,[96,72,60]));plusTard(v,ZF+2.2,()=>arbre(v,'rond1',M(o.x+2),0,ZF+2.2,5.7,{force:1.2}));ombrage(v,M(o.x+2),ZF+.7,2.3);
+      range(v,'poubelle',o.x+.25,ZF+1.6,.64,{atlas:'trottoir'});range(v,'banc',o.x+1.25,ZF+.75,1.5);
     }
   }
   // La tente orange : le fond, la cuisinière derrière son comptoir, les clients de dos, puis la toile devant.
   function tente(v,ground){
-    const o=lieu.tente;if(!visible(v,o.x,o.l,ZF,1))return;
+    const o=lieu.tente;if(!visible(v,o.x,o.l,ZF,7))return;
     const b=mesures.tente,x=o.x+.75,l=b?b[0]*1.02:5.7,z=ZF-.15,H=b?b[1]*1.02:3;
-    arbre(v,'ginkgo0',M(o.x+.4),0,ZF+7.5,7.4);mur(v,o,'brique',0,2.8,{part:[.02,.98]});socle(v,M(o.x),o.l,ZF+o.r,.5,.8);
+    arbre(v,'ginkgo0',M(o.x+.4),0,ZF+7.5,7.4);mur(v,o,'brique',0,2.8,{part:[.02,.98],nu:true});socle(v,M(o.x),o.l,ZF+o.r,.5,.8);
     plat(v,M(x+.3),l-.6,.015,z+.1,z+2.1,melange(v,[150,120,104],[168,116,80]));
     pose(v,'salles','fond-tente',M(x+.42),0,z+2,l-.84,{t:2.45,part:[0,1]});
     // Sous la toile, la lumière est orange.
@@ -340,19 +368,19 @@
   // Les deux bouts de la rue : un mur d'usine à gauche, un mur peint du côté de Hongdae.
   function bouts(v){
     let o=lieu.entree;
-    if(visible(v,o.x,o.l+7)){
+    if(visible(v,o.x,o.l+7,ZF,7)){
       arbre(v,'ginkgo2',M(o.x+3),0,ZF+5,7.6);arbre(v,'rond0',M(o.x+9.4),0,ZF+4.4,6.4);
-      for(let i=0;i<3;i++)pose(v,'murs','brique',M(o.x+i*5.98),0,ZF,6,{t:2.8,part:i%2?[1,0]:[0,1],miroir:false});
+      for(const i of [0,1])deFace(v,'murs','brique',M(o.x+i*2.99),0,ZF,3,{t:2.8,part:[.48,.98],nu:true});for(const i of [1,2])deFace(v,'murs','brique',M(o.x+i*5.98),0,ZF,6,{t:2.8});
       const m=mesures.notes;if(m)pose(v,'murs','notes',M(o.x+.35),.62,ZF-.02,5.5,{t:1.62,part:[.06,.94]});
       face(v,M(o.x),2.74,18,.15,ZF-.05,ton(v,[112,102,100]));socle(v,M(o.x),18,ZF,.42,.8);
       plat(v,M(o.x+4.7),1.2,.02,ZF-1.35,ZF-.35,ton(v,[96,72,60]));arbre(v,'rond1',M(o.x+5.3),0,ZF-.85,5.6,{force:1.2});ombrage(v,M(o.x+5),1.6,2.6);
       objet(v,'armoire',o.x+.35,ZF-.5,1,{atlas:'trottoir'});
     }
     o=lieu.fin;
-    if(visible(v,o.x-9,o.l+9)){
+    if(visible(v,o.x-9,o.l+9,ZF,7)){
       arbre(v,'ginkgo0',M(o.x-3),0,ZF+4.4,8);arbre(v,'rond1',M(o.x+6.4),0,ZF+4.8,6);
       const m=mesures.portail,L=m?m[0]:9.1;
-      for(const d of [-2,-1,0])pose(v,'murs','portail',M(o.x+d*(L-.04)),0,ZF,L,{t:3.1,part:d?[.72,1]:[0,1]});
+      for(const d of [2,1])deFace(v,'murs','portail',M(o.x-d*L*.28+.03),0,ZF,L*.28,{t:3.1,part:[.72,1]});deFace(v,'murs','portail',M(o.x),0,ZF,L,{t:3.1});
       socle(v,M(o.x-18),27,ZF,.42,.8);ecran(v,o.x+4.2);
       plat(v,M(o.x+.75),1.1,.02,ZF-1.35,ZF-.35,ton(v,[96,72,60]));arbre(v,'rond0',M(o.x+1.3),0,ZF-.85,5.2,{force:1.15});ombrage(v,M(o.x+1.6),1.6,2.4);
     }
@@ -406,7 +434,7 @@
 
   // --- Devant les façades ----------------------------------------------------------------------------------------------------------------------
   const LAMPES=[[125.5,3.5],[108.9,3.5],[94.42,3.5],[78.05,3.5],[59.5,3.5],[47.6,3.5],[31,3.5],[21.6,3.5],[8.7,3.5]];
-  const POTEAUX=[[121.15,3.85],[101.55,3.85],[86.4,3.85],[71.8,3.85],[51.6,3.85],[39.3,3.85],[24.2,3.85]];
+  const POTEAUX=[[121.15,3.85],[101.95,3.85],[86.4,3.85],[71.8,3.85],[51.6,3.85],[39.3,3.85],[24.2,3.85]];
   // [objet, x, z, largeur] : tout ce qui est posé sur le trottoir reste contre les façades. Devant, on marche.
   const OBJETS=[['livraison',121.85,3,1.78],['compteurs',119.85,3.85,.85],['ardoise1',110.1,3.2,.58],['tonneau',113.1,3.65,.68],['portant',99.4,3.4,1.45],['ardoise2',96.75,3.1,.58],['poubelle',93.85,3.7,.62],
     ['casiers',87.7,3.75,.52],['fut',85.3,3.75,.58],['boissons',76.55,3.75,.98],['incendie',78.5,3.3,.34],['ardoise-bam',52.85,3.2,.62],
@@ -559,8 +587,10 @@
     // Un seul sol, du fond des ruelles jusqu'à nous.
     sol(v,'sol',HAUT_SOL,4.8);mouille(v,HAUT_SOL,FLAQUES);
     // Les ruelles et les cours, d'abord ; puis les côtés des bâtiments, puis leurs façades.
-    placeLapin(v);courette(v);ruelle(v);passages(v);bouts(v);
-    LIEUX.forEach((o,i)=>{if(o.H&&visible(v,o.x,o.l,ZF,9)){cote(v,o,o.x,LIEUX[i+1]);cote(v,o,o.x+o.l,LIEUX[i-1]);}});
+    v.cours=[];arbre(v,'rond1',M(lieu.pig.x+6.7),0,ZF+8,8);
+    const cotes=suite=>LIEUX.forEach((o,i)=>{if(o.H&&visible(v,o.x,o.l,ZF,9)){cote(v,o,o.x,LIEUX[i+1],suite);cote(v,o,o.x+o.l,LIEUX[i-1],suite);}});
+    cotes(true);placeLapin(v);courette(v);ruelle(v);passages(v);bouts(v);
+    cotes(false);for(const [,peint] of v.cours.sort((a,b)=>b[0]-a[0]))peint();
     tente(v);
     for(const o of LIEUX)if(o.H)batiment(v,o);
     // Les arbres des ruelles et de la place du lapin dépassent un peu devant les murs voisins : ils sont posés plus haut, à leur vraie place.

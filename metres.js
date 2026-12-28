@@ -83,9 +83,10 @@
       planche:nom=>moment(nom,h)};
   }
   const loin=(v,a,b)=>b<v.gauche||a>v.droite;
+  // nom : un dessin de la planche, ou directement sa place [x, y, largeur, hauteur].
   // Un dessin de face. l : sa largeur en mètres. t : sa hauteur ; sans elle, celle du dessin. part et rang : le morceau gardé, en largeur et en hauteur.
   function pose(v,atlas,nom,X,h,z,l,{t,miroir=false,part,rang}={}){
-    const box=planches[atlas]?.[nom];if(!box)return;
+    const box=typeof nom==='string'?planches[atlas]?.[nom]:nom;if(!box)return;
     let [x,y,w,q]=box;if(part){x+=w*part[0];w*=part[1]-part[0];}if(rang){y+=q*rang[0];q*=rang[1]-rang[0];}
     const e=k(z)*METRE,large=l*e,haut=t?t*e:large*q/w,a=vu(X,z,v.eye),b=pied(h,z);
     if(loin(v,a,a+large))return;
@@ -114,17 +115,24 @@
   // Un grand mur que l'on regarde de biais, comme celui d'une ruelle : colonne par colonne, chaque point du dessin à sa vraie place.
   // [X0, X1] : le pied du mur, de z0 à z1 ; il peut être oblique. entre : la partie de l'image où il peut se voir. Vu par derrière, il n'existe pas.
   // face : 1 si le mur regarde vers la droite, -1 vers la gauche. h : le pied du mur, ou [h0, h1] quand il suit une pente.
-  function pan(v,atlas,nom,[X0,X1],h,z0,z1,t,{part=[0,1],face=1,entre=[-1e9,1e9],ombre=.2,rang=[0,1]}={}){
-    const box=planches[atlas]?.[nom];if(!box)return;
+  // net : le contour est coupé au trait près. Un petit objet posé sur le mur s'en passe, et le jeu va plus vite.
+  function pan(v,atlas,nom,[X0,X1],h,z0,z1,t,{part=[0,1],face=1,entre=[-1e9,1e9],ombre=.2,rang=[0,1],net=true}={}){
+    const box=typeof nom==='string'?planches[atlas]?.[nom]:nom;if(!box)return;
     const p0=monde(X0)-v.eye,p1=monde(X1)-v.eye,a=v.eye+k(z0)*p0,b=v.eye+k(z1)*p1;if((b-a)*face<.5)return;
     const g=max(min(a,b),v.gauche,entre[0]),d=min(max(a,b),v.droite,entre[1]);if(d<=g)return;
-    const [x,y,w,q]=box,img=v.planche(atlas),{c}=v,n=max(1,Math.ceil((d-g)/1.6)),pas=(d-g)/n,dz=z1-z0,dp=p1-p0,ou=X=>borne((RECUL*p0-(X-v.eye)*(RECUL+z0))/((X-v.eye)*dz-RECUL*dp)),sy=y+q*rang[0],sq=q*(rang[1]-rang[0]),U=part[1]-part[0];
-    let s0=ou(g);
+    const [x,y,w,q]=box,img=v.planche(atlas),{c}=v,dz=z1-z0,dp=p1-p0,ou=X=>borne((RECUL*p0-(X-v.eye)*(RECUL+z0))/((X-v.eye)*dz-RECUL*dp)),sy=y+q*rang[0],sq=q*(rang[1]-rang[0]),U=part[1]-part[0];
+    const [h0,h1]=h.length?h:[h,h],bord=s=>{const z=z0+dz*s,p=h0+(h1-h0)*s;return [pied(p+t,z),pied(p,z)];};
+    // Des colonnes aussi larges que possible, tant que le haut et le bas restent justes au tiers de pixel.
+    const contour=()=>{c.beginPath();c.moveTo(a,pied(h0+t,z0));c.lineTo(b,pied(h1+t,z1));c.lineTo(b,pied(h1,z1));c.lineTo(a,pied(h0,z0));c.closePath();},ecart=abs(pied(h1+t,z1)-pied(h0+t,z0)-pied(h1,z1)+pied(h0,z0))/abs(b-a),n=max(1,Math.ceil((d-g)/borne(1.4/(ecart+.001),1.6,14))),pas=(d-g)/n;
+    // Le contour est coupé net, et chaque colonne suit la pente du mur : ni marches d'escalier au bord, ni câble en dents de scie.
+    if(net){c.save();contour();c.clip();}
+    let s0=ou(g),b0=bord(s0);
     for(let i=0;i<n;i++){
-      const s1=ou(g+(i+1)*pas),s=(s0+s1)/2,z=z0+dz*s,pie=h.length?h[0]+(h[1]-h[0])*s:h,haut=pied(pie+t,z),u0=min(s0,s1),u=part[0]+U*(U<0?max(s0,s1):u0);
-      c.drawImage(img,x+w*u,sy,max(.2,w*abs(U*(s1-s0))),sq,g+i*pas,haut,pas+.5,pied(pie,z)-haut);s0=s1;
+      const s1=ou(g+(i+1)*pas),b1=bord(s1),p0=b1[0]-b0[0],p1=b1[1]-b0[1],f=(p0+p1)/2/pas,m=g+(i+.5)*pas,haut=(b0[0]+b1[0])/2,plus=net?abs(p0-p1)/4+.3:0,u=part[0]+U*(U<0?max(s0,s1):min(s0,s1));
+      c.transform(1,f,0,1,0,-f*m);c.drawImage(img,x+w*u,sy,max(.2,w*abs(U*(s1-s0))),sq,g+i*pas,haut-plus,pas+.5,(b0[1]+b1[1])/2-haut+2*plus);c.transform(1,-f,0,1,0,f*m);s0=s1;b0=b1;
     }
-    if(ombre>0){c.save();c.beginPath();c.rect(g,-400,d-g,2200);c.clip();const [a,b]=h.length?h:[h,h];trace(v,[[X0,a+t,z0],[X1,b+t,z1],[X1,b,z1],[X0,a,z0]],'#1c2340',ombre);c.restore();}
+    if(ombre>0){const f=c.globalAlpha;c.globalAlpha=f*ombre;c.fillStyle='#1c2340';contour();c.fill();c.globalAlpha=f;}
+    if(net)c.restore();
   }
   // Une bande qui se répète d'un bout à l'autre. ligne : ce que mesure un dessin entier, en mètres.
   function bande(v,atlas,nom,X0,X1,h,z,ligne,t,part=[0,1]){
