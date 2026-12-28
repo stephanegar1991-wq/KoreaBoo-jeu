@@ -170,7 +170,8 @@
   // shift: how far the hips are carried ahead of the feet, or held behind them.
   function leg(target,hip,offset,lean,shift=0){
     offset+=shift;
-    const [x,y,roll]=target,dx=x-offset,dy=y-hip;
+    // flou: how far the wide trouser leg trails behind the shin, or swings past it. See demarche.js.
+    const [x,y,roll,flou=0]=target,dx=x-offset,dy=y-hip;
     const distance=Math.hypot(dx,dy);
     // Ease into full extension instead of snapping the knee straight.
     const reach=195+Math.log1p(Math.exp(Math.min(40,(distance-195)/.5)))*.5;
@@ -190,9 +191,9 @@
       const knee=smooth((v-540+half)/(2*half)),shoe=smooth((v-804)/138);
       const turn=mix(thigh,shin,knee),angle=mix(mix(turn,-lean,waist),-roll,shoe);
       const d=(v-540)*length/402;
-      const front=cap*4*knee*(1-knee);
-      let cx=kx+d*mix(thighX,shinX,knee)+19*front*cos(turn);
-      let cy=ky+d*mix(thighY,shinY,knee)-19*front*sin(turn);
+      const front=cap*4*knee*(1-knee),ample=19*front+flou*smooth((v-560)/190);
+      let cx=kx+d*mix(thighX,shinX,knee)+ample*cos(turn);
+      let cy=ky+d*mix(thighY,shinY,knee)-ample*sin(turn);
       // Bring both legs to the same waistband under the jacket.
       const beltY=(v-154)*.26;
       cx=mix(cx,shift+4*cos(lean)-beltY*sin(lean),waist);
@@ -482,7 +483,7 @@
     const {foulee:size=1,elan=0,frein:brake=0,bras:open=0,bascule=0,meche=0,souffle=0,respire=time*1.93}=movement||{},grow=Math.min(1,size*size);
     const breath=sin(respire),double=2*phase;
     // Setting off, the hips go ahead of the feet. Braking, they stay behind and sink.
-    const shift=20*(elan-brake)*(1-air)+(g?g.bassin*g.poids:0);
+    const shift=(20*elan-9*brake)*(1-air)+(g?g.bassin*g.poids:0);
     const beat=weight*cos(phase-.19);
     const pelvis=(3.8-.3*pace)*cos(phase-.08)*weight*(1-air);
     const twist=mix(4,8,pace)*Math.min(1,size)*beat*(1-air);
@@ -490,7 +491,7 @@
     // the bent leg stores the landing, then throws the body into its short flight.
     const rest=188.4+(.5+1.3*souffle)*breath;
     const walkHip=193.7+3.9*cos(double-.377),runHip=198.7+7.1*cos(double-2.073);
-    let hip=mix(mix(rest,rest+(mix(walkHip,runHip,pace)-rest)*grow,weight),196,air)+12*impact+(13*brake+8*elan*(1-weight))*(1-air);
+    let hip=mix(mix(rest,rest+(mix(walkHip,runHip,pace)-rest)*grow,weight),196,air)+12*impact+(9*brake+8*elan*(1-weight))*(1-air);
     const tuck=1-vertical**2;
     function foot(angle,rest,flight){
       const step=ankle(angle,pace);
@@ -499,8 +500,8 @@
     // Planted feet come from demarche.js, already fixed to the ground. Only a jump leaves them.
     const pieds=movement?.pieds;
     const leap=[[50+22*tuck,366-30*tuck,-.12+.19*vertical],[-69-29*tuck,356-44*tuck,.51+.27*tuck]];
-    const near=pieds?pieds.near.map((n,i)=>mix(n,leap[0][i],air)):foot(phase,[12,383,0],leap[0]);
-    const far=pieds?pieds.far.map((n,i)=>mix(n,leap[1][i],air)):foot(phase+PI,[-11,383,0],leap[1]);
+    const near=pieds?pieds.near.map((n,i)=>i>2?n*(1-air):mix(n,leap[0][i],air)):foot(phase,[12,383,0],leap[0]);
+    const far=pieds?pieds.far.map((n,i)=>i>2?n*(1-air):mix(n,leap[1][i],air)):foot(phase+PI,[-11,383,0],leap[1]);
     if(g){
       // Heel or toe up: the sole rolls on the part that stays down, like every planted foot.
       hip-=g.haut*g.poids;
@@ -512,33 +513,35 @@
     if(pieds)for(const [x,y] of [[near[0]-pelvis-shift,near[1]],[far[0]+pelvis-shift,far[1]]])hip=Math.max(hip,Math.min(hip+18*(1-air),y-Math.sqrt(Math.max(0,38300-x*x))));
     // She leans into an acceleration and sits back to brake, like anyone who has to push the ground.
     const drive=(Math.max(-.1,Math.min(.17,.55*(movement?.drive||0)))*(1-Math.max(elan,brake))+bascule)*(1-air);
-    const lean=mix(mix(.006*breath,mix(.035,.2,pace)+mix(.006,.022,pace)*sin(double-.39),weight),.13-.06*vertical,air)+.076*impact+drive+(g?g.buste*g.poids:0);
+    const lean=mix(mix(.006*breath,mix(.035,.2,pace)+mix(.014,.022,pace)*sin(double-.39),weight),.13-.06*vertical,air)+.076*impact+drive+(g?g.buste*g.poids:0);
     // Each arm answers the leg on its side: back when that leg reaches forward. Running, the
     // elbow stays folded and the upper arm never swings ahead of the chest.
     function reach(angle,still,flight,balance){
       const w=mix(Math.min(1,size),1.12,elan),step=cos(angle+.1),dash=cos(angle+.35);
-      const walk=[.05+.3*w*step,.27-.13*w*step],run=[.36+.46*w*dash,1.67-.22*w*cos(angle+.15)];
-      // Braking opens the arms for balance. They come down slowly once she has stopped.
+      // The forearm hangs from the elbow: it follows the upper arm a moment later.
+      const walk=[.045+.33*w*step,.34-.18*w*cos(angle-.42)],run=[.36+.46*w*dash,1.67-.22*w*cos(angle+.15)];
+      // Braking keeps the elbows bent close to her sides. The arms come down slowly once she has stopped.
       const gait=walk.map((n,i)=>mix(n,run[i],pace));
       if(open>.001)return gait.map((n,i)=>mix(mix(mix(still[i],n,weight),balance[i],open),flight[i],air));
       return gait.map((n,i)=>mix(mix(still[i],n,weight),flight[i],air));
     }
     const idle=.024*sin(time*1.5),aloft=mix(.95,1.5,pace);
-    const nearArm=pris(g,'pres',reach(phase,[.074+idle,.1],[.84-.19*vertical,aloft],[.4,.6]));
-    let farArm=reach(phase+PI,[.036-idle,.1],[-.27+.19*vertical,aloft],[-.14,.66]);
+    const nearArm=pris(g,'pres',reach(phase,[.074+idle,.1],[.84-.19*vertical,aloft],[.3,.86]));
+    let farArm=reach(phase+PI,[.036-idle,.1],[-.27+.19*vertical,aloft],[.15,.88]);
     // Walking and waving, the other arm keeps its swing.
     if(g&&weight<.5)farArm=pris(g,'loin',farArm);
     // The neck absorbs the lean and the bounce. The eyes stay on the horizon.
     const back=spine(.12*lean-.02*souffle*breath,-.74*lean+weight*mix(.006,.014,pace)*sin(double-1.1)+(g?g.tete*g.poids:0));
     // The hair trails behind her and keeps falling when she already rises.
-    const drag=.6*sin(time*1.3)+weight*mix(1+1.3*cos(double-1.3),8.5+4.5*cos(double-1.2),pace)*(1-air)+7*air+16*Math.max(-.05,drive-bascule)+meche;
-    const rise=-weight*mix(.6,4.2,pace)*grow*sin(double-2.4)*(1-air)+13*air*vertical;
+    const drag=.6*sin(time*1.3)+weight*mix(2.2+3.1*cos(double-1.6),8.5+4.5*cos(double-1.2),pace)*(1-air)+7*air+16*Math.max(-.05,drive-bascule)+meche;
+    const rise=-weight*mix(1.5,4.2,pace)*grow*sin(double-2.4)*(1-air)+13*air*vertical;
     // Shadow the limbs behind the pelvis before drawing the near side.
     leg(far,hip,-pelvis,lean,shift);
     function upper(){
       p.save();p.translate(shift,hip);p.rotate(lean);p.translate(0,-188);
     }
-    const heave=1.7*souffle*breath;
+    // The shoulders sink a little when a foot lands.
+    const heave=1.7*souffle*breath-weight*(1-pace)*1.1*cos(double-1);
     if(!rain){
       const [x,y]=attach(back,7+twist,88-heave);
       upper();arm(...farArm,x,y,g?.tient.loin,g?.main==='ouverte');

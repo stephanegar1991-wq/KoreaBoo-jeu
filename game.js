@@ -1568,20 +1568,21 @@
     for(let i=0;i<steps&&!transition;i++)movePlayer(dt/steps);
     updateTransition(dt);
   }
-  // She is always seen from the side. To turn round, her profile narrows, then opens on the
-  // other side. Crossing the road and boarding the bus own their front and back views.
+  // She is always seen from the side. On foot she turns round at once, from one image to the next.
+  // The kick scooter takes a moment: the drawing narrows, then opens on the other side.
+  // Crossing the road and boarding the bus own their front and back views.
   const PIVOT=.24;
   movement.moitie=PIVOT/2;
   function face(dir){
     if(dir===player.dir)return;
-    // Changing her mind halfway plays the same turn backwards.
-    movement.pivot=PIVOT-movement.pivot;player.dir=dir;
+    // On the scooter, changing her mind halfway plays the same turn backwards.
+    movement.pivot=T.attache(trott)?PIVOT-movement.pivot:0;player.dir=dir;
   }
   function steer(dt,dx,depth,oldSpeed,speed){
     const distance=Math.hypot(dx,depth),frein=allure.frein;
     // Running, she plants a foot and brakes first: her body turns as it comes to a halt.
     if(frein?.virage){
-      if(!frein.tourne&&frein.fin-frein.t<=PIVOT/2){frein.tourne=true;face(-player.dir);}
+      if(!frein.tourne&&frein.fin-frein.t<=1/60){frein.tourne=true;face(-player.dir);}
     }else if(dx)face(Math.sign(dx));
     const accel=clamp((speed-oldSpeed)/(dt*viewH*2.35),-1,1);
     movement.drive+=(accel-movement.drive)*(1-Math.exp(-dt*13));
