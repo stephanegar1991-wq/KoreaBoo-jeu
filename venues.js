@@ -19,7 +19,7 @@ window.Venues=(()=>{
     // n : où se tient l'habitant. porte : celle de la chambre de Hana, dans le couloir de Sodam.
     const [name,person,role,line,n,porte]=data[id];
     return {id,name,ko,street,world:x,custom:true,spots:[porte,0,0,n],
-      room:{npc:{name:person,role,line},props:porte?[{name:'Chambre 104',verbe:'Entrer',type:'porte',marker:.4}]:[]}};
+      room:{npc:{name:person,role,line},props:porte?[{name:'Chambre 104',verbe:'Entrer',type:'porte',zone:[.494,.556,.17,.76],marker:.4}]:[]}};
   }
   // Ces pièces ont leur propre dessin de nuit : la rue se voit par de grandes vitres, ou le soleil est peint sur leurs murs.
   const nocturnes=['villa','house','apartments','realty'],soirs=new Map();

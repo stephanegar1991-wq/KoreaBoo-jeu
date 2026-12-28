@@ -15,7 +15,7 @@
       si:s=>s.dehors&&!s.fait('cafe'),fini:s=>s.marche>420||!s.dehors},
     {id:'objectif',titre:'Où aller ?',texte:'Suis le losange doré : il mène à ta mission. Clique ici pour la relire.',tactile:'Suis le losange doré : il mène à ta mission. Touche ce cadre pour la relire.',generique:'Suis le losange doré : il mène à ta mission. Le cadre en haut à gauche te la rappelle.',cible:'#missionTracker',presse:true,
       si:s=>s.dehors&&!s.fait('cafe')&&s.vu('marcher'),fini:s=>!s.dehors},
-    {id:'parler',titre:'Parler aux gens',texte:'Approche-toi de quelqu’un et appuie sur E. Avec ↑ et ↓, Hana avance ou recule dans la pièce.',tactile:'Approche-toi de quelqu’un, puis touche « Parler ». Avec ↑ et ↓, Hana avance ou recule dans la pièce.',presse:true,
+    {id:'parler',titre:'Parler aux gens',texte:'Clique sur quelqu’un, ou approche-toi et appuie sur E. Avec ↑ et ↓, Hana avance ou recule dans la pièce.',tactile:'Approche-toi de quelqu’un, puis touche « Parler ». Avec ↑ et ↓, Hana avance ou recule dans la pièce.',presse:true,
       si:s=>!s.dehors&&!s.fait('cafe'),fini:s=>s.conversations>0||s.dehors},
     {id:'fatigue',titre:'Hana est fatiguée',generiqueTitre:'Quand Hana est fatiguée',texte:'Un repas rend deux éclairs, un encas un seul, une bonne nuit deux. En attendant, les missions principales restent possibles.',cible:'#etatHana',presse:true,
       si:s=>s.eclairs===0&&!s.fini},

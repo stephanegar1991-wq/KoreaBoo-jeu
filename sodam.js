@@ -185,8 +185,8 @@
   // Hana passe de l'un à l'autre par la porte 104, sans repasser par la rue.
   const chambre={id:'chambre',name:'Chambre 104',ko:'104호',street:'residential',custom:true,parent:'gosiwon',spots:[0,0,0,-10],get image(){return image('chambre');},
     room:{npc:null,props:[
-      {name:'Choisir une tenue',verbe:'S’habiller',type:'armoire',spot:110/452,marker:.42},
-      {name:'Ouvrir le journal',verbe:'Ouvrir',type:'bureau',spot:174/452,marker:.52},
-      {name:'Se reposer',verbe:'Se reposer',type:'lit',spot:262/452,marker:.57}]}};
+      {name:'Choisir une tenue',verbe:'S’habiller',type:'armoire',zone:[.192,.293,.1,.87],spot:110/452,marker:.42},
+      {name:'Ouvrir le journal',verbe:'Ouvrir',type:'bureau',zone:[.298,.455,.24,.87],spot:174/452,marker:.52},
+      {name:'Se reposer',verbe:'Se reposer',type:'lit',zone:[.457,.7,.54,.85],spot:262/452,marker:.57}]}};
   window.KoreaSodam={est,lieux,peint,devant,ambiance,humeur,ressources,chambre,porte:418,rapport:id=>lieux[id]?.large/180};
 })();

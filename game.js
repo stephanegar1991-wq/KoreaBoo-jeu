@@ -17,44 +17,44 @@
     cafe: {
       wall: '#473047', accent: '#ffc27d', floor: '#6f485b', npc: { name: 'Yuna', role: 'Barista', x: .835, line: 'La rue veut organiser une soirée de quartier. Si chacun apporte une petite idée, Hongdae brillera à nouveau.' },
       props: [
-        { name: 'Comptoir du café', type: 'counter', x: .67, y: .57, w: .23, h: .19, solid: true, questId: 'cafe', description: 'Yuna te sert une boisson et te parle de la fête de Hongdae.', action: 'Commander et discuter', result: 'Tu as rencontré Yuna et lancé les préparatifs du festival.' },
-        { name: 'Table sous la fresque', type: 'table', x: .24, y: .67, w: .15, h: .09, solid: true, description: 'Une petite table sous des cerisiers peints sur le mur.' },
-        {name:'Passage du personnel',type:'bar-passage',spot:1.15,marker:.65,description:'Accès derrière le comptoir.'},
-        {name:'Coin salon',type:'lounge',spot:1.35,marker:.40,description:'Deux clients discutent autour d’un café. Les fauteuils contre le mur restent disponibles.'},
-        {name:'Places à la tablette',type:'window-seat',spot:1.51,marker:.40,description:'Une étudiante travaille sur son ordinateur, à la tablette du fond. Une autre place reste libre.'},
-        {name:'Poste barista',type:'practice',spot:.913,marker:.31,description:'Le poste de préparation des boissons.'}
+        { name: 'Comptoir du café', type: 'counter', zone:[.735,1.09,.46,.7], x: .67, y: .57, w: .23, h: .19, solid: true, questId: 'cafe', description: 'Yuna te sert une boisson et te parle de la fête de Hongdae.', action: 'Commander et discuter', result: 'Tu as rencontré Yuna et lancé les préparatifs du festival.' },
+        { name: 'Table sous la fresque', type: 'table', verbe:'S’asseoir', zone:[.31,.42,.4,.68], x: .24, y: .67, w: .15, h: .09, solid: true, description: 'Une petite table sous des cerisiers peints sur le mur.' },
+        {name:'Passage du personnel',type:'bar-passage',zone:[1.105,1.205,.24,.86],spot:1.15,marker:.34,description:'Accès derrière le comptoir.'},
+        {name:'Coin salon',type:'lounge',verbe:'S’asseoir',zone:[1.27,1.43,.36,.8],spot:1.35,marker:.40,description:'Deux clients discutent autour d’un café. Les fauteuils contre le mur restent disponibles.'},
+        {name:'Places à la tablette',type:'window-seat',verbe:'S’asseoir',zone:[1.44,1.6,.36,.8],spot:1.51,marker:.40,description:'Une étudiante travaille sur son ordinateur, à la tablette du fond. Une autre place reste libre.'},
+        {name:'Poste barista',type:'practice',verbe:'Faire un café',zone:[.868,.96,.26,.46],spot:.913,marker:.31,description:'Le poste de préparation des boissons.'}
       ]
     },
     fashion: {
       wall: '#43283f', accent: '#ff91c0', floor: '#603b58', npc: { name: 'Minji', role: 'Conseillère mode', x: .74, line: 'Seo-jin m’a parlé de toi. J’ai préparé trois costumes pour le festival.' },
       props: [
-        { name: 'Costumes du festival', type: 'rack', x: .30, y: .56, w: .22, h: .19, solid: true, questId: 'fashion', description: 'Essaie les trois costumes de scène.', action: 'Essayer les costumes', result: 'Tu as choisi une tenue pour le festival.' },
-        { name: 'Miroir', type: 'mirror', x: .58, y: .48, w: .10, h: .23, solid: false, description: 'Vérifie ton style sous les lumières de la boutique.', action: 'Personnaliser mon personnage', customize: true },
-        { name: 'Caisse', type: 'counter', x: .78, y: .62, w: .14, h: .14, solid: true, description: 'Le comptoir de la boutique.' }
+        { name: 'Costumes du festival', type: 'rack', verbe:'Essayer', zone:[.385,.495,.2,.63], x: .30, y: .56, w: .22, h: .19, solid: true, questId: 'fashion', description: 'Essaie les trois costumes de scène.', action: 'Essayer les costumes', result: 'Tu as choisi une tenue pour le festival.' },
+        { name: 'Miroir', type: 'mirror', verbe:'Se regarder', zone:[.523,.6,.05,.63], x: .58, y: .48, w: .10, h: .23, solid: false, description: 'Vérifie ton style sous les lumières de la boutique.', action: 'Personnaliser mon personnage', customize: true },
+        { name: 'Caisse', type: 'counter', zone:[.815,.985,.3,.64], x: .78, y: .62, w: .14, h: .14, solid: true, description: 'Le comptoir de la boutique.' }
       ]
     },
     music: {
       wall: '#302b57', accent: '#c4a0ff', floor: '#46416b', npc: { name: 'Jun', role: 'Conseiller beauté', x: .77, line: 'On essaie ta coiffure et ton maquillage avant la photo de groupe ?' },
       props: [
-        { name: 'Présentoir de cosmétiques', type: 'shelves', x: .30, y: .58, w: .24, h: .18, solid: true, questId: 'music', description: 'Avec Jun, essaie la coiffure et le maquillage de scène sous les lumières du miroir.', action: 'Faire les essais avec Jun', result: 'Tes essayages sont terminés. Direction Seoul Memories !' }
+        { name: 'Présentoir de cosmétiques', type: 'shelves', verbe:'Essayer', zone:[.115,.42,.06,.67], x: .30, y: .58, w: .24, h: .18, solid: true, questId: 'music', description: 'Avec Jun, essaie la coiffure et le maquillage de scène sous les lumières du miroir.', action: 'Faire les essais avec Jun', result: 'Tes essayages sont terminés. Direction Seoul Memories !' }
       ]
     },
     restaurant: {
       wall: '#51323c', accent: '#ffad70', floor: '#73464d', npc: { name: 'Dae', role: 'Cuisinier', x: .77, line: 'Les bénévoles vont avoir besoin d’énergie. Je peux préparer un plat à partager.' },
       props: [
-        { name: 'Comptoir du restaurant', type: 'counter', x: .67, y: .58, w: .24, h: .19, solid: true, questId: 'restaurant', description: 'Organise le repas des bénévoles avec le chef Dae.', action: 'Préparer le repas du festival', result: 'Le restaurant préparera un grand plat à partager.' }
+        { name: 'Comptoir du restaurant', type: 'counter', zone:[.585,.985,.2,.66], x: .67, y: .58, w: .24, h: .19, solid: true, questId: 'restaurant', description: 'Organise le repas des bénévoles avec le chef Dae.', action: 'Préparer le repas du festival', result: 'Le restaurant préparera un grand plat à partager.' }
       ]
     },
     market: {
       wall: '#263f4c', accent: '#9ae1d0', floor: '#385764', npc: { name: 'Ara', role: 'Gérante', x: .78, line: 'Pour installer les stands, il faudra du ruban, des piles et quelques boissons pour l’équipe.' },
       props: [
-        { name: 'Rayon des fournitures', type: 'shelves', x: .27, y: .55, w: .20, h: .22, solid: true, questId: 'market', description: 'Rassemble le petit matériel nécessaire aux stands.', action: 'Préparer le sac de fournitures', result: 'Tu as réuni du ruban, des piles et des boissons.' }
+        { name: 'Rayon des fournitures', type: 'shelves', zone:[.135,.485,.17,.67], x: .27, y: .55, w: .20, h: .22, solid: true, questId: 'market', description: 'Rassemble le petit matériel nécessaire aux stands.', action: 'Préparer le sac de fournitures', result: 'Tu as réuni du ruban, des piles et des boissons.' }
       ]
     },
     karaoke: {
       wall: '#472750', accent: '#ff8fab', floor: '#62366a', npc: { name: 'Sol', role: 'Hôte du noraebang', x: .74, line: 'Bienvenue au Moon Karaoke ! Profite de la soirée avec tes amies.' },
       props: [
-        { name: 'Micro de karaoké', type: 'karaoke', x: .61, y: .57, w: .23, h: .18, solid: true, questId: 'karaoke', description: 'Retrouve tes amies la veille du festival.', action: 'Rejoindre le groupe', result: 'Une belle soirée entre amies.' }
+        { name: 'Micro de karaoké', type: 'karaoke', zone:[.69,.985,.09,.62], x: .61, y: .57, w: .23, h: .18, solid: true, questId: 'karaoke', description: 'Retrouve tes amies la veille du festival.', action: 'Rejoindre le groupe', result: 'Une belle soirée entre amies.' }
       ]
     },
     arcade: {
@@ -66,19 +66,19 @@
     photo: {
       wall: '#57304e', accent: '#ff9fc9', floor: '#754563', npc: { name: 'Bomi', role: 'Photographe', x: .76, line: 'Une fête, c’est aussi les souvenirs qu’on en garde. On fera une photo de toute l’équipe.' },
       props: [
-        { name: 'Photo booth', type: 'photobooth', x: .62, y: .52, w: .19, h: .26, solid: true, questId: 'photo', description: 'Retrouve les danseuses en costume pour la photo de groupe du festival.', action: 'Créer la photo souvenir', result: 'La photo de l’équipe est prête pour l’affiche.' }
+        { name: 'Photo booth', type: 'photobooth', zone:[.493,.627,.08,.61], x: .62, y: .52, w: .19, h: .26, solid: true, questId: 'photo', description: 'Retrouve les danseuses en costume pour la photo de groupe du festival.', action: 'Créer la photo souvenir', result: 'La photo de l’équipe est prête pour l’affiche.' }
       ]
     },
     stationery: {
       wall: '#34425b', accent: '#a9d8ff', floor: '#4a5b74', npc: { name: 'Eun', role: 'Libraire', x: .77, line: 'Une invitation écrite à la main donnera envie aux voisins de venir.' },
       props: [
-        { name: 'Table de papeterie', type: 'desk', x: .58, y: .61, w: .24, h: .17, solid: true, questId: 'stationery', description: 'Prépare la bannière de la scène.', action: 'Prendre le pinceau', result: 'La bannière du festival est prête.' }
+        { name: 'Table de papeterie', type: 'desk', zone:[.715,.96,.3,.73], x: .58, y: .61, w: .24, h: .17, solid: true, questId: 'stationery', description: 'Prépare la bannière de la scène.', action: 'Prendre le pinceau', result: 'La bannière du festival est prête.' }
       ]
     },
     flowers: {
       wall: '#35434b', accent: '#c8e9b5', floor: '#4d655b', npc: { name: 'Mira', role: 'Fleuriste', x: .76, line: 'Quelques fleurs et branches de cerisier transformeront la scène du Playground.' },
       props: [
-        { name: 'Étal de bouquets', type: 'flowers', x: .60, y: .59, w: .24, h: .19, solid: true, questId: 'flowers', description: 'Choisis les fleurs qui décoreront la scène du festival.', action: 'Préparer les décorations', result: 'Les fleurs de Mira décoreront la scène et les stands.' }
+        { name: 'Étal de bouquets', type: 'flowers', zone:[.25,.585,.18,.69], x: .60, y: .59, w: .24, h: .19, solid: true, questId: 'flowers', description: 'Choisis les fleurs qui décoreront la scène du festival.', action: 'Préparer les décorations', result: 'Les fleurs de Mira décoreront la scène et les stands.' }
       ]
     }
   };
@@ -280,7 +280,7 @@
     }
     button.onclick=()=>{
       if(menu.open||transition||sheet.classList.contains('open'))return;
-      if(shop?scene!=='interior'&&nearestStreetShop()===shop:scene==='interior'&&nearestInteriorTarget()?.type==='exit')interact();
+      if(!shop)choisit(roomTargets()[0]);else if(scene!=='interior'&&nearestStreetShop()===shop)interact();
     };
     hints.appendChild(button);doorButtons.set(shop,button);
   }
@@ -296,7 +296,8 @@
     panneaux.length=0;
     for(const [shop,button] of doorButtons){
       const x=((shop?shopWorldX(shop):exitX())-camera)*zoom/viewW*stageWidth;
-      const active=shop?target===shop:target?.type==='exit';
+      const active=shop?target===shop:!street&&[target,survol,vers].some(t=>t?.type==='exit');
+      if(!shop)button.classList.toggle('loin',target?.type!=='exit');
       const hidden=touch||!active||!!transition||HongdaeBus.busy||(shop&&(shop.street||'street')!==scene)||street!==!!shop||x<0||x>stageWidth;
       if(button.hidden!==hidden)button.hidden=hidden;
       if(hidden)continue;
@@ -323,6 +324,128 @@
     const y=stageHeight*(ground-viewH*window.KoreaStreetLife.adultHeight*((c.haut||1)+.31*ouvert)-streetTop)/streetSpan-26,cx=clamp(x,marge,stageWidth-marge);
     etiquette.style.transform='translate3d('+cx.toFixed(2)+'px,'+(y+(reducedMotion.matches?0:Math.sin(lastFrame/1000*2.35)*1.25)).toFixed(2)+'px,0) translate(-50%,-50%)';
     panneaux.push({x:cx,y,w:large,h:50});
+  }
+  // --- Dans les pièces : les mêmes étiquettes que les portes, sur les gens et sur les objets ---
+  // On clique sur l'étiquette, sur la personne ou sur l'objet. De loin, Hana s'en approche d'abord. La touche E reste pour le plus proche.
+  const DESSINS={
+    parle:'<path d="M6 6h20q4 0 4 4v9q0 4-4 4H15l-7 5v-5H6q-4 0-4-4v-9q0-4 4-4Z" fill="#291040" stroke="#f1cdff" stroke-width="1.8" stroke-linejoin="round"/><g fill="#fff5c3"><circle cx="9.5" cy="14.5" r="2"/><circle cx="16" cy="14.5" r="2"/><circle cx="22.5" cy="14.5" r="2"/></g>',
+    objet:'<path d="M16 2q1.7 12.3 14 14-12.3 1.7-14 14-1.7-12.3-14-14 12.3-1.7 14-14Z" fill="#b575e6" stroke="#f8e9ff" stroke-width="1.6" stroke-linejoin="round"/>',
+    attend:'<circle cx="16" cy="16" r="13.5" fill="#291040" stroke="#ffd98a" stroke-width="2.4"/><path d="M16 8v9.5" fill="none" stroke="#ffe0a2" stroke-width="4.2" stroke-linecap="round"/><circle cx="16" cy="23.5" r="2.4" fill="#ffe0a2"/>',
+    leve:'<path d="M16 27V6m-9 9 9-9 9 9" fill="none" stroke="#fff5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    suite:'<path d="M9 5 26 16 9 27Z" fill="#b575e6" stroke="#f8e9ff" stroke-width="1.8" stroke-linejoin="round"/>'
+  };
+  const prises=new Map();
+  // reperes : où est le signe de chacun dans la pièce. souris : où elle pointe. survol : ce qu'elle montre. vers : où Hana se rend d'elle-même.
+  let reperes=[],souris=null,survol=null,vers=null,versBloque=0;
+  const cleDe=t=>t?t.type+'-'+(t.npc||t.prop||{name:''}).name:'';
+  const meme=(a,b)=>!!a&&!!b&&cleDe(a)===cleDe(b);
+  // Au Sakura Café et chez Minji, s'adresser au comptoir, c'est parler à la personne. Au café, ils sont côte à côte : une seule étiquette pour les deux.
+  const auComptoir=t=>t?.prop?.type==='counter'&&['cafe','fashion'].includes(currentShop?.id);
+  function pourEtiquette(t){return currentShop.id==='cafe'&&auComptoir(t)?roomTargets().find(q=>q.type==='npc')||t:t;}
+  // Le mot de l'étiquette et du bouton tactile.
+  function libelle(t){
+    const type=t.prop?.type,commande=currentShop.id==='cafe'&&cafePending();
+    if(t.type==='exit')return 'Sortir';
+    if(type==='bar-passage'){
+      const x=player.x+player.w/2,foot=player.y+player.h;
+      return SakuraExpansion.behind(x,foot,segmentW,viewH)||SakuraExpansion.inPassage(x,foot,segmentW,viewH)?'Sortir du bar':SakuraExpansion.hasAccess()?'Entrer au bar':'Accès';
+    }
+    if(commande&&type==='table'&&cafeTutorial.order)return 'S’installer';
+    if(commande&&(t.type==='npc'||type==='counter')&&cafeTutorial.stage!=='dialogue')return 'Commander';
+    return t.type==='npc'||auComptoir(t)?'Parler':t.prop.verbe||'Regarder';
+  }
+  // Derrière le comptoir du café, on n'atteint que la machine, Yuna et la sortie du bar.
+  function atteint(t){
+    if(currentShop.id!=='cafe')return true;
+    const x=player.x+player.w/2,foot=player.y+player.h,type=t.prop?.type;
+    const derriere=SakuraExpansion.behind(x,foot,segmentW,viewH)||SakuraExpansion.inPassage(x,foot,segmentW,viewH);
+    return derriere?t.type==='npc'||type==='bar-passage'||type==='practice'&&SakuraExpansion.behind(x,foot,segmentW,viewH):type!=='practice';
+  }
+  // Qui ou quoi se trouve sous ce point de la pièce : une personne d'abord, puis un signe, puis un objet, puis la porte.
+  function sousLePoint(x,y){
+    const cibles=roomTargets().filter(atteint),gens=KoreaInterieurs.presents,large=largeurPiece();
+    for(const t of cibles)if(t.type==='npc'){
+      const p=gens.get(currentShop.id==='arcade'?t.npc.name:'commercant');
+      if(p&&Math.abs(x-p.x)<Math.max(44,p.hauteur*.16)&&y>p.pied-p.hauteur*1.04&&y<p.pied+8)return t;
+    }
+    for(const r of reperes)if(Math.hypot(x-r.x,y-r.y)<38&&atteint(r.item))return r.item;
+    for(const t of cibles){const z=t.prop?.zone;if(z&&x>z[0]*large&&x<z[1]*large&&y>z[2]*viewH&&y<z[3]*viewH)return t;}
+    return cibles.find(t=>t.type==='exit'&&Math.abs(x-t.x)<viewH*.125&&y>viewH*.2&&y<viewH*.74)||null;
+  }
+  const libreDeCliquer=()=>scene==='interior'&&!!currentShop&&!transition&&!menu.open&&!sheet.classList.contains('open')&&welcome.hidden&&!scenette&&!cafeSequence&&!document.getElementById('streetLoading');
+  // La place d'un point de l'écran dans la pièce, comme draw() la dessine.
+  function dansLaPiece(e){
+    const r=canvas.getBoundingClientRect(),zoom=clamp(viewW/activeWorldWidth(),1,1.07);
+    return [(e.clientX-r.left)/r.width*viewW/zoom+camera,(e.clientY-r.top)/r.height*viewH/zoom+hautPiece];
+  }
+  // Un clic : assez près, Hana s'en sert tout de suite, sinon elle y va d'abord.
+  function choisit(t){
+    vers=null;if(!t||!libreDeCliquer())return;
+    if(ecartVers(t)<viewH*.165){regarde(t);utilise(t);return;}
+    vers=t;versBloque=0;
+  }
+  function regarde(t){const d=t.x-player.x-player.w/2;if(Math.abs(d)>viewH*.03&&!player.vx)face(Math.sign(d));}
+  // Hana marche vers ce qu'on a choisi, et court si c'est loin. Elle s'arrête à une distance naturelle : un pas devant une personne, juste devant un objet.
+  function guide(dt){
+    const d=vers.x-player.x-player.w/2,loin=Math.abs(d),pres=viewH*(vers.type==='npc'?.135:.07);
+    if(loin>pres){
+      versBloque=Math.abs(player.vx)<4?versBloque+dt:0;
+      if(versBloque>.9){vers=null;return null;}
+      return {ix:Math.sign(d),iy:0,vite:loin>viewH*.52};
+    }
+    if(Math.hypot(player.vx,player.vy)>viewH*.02)return {ix:0,iy:0,vite:false};
+    const t=vers;vers=null;
+    if(libreDeCliquer()){regarde(t);utilise(t);}
+    return null;
+  }
+  function suitSouris(street){
+    const objet=!street&&souris&&libreDeCliquer()?souris.etiquette||sousLePoint(...dansLaPiece(souris)):null;
+    survol=objet;
+    const main=objet&&!souris.etiquette?'pointer':'';if(canvas.style.cursor!==main)canvas.style.cursor=main;
+  }
+  function etiquettePiece(cle){
+    let b=prises.get(cle);
+    if(!b){
+      b=$('#doorTemplate').content.firstElementChild.cloneNode(true);b.classList.add('prise');b.dataset.prise=cle;b.hidden=true;
+      b.onclick=()=>{if(menu.open||transition||sheet.classList.contains('open'))return;if(b.cible)choisit(b.cible);else interact();};
+      hints.appendChild(b);prises.set(cle,b);
+    }
+    return b;
+  }
+  function videEtiquettes(){for(const b of prises.values())b.remove();prises.clear();reperes=[];survol=vers=null;}
+  const etiquetee=t=>prises.get(cleDe(pourEtiquette(t)))?.hidden===false;
+  function positionPrises(street,proche,zoom,touch){
+    const vues=new Map(),moi=street?null:KoreaInterieurs.presents.get('Hana');
+    const hana=moi&&{x:(moi.x-camera)*zoom/viewW*stageWidth,haut:(moi.pied-moi.hauteur-hautPiece)*zoom/viewH*stageHeight,r:moi.hauteur*.075*zoom/viewH*stageHeight};
+    if(!street&&!touch&&currentShop&&!transition&&!decorSeul){
+      if(scenette||cafeSequence?.phase==='seated'){
+        const p=moi;
+        if(p)vues.set('hana',{x:p.x,y:p.pied-p.hauteur*(cafeSequence?.86:1.03),mot:scenette?'Continuer':'Se lever',dessin:scenette?'suite':'leve'});
+      }else if(!cafeSequence)for(const brut of [proche,survol,vers]){
+        if(!brut||brut.type==='exit')continue;
+        const t=pourEtiquette(brut),cle=cleDe(t),r=reperes.find(q=>meme(q.item,t));if(!r||vues.has(cle))continue;
+        const mot=libelle(t),nom=t.npc?.name||(auComptoir(t)?currentShop.room.npc.name:t.prop.name);
+        // Chez Minji, sa caisse ne répète pas l'étiquette qu'elle porte déjà.
+        if(auComptoir(t)&&vues.has('npc-'+nom))continue;
+        vues.set(cle,{t,x:r.x,y:r.y,mot:mot==='Parler'?'Parler à '+nom:mot,nom,dessin:r.appelle?'attend':t.npc?'parle':'objet',loin:!meme(t,pourEtiquette(proche))});
+      }
+    }
+    for(const [cle,b] of prises)if(!vues.has(cle)&&!b.hidden)b.hidden=true;
+    for(const [cle,v] of vues){
+      const b=etiquettePiece(cle),mot=b.querySelector('.door-word');b.cible=v.t;b.disabled=false;
+      if(mot.textContent!==v.mot){mot.textContent=v.mot;b.setAttribute('aria-label',v.nom&&!v.mot.includes(v.nom)?v.mot+' · '+v.nom:v.mot);}
+      if(b.dataset.dessin!==v.dessin){b.dataset.dessin=v.dessin;b.querySelector('.door-picture').innerHTML=DESSINS[v.dessin];}
+      b.classList.toggle('loin',!!v.loin);if(b.hidden)b.hidden=false;
+      const large=b.offsetWidth||156,marge=Math.min(large/2+8,stageWidth/2),x=(v.x-camera)*zoom/viewW*stageWidth;
+      const cx=clamp(x,marge,stageWidth-marge);let cy=Math.max(30,(v.y-hautPiece)*zoom/viewH*stageHeight-(v.t?8:26));
+      // Elle ne passe pas sous le nom du lieu, la mission ou les boutons du haut.
+      for(const r of coinsHud())if(r.y<stageHeight*.4&&Math.abs(cx-r.x)<r.w/2+large/2&&cy-26<r.y+r.h/2)cy=r.y+r.h/2+32;
+      // Ni devant le visage de Hana : elle monte au-dessus de sa tête, en douceur, et redescend quand elle s'éloigne.
+      if(v.t&&hana&&Math.abs(cx-hana.x)<large/2+hana.r&&cy+24>hana.haut&&cy-24<hana.haut+hana.r*3.2)cy=Math.max(30,hana.haut-28);
+      const la=lastFrame/1000;if(b.vuA&&la-b.vuA<.2&&!reducedMotion.matches)cy=b.cy+(cy-b.cy)*(1-Math.exp(-(la-b.vuA)*13));b.cy=cy;b.vuA=la;
+      b.style.transform='translate3d('+cx.toFixed(2)+'px,'+(cy+(reducedMotion.matches?0:Math.sin(lastFrame/1000*2.35+v.x)*1.25)).toFixed(2)+'px,0) translate(-50%,-50%)';
+      panneaux.push({x:cx,y:cy,w:large,h:50});
+    }
   }
   // Le losange doré mène à la mission suivie : au-dessus de sa porte, ou au bord de l'écran du bon côté.
   // Quand elle est dans l'autre rue, il montre le passage pour y aller.
@@ -405,6 +528,7 @@
   const momentIci=()=>{const c=contextePassants();return {jour:c.jour,fini:chapitre.fini,fete:c.fete,danse:!!chapitre.carnet.soir,matin:c.matin,couchant:c.couchant,nuit:c.nuit,pluie:c.pluie};};
   let momentVu=-1;
   function entreDans(shop){
+    videEtiquettes();
     const id=shop.id,qui=clerkOf(shop),largeur=largeurPiece(shop),staff=(id==='cafe'?.835:(shop.spots||stations[roomIndex()])[3])*largeur,lens=RoomDepth.lens(id,largeur,viewH,0,viewW,true),voisin=!!chapitre.carnet.voisins[qui];
     momentVu=lastFrame;
     // Pendant que Hana traverse le couloir, sa chambre se prépare.
@@ -917,6 +1041,10 @@
       ...room.props.map((prop,i)=>({type:'prop',prop,x:large*(prop.spot??spots[i])})).filter(({prop})=>prop.type!=='lit'||festivalRestReady()),
       ...(room.npc?[{type:'npc',npc:room.npc,x:(currentShop.id==='cafe'?.835:spots[3])*large}]:[])];
   }
+  function ecartVers(target){
+    const cafe=currentShop.id==='cafe',foot=(player.y+player.h)/viewH;
+    return Math.abs(player.x+player.w/2-target.x)+(cafe&&target.type!=='exit'?Math.abs(foot-(target.prop?.type==='practice'?.69:.79))*viewH*.28:0);
+  }
   function nearestInteriorTarget(){
     if(!currentShop)return null;
     const px=player.x+player.w/2;
@@ -925,7 +1053,7 @@
       const cafe=currentShop.id==='cafe',foot=(player.y+player.h)/viewH;
       if(cafe&&target.prop?.type==='bar-passage'&&foot<.65)continue;
       if(cafe&&target.prop?.type==='practice'&&!SakuraExpansion.behind(px,foot*viewH,segmentW,viewH))continue;
-      const delta=Math.abs(px-target.x)+(cafe&&target.type!=='exit'?Math.abs(foot-(target.prop?.type==='practice'?.69:.79))*viewH*.28:0);
+      const delta=ecartVers(target);
       if(delta<dist){best=target;dist=delta;}
     }
     return best;
@@ -1008,17 +1136,22 @@
     if(rythme<.024)KoreaLumiere.eclat(ctx,(id==='club'||id==='respawn'?.30:.05+.25*light.night+.08*light.gold+.05*light.over));
     // Le signe « … » ou « ! » s'efface pendant que la personne parle : la bulle prend sa place.
     const orateur=KoreaInterieurs.parole()?.qui;
+    reperes=[];
     if(!decorSeul&&!scenette)for(const item of roomTargets()){
-      if(item.type==='exit'||item.prop?.type==='bar-passage'||(id==='cafe'&&cafeSequence))continue;
-      const isStaff=item.type==='npc',active=selected?.x===item.x;
+      if(item.type==='exit'||(id==='cafe'&&cafeSequence))continue;
+      const isStaff=item.type==='npc',active=selected?.x===item.x||meme(item,vers);
+      const marker=isStaff?(id==='cafe'?.699-roomHeight(h*.699)/h-.035:(lens.feet-roomHeight(lens.feet))/h-.036):item.prop?.marker??(currentShop.custom?.475:ShopInteriors.marker(id,currentShop.room.props.indexOf(item.prop)));
+      const x=isStaff?lens.project(item.x,lens.feet):item.x,haut=h*Math.max(id==='cafe'?.17:.13,marker);
+      const appelle=isStaff?attend(item.npc.name):['porte','lit'].includes(item.prop.type)&&festivalRestReady();
+      if(id!=='cafe'||item.prop?.type!=='practice'||SakuraExpansion.behind(px,foot,segmentW,h))reperes.push({item,x,y:haut,appelle});
+      // L'étiquette remplace le signe.
+      if(item.prop?.type==='bar-passage'||etiquetee(item))continue;
       if(isStaff&&orateur&&(orateur==='commercant'||orateur===item.npc.name))continue;
       if(id==='cafe'&&!active&&Math.abs(item.x-px)>h*.24)continue;
       if(id!=='cafe'&&!isStaff&&Math.abs(item.x-px)<h*.095)continue;
       if(id==='cafe'&&item.prop?.type==='practice'&&!SakuraExpansion.behind(px,foot,segmentW,h))continue;
-      const marker=isStaff?(id==='cafe'?.699-roomHeight(h*.699)/h-.035:(lens.feet-roomHeight(lens.feet))/h-.036):item.prop?.marker??(currentShop.custom?.475:ShopInteriors.marker(id,currentShop.room.props.indexOf(item.prop)));
-      const y=h*Math.max(id==='cafe'?.17:.13,marker)+4*Math.sin(t*1.9+item.x);
-      ctx.save();ctx.translate(isStaff?lens.project(item.x,lens.feet):item.x,y);
-      const appelle=isStaff?attend(item.npc.name):['porte','lit'].includes(item.prop.type)&&festivalRestReady(),ink=appelle?'#ffe0a2':item.prop?.questId&&availableJournalMissions().some(m=>m.id===item.prop.questId)?'#ffe0a2':'#f1d8ff';
+      ctx.save();ctx.translate(x,haut+4*Math.sin(t*1.9+item.x));
+      const ink=appelle?'#ffe0a2':item.prop?.questId&&availableJournalMissions().some(m=>m.id===item.prop.questId)?'#ffe0a2':'#f1d8ff';
       const size=active?25:19;
       ctx.scale(size/20,size/20);
       ctx.shadowColor=active?'#ff8adc':'#b965ff';ctx.shadowBlur=active?9:4;
@@ -1154,7 +1287,9 @@
       cars:district?district.road.cars:street?life.vehicles(lastFrame/1000,worldW):[],
       paused:menu.open||sheet.classList.contains('open')});
     const touch=matchMedia('(pointer:coarse)').matches;
+    suitSouris(street);
     positionDoors(street,target,zoom,touch);
+    positionPrises(street,target,zoom,touch);
     showCrossing(route,zoom);
     // Arrêtée loin de tout, une touche suffit pour descendre. Devant une porte, l'étiquette de la porte reste la bonne.
     const pose=trott.mode==='roule'&&!trott.arret&&!velo&&!route&&!target&&trott.partie&&Math.abs(trott.v)<4?{x,label:'Descendre',haut:1.16}:velo;
@@ -1171,14 +1306,15 @@
     const inBack=passage&&(SakuraExpansion.behind(x,player.y+player.h,segmentW,viewH)||SakuraExpansion.inPassage(x,player.y+player.h,segmentW,viewH));
     const passageText=inBack?'Sortir du comptoir':SakuraExpansion.hasAccess()?'Passer derrière le comptoir':'Accès réservé · demander à Yuna';
     const prompt=scenette?hint+'Continuer':cafeAction?(cafeAction.phase==='seated'?hint+'Se lever':cafeAction.label):!target?'':hint+(passage?passageText:cafeTable?'S’installer à table':cafeCounter?'Commander auprès de Yuna':street?target.name:target.type==='exit'?(currentShop.parent?'Retour dans le couloir':'Retour dans la rue'):target.type==='npc'?target.npc.name:target.prop.name);
-    nearbyNode.hidden=street||(!cafeAction&&target?.type==='exit');
+    // À la souris, l'étiquette dit déjà tout : il ne reste en bas que ce que Hana est en train de faire au café.
+    nearbyNode.hidden=street||(touch?!cafeAction&&target?.type==='exit':!cafeAction||cafeAction.phase==='seated'||!!scenette);
     if(nearbyNode.textContent!==prompt)nearbyNode.textContent=prompt;
     // Au doigt, le même bouton sert à louer, à reprendre et à descendre.
     const selle=touch&&street&&!transition?velo?velo.muet?'':velo.label:trott.mode==='roule'&&trott.partie&&!trott.arret&&!target&&!route?'Descendre':'':'';
     floatButton.hidden=!selle&&!cafeAction&&!scenette&&(!target||(!touch&&(street||target.type==='exit')));
     const actionDisabled=scenette||selle?false:cafeAction?cafeAction.phase!=='seated':!target;
     if(floatButton.disabled!==actionDisabled)floatButton.disabled=actionDisabled;
-    const actionLabel = selle?selle:scenette?'Continuer':cafeAction?(cafeAction.phase==='seated'?'Se lever':'Patiente…'):passage?(inBack?'Sortir du bar':SakuraExpansion.hasAccess()?'Entrer au bar':'Accès'):cafeTable?'S’installer':cafeCounter?'Commander':street ? target&&porteClose(target)?'Fermé':'Entrer' :target?.type === 'exit' ? 'Sortir' : target?.type === 'npc' ? 'Parler' : target?.prop?.verbe || 'Interagir';
+    const actionLabel = selle?selle:scenette?'Continuer':cafeAction?(cafeAction.phase==='seated'?'Se lever':'Patiente…'):street?target&&porteClose(target)?'Fermé':'Entrer':target?libelle(target):'';
     if(floatButton.textContent!==actionLabel)floatButton.textContent=actionLabel;
     if (transition) {
       const duration=transitionLength();
@@ -1570,7 +1706,7 @@
     }
     if(HongdaeBus.busy&&!transition)return;
     if (transition||menu.open||sheet.classList.contains('open')) {
-      player.vx = 0; if(scene==='interior')player.vy=0; player.anim = 'idle';
+      vers=null;player.vx = 0; if(scene==='interior')player.vy=0; player.anim = 'idle';
       if(!transition&&T.attache(trott)){trott.v=0;trott.pied.appui=null;trott.pied.etape='sol';}
       else if(!transition&&!cafeSequence&&!HongdaeBus.busy)finitSonPas(dt);
       updateTransition(dt); return;
@@ -1606,7 +1742,7 @@
     if(movement.turn<.02){movement.turn=0;movement.back=false}
   }
   function movePlayer(dt) {
-    const running = keys.run || !!(sprintHold && keys[sprintHold.action]);
+    let running = keys.run || !!(sprintHold && keys[sprintHold.action]);
     if (scene !== 'interior') {
       if(trott.mode!=='pied'){bougeTrottinette(dt);return;}
       const input = (keys.right ? 1 : 0) - (keys.left ? 1 : 0),suite=boutDeRue(input);
@@ -1634,8 +1770,10 @@
       if(airborne&&player.onGround)audio.landing(HongdaeWeather.evening(lastFrame/1000).damp);
       advancePose(dt,traveled,height,walkSpeed,370,airborne&&player.onGround,running&&!!input);
     } else {
-      const ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      const iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+      let ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0),iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+      // Une flèche rend aussitôt la main au joueur.
+      if(ix||iy)vers=null;
+      else if(vers){const va=guide(dt);if(!va)return;({ix,iy,vite:running}=va);}
       const magnitude = Math.hypot(ix, iy) || 1;
       const walkSpeed=walkingSpeed(roomHeight(player.y+player.h));
       const runSpeed=walkSpeed*1.72,speed=running?runSpeed:walkSpeed;
@@ -1919,7 +2057,7 @@
   function exitShop() {
     if(currentShop?.parent){changePiece(venues.find(v=>v.id===currentShop.parent),KoreaSodam.porte,-1);return;}
     startTransition({district:streets[returnScene]}, () => {
-      KoreaInterieurs.sort(lastFrame/1000);cafeSequence=null; scene = returnScene; currentShop = null; stage.classList.remove('sakura-room'); refreshTrackedQuest(); player.x = returnStreetX; player.y = ground - player.h;
+      KoreaInterieurs.sort(lastFrame/1000);videEtiquettes();cafeSequence=null; scene = returnScene; currentShop = null; stage.classList.remove('sakura-room'); refreshTrackedQuest(); player.x = returnStreetX; player.y = ground - player.h;
       player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.remove('inside'); resetKeys();poseNeuve();
 
     });
@@ -1967,6 +2105,7 @@
 
   function interact() {
     if (transition || menu.open || !welcome.hidden || sheet.classList.contains('open')) return;
+    vers=null;
     if(cafeSequence){if(cafeSequence.phase==='seated')standCafe();return;}
     if(scenette){finScene();return;}
     if(HongdaeBus.busy)return;
@@ -1983,6 +2122,10 @@
     }
     const target = nearestInteriorTarget();
     if (!target) { toast(currentShop.room.npc?`${currentShop.room.npc.name} est là : approche-toi pour lui parler.`:'Approche-toi de l’armoire, du bureau ou de la porte.'); return; }
+    utilise(target);
+  }
+  // Tout ce qu'on peut faire dans une pièce : la touche E, l'étiquette et le clic passent par ici.
+  function utilise(target){
     if (target.type === 'exit') { exitShop(); return; }
     if(target.type==='npc')faitConnaissance();
     if(currentShop.id==='cafe'&&(interactCafeTutorial(target)||interactSakuraExtra(target)))return;
@@ -2615,6 +2758,19 @@
     for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,release);
   });
   floatButton.onclick = interact;
+  // Dans une pièce, on peut cliquer directement sur quelqu'un ou sur un objet. Au doigt aussi.
+  document.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse')return;
+    const b=e.target.closest?.('.prise,[data-door="exit"]');
+    souris=b||e.target===canvas?{clientX:e.clientX,clientY:e.clientY,etiquette:b?b.cible||(b.dataset.door&&scene==='interior'&&currentShop?roomTargets()[0]:null):null}:null;
+  });
+  document.documentElement.addEventListener('pointerleave',()=>{souris=null;});
+  canvas.addEventListener('click',e=>{
+    if(!libreDeCliquer())return;
+    const t=sousLePoint(...dansLaPiece(e));
+    if(t)audio.touche('clic');
+    choisit(t);
+  });
   $('#mapButton').onclick = $('#missionTracker').onclick = showJournal;
   const umbrella=$('#umbrella');
   umbrella.value=String(avatar.umbrella);
