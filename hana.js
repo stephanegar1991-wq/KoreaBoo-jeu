@@ -127,9 +127,18 @@
   function runningAnkle(cycle){
     return cycle<=.37?support(cycle,true):swing(cycle,sprintKeys);
   }
+  // The shoe bends at the ball of the foot: when the heel rises, the toes stay flat for a while,
+  // then roll off the ground last. r: pitch of the shoe, p: how far the toes are bent back.
+  const souplesse=r=>r>0?.6*Math.tanh(r/.6):0;
+  // Where the ankle goes when the sole rolls on the part that stays on the ground.
+  function appui(r,p=0){
+    if(r<=0)return [-14*(1-cos(r))+16*sin(r),16*(1-cos(r))+14*sin(r)];
+    const q=r-p;
+    return [36-24.5*cos(r)-11.5*cos(q)+16*sin(r),16*(1-cos(r))-24.5*sin(r)-11.5*sin(q)];
+  }
   // Skin the full denim texture from the belt to the sole. Each row is
   // shared by both adjacent faces, so the weave and side seam stay aligned.
-  const waistRows=[66,90,112,134,156,178,200,222,244,268,298],kneeRows=[-1,-.72,-.5,-.33,-.17,0,.17,.33,.5,.72,1],hemRows=[804,838,871,903,925,942,1022];
+  const waistRows=[66,90,112,134,156,178,200,222,244,268,298],kneeRows=[-1,-.7,-.46,-.27,-.12,0,.12,.27,.46,.7,1],hemRows=[804,838,871,903,925,942,1022];
   function fabricFace(p,source,a,b,firstX,lastX,fromLeft,flat=false){
     // Affine map from one texture triangle to its three deformed vertices.
     const u=fromLeft?firstX:lastX,w=fromLeft?lastX-firstX:firstX-lastX;
@@ -138,8 +147,9 @@
     const dx=(b.cx+(u-b.pivot)*b.xx-x)/h,dy=(b.cy+(u-b.pivot)*b.xy-y)/h;
     p.save();
     p.transform(a.xx,a.xy,dx,dy,x,y);
-    // A small bleed into the neighbouring texture avoids antialiased cracks.
-    const pad=1.65,sign=Math.sign(h);
+    // A small bleed into the neighbouring texture avoids antialiased cracks. Where the cloth is
+    // stretched, around a knee, the same bleed takes fewer texels: the outline stays smooth.
+    const pad=1.65/Math.max(1,Math.hypot(dx,dy)/Math.hypot(a.xx,a.xy)),sign=Math.sign(h);
     if(!flat){
       p.beginPath();
       const edge=Math.sign(w)*pad;
@@ -167,11 +177,85 @@
       fabricFace(p,source,b,a,middle,right,false);
     }
   }
+  // The same band for her own body, with no more cuts than the eye can see: one piece when both rows
+  // are nearly parallel, two triangles for a light bend, four around a joint. Measured in body units.
+  function band(source,a,b,left,right,middle){
+    const bow=(Math.abs(b.xy-a.xy)+Math.abs(b.xx-a.xx))*(right-left);
+    if(bow<.3)fabricFace(p,source,a,b,left,right,true,true);
+    else fabricBand(p,source,a,b,left,right,bow<1.8?undefined:middle);
+  }
+  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  // A limb folds at its joint without turning into a hose: the cloth stretches around the outside,
+  // gathers in one crease on the inside, and both halves stay straight. a, b: angles of the halves.
+  // j: row of the joint in the drawing. u, w: size of a texel along and across the limb.
+  // devant, derriere: columns just outside the cloth, so that it never folds over itself.
+  function pliure({x,y,a,b,j,u,w,devant,derriere,pivot,rond,creux}){
+    const h=(a-b)/2,side=h<0?-1:1,m=(a+b)/2,k=1/cos(h),tan=Math.tan(Math.abs(h));
+    const hf=(pivot-devant)*w,hb=(derriere-pivot)*w,zone=9+1.25*(side>0?hb:hf)*tan;
+    const corner=(n,o)=>({x:x+n*k*cos(m),y:y-n*k*sin(m),more:o*Math.abs(n)*tan,r:o>0?rond:creux});
+    const front=corner(hf,side),back=corner(-hb,-side),sa=sin(a),ca=cos(a),sb=sin(b),cb=cos(b);
+    function edge(c,d){
+      const g=Math.abs(d)>=zone?d+Math.sign(d)*c.more:d*(1+c.more/zone),q=Math.hypot(g,c.r),before=(g-q)/2,after=(g+q)/2;
+      return [c.x+before*sa+after*sb,c.y+before*ca+after*cb];
+    }
+    return {j,zone:zone/u,cap:side>0?front:back,up:[-sa,-ca],down:[sb,cb],row(v){
+      const [fx,fy]=edge(front,(v-j)*u),[bx,by]=edge(back,(v-j)*u),xx=(bx-fx)/(derriere-devant),xy=(by-fy)/(derriere-devant);
+      return {v,pivot,xx,xy,cx:fx+(pivot-devant)*xx,cy:fy+(pivot-devant)*xy};
+    }};
+  }
+  // One painted fold, its soft hollow and the light on a stretched kneecap. Drawn once, then laid
+  // along the crease with the strength of the bend.
+  let marks;
+  function drawMarks(){
+    const tile=(w,h,paint)=>{const t=Object.assign(document.createElement('canvas'),{width:w,height:h});paint(t.getContext('2d'));return t;};
+    const round=color=>tile(64,64,c=>{const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,color);g.addColorStop(.45,color+'8c');g.addColorStop(1,color+'00');c.fillStyle=g;c.fillRect(0,0,64,64);});
+    marks={fold:tile(140,72,c=>{
+      // Only the blurred shadow of each stroke falls on the tile. A fold is never straight.
+      c.shadowOffsetX=2000;
+      for(const [y,h,end,color,blur] of [[31,6,112,'#9c7f7c66',10],[18,9,126,'#0a060ca0',9],[17,3,80,'#050307a8',4]]){
+        c.shadowColor=color;c.shadowBlur=blur;c.beginPath();c.moveTo(-1996,y);c.quadraticCurveTo(-1945,y-h-6,end-2000,y+20);c.quadraticCurveTo(-1950,y+h-4,-1996,y);c.fill();
+      }
+    }),hollow:round('#08050b'),light:round('#a98a88')};
+  }
+  // around: direction from the crease to the outside. open: half of the angle left between both halves.
+  function folds(joint,column,around,open,strength,list,shade,light){
+    if(strength<.01)return;
+    if(!marks)drawMarks();
+    const middle=joint.row(joint.j),x=middle.cx+(column-middle.pivot)*middle.xx,y=middle.cy+(column-middle.pivot)*middle.xy,o=joint.cap;
+    p.save();p.globalCompositeOperation='source-atop';
+    p.globalAlpha=.5*strength;p.drawImage(marks.hollow,x-shade,y-shade,2*shade,2*shade);
+    if(light){p.globalAlpha=.34*strength;p.drawImage(marks.light,mix(o.x,x,.34)-light,mix(o.y,y,.34)-light,2*light,2*light);}
+    // turn: from -1 along the upper half to 1 along the lower one. start: how far along that half
+    // the fold begins. side: which way it curls.
+    for(const [turn,start,length,width,side,alpha] of list){
+      const way=turn<0?joint.up:joint.down;
+      p.save();p.translate(x+start*way[0],y+start*way[1]);p.rotate(around+turn*open);p.scale(1,side);p.globalAlpha=alpha*strength;p.drawImage(marks.fold,-1,-.25*width,length,width);p.restore();
+    }
+    p.restore();
+  }
+  // The front of the shoe, laid on its side so that the same bands can bend it at the toes.
+  let toes,toesKey;
+  const toeRows=[12,20,27,33,39,46,54,80,122];
+  function toe(x,y,roll,bend){
+    if(!toes||toesKey!==signature){
+      toes??=Object.assign(document.createElement('canvas'),{width:86,height:124});toesKey=signature;
+      const c=toes.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,86,124);c.setTransform(0,-1,1,0,-938,925);c.drawImage(source,0,0);
+    }
+    const k=.236,turn=v=>roll-bend*smooth((v-12)/42);
+    let cx=x+k*(84*cos(roll)-66*sin(roll)),cy=y+k*(84*sin(roll)+66*cos(roll)),previous;
+    for(const v of toeRows){
+      if(previous){const a=turn((v+previous.v)/2),d=(v-previous.v)*k;cx+=d*cos(a);cy+=d*sin(a);}
+      const q=turn(v),row={v,cx,cy,pivot:70,xx:-k*sin(q),xy:k*cos(q)};
+      if(previous)band(toes,previous,row,0,86);
+      previous=row;
+    }
+  }
   // shift: how far the hips are carried ahead of the feet, or held behind them.
   function leg(target,hip,offset,lean,shift=0){
     offset+=shift;
     // flou: how far the wide trouser leg trails behind the shin, or swings past it. See demarche.js.
-    const [x,y,roll,flou=0]=target,dx=x-offset,dy=y-hip;
+    // plie: how far the toes are bent back.
+    const [x,y,roll,flou=0,plie=0]=target,dx=x-offset,dy=y-hip;
     const distance=Math.hypot(dx,dy);
     // Ease into full extension instead of snapping the knee straight.
     const reach=195+Math.log1p(Math.exp(Math.min(40,(distance-195)/.5)))*.5;
@@ -179,53 +263,55 @@
     const axis=Math.atan2(dx,dy),thigh=axis+bend,shin=axis-bend;
     const length=reach/2;
     const kx=offset+length*sin(thigh),ky=hip+length*cos(thigh);
-    const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-    const thighX=sin(thigh),thighY=cos(thigh),shinX=sin(shin),shinY=cos(shin);
-    // The thigh and the shin stay straight. Only the cloth around the joint turns, over a
-    // short length that grows with the bend, and the kneecap pushes it forward.
-    const half=46+68*bend,cap=.42*(1/cos(Math.min(bend,.8))-1);
-    const rows=[...waistRows,...(half<150?[298+(242-half)/2]:[]),...kneeRows.map(k=>540+k*half),...(half<190?[804-(264-half)/2]:[]),...hemRows];
+    const knee=pliure({x:kx,y:ky,a:thigh,b:shin,j:540,u:length/402,w:.236,devant:898,derriere:1082,pivot:997,rond:12,creux:4});
+    const half=Math.min(knee.zone,250),nx=cos(shin),ny=-sin(shin);
+    const rows=[...waistRows.filter(v=>v<530-half),...(half<200?[540-half-(242-half)*.4]:[]),...kneeRows.map(k=>540+k*half),
+      ...[.25,.5,.75].map(k=>540+half+(264-half)*k),...hemRows];
+    const bent=plie>.015;
     let previous;
     for(const v of rows){
       const waist=1-smooth((v-99)/199);
-      const knee=smooth((v-540+half)/(2*half)),shoe=smooth((v-804)/138);
-      const turn=mix(thigh,shin,knee),angle=mix(mix(turn,-lean,waist),-roll,shoe);
-      const d=(v-540)*length/402;
-      const front=cap*4*knee*(1-knee),ample=19*front+flou*smooth((v-560)/190);
-      let cx=kx+d*mix(thighX,shinX,knee)+ample*cos(turn);
-      let cy=ky+d*mix(thighY,shinY,knee)-ample*sin(turn);
+      const shoe=smooth((v-804)/138),turn=v<540?thigh:shin,angle=mix(mix(turn,-lean,waist),-roll,shoe);
+      const cloth=knee.row(v),loose=1-Math.max(waist,shoe);
+      // The wide leg swings, and hangs below the shin when the foot is lifted behind.
+      const sway=flou*smooth((v-560)/190),hang=5*ny*smooth((v-575)/150);
+      let cx=cloth.cx+nx*(sway+.87*hang);
+      let cy=cloth.cy+ny*(sway+.87*hang);
       // Bring both legs to the same waistband under the jacket.
       const beltY=(v-154)*.26;
       cx=mix(cx,shift+4*cos(lean)-beltY*sin(lean),waist);
       cy=mix(cy,hip+4*sin(lean)+beltY*cos(lean),waist);
       cx=mix(cx,x-(v-942)*.236*sin(roll),shoe);
       cy=mix(cy,y+(v-942)*.236*cos(roll),shoe);
-      const width=(.236+.112*Math.exp((66-v)/42))*(1+front);
+      const width=.236+.112*Math.exp((66-v)/42);
       const pivot=997-15*Math.exp((66-v)/46);
-      const xx=-width*cos(angle),xy=width*sin(angle);
+      const xx=-width*cos(angle)+loose*(cloth.xx+.236*cos(turn)-nx*hang*.0053),xy=width*sin(angle)+loose*(cloth.xy-.236*sin(turn)-ny*hang*.0053);
       const row={v,xx,xy,cx,cy,pivot};
-      if(previous)fabricBand(p,source,previous,row,v>900?805:879,1116,984);
+      // Around the knee, stop just outside the cloth: past the crease, the rows cross each other.
+      if(previous)band(source,previous,row,v>900?v>950&&bent?903:805:879,previous.v>330&&v<720?1084:1116,984);
       previous=row;
     }
+    if(bent)toe(x,y,roll,plie);
+    folds(knee,1066,-axis,PI/2-bend,smooth((bend-.1)/.45),[[.04,0,30,15,-1,1],[-.5,4,24,14,1,.7],[.5,6,34,17,-1,.85],[-.8,15,27,12,1,.45],[.72,17,30,14,-1,.5]],20,15);
   }
   // The sleeve, cuff and fingers share one surface. Blend both rotations
   // through the elbow and keep the cuff and hand rigid past that joint.
-  const sleeveRows=[90,300,330,359,389,419,448,478,507,536,566,596,868];
   // geste: how far a gesture owns the arm. The sleeve then shortens towards the length of the bent
   // drawing, so that the elbow and the cuff stay in place when one drawing takes over from the other.
   function arm(angle,bend,x,y,geste=0,ouverte=false){
     if(bend>1.02){runningArm(angle,bend,x,y,ouverte);return;}
     const court=1-.135*geste*Math.max(0,Math.min(1,(bend-.1)/.9));
     p.save();p.translate(x,y);p.rotate(angle);
+    const elbow=pliure({x:0,y:61*court,a:0,b:bend,j:448,u:.221*court,w:.226,devant:616,derriere:722,pivot:670,rond:7,creux:3});
+    const half=Math.min(elbow.zone,140);
     let previous;
-    for(const v of sleeveRows){
-      const t=Math.max(0,Math.min(1,(v-352)/192)),w=t*t*(3-2*t);
-      const d=(v-448)*.221;
-      const row={v,pivot:670,cx:d*w*sin(bend)*court,cy:(61+d*mix(1,cos(bend),w))*court,
-        xx:-.226*cos(w*bend),xy:.226*sin(w*bend)};
-      if(previous)fabricBand(p,source,previous,row,565,767,670);
+    for(const v of [90,300,...kneeRows.map(k=>448+k*half),596,868]){
+      const row=elbow.row(v);
+      if(previous)band(source,previous,row,previous.v<300||v>600?565:614,previous.v<300||v>600?767:724,670);
       previous=row;
     }
+    // The leather gathers inside the elbow.
+    folds(elbow,631,PI-bend/2,bend/2-PI/2,.85*smooth((bend-.2)/.5),[[.05,0,21,11,1,1],[-.5,3,17,9,-1,.6],[.5,4,22,11,1,.8]],12,0);
     p.restore();
   }
   // The bent arm of the atlas, with its closed fist. The sleeve and the forearm turn around
@@ -259,8 +345,10 @@
   }
   // The torso bends along the spine: the chest follows the stride while the head stays level.
   // The long hair is cut out once, so that it can swing behind the jacket.
+  // The bottom of the jacket is cut out too: it lifts and swings over its own dark lining.
   const torsoRows=[8,90,150,196,240,275,310,345,391,440,490,540,590,640,700,817],PX=.241;
-  let body,mane,cutKey;
+  const maneColumns=[262,330,395,478],limit=(n,a,b)=>Math.max(a,Math.min(b,n));
+  let body,mane,flap,cutKey;
   function cutHair(){
     if(cutKey===(signature??'atlas'))return;
     cutKey=signature??'atlas';
@@ -278,6 +366,12 @@
     mane=locks.cloneNode();
     const c=mane.getContext('2d');for(const x of [-54,-36,-18,0])c.drawImage(locks,x,0);
     body=cut('M392 176L372 250L362 320L360 430L354 520L338 584L332 650H520V150H420Z',false);
+    const hem=new Path2D('M157 520H350V676L331 682L260 688L187 694L181 640L172 596L163 556Z');
+    flap=body.cloneNode();
+    const f=flap.getContext('2d'),b=body.getContext('2d'),lining=b.createLinearGradient(0,560,0,640);
+    f.clip(hem);f.drawImage(body,0,0);
+    lining.addColorStop(0,'#150d1500');lining.addColorStop(1,'#150d15');
+    b.globalCompositeOperation='source-atop';b.fillStyle=lining;b.fill(hem);
   }
   // Position and rotation of each row of the drawing, from the belt up to the crown.
   function spine(chest,head){
@@ -290,20 +384,45 @@
     }
     return rows;
   }
+  // drag, rise: how far the hair trails and lifts, or a function of the place along the hair (t) and
+  // from the neck to the outer strands (c), each one a little later than the one before.
   function torso(rows,drag,rise){
     cutHair();
+    const swing=typeof drag==='function'?drag:(t,c)=>[drag*(.86+.35*c),rise];
     let previous,lock;
     for(const row of rows){
       if(row.v<150||row.v>640)continue;
-      const t=(row.v-150)/490,sway=drag*t**1.5;
-      const next={...row,cx:row.cx-sway*cos(row.turn),cy:row.cy-sway*sin(row.turn)-(rise+.16*Math.abs(drag))*t*t};
-      if(lock)fabricBand(p,mane,lock,next,262,478);
+      const t=(row.v-150)/490,points=maneColumns.map((x,i)=>{
+        const [pull,lift]=swing(t,i/3),sway=pull*t**1.5;
+        return [row.cx+(x-row.pivot)*row.xx-sway*cos(row.turn),row.cy+(x-row.pivot)*row.xy-sway*sin(row.turn)-(lift+.16*Math.abs(pull))*t*t];
+      });
+      const next=maneColumns.slice(1).map((x,i)=>{
+        const w=x-maneColumns[i],[a,b]=[points[i],points[i+1]];
+        return {v:row.v,pivot:maneColumns[i],cx:a[0],cy:a[1],xx:(b[0]-a[0])/w,xy:(b[1]-a[1])/w};
+      });
+      if(lock)next.forEach((n,i)=>band(mane,lock[i],n,maneColumns[i],maneColumns[i+1]));
       lock=next;
     }
     for(const row of rows){
-      if(previous)fabricBand(p,body,previous,row,72,467);
+      if(previous)band(body,previous,row,72,467);
       previous=row;
     }
+    // The hem follows the same air as the hair, but leather is heavier.
+    const [pull,lift]=swing(.6,.4),front=limit(-.2*pull,-2.6,2.6),behind=limit(.26*pull,0,3.6),up=limit(.5*lift+.05*Math.abs(pull),-.3,2.8);
+    previous=undefined;
+    for(const row of rows){
+      if(row.v<540||row.v>700)continue;
+      const t=((row.v-540)/160)**1.5,ax=row.cx-93*row.xx+front*t,ay=row.cy-93*row.xy-.45*up*t,bx=row.cx+100*row.xx-behind*t,by=row.cy+100*row.xy-up*t;
+      const next={v:row.v,pivot:157,cx:ax,cy:ay,xx:(bx-ax)/193,xy:(by-ay)/193};
+      if(previous)band(flap,previous,next,155,352);
+      previous=next;
+    }
+  }
+  // The limbs behind the body stay in its shade: dark next to it, lighter further away.
+  function shade(x,y){
+    const g=p.createRadialGradient(x,y,14,x,y,165);
+    g.addColorStop(0,'#150e209c');g.addColorStop(.45,'#170f2466');g.addColorStop(1,'#1c12244a');
+    p.globalCompositeOperation='source-atop';p.fillStyle=g;p.fillRect(-230,-72,460,472);p.globalCompositeOperation='source-over';
   }
   // Follow a point of the drawing, given in the same space as the rigid torso.
   function attach(rows,x,y){
@@ -375,7 +494,7 @@
       let prev;
       for(const [v,dx,dy] of rows){
         const row={pivot,v,cx:pivot+dx,cy:v+dy,xx:1+forward*.037*swing*Math.max(0,(v-346)/400),xy:0};
-        if(prev)fabricBand(p,parts[side<0?3:4],prev,row,4,255);
+        if(prev)band(parts[side<0?3:4],prev,row,4,255);
         prev=row;
       }
     }
@@ -426,7 +545,7 @@
     leg([mix(-11,67,amount),383,0],hip,-3,lean);
     function upper(){p.save();p.translate(0,hip);p.rotate(lean);p.translate(0,-188);}
     upper();arm(mix(.05,-.38,amount)-reach*(.52+turn),mix(.09,.85,amount)+reach*.55,7,88);p.restore();
-    p.globalCompositeOperation='source-atop';p.fillStyle='#150e2091';p.fillRect(-230,0,460,400);p.globalCompositeOperation='source-over';
+    shade(0,hip-30);
     leg([mix(12,89,amount),383,0],hip,3,lean);
     const back=spine(0,g?g.tete*g.poids:0);
     upper();torso(back,0,0);lueur(g,back);
@@ -456,7 +575,7 @@
     const upper=()=>{p.save();p.translate(shift,hip);p.rotate(lean);p.translate(0,-188);};
     leg(m.loin,hip,-2,lean,shift);
     upper();limb('loin',m.mains.loin,[.036,.1]);p.restore();
-    p.globalCompositeOperation='source-atop';p.fillStyle='#150e2091';p.fillRect(-230,-72,460,472);p.globalCompositeOperation='source-over';
+    shade(shift,hip-30);
     // She gets on and off from the pavement: her foot passes over the deck, then the deck hides it.
     if(m.dessous)leg(m.pres,hip,2,lean,shift);
     T.profil(p,m);
@@ -480,7 +599,7 @@
     const pace=movement?.pace??Number(run);
     const air=movement?.air??Number(jump);
     const impact=movement?.landing??0;
-    const {foulee:size=1,elan=0,frein:brake=0,bras:open=0,bascule=0,meche=0,souffle=0,respire=time*1.93}=movement||{},grow=Math.min(1,size*size);
+    const {foulee:size=1,elan=0,frein:brake=0,bras:open=0,bascule=0,meche=0,pointes=meche,nuque=0,souffle=0,respire=time*1.93}=movement||{},grow=Math.min(1,size*size);
     const breath=sin(respire),double=2*phase;
     // Setting off, the hips go ahead of the feet. Braking, they stay behind and sink.
     const shift=(20*elan-9*brake)*(1-air)+(g?g.bassin*g.poids:0);
@@ -505,9 +624,10 @@
     if(g){
       // Heel or toe up: the sole rolls on the part that stays down, like every planted foot.
       hip-=g.haut*g.poids;
-      const still=g.poids*(1-weight),roll=(foot,r)=>{if(Math.abs(r*=still)<.001)return;foot[2]+=r;foot[0]+=(r<0?-14:36)*(1-cos(r))+16*sin(r);foot[1]+=16*(1-cos(r))+(r<0?14:-36)*sin(r);};
+      const still=g.poids*(1-weight),roll=(foot,r)=>{if(Math.abs(r*=still)<.001)return;const bend=souplesse(r),[x,y]=appui(r,bend);foot[2]+=r;foot[0]+=x;foot[1]+=y;foot[4]=bend;};
       roll(near,g.talon);roll(far,g.talonLoin);
-      hip-=Math.min(36*sin(Math.max(0,g.talon)*still),36*sin(Math.max(0,g.talonLoin)*still));
+      const lift=r=>{r=Math.max(0,r)*still;return Math.max(0,-appui(r,souplesse(r))[1]);};
+      hip-=Math.min(lift(g.talon),lift(g.talonLoin));
     }
     // Lower the pelvis when the feet are far apart, so that neither leg stretches.
     if(pieds)for(const [x,y] of [[near[0]-pelvis-shift,near[1]],[far[0]+pelvis-shift,far[1]]])hip=Math.max(hip,Math.min(hip+18*(1-air),y-Math.sqrt(Math.max(0,38300-x*x))));
@@ -530,11 +650,17 @@
     let farArm=reach(phase+PI,[.036-idle,.1],[-.27+.19*vertical,aloft],[.15,.88]);
     // Walking and waving, the other arm keeps its swing.
     if(g&&weight<.5)farArm=pris(g,'loin',farArm);
-    // The neck absorbs the lean and the bounce. The eyes stay on the horizon.
-    const back=spine(.12*lean-.02*souffle*breath,-.74*lean+weight*mix(.006,.014,pace)*sin(double-1.1)+(g?g.tete*g.poids:0));
-    // The hair trails behind her and keeps falling when she already rises.
-    const drag=.6*sin(time*1.3)+weight*mix(2.2+3.1*cos(double-1.6),8.5+4.5*cos(double-1.2),pace)*(1-air)+7*air+16*Math.max(-.05,drive-bascule)+meche;
-    const rise=-weight*mix(1.5,4.2,pace)*grow*sin(double-2.4)*(1-air)+13*air*vertical;
+    // The neck absorbs the lean and the bounce. The eyes stay on the horizon, and the head answers
+    // each landing a moment after the body.
+    const back=spine(.12*lean-.02*souffle*breath,-.86*lean+nuque*(1-air)+weight*mix(.013,.026,pace)*sin(double-1.55)+(g?g.tete*g.poids:0));
+    // The hair trails behind her and keeps falling when she already rises. The movement runs down
+    // the strands, and the outer ones swing later and wider.
+    const push=16*Math.max(-.05,drive-bascule);
+    const hair=(t,c)=>{
+      const late=.95*(t-.65)+.75*(c-.4);
+      return [(.6*sin(time*1.3-late)+weight*mix(2.2+3.1*cos(double-1.6-late),8.5+4.5*cos(double-1.2-late),pace)*(1-air)+7*air+push+mix(meche,pointes,.25+.65*c))*(.84+.4*c),
+        -weight*mix(1.5,4.2,pace)*grow*sin(double-2.4-late)*(1-air)+13*air*vertical];
+    };
     // Shadow the limbs behind the pelvis before drawing the near side.
     leg(far,hip,-pelvis,lean,shift);
     function upper(){
@@ -548,11 +674,10 @@
       if(g?.bol)window.KoreaGestes.objet(p,{id:'bol',alpha:g.bol,t:time},...grip(...farArm,x,y));
       p.restore();
     }
-    p.globalCompositeOperation='source-atop';p.fillStyle='#150e2091';
-    p.fillRect(-230,0,460,400);p.globalCompositeOperation='source-over';
+    shade(shift,hip-30);
     leg(near,hip,pelvis,lean,shift);
     upper();
-    torso(back,drag,rise);
+    torso(back,hair);
     // A small silver hoop follows the head.
     const [ex,ey,er]=attach(back,-6,41.7);
     p.strokeStyle='#e7c1ad';p.lineWidth=.68;p.beginPath();
@@ -563,8 +688,8 @@
     arm(...nearArm,x,y,g?.tient.pres,g?.main==='ouverte');
     p.restore();
     // Height of the lower sole above the ground, for the shadow.
-    const sole=([,y,r])=>399-y-(r<0?-14:36)*sin(r)-16*cos(r);
+    const sole=([,y,r,,bend=0])=>383+appui(r,bend)[1]-y;
     return {image:surface,hip,lean,shift,flight:Math.max(0,Math.min(1,Math.min(sole(near),sole(far))/13))};
   }
-  window.HanaMoon={sheet,angles,pose,box,gaits,stride,ankle,fabricBand};
+  window.HanaMoon={sheet,angles,pose,box,gaits,stride,ankle,souplesse,appui,pliure,fabricBand};
 })();

@@ -378,7 +378,9 @@
   }
 
   // Ce qui est affiché par-dessus le décor : les bulles s'en écartent. Mesuré deux fois par seconde au plus.
-  let coins=[],coinsVus=-1;
+  // Quand le panneau de mission s'ouvre ou se ferme, on le mesure aussitôt.
+  let coins=[],coinsVus=-1e4;
+  new ResizeObserver(()=>{coinsVus=-1e4;}).observe($('.hud-location-stack'));
   function coinsHud(){
     if(Math.abs(lastFrame-coinsVus)<500)return coins;coinsVus=lastFrame;
     const cadre=stage.getBoundingClientRect();
@@ -1180,11 +1182,11 @@
   const movement={weight:0,pace:0,air:0,vertical:0,landing:0,turn:0,drive:0,pivot:0,chemin:0,lat:1};
   // Two steps per cycle. Keep the same cadence at every shop depth.
   const walkingSpeed=height=>height*window.HanaMoon.stride(0)*118/120;
-  let landingTime=1,allure=KoreaDemarche.creer();
+  let landingTime=1,allure=KoreaDemarche.creer(true);
   function poseNeuve(){
     movement.weight=movement.pace=movement.landing=movement.air=0;
-    for(const n of ['elan','frein','bras','bascule','basculeV','meche','mecheV'])movement[n]=0;
-    movement.pieds=null;allure=KoreaDemarche.creer();allure.phase=player.walk;
+    for(const n of ['elan','frein','bras','bascule','basculeV','meche','mecheV','pointes','pointesV','nuque','nuqueV'])movement[n]=0;
+    movement.pieds=null;allure=KoreaDemarche.creer(true);allure.phase=player.walk;
   }
   function advancePose(dt,distance,height,walkSpeed,runSpeed,landed=false,running=false){
     if(dt<=0)return;
@@ -1200,7 +1202,7 @@
     landingTime=landed?0:landingTime+dt;
     movement.landing=landingTime<.2?Math.sin(Math.PI*landingTime/.2)**2:0;
     // A cutscene may have moved the cycle on its own: start again from its pose.
-    if(Math.abs(player.walk-allure.phase)>1e-6){allure=KoreaDemarche.creer();allure.phase=player.walk;}
+    if(Math.abs(player.walk-allure.phase)>1e-6){allure=KoreaDemarche.creer(true);allure.phase=player.walk;}
     // Indoors the path also goes in depth: the feet follow its length, not only its width.
     const cote=scene==='interior'||!!movement.guide,dir=movement.pivot>movement.moitie?-player.dir:player.dir;
     movement.chemin+=distance*dir;

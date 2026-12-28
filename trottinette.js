@@ -55,11 +55,13 @@
     if(p.etape==='sol'){
       // Tant qu'il touche le sol, il ne glisse pas : c'est la trottinette qui avance.
       const c=(p.appui-x)*sens/k,r=.85*doux((-22-c)/66);
-      p.pos=[c+36*(1-cos(r))+16*sin(r),TROTTOIR+16*(1-cos(r))-36*sin(r),r];
+      // La chaussure plie aux orteils, comme en marchant.
+      const {souplesse,appui}=window.HanaMoon,plie=souplesse(r),[dx,dy]=appui(r,plie);
+      p.pos=[c+dx,TROTTOIR+dy,r,0,plie];
       if(c<-88){p.etape='retour';p.t=0;p.de=p.pos;}
     }else if(p.etape==='retour'){
       p.t+=dt/.34;const q=doux(p.t),u=borne(p.t);
-      p.pos=[mix(p.de[0],LOIN,q)-7*sin(PI*u)*(1-u),mix(p.de[1],PONT,q)-13*sin(PI*u),mix(p.de[2],0,q)+.25*sin(PI*u)];
+      p.pos=[mix(p.de[0],LOIN,q)-7*sin(PI*u)*(1-u),mix(p.de[1],PONT,q)-13*sin(PI*u),mix(p.de[2],0,q)+.25*sin(PI*u),0,(p.de[4]||0)*(1-doux(3*u))];
       if(p.t>=1)p.etape='pont';
     }else if(p.etape==='pont'){
       p.pos=[LOIN,PONT,0];

@@ -4,7 +4,7 @@
 // positives devant lui, comme dans hana.js et walkers.js.
 (() => {
   'use strict';
-  const {ankle,stride,gaits:[MARCHE,COURSE]}=window.HanaMoon,tau=Math.PI*2,SOL=383;
+  const {ankle,stride,souplesse,appui,gaits:[MARCHE,COURSE]}=window.HanaMoon,tau=Math.PI*2,SOL=383;
   const repos={pres:12,loin:-11},noms=['pres','loin'];
   const borne=(v,a,b)=>Math.min(b,Math.max(a,v));
   const doux=t=>{t=borne(t,0,1);return t*t*(3-2*t);};
@@ -13,10 +13,12 @@
   const autre=nom=>nom==='pres'?'loin':'pres';
   // a : endroit du sol où le pied est posé. ex, ey, er : ce qui le sépare encore du cycle de marche.
   // flou : le bas du pantalon, large, traîne derrière la jambe qui avance et la dépasse quand elle se pose.
-  const pied=x=>({x,y:SOL,r:0,a:null,ex:0,ey:0,er:0,vol:null,flou:0,elan:0,vu:null});
-  const creer=()=>({mode:'neuf',dir:1,phase:0,arret:0,ampleur:1,pres:pied(repos.pres),loin:pied(repos.loin)});
+  // p : de combien la chaussure plie aux orteils. Ils restent à plat quand le talon se lève, puis quittent le sol en dernier.
+  const pied=x=>({x,y:SOL,r:0,p:0,a:null,ex:0,ey:0,er:0,vol:null,flou:0,elan:0,vu:null});
+  // souple : seule Hana a une chaussure qui plie. Le dessin des passants est d'une seule pièce.
+  const creer=(souple=false)=>({souple,mode:'neuf',dir:1,phase:0,arret:0,ampleur:1,pres:pied(repos.pres),loin:pied(repos.loin)});
   // Hauteur de la cheville quand la semelle, inclinée de r, touche juste le sol par le talon ou la pointe.
-  const pose=r=>SOL+16*(1-Math.cos(r))+(r<0?14:-36)*Math.sin(r);
+  const pose=(r,p=0)=>SOL+appui(r,p)[1];
   // Une foulée plus lente est aussi plus courte : la cadence reste celle d'un vrai marcheur.
   const ampleur=rapport=>borne(Math.sqrt(Math.max(0,rapport)),.62,1.08);
   const vitesseMarche=hauteur=>hauteur*stride(0)*118/120;
@@ -78,7 +80,7 @@
     const l=u*fin+(virage?26:62)*taille,a=(l-Math.sqrt(l*l-(u*fin)**2))/(fin*fin),d=u*u/(2*a);
     const corps=s=>u*s-a*s*s/2,sol=x=>etat.x+etat.dir*k*x,bout=d+(virage?44*taille:repos[dernier]);
     // Un pied qui touche déjà le sol y reste ; un pied encore en l'air a le temps d'aller plus loin.
-    const f=etat[nom],ici=f.x-roule(f.r)-corps(t);
+    const f=etat[nom],ici=f.x-roule(f.r,f.p)-corps(t);
     const appuis=[{nom,de:0,a:t,c,l:deux?mix(ici,70*taille,borne(t/.1,0,1)):bout-corps(t)}];
     if(deux)appuis.push({nom:dernier,de:t,a:fin,c:.5,l:bout-corps(fin)});
     for(const e of appuis)e.sol=sol(corps(e.a)+e.l);
@@ -110,7 +112,9 @@
   }
   const vise=(etat,nom,pace)=>viseA(etat,cycleDe(etat,nom),pace);
   // Une semelle inclinée roule sur le talon ou sur la pointe, qui eux ne bougent pas.
-  const roule=r=>(r<0?-14:36)*(1-Math.cos(r))+16*Math.sin(r);
+  const roule=(r,p=0)=>appui(r,p)[0];
+  // Au sol, les orteils plient avec le talon qui se lève. En l'air, la chaussure se redresse vite.
+  const plie=(etat,f,dt,sol)=>{f.p=etat.souple?mix(sol?souplesse(f.r):0,f.p,Math.exp(-dt/(sol?.02:.055))):0;};
   // Le cycle continue où il en est, et chaque pied le rejoint depuis l'endroit où il se trouve.
   function reprend(etat){
     etat.mode='marche';
@@ -171,7 +175,7 @@
     if(dir!==etat.dir){
       // Le corps se retourne, pas les pieds : la jambe du fond passe devant et inversement.
       [etat.pres,etat.loin]=[etat.loin,etat.pres];etat.dir=dir;
-      for(const nom of noms){const f=etat[nom];f.x=-f.x;f.r*=.3;f.vol=null;f.flou=-f.flou;f.elan=-f.elan;}
+      for(const nom of noms){const f=etat[nom];f.x=-f.x;f.r*=.3;f.p*=.3;f.vol=null;f.flou=-f.flou;f.elan=-f.elan;}
       // Après un freinage, le dernier pied posé se retrouve derrière : c'est lui qui pousse.
       if(etat.mode==='frein'){etat.frein=null;etat.ampleur=.95;depart(etat,pace);}
       else if(etat.mode==='marche')depart(etat,pace);
@@ -192,7 +196,7 @@
       let e=frein.appuis[frein.i];
       while(e&&frein.t>=e.a){
         const f=etat[e.nom];
-        f.a=e.sol;f.r=-PENTE;f.y=pose(f.r);f.x=local(f.a)+roule(f.r);
+        f.a=e.sol;f.r=-PENTE;f.p=0;f.y=pose(f.r);f.x=local(f.a)+roule(f.r);
         const pose_=e;e=frein.appuis[++frein.i];
         etat.phase+=tau*cycle(1-cycleDe(etat,pose_.nom)+1e-9);
         if(e)vole(etat,e);
@@ -202,18 +206,20 @@
       if(etat.mode==='frein'){
         const appuye=(nom,depuis)=>{
           const f=etat[nom],l=local(f.a),s=frein.t-depuis;
-          f.r=s<.09?-PENTE*(1-doux(s/.09)):.5*doux((-l-22)/70);f.x=l+roule(f.r);f.y=pose(f.r);
+          f.r=s<.09?-PENTE*(1-doux(s/.09)):.5*doux((-l-22)/70);plie(etat,f,dt,true);f.x=l+roule(f.r,f.p);f.y=pose(f.r,f.p);
         };
         if(e){
           const f=etat[e.nom],avant=cycleDe(etat,autre(e.nom)),w=borne((frein.t-e.de)/(e.a-e.de),0,1),b=doux(w),c=Math.min(.99999,e.c+(1-e.c)*w);
           etat.phase+=tau*Math.max(0,c-cycleDe(etat,e.nom));
           const [tx,ty,tr]=viseA(etat,c,pace),[fx,,fr]=viseA(etat,.99999,pace),but=mix(e.l,local(e.sol),w**3)+roule(-PENTE);
-          f.x=tx+mix(e.ex,but-fx,b);f.r=tr+mix(e.er,-PENTE-fr,b);f.y=Math.min(pose(f.r),ty+e.ey*(1-w)**2);
+          plie(etat,f,dt,false);
+          f.x=tx+mix(e.ex,but-fx,b);f.r=tr+mix(e.er,-PENTE-fr,b);f.y=Math.min(pose(f.r,f.p),ty+e.ey*(1-w)**2);
           if(frein.i)appuye(autre(e.nom),frein.appuis[0].a);else enCycle(autre(e.nom),avant);
         }else{
           // Demi-tour : l'autre jambe reste repliée sous elle jusqu'à ce que le corps ait tourné.
           const h=frein.tenu,f=etat[h.nom],w=borne((frein.t-h.de)/Math.max(.08,frein.fin-h.de),0,1),b=doux(w),[tx,ty,tr]=viseA(etat,mix(h.c,.72,b),pace);
-          f.x=tx+h.ex*(1-b);f.r=tr+h.er*(1-b);f.y=Math.min(pose(f.r),ty+h.ey*(1-b));
+          plie(etat,f,dt,false);
+          f.x=tx+h.ex*(1-b);f.r=tr+h.er*(1-b);f.y=Math.min(pose(f.r,f.p),ty+h.ey*(1-b));
           appuye(autre(h.nom),frein.pose);
         }
         return etat;
@@ -226,18 +232,18 @@
         if(f.a===null||avant>c)f.a=monde(appui+f.ex);
         f.ex=local(f.a)-appui;
         const calme=Math.exp(-dt/.045);f.ey*=calme;f.er*=calme;
-        f.r=tr+f.er;f.x=appui+f.ex+roule(f.r);f.y=pose(f.r)+Math.min(0,f.ey);f.vol=null;return;
+        f.r=tr+f.er;plie(etat,f,dt,true);f.x=appui+f.ex+roule(f.r,f.p);f.y=pose(f.r,f.p)+Math.min(0,f.ey);f.vol=null;return;
       }
       {
         if(f.a!==null){
           // La pointe vient de quitter le sol : la suite part exactement de là.
           const [sx,sy,sr]=viseA(etat,fin,pace),r=sr+f.er;
-          f.ex+=contact(fin,pace,etat.ampleur)+roule(r)-sx;f.ey+=pose(r)-sy;f.a=null;
+          f.ex+=contact(fin,pace,etat.ampleur)+roule(r,f.p)-sx;f.ey+=pose(r,f.p)-sy;f.a=null;
         }
         const depuis=Math.max(avant,fin),reste=Math.max(0,(1-c)/Math.max(.0001,1-depuis));
         f.ex*=reste**1.6;f.ey*=reste**3.6;f.er*=reste**2.6;
       }
-      f.x=tx+f.ex;f.r=tr+f.er;f.y=Math.min(pose(f.r),ty+f.ey);f.vol=null;
+      plie(etat,f,dt,false);f.x=tx+f.ex;f.r=tr+f.er;f.y=Math.min(pose(f.r,f.p),ty+f.ey);f.vol=null;
     }
     if(etat.mode==='marche'){
       const avant=noms.map(nom=>cycleDe(etat,nom));
@@ -259,15 +265,15 @@
       if(f.vol){
         const w=f.vol;w.t=Math.min(1,w.t+dt/w.duree);
         const u=doux(w.t),haut=Math.sin(Math.PI*w.t);
-        f.x=local(mix(w.de,w.vers,u)+w.elan*w.t*(1-w.t)**2);f.r=mix(w.r,0,doux(w.t*1.3))+w.talon*haut*(1-w.t);f.y=pose(f.r)-w.garde*(1-u)-w.arche*haut;
+        f.x=local(mix(w.de,w.vers,u)+w.elan*w.t*(1-w.t)**2);f.r=mix(w.r,0,doux(w.t*1.3))+w.talon*haut*(1-w.t);plie(etat,f,dt,false);f.y=pose(f.r,f.p)-w.garde*(1-u)-w.arche*haut;
         if(w.t>=1){f.vol=null;f.a=w.vers;f.y=SOL;f.r=0;}
         continue;
       }
-      if(pose(f.r)-f.y>3||f.a===null&&etat.depose===nom){leve(f,nom);continue;}
-      if(f.a===null)f.a=monde(f.x-roule(f.r));
+      if(pose(f.r,f.p)-f.y>3||f.a===null&&etat.depose===nom){leve(f,nom);continue;}
+      if(f.a===null)f.a=monde(f.x-roule(f.r,f.p));
       // Tant que le corps avance encore, le talon du pied resté derrière se soulève.
       const calme=Math.exp(-dt/.05),l=local(f.a),tient=etat.depose?.5*doux((-l-22)/70):0;
-      f.r=tient+(f.r-tient)*calme;f.x=l+roule(f.r);f.y=mix(pose(f.r),f.y,calme);
+      f.r=tient+(f.r-tient)*calme;plie(etat,f,dt,true);f.x=l+roule(f.r,f.p);f.y=mix(pose(f.r,f.p),f.y,calme);
     }
     if(!etat.pres.vol&&!etat.loin.vol){
       const loin=nom=>Math.abs(etat[nom].x-repos[nom]-chemin/k),nom=loin('loin')>=loin('pres')?'loin':'pres';
@@ -275,14 +281,14 @@
     }
     function leve(f,nom){
       const de=monde(f.x),vers=monde(repos[nom])+dir*chemin,d=Math.abs(vers-de)/k,recule=(vers-de)*dir<0,v=f.v||0;
-      f.a=null;f.vol={t:0,de,vers,elan:0,garde:Math.max(0,pose(f.r)-f.y),r:f.r,duree:.19+Math.min(.16,d*.0017),arche:5+Math.min(13,d*.15),talon:recule?-.12:Math.min(.5,.1+d*.006)};
+      f.a=null;f.vol={t:0,de,vers,elan:0,garde:Math.max(0,pose(f.r,f.p)-f.y),r:f.r,duree:.19+Math.min(.16,d*.0017),arche:5+Math.min(13,d*.15),talon:recule?-.12:Math.min(.5,.1+d*.006)};
       // Ce pied était en route : il garde son élan et se pose.
       if(etat.depose===nom&&!recule&&v>60){etat.depose=' ';const w=f.vol;w.duree=borne(2.2*d/v,.1,.3);w.elan=dir*k*Math.min(3*d,v*w.duree);w.arche=Math.min(3,d*.05);w.talon=0;}
     }
     return etat;
   }
   // part : ce qu'on voit du pas de profil, moins large quand Hana monte ou descend dans une pièce.
-  const vu=({x,y,r,flou},part)=>part===1?[x,y,r,flou]:[x*part,Math.min(pose(r*part),SOL+(y-SOL)*part),r*part,flou*part];
+  const vu=({x,y,r,flou,p},part)=>part===1?[x,y,r,flou,p]:[x*part,Math.min(pose(r*part,p*part),SOL+(y-SOL)*part),r*part,flou*part,p*part];
   // --- Corps -----------------------------------------------------------------
   // Le haut du corps suit l'effort : il part avant les pieds au démarrage, s'assied en arrière pour
   // freiner, bascule un peu vers l'avant à l'arrêt, puis retrouve son souffle.
@@ -294,7 +300,7 @@
     m.pace=envie&&m.weight<.12?but:mix(m.pace,but,1-Math.exp(-dt*(lance?11:17)));
     if(m.pace<.0001)m.pace=0;if(m.pace>.9999)m.pace=1;
     // Après un demi-tour, se pencher en arrière est devenu se pencher vers l'avant.
-    if(m.sensCorps===-dir){m.elan=Math.max(m.elan||0,m.frein||0);m.frein=0;for(const n of ['bascule','basculeV','meche','mecheV'])m[n]=-(m[n]||0);}
+    if(m.sensCorps===-dir){m.elan=Math.max(m.elan||0,m.frein||0);m.frein=0;for(const n of ['bascule','basculeV','meche','mecheV','pointes','pointesV','nuque','nuqueV'])m[n]=-(m[n]||0);}
     m.sensCorps=dir;
     const elan=sol&&envie&&!p?borne(1.12*(1-vitesse/course),0,1):0,frein=sol&&p?p.force*borne((p.fin-p.t-.04)/.3,0,1):0;
     const suit=(nom,cible,monte,baisse)=>{m[nom]=mix(m[nom]||0,cible,1-Math.exp(-dt*(cible>(m[nom]||0)?monte:baisse)));};
@@ -303,6 +309,8 @@
     // En s'arrêtant de marcher, son buste continue un peu vers l'avant, puis se redresse.
     const calage=sol&&!p&&!envie&&etat.arret>0&&vitesse>marche*.04?1:0;
     ressort('bascule',.2*elan-.09*frein+.05*calage,13,.42);ressort('meche',8*elan-10*frein-2.5*calage,10,.32);
+    // Les pointes des cheveux suivent plus tard et plus loin. La tête, lourde, reste en arrière au départ et plonge un peu à l'arrêt.
+    ressort('pointes',9*elan-11*frein-3*calage,7.2,.24);ressort('nuque',.07*frein-.045*elan+.03*calage,11,.38);
     m.souffle=borne((m.souffle||0)+dt*(m.pace>.7&&vitesse>marche*1.3?.35:-.2),0,1);
     m.respire=(m.respire||0)+dt*(1.93+3.2*m.souffle);
     return {envie,ampleur:lance?borne(vitesse/(course*.96),.6,1):1};
