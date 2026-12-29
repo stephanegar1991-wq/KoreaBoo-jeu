@@ -763,18 +763,8 @@
   // Ceux que l'on voit derrière une vitre, dessinés entre la pièce et le verre, dans le dessin des façades. regard : le point que l'on regarde.
   function vitrine(ctx,id,time,regard){
     const t=clock(time);
+    // Au Sakura Café, Yuna sert en terrasse. Ceux qui sont dans la salle sont peints avec elle, à leur vraie place (cafe-rue.js).
     if(id==='fashion')return conseiller(ctx,t);
-    if(id!=='cafe')return;
-    // Yuna sert en terrasse : derrière la vitre, un client attend son café de l'autre côté du comptoir, qui le cache jusqu'à la poitrine.
-    // Il suit la même règle que la pièce : plus loin, donc plus petit, la tête à hauteur d'horizon, et il glisse avec elle.
-    ctx.save();
-    ctx.beginPath();ctx.rect(98,384,151,108);ctx.clip();
-    if(present('sakura-client',(climate?.late??0)<.65)){
-      const loin=.8,ligne=window.FacadeDepth?.horizon??442,sol=window.FacadeDepth?.sol??565,taille=adultAt(724,sol)*loin;
-      const glisse=motion.matches?0:30*Math.tanh((regard-176)*(1-loin)/30),coup=loop(t,11)>6.2&&loop(t,11)<9.4;
-      figure(ctx,'waiting',4+Number(coup),176+glisse,ligne+(sol-ligne)*loin,taille,1,.01*Math.sin(t*1.3),0,{alpha:.105,color:'#ed915e'},false);
-    }
-    ctx.restore();
   }
 
   // À l'étage de Seoul Style, un conseiller range les vêtements. Il a la taille des mannequins voisins, le sol de l'étage reste caché

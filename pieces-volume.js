@@ -1,0 +1,131 @@
+// Les pièces en volume : le moteur commun aux intérieurs, bâti sur la règle en mètres des rues (metres.js).
+// On regarde la pièce de côté. X : la distance depuis la façade, dans l'épaisseur du bâtiment (la porte est à X=0, à gauche).
+// h : la hauteur. z : la profondeur derrière la ligne où marche Hana ; z=0 est l'axe de la porte, le mur du fond est à z=fond.
+// Une seule règle : k=5/(5+z) donne la taille, la hauteur sur l'image et la vitesse de chaque chose. Ne jamais régler l'une sans les autres.
+// KoreaPiece({...}) rend les outils d'une pièce ; chaque pièce s'inscrit ensuite dans KoreaPieces (cafe.js).
+(() => {
+  'use strict';
+  const {min,max,abs,sin,cos,round,hypot,PI}=Math;
+  const REGLE={horizon:380,ligne:902,recul:5,oeil:1.8,metre:290};
+  // La taille d'un adulte, la même que dans les rues.
+  const TAILLE=1.65;
+  // Le soir, un meuble prend la couleur chaude des lampes. Le même calcul que Tests/decors-cafe.cjs.
+  const SOIR=[.78,.69,.68];
+  const borne=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t;
+  window.KoreaPieces??={};
+  window.KoreaPiece=({large:L,fond:Z,plafond:C,dossier,planches,noms,ailleurs={}})=>{
+    const T=KoreaMetres({large:0,dossier,planches,noms,ailleurs,regle:REGLE,penombre:()=>0});
+    const {HORIZON,METRE,OEIL,RECUL,k,pied,vu,monde,pose,pan,trace,plat,face,barre,ombre,socle,eclaire}=T;
+    // Du point de l'image où sont les pieds à la profondeur, et l'inverse.
+    const fondDe=foot=>RECUL*(METRE*OEIL/max(1,foot-HORIZON)-1),piedDe=z=>pied(0,z);
+    // Un mètre vers le fond fait monter les pieds sur l'image : de moins en moins, plus on s'éloigne.
+    const fuite=foot=>OEIL*k(fondDe(foot))**2/RECUL;
+    const taille=foot=>TAILLE*METRE*k(fondDe(foot));
+    const large=L*METRE;
+    // La caméra s'arrête quand toute la porte est à l'écran, et à la même distance du mur du bout. pres : le bord proche de la porte.
+    function bornes(view,pres=-.61){
+      const loin=(view/2-30)/k(pres);
+      return large<2*loin?[large/2-view/2,large/2-view/2]:[loin-view/2,large-loin-view/2];
+    }
+
+    function regard(c,time,camera,view){
+      const v=T.regard(c,0,time,camera,view),{l}=v,jour=KoreaLumiere.jour(l);
+      // Un écran étroit et haut montre un peu plus que la pièce : rien ne doit y manquer.
+      v.jour=jour;v.garde=true;v.h={ombre:1-jour,or:.3*l.gold*(1-l.night),gris:0};v.planche=nom=>T.moment(nom,v.h);
+      // La force des lampes : douces le jour, franches le soir.
+      v.lampes=.3+.7*(1-jour);
+      return v;
+    }
+    // Une couleur posée par le jeu, dans la lumière du moment.
+    const teinte=(v,rvb,f=1)=>{const n=v.h.ombre,o=v.h.or*.36;return 'rgb('+rvb.map((c,i)=>round(borne(c*f*(1-n*(1-SOIR[i]))*(1-o*[0,.31,.45][i]),0,255))).join()+')';};
+
+    // Un sol ou un plafond déjà en perspective exacte : quand l'œil avance, il se penche autour de la ligne d'horizon, comme un vrai.
+    // haut : où l'image commence. periode : en mètres. h : la hauteur du plan (0 : le sol).
+    function etendue(v,nom,haut,periode,h=0){
+      const img=v.planche(nom),{c}=v,D=(OEIL-h)*METRE,P=periode*METRE,n=round(v.eye/P),r=v.eye-n*P,w=img.naturalWidth||img.width,t=img.naturalHeight||img.height;
+      c.save();c.transform(1,0,-r/D,1,n*P+r*(HORIZON+D)/D,0);c.drawImage(img,-w/2,haut);c.restore();
+    }
+
+    // Une boîte : le devant dessiné, le côté que l'on découvre, le dessus si on le voit, le dessous si elle est plus haut que les yeux.
+    // devant et cote : [planche, dessin]. dessus, flanc, dessous : une couleur.
+    function boite(v,{X,l,h=0,t,z,p,devant,cote,dessus,flanc,dessous,part,ombreCote=.12,filet}){
+      const d=z+p,a=monde(X)>v.eye,b=monde(X+l)<v.eye,ici=a?X:b?X+l:null;
+      if(ici!==null){
+        const sens=a?-1:1;
+        if(cote)pan(v,...cote,[ici,ici],h,z,d,t,{face:sens,ombre:ombreCote,part:sens>0?[0,1]:[1,0]});
+        else if(flanc)trace(v,[[ici,h,z],[ici,h,d],[ici,h+t,d],[ici,h+t,z]],teinte(v,flanc,a?.8:.92));
+      }
+      if(dessus&&h+t<OEIL)plat(v,X,l,h+t,z,d,teinte(v,dessus));
+      if(dessous&&h>OEIL)plat(v,X,l,h,z,d,teinte(v,dessous));
+      if(devant)pose(v,...devant,X,h,z,l,{t,part});else if(flanc)face(v,X,h,l,t,z,teinte(v,flanc));
+      if(filet&&h+t<OEIL)barre(v,[[X,h+t,z],[X+l,h+t,z]],teinte(v,filet),.012);
+    }
+    // Un plateau rond : un vrai cercle vu à sa hauteur, son épaisseur, son bord de laiton.
+    function rond(v,X,h,z,r,{e=.032,encre=[176,116,74],bord=[214,166,88],clair=[214,152,102]}={}){
+      const {c}=v,x=vu(X,z,v.eye),R=r*METRE*k(z);if(T.loin(v,x-R,x+R))return;
+      const cercle=H=>{c.beginPath();for(let i=0;i<=28;i++){const a=i/28*2*PI;c.lineTo(vu(X+r*cos(a),z+r*sin(a),v.eye),pied(H,z+r*sin(a)));}c.closePath();};
+      c.save();cercle(h-e);c.fillStyle=teinte(v,encre,.55);c.fill();
+      c.strokeStyle=teinte(v,bord,.8);c.lineWidth=max(1,e*METRE*k(z));c.beginPath();for(let i=0;i<=16;i++){const a=PI+i/16*PI;c.lineTo(vu(X+r*cos(a),z+r*sin(a),v.eye),pied(h-e/2,z+r*sin(a)));}c.stroke();
+      cercle(h);const g=c.createLinearGradient(x-R,0,x+R,0);g.addColorStop(0,teinte(v,clair));g.addColorStop(.55,teinte(v,encre));g.addColorStop(1,teinte(v,encre,.9));c.fillStyle=g;c.fill();
+      c.strokeStyle=teinte(v,bord);c.lineWidth=max(1,.008*METRE*k(z));c.stroke();c.restore();
+    }
+    // Le sol est ciré : ce qui est posé dessus s'y devine, à l'envers, exactement sous lui. Plus on s'éloigne du pied de l'objet, moins on le voit.
+    function reflet(v,atlas,nom,X,z,l,t,force=.09,{part,miroir=false,h=0}={}){
+      const box=planches[atlas]?.[nom];if(!box)return;let [x,y,w,q]=box;if(part){x+=w*part[0];w*=part[1]-part[0];}
+      const e=k(z)*METRE,a=vu(X,z,v.eye),b=pied(-h,z);t??=l*q/w;if(T.loin(v,a,a+l*e))return;
+      miroite(v,v.planche(atlas),[x,y,w,q],a,b,l*e,t*e,.95*e,force,miroir?-1:1);
+    }
+    // Le même reflet pour n'importe quel dessin posé à [a, b], de l par t points à l'image. vus : la hauteur qui se reflète.
+    function miroite({c},img,[x,y,w,q],a,b,l,t,vus,force,sens=1){
+      const N=6;vus=min(vus,t);c.save();c.translate(sens<0?a+l:a,b);c.scale(sens,-1);const f=c.globalAlpha*force;
+      for(let i=0;i<N;i++){const h0=vus*i/N,h1=vus*(i+1)/N;c.globalAlpha=f*(1-(i+.3)/N)**1.3;c.drawImage(img,x,y+q*(1-h1/t),w,q*(h1-h0)/t,0,-h1,l,h1-h0);}c.restore();
+    }
+    // Une porte ou un portillon qui tourne sur ses gonds. gond : [X, z]. vers : où pointe son bord libre, [dx, dz].
+    // Le dessin montre la face intérieure : la poignée à gauche, les gonds à droite. dos : l'autre face, retournée. On voit l'une ou l'autre selon l'angle, jamais les deux.
+    function battant(v,atlas,nom,[X,z],l,h,t,[dx,dz],{dos=nom,tranche=[96,54,40],epais=.045}={}){
+      const n=[dz*epais,-dx*epais],libre=[X+l*dx,z+l*dz],bout=([a,b])=>[a+n[0],b+n[1]],xa=vu(libre[0],libre[1],v.eye),xb=vu(X,z,v.eye),dedans=xa<xb,o={ombre:.04+.1*abs(dx),part:[0,1],face:1};
+      // La tranche du bord libre : elle ne dépasse que si on peut la voir.
+      const q=bout(libre);trace(v,[[libre[0],h,libre[1]],[q[0],h,q[1]],[q[0],h+t,q[1]],[libre[0],h+t,libre[1]]],teinte(v,tranche,dedans?.9:1.15));
+      if(dedans)pan(v,atlas,nom,[libre[0],X],h,libre[1],z,t,o);
+      else{const g=bout([X,z]);pan(v,atlas,dos,[g[0],q[0]],h,g[1],q[1],t,o);}
+    }
+    // Une suspension : son fil part du plafond, sa lumière éclaire ce qui est dessous. h : le bas de la lampe.
+    function suspension(v,atlas,nom,{X,h,z,l,encre='#ffc98a',rayon=.8,balance=0}){
+      const box=planches[atlas]?.[nom];if(!box)return;const t=l*box[3]/box[2],d=T.calme.matches?0:balance*sin(v.t*.7+X);
+      barre(v,[[X,C,z],[X+d*.6,h+t*.96,z]],teinte(v,[52,36,38]),.012);
+      pose(v,atlas,nom,X-l/2+d,h,z,l);
+      eclaire(v,X+d,h+.02,z,rayon,encre,.62*v.lampes);eclaire(v,X+d,h+.03,z,rayon*.26,'#fff0d2',.75*v.lampes);
+    }
+    // La lampe posée sur le parquet ciré : une longue lueur verticale, là où l'œil verrait son reflet.
+    function lueurAuSol(v,X,h,z,encre,force){
+      const {c}=v,x=vu(X,z,v.eye),y=pied(-h,z),e=k(z)*METRE,r=.34*e;if(force<.01||T.loin(v,x-r,x+r))return;
+      c.save();c.globalCompositeOperation='screen';c.globalAlpha*=min(1,force);c.drawImage(T.perle(encre),x-r,min(y,1120)-1.5*e,2*r,3*e);c.restore();
+    }
+    // --- Le temps qu'il fait dehors, dans la pièce ---------------------------------------------------------------
+    // La pièce lit la même horloge que la rue (HongdaeWeather.evening) : même heure, même pluie, même éclair, au même instant.
+    // soleil : la couleur du soleil qui entre, blond à midi, rose le matin, orange le soir. ciel : la lumière du ciel, bleu-gris quand il est couvert.
+    const melange=(a,b,t)=>a.map((c,i)=>mix(c,b[i],borne(t))),encre=(c,a=1)=>`rgba(${c.map(n=>round(n)).join()},${a.toFixed(3)})`;
+    const soleil=l=>melange(melange([255,226,178],[255,204,170],l.morning),[255,146,66],l.gold);
+    const ciel=l=>melange(melange(melange([206,226,240],[255,188,140],l.gold*.75),[170,190,222],l.over),[92,108,184],l.night);
+    // Plus le soleil est bas, plus ses taches s'allongent sur le sol.
+    const rasant=l=>1.05+1.15*l.gold+.3*l.morning;
+    // Le voile du temps, posé à la fin sur toute la pièce et ses gens : gris-bleu sous les nuages, doré au couchant. Il s'efface en s'éloignant des vitrines.
+    function atmosphere(v,porte=5){
+      const {c,l}=v,x0=monde(0),voile=(mode,rvb,pres,loin,fin)=>{
+        if(pres<.008)return;const g=c.createLinearGradient(x0,0,monde(fin),0);g.addColorStop(0,encre(rvb,pres));g.addColorStop(.5,encre(rvb,mix(pres,loin,.68)));g.addColorStop(1,encre(rvb,loin));
+        c.globalCompositeOperation=mode;c.fillStyle=g;c.fillRect(v.gauche-4,-4,v.droite-v.gauche+16,1100);
+      };
+      c.save();
+      const gris=l.over*(1-.45*l.night),chaud=l.direct*(1-l.over);
+      voile('multiply',[166,184,222],.62*gris,.44*gris,L);
+      voile('soft-light',soleil(l),chaud*(.2*l.morning+.62*l.gold),chaud*(.1*l.morning+.3*l.gold),L);
+      voile('screen',ciel(l),.08*v.jour*(1-.6*l.gold)+.02*l.night,0,porte);
+      if(l.gold>.02)voile('screen',soleil(l),.075*chaud*l.gold,0,porte*1.5);
+      // L'éclair traverse les vitrines : il blanchit d'abord ce qui est près d'elles.
+      if(l.flash>.002)voile('screen',[206,226,255],.42*l.flash,.1*l.flash,L);
+      c.restore();
+    }
+    return {...T,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,fuite,taille,bornes,regard,teinte,etendue,boite,rond,reflet,miroite,battant,suspension,lueurAuSol,hypot};
+  };
+  window.KoreaPiece.REGLE=REGLE;window.KoreaPiece.SOIR=SOIR;window.KoreaPiece.TAILLE=TAILLE;
+})();

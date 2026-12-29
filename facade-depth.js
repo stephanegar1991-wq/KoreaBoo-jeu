@@ -14,7 +14,6 @@ window.FacadeDepth=(()=>{
     stationery:[300,580,[]],flowers:[290,580,[]],pets:[300,580,[]],'local-restaurant':[268,580,[]],
     // La salle du Moon After Dark, au bout de son couloir (grande-rue.js). Les autres boutiques de Hongdae ont leurs objets en vrai volume : aucun découpage ici.
     club:[302,565,[]],
-    cafe:[331,562,[]],
     music:[300,552,[]],
     restaurant:[330,540,[]],
     karaoke:[330,550,[]],
@@ -25,6 +24,7 @@ window.FacadeDepth=(()=>{
     fashion:[296,561,[]],
     market:[290,558,[]]
   };
+  // Le Sakura Café montre sa vraie salle, meuble par meuble : cafe-rue.js.
   // --- Les boutiques de Hongdae : de vraies pièces, avec un mur au fond -------------------------------
   // Une seule règle, la même que pour la rue. Tout ce qui s'éloigne va vers l'horizon H, en face de l'œil.
   // r : la taille du mur du fond, comparée à la façade (1 = contre la vitre). Plus r est petit, plus la pièce est profonde.
@@ -33,7 +33,6 @@ window.FacadeDepth=(()=>{
   // SOL : le pied des façades. Le sol des boutiques est au niveau du trottoir ; le seuil et les soubassements en cachent le bord.
   const HAUTEUR=660*724/1080,H=HAUTEUR,SOL=565;
   const boites={
-    cafe:{r:.61,oeil:50.7,pied:123.5,de:51,a:539,mur:54,bois:true},
     fashion:{r:.58,oeil:51.5,pied:112.9,de:54,a:539,mur:56,bois:true},
     music:{r:.56,oeil:49.1,pied:121.9,de:52,a:539,mur:54},
     restaurant:{r:.55,oeil:49.9,pied:116.2,de:50,a:536,mur:50,ton:.74},

@@ -540,13 +540,14 @@
     const collect=action.kind==='coffee'?pulse(4.65,6.45,.35):0;
     const reach=Math.max(set,extract*.36,collect*.82);
     const turn=.035*sin(t*4)*reach;
-    const hip=mix(188.6,action.stool?245:295,amount)+breathe*.55;
+    // assise : la hauteur des hanches sur ce siège. pieds : de combien elle les pose plus haut, sur la barre d'un tabouret.
+    const hip=mix(188.6,action.assise??270,amount)+breathe*.55,sol=383-(action.pieds||0)*amount;
     const lean=mix(.025,.055,amount)+reach*.045;
-    leg([mix(-11,67,amount),383,0],hip,-3,lean);
+    leg([mix(-11,67,amount),sol,0],hip,-3,lean);
     function upper(){p.save();p.translate(0,hip);p.rotate(lean);p.translate(0,-188);}
     upper();arm(mix(.05,-.38,amount)-reach*(.52+turn),mix(.09,.85,amount)+reach*.55,7,88);p.restore();
     shade(0,hip-30);
-    leg([mix(12,89,amount),383,0],hip,3,lean);
+    leg([mix(12,89,amount),sol,0],hip,3,lean);
     const back=spine(0,g?g.tete*g.poids:0);
     upper();torso(back,0,0);lueur(g,back);
     const nearAngle=mix(.04,-.42,amount)-reach*(1.04+turn)-.27*set+.16*collect;

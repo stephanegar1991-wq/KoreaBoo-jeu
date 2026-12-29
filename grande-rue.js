@@ -11,8 +11,10 @@ window.KoreaGrandeRue=(() => {
   const M=90.35,PANNEAU=3240;
   // Ces planches viennent de la Rue industrielle : les murs de côté des immeubles du fond, leurs pièces, leurs meubles et les poteaux.
   const PARTAGE=['cotes','salles-ville','meubles-ville','mobilier'],AILLEURS=Object.fromEntries(PARTAGE.flatMap(n=>[n,n+'-soir']).map(n=>[n,'assets/industrielle/'+n]));
-  const planches={...D.boites,...Object.fromEntries(PARTAGE.map(n=>[n,I.boites[n]]))},mesures={...I.mesures,...D.mesures},reliefs=D.reliefs;
-  const FACADES=['facades-a','facades-b','facades-c'],DOUBLES=[...FACADES,'flancs','ville-1','ville-2','ville-loin'].filter(n=>planches[n]);
+  // La salle du Sakura Café, vue par ses vitrines : ses dessins sont avec ceux de l'intérieur (cafe-rue.js).
+  Object.assign(AILLEURS,{'cafe-salle':'assets/rooms/cafe/vitrine','cafe-salle-soir':'assets/rooms/cafe/vitrine-soir'});
+  const planches={...D.boites,...window.CafePlanches?.boites.vitrine?{'cafe-salle':CafePlanches.boites.vitrine}:{},...Object.fromEntries(PARTAGE.map(n=>[n,I.boites[n]]))},mesures={...I.mesures,...D.mesures},reliefs=D.reliefs;
+  const FACADES=['facades-a','facades-b','facades-c'],DOUBLES=[...FACADES,'cafe-salle','flancs','ville-1','ville-2','ville-loin'].filter(n=>planches[n]);
   const SIMPLES=['auvents','pots','lierre','mode','beaute','cuisine','dehors','jeux','club','toits','salles','arbres'].filter(n=>planches[n]);
   const NOMS=[...DOUBLES.flatMap(n=>[n,n+'-soir']),...SIMPLES,...PARTAGE,'cotes-soir'];
   const moteur=KoreaMetres({large:0,dossier:'assets/grande-rue/',planches,noms:NOMS,ailleurs:AILLEURS,regle:{horizon:660,ligne:842.8,recul:16.17,metre:M,oeil:2.0235},lampe:{haut:4.2,mat:.5,tete:0,tetes:[-.42,.42],ampoule:3.46,verre:[.5,.168,.5,.045]},
@@ -223,9 +225,8 @@ window.KoreaGrandeRue=(() => {
     kverse:[['lierre','lierre1',.5,3.86,-.3,.9],['lierre','lierre2',8.4,3.7,-.3,.9],['pots','bac2',1.6,5.48,.1,1],['pots','bac1',7.3,5.48,.1,1],['lierre','roses',4.4,5.1,-.22,.72],['dehors','parasol1',4.45,5.45,1.3,.95],['dehors','terrasse',4.45,5.45,1.05,.95],['pots','hortensia2',8.55,0,-.36,.8]],
     club:[['lierre','lierre1',.42,5.86,-.4,.92],['pots','bambou',.3,0,-.36,.95],['pots','bambou',7.2,0,-.36,.95,1],['club','affiche-platine',1.52,.82,-.05,1],['club','affiche-casque',6.02,.82,-.05,1],['club','cone',1.52,2.5,-.3,.9],['club','cone',6.02,2.5,-.3,.9],['club','cylindre',2.5,1.72,-.1,1],['club','cylindre',5.02,1.72,-.1,1],['club','enseigne-club',7.86,3.5,.25,1]]
   };
-  // Derrière les vitrines : ce que chaque commerçant met en avant, entre la vitre et sa boutique. Même façon d'écrire que HABITS.
+  // Au Sakura Café, on voit la vraie salle : cafe-rue.js. Ailleurs, derrière les vitrines : ce que chaque commerçant met en avant, entre la vitre et sa boutique. Même façon d'écrire que HABITS.
   const ETALAGES={
-    cafe:[['beaute','comptoir-cafe',1.72,.5,.8,.94],['beaute','gateaux',5.72,.36,.6,.86],...[.95,2.5,4.95,6.5].map(u=>['beaute',u<3?'abat-jour1':'abat-jour2',u,2.12,.9,1])],
     fashion:[['mode','mannequin1',.92,0,.7,1],['mode','mannequin5',1.58,0,1,1],['mode','cube-mode',2.22,0,.65,.9],['mode','mannequin3',4.62,0,.7,1],['mode','mannequin2',5.3,0,1,1],['mode','mannequin4',5.96,0,.7,1],
       ['mode','mannequin7',1.15,3.36,.7,1],['mode','mannequin8',1.85,3.36,1,1],['mode','portant',5.45,3.36,1.2,1]],
     music:[['beaute','presentoir1',1.56,0,.75,1],['beaute','presentoir2',5.3,0,.75,1.1],['beaute','presentoir2',1.5,3.4,1,1],['beaute','presentoir1',5.42,3.4,1,1],['beaute','lustre',3.46,5.1,1.1,1]],
@@ -256,6 +257,7 @@ window.KoreaGrandeRue=(() => {
     face(v,b.X+.06+b.bords[0],.02,b.l-.12-b.bords[0]-b.bords[1],min(b.H,b.id==='cafe'?4.6:9)-.1,0,'#17111a');if(b.id==='cafe')face(v,b.X+1.3,5.4,1.9,1.5,0,'#17111a');
     socle(v,b.X,b.l,0,.4,.9);
     if(b.id==='club')couloir(v,b);
+    else if(b.id==='cafe')KoreaCafeRue.peint(v);
     else vitres('depth',null);
     const e=ETAGES[b.id];if(e)ville.chambre(v,{z:e[0]},b.etage??={X:b.X,bas:0,l:b.l},e[1]);
     vitrine(v,b);

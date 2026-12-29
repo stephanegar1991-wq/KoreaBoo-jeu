@@ -30,7 +30,7 @@
   // Les vitres de la grande rue, relevées sur les façades de Codex, en points de leur planche (110 par mètre, voir Tests/relief-grande-rue.cjs).
   // milieu, base : le milieu du mur et la ligne du sol sur la planche. centre : le milieu du bâtiment dans la rue. recul : la profondeur du cadre, en mètres.
   // Chaque lot de vitres suit la règle de grande-rue.js : au fond de son cadre, il est un peu plus petit et glisse un peu moins vite.
-  const POINT=60.5732/110,RECUL=16.17,portes={},FEUILLES={cafe:1,photo:1,restaurant:0};
+  const POINT=60.5732/110,RECUL=16.17,portes={},FEUILLES={cafe:0,photo:1,restaurant:0};
   function facade(i,mur,tone,[centre,milieu,base,recul],lots,porte,boules){
     const X=x=>centre+(x-milieu)*POINT,Y=y=>565-(base-y)*POINT,R=([x,y,r,b,a],e=.5)=>[X(x)-e,Y(y)-e,X(r)+e,Y(b)+e,...a?[a*POINT]:[]];
     for(const [n,panes] of lots.entries()){
@@ -45,8 +45,10 @@
     }
   }
   const carreaux=(xs,ys)=>xs.flatMap(([x,r])=>ys.map(([y,b])=>[x,y,r,b]));
-  facade(0,'cafe',1,[292.3,512.25,1440,.14],[[[159,1111,434,1307],[593,1111,872,1354],...carreaux([[469,511],[517,559]],[[1139,1186],[1192,1239],[1245,1292],[1298,1345]])],
-    [...carreaux([[267,308],[315,352],[358,395],[401,443]],[[730,777],[784,828]]),[315,676,352,722],[358,676,395,722],[401,683,443,722,18],[267,685,308,722,18]]],[[447,1121,581,1437],[[454,1263,463,1324]]]);
+  facade(0,'cafe',1,[292.3,512.25,1440,.14],[[[159,1111,434,1307],[593,1111,872,1354]],
+    [...carreaux([[267,308],[315,352],[358,395],[401,443]],[[730,777],[784,828]]),[315,676,352,722],[358,676,395,722],[401,683,443,722,18],[267,685,308,722,18]]],[[447,1121,582,1440]]);
+  // La salle du café et sa porte automatique sont peintes par cafe-rue.js : ici, il ne reste que le verre de ses deux vitrines.
+  for(const pane of main[0])if(pane.mur==='cafe')pane.projected=pane.vraie=true;
   facade(0,'fashion',0,[757.5,768.3,980,.14],[[[432,674,679,957],[851,674,1100,957],[700,683,760,966],[770,683,830,966]],[[455,309,603,573],[613,309,761,573],[771,309,919,573],[929,309,1077,573]]],[[691,673,838,975],[[750,784,754,897],[775,784,779,897]]]);
   facade(0,'music',.64,[1204.65,768.15,980,.14],[[[449,691,672,938],[863,691,1083,938],[695,698,756,936],[778,698,837,936]],...[455,678,902].map(x=>[[x+6,312,x+173,570,82]])],[[683,686,853,947],[[751,781,761,860],[773,781,783,860]]]);
   facade(0,'restaurant',1,[1922.6,767.45,980,.2],[[[524,590,856,798],[870,611,970,973]]],[[870,611,970,973]]);
@@ -155,7 +157,7 @@
       // Absorb a small amount of transmitted light without lifting blacks.
       // Keep recess shadows near the lintel and sill, away from eye level.
       c.globalCompositeOperation='multiply';
-      c.globalAlpha=1-(open*daylight+after*night)+.024*graze;
+      c.globalAlpha=(1-(open*daylight+after*night)+.024*graze)*(pane.vraie?.6:1);
       c.fillStyle=ink;c.fillRect(0,0,w,h);
       const reveal=c.createLinearGradient(0,0,0,h);
       reveal.addColorStop(0,'#1c102432');reveal.addColorStop(.14,'#21182100');
@@ -166,7 +168,8 @@
       // the glass. Existing painted lamps and occupants keep their contrast.
       if(night+gold>0){
         c.globalCompositeOperation='soft-light';
-        c.globalAlpha=(residential?.13:.24)*night*lit+.055*gold;
+        // Une vraie salle a déjà ses lampes : le verre n'y ajoute presque rien.
+        c.globalAlpha=((residential?.13:.24)*night*lit+.055*gold)*(pane.vraie?.15:1);
         c.fillStyle=bulb;c.fillRect(0,0,w,h);
       }
       c.globalCompositeOperation='source-over';
@@ -187,7 +190,7 @@
       // Painted pendants and display shelves behind the glass receive
       // local light even when the street is in direct sunlight.
       if(bays.panneau===0&&y>345){
-        const centres=x<540?[[85,28,42],[344,69,55]]:x<990?[[64,38,47],[299,33,45]]:
+        const centres=x<540?[]:x<990?[[64,38,47],[299,33,45]]:
           x<1500?[[72,60,54],[295,55,55]]:[[126,58,47]];
         for(const [cx,cy,radius] of centres){
           const pool=c.createRadialGradient(cx,cy,1,cx,cy,radius);
@@ -234,7 +237,7 @@
       const k=width/2172,eye=(cam+view*.5-left)/k;
       c.save();c.translate(left,0);c.scale(k,height/724);
       for(const pane of vitresDe(index,mur)){
-        if(!pane.door||Math.abs(eye-pane.x-pane.w*.5)>pane.w*.5+view*.5/k+30)continue;
+        if(!pane.door||pane.mur==='cafe'||Math.abs(eye-pane.x-pane.w*.5)>pane.w*.5+view*.5/k+30)continue;
         c.save();enRetrait(c,pane,eye);pane.projected=FacadeDepth.facade(c,pane.door.id,pane,eye,light,art);c.restore();
       }
       c.restore();

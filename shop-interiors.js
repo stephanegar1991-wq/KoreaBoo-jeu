@@ -97,16 +97,16 @@
     g.addColorStop(0,col);g.addColorStop(.38,col+'85');g.addColorStop(1,col+'00');
     c.fillStyle=g;c.globalAlpha=power;c.fillRect(-1,-1,2,2);c.restore();
   }
-  // Les deux grands dessins d'une boutique ne se chargent qu'en entrant. Le café a les siens dans sakura-expansion.js.
+  // Les deux grands dessins d'une boutique ne se chargent qu'en entrant. Le Sakura Café est une salle en volume : cafe.js.
   const dessins=new Map();
   function dessin(id,heure){
     const nom=id+'-'+heure;
     if(!dessins.has(nom))dessins.set(nom,Object.assign(new Image(),{src:'assets/rooms/boutiques/'+nom+'.webp'}));
     return dessins.get(nom);
   }
-  const load=id=>id==='cafe'?rooms.cafe.atlas:dessin(id,'nuit');
-  const jours=id=>id==='cafe'?[]:[dessin(id,'jour')];
-  const salle=(id,light)=>id==='cafe'?vue(id,light):KoreaLumiere.fondu(dessin(id,'nuit'),dessin(id,'jour'),KoreaLumiere.jour(light),40);
+  const load=id=>dessin(id,'nuit');
+  const jours=id=>[dessin(id,'jour')];
+  const salle=(id,light)=>KoreaLumiere.fondu(dessin(id,'nuit'),dessin(id,'jour'),KoreaLumiere.jour(light),40);
   // La même pièce vue depuis la rue, plus petite, à la même heure.
   const vues=new Map();
   function vue(id,light){
@@ -213,7 +213,7 @@
     // Deep jamb shadows on each side emphasize the viewing recess.
     const side=c.createLinearGradient(0,0,660,0);
     side.addColorStop(0,'#1014275e');side.addColorStop(.09,'#14142900');
-    side.addColorStop(.92,'#14142900');side.addColorStop(1,id==='cafe'?'#10142700':'#10142764');
+    side.addColorStop(.92,'#14142900');side.addColorStop(1,'#10142764');
     c.globalAlpha=1-.7*plein;c.fillStyle=side;c.fillRect(0,0,660,220);c.restore();
   }
 
@@ -342,7 +342,6 @@
   // Furniture on the near side of the walking lane. Project from the same
   // eye line as the actors, with the feet of close furniture below the frame.
   const placements={
-    cafe:[['table',70,173,135],['plant',597,174,106]],
     fashion:[['plant',44,157,122],['ottoman',550,192,42]],
     music:[['perfume',67,144,148],['plant',607,169,94]],
     restaurant:[['bar',71,175,84],['bar',570,179,81]],

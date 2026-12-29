@@ -239,7 +239,7 @@
       if(quartier.missionDe(nom))return quartier.missionsDe(nom);
       if(nom==='Yuna'){
         // Le passage du personnel ne s'ouvre que si Hana accepte.
-        if(!etat('barista'))return [['Lui préparer un café',()=>propose('barista','Yuna',[['Yuna','Pour moi ? Personne ne m’a jamais préparé un café ici ! Entre par le passage au bout du comptoir, le poste espresso est libre.','rire']],'J’y vais',()=>{SakuraExpansion.authorize();api.closeSheet();})]];
+        if(!etat('barista'))return [['Lui préparer un café',()=>propose('barista','Yuna',[['Yuna','Pour moi ? Personne ne m’a jamais préparé un café ici ! Entre par le passage au bout du comptoir, le poste espresso est libre.','rire']],'J’y vais',()=>{KoreaCafe.authorize();api.closeSheet();})]];
         if(etat('barista')==='trouve')return [['Lui servir son espresso',()=>suite([
           ['Yuna','Attends… Il est meilleur que le mien. Ne le répète à personne !','rire'],
           ['Hana','Tu sers tout le quartier. Il était temps que quelqu’un s’occupe de toi.','douce']
