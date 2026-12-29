@@ -123,10 +123,11 @@
   // [X0, X1] : le pied du mur, de z0 à z1 ; il peut être oblique. entre : la partie de l'image où il peut se voir. Vu par derrière, il n'existe pas.
   // face : 1 si le mur regarde vers la droite, -1 vers la gauche. h : le pied du mur, ou [h0, h1] quand il suit une pente.
   // net : le contour est coupé au trait près. Un petit objet posé sur le mur s'en passe, et le jeu va plus vite.
+  // cote : d'où un mur gardé est peint (panGarde), pour un grand mur que l'on voit de très loin sur le côté.
   // v.joint : deux colonnes voisines se recouvrent d'un point et demi, avec la suite exacte du dessin : aucune rayure sur un mur clair.
-  function pan(v,atlas,nom,[X0,X1],h,z0,z1,t,{part=[0,1],face=1,entre=[-1e9,1e9],ombre=.2,rang=[0,1],net=true,fin=1.4}={}){
+  function pan(v,atlas,nom,[X0,X1],h,z0,z1,t,{part=[0,1],face=1,entre=[-1e9,1e9],ombre=.2,rang=[0,1],net=true,fin=1.4,cote}={}){
     const box=typeof nom==='string'?planches[atlas]?.[nom]:nom;if(!box)return;
-    if(v.garde&&net&&X0===X1&&!h.length&&typeof nom==='string')return panGarde(v,atlas,nom,X0,h,z0,z1,t,{part,face,entre,ombre,rang});
+    if(v.garde&&net&&X0===X1&&!h.length&&typeof nom==='string')return panGarde(v,atlas,nom,X0,h,z0,z1,t,{part,face,entre,ombre,rang,cote});
     const p0=monde(X0)-v.eye,p1=monde(X1)-v.eye,a=v.eye+k(z0)*p0,b=v.eye+k(z1)*p1;if((b-a)*face<.5)return;
     const g=max(min(a,b),v.gauche,entre[0]),d=min(max(a,b),v.droite,entre[1]);if(d<=g)return;
     const [x,y,w,q]=box,img=v.planche(atlas),{c}=v,dz=z1-z0,dp=p1-p0,ou=X=>borne((RECUL*p0-(X-v.eye)*(RECUL+z0))/((X-v.eye)*dz-RECUL*dp)),sy=y+q*rang[0],sq=q*(rang[1]-rang[0]),U=part[1]-part[0];
@@ -151,7 +152,7 @@
     const g=max(a<b?a:b,v.gauche,o.entre[0]),d=min(a<b?b:a,v.droite,o.entre[1]);if(d<=g)return;
     const {c}=v,S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,cle=[atlas,nom,h,z0,z1,t,o.face,o.part,o.rang,o.ombre].join(),jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+S;
     let q=pans.get(cle);pans.delete(cle);if(!q)q={c:document.createElement('canvas').getContext('2d'),jour:''};pans.set(cle,q);if(pans.size>90)pans.delete(pans.keys().next().value);
-    const eye=m+o.face*COTE,A=eye-o.face*k(z0)*COTE,B=eye-o.face*k(z1)*COTE,x=min(A,B),L=abs(B-A),y=min(pied(h+t,z0),pied(h+t,z1))-1,T=max(pied(h,z0),pied(h,z1))+1-y;
+    const de=o.cote||COTE,eye=m+o.face*de,A=eye-o.face*k(z0)*de,B=eye-o.face*k(z1)*de,x=min(A,B),L=abs(B-A),y=min(pied(h+t,z0),pied(h+t,z1))-1,T=max(pied(h,z0),pied(h,z1))+1-y;
     if(q.jour!==jour){
       const w=max(1,Math.ceil(L*S)),n=max(1,Math.ceil(T*S)),p=q.c;if(p.canvas.width!==w||p.canvas.height!==n){p.canvas.width=w;p.canvas.height=n;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,n);}
       p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(w/L,0,0,n/T,-x*w/L,-y*n/T);q.jour=jour;pan({...v,c:p,eye,gauche:-1e9,droite:1e9,garde:false,fine:1.6,joint:1.6*L/w},atlas,nom,[X,X],h,z0,z1,t,{part:o.part,face:o.face,ombre:o.ombre,rang:o.rang});

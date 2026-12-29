@@ -18,10 +18,11 @@
     const figes=new Map(),PAS=14,BORD=26;
     function mur(v,atlas,nom,X,z,bas,l,haut){if(mesures[nom])fige(v,nom,X-DEBORD,z,bas,l+2*DEBORD,haut,w=>peintMur(w,atlas,nom,X,z,bas,l,haut));}
     // peint(w) : comme s'il peignait la rue. rythme : combien de dessins par seconde, pour ce qui bouge un peu.
-    function fige(v,nom,X,z,bas,l,haut,peint,rythme=0){
+    // pas, genre, voisins : un volume profond glisse davantage qu'un mur, il refait son dessin plus souvent (playground.js).
+    function fige(v,nom,X,z,bas,l,haut,peint,rythme=0,{pas=PAS,genre='mur',voisins=5}={}){
       const e=k(z)*M,x=vu(X,z,v.eye)-BORD,y=pied(bas+haut,z)-BORD,L=l*e+2*BORD,T=haut*e+2*BORD;if(loin(v,x,x+L))return;
       const {c}=v,a=c.getTransform().a,S=ceil(min(a*1.5,max(a*1.1,1.5))*8)/8,w=ceil(L*S),h=ceil(T*S),q=figes.get(nom)||{c:document.createElement('canvas').getContext('2d'),eye:1e9,jour:''},g=q.c,jour=[v.h.ombre,v.h.or,v.h.gris,rythme&&v.lueur].map(a=>round(a*28)).join()+(rythme?floor(v.t*rythme+X):'');figes.set(nom,q);
-      if(q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h||perime(v,q,'mur',PAS,5)){
+      if(q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h||perime(v,q,genre,pas,voisins)){
         if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
         g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,-x*S,-y*S);q.eye=v.eye;q.jour=jour;peint({...v,c:g,gauche:-1e9,droite:1e9});
       }

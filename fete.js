@@ -26,11 +26,12 @@
   // Chacune a sa place, la même que pendant le spectacle. Au milieu, celle de Hana reste libre.
   const troupe=[['Ji-won',.158],['Hye-jin',.842],['Na-ri',.272],['So-yeon',.728],['Yu-jin',.615]].map(([nom,u],i)=>[nom,portique.x+u*portique.l,scene.z+(i>1?1.9:2.2)]);
   // Les poteaux des guirlandes, de part et d'autre de la scène : jamais devant elle.
-  const poteaux=[[-11.9,4.5],[-7.3,4.7],[7.75,4.7],[13.3,4.7],[18.9,4.7]],ATTACHE=3.36;
+  const poteaux=[[-11.9,4.5],[-7.3,4.7],[7.75,4.7],[11.5,4.7],[18.1,4.7],[23,4.7]],ATTACHE=3.36;
   const mats=[[scene.x+.4,3.72,scene.z+1.5],[scene.x+scene.l-.5,3.72,scene.z+1.5]];
   const haut=i=>[poteaux[i][0],ATTACHE,poteaux[i][1]];
-  const fils=[[haut(0),haut(1),.62],[haut(1),mats[0],.2],[mats[1],haut(2),.2],[haut(2),haut(3),.66],[haut(3),haut(4),.66]];
-  const stand={x:14.7,z:5.7,l:3.4};
+  const fils=[[haut(0),haut(1),.62],[haut(1),mats[0],.2],[mats[1],haut(2),.2],[haut(2),haut(3),.66],[haut(3),haut(4),.56],[haut(4),haut(5),.66]];
+  // Le stand est entre les toilettes et le centre de création : l'entrée de chacun reste dégagée.
+  const stand={x:12.9,z:5.7,l:3.4};
   const fanions=[[-6.72,3.8],[6.52,3.8]];
 
   // --- Le public ------------------------------------------------------------------------------------
@@ -45,7 +46,7 @@
     ['sage',11.6,2.4,1.67,{dye:5,hair:0,skin:0}],['tan',-10.9,2.3,1.77,{dye:3,hair:1,skin:0}]
   ];
   // Deux curieux regardent le stand.
-  const badauds=[['olive',15.4,5,1.7,{dye:3,hair:3,skin:0}],['sage',16.9,4.9,1.66,{dye:4,hair:1,skin:0}]];
+  const badauds=[['olive',13.6,5,1.7,{dye:3,hair:3,skin:0}],['sage',15.1,4.9,1.66,{dye:4,hair:1,skin:0}]];
   // Les gens du quartier qui ont promis de venir : au premier rang, contre la scène. Chacun garde son propre dessin.
   const promis=[
     {qui:'yuna',X:-1.6,z:3.9},{qui:'bomi',X:3.7,z:4.1},{qui:'jiyoon',X:4.8,z:4.5},
@@ -174,10 +175,18 @@
       pose(v,'fete','lanterne'+i%3,X-.2+g,h-.52,z,.4);if(v.lueur>.05)eclaire(v,X+g,h-.3,z,.72,['#ff9a4a','#66d8c4','#ffdf9a'][i%3],.6*v.lueur);
     }
   }
+  // Le stand a un mètre et quelques de profondeur : du côté d'où l'on arrive, on voit le bout de la table, la pente de la toile et le poteau du fond.
+  function flancStand(v){
+    const {x,l,z}=stand,fond=z+1.15,gauche=vu(x+l/2,z,v.eye)>v.eye,X=gauche?x+.17:x+l-.17,A=x+l*.51,T=(h,f)=>ton(v,h,f);if(loin(v,vu(x-1,z,v.eye),vu(x+l+1,z,v.eye)))return;
+    ombre(v,X,(z+fond)/2,.5,.22);barre(v,[[X,0,fond],[X,2.12,fond]],T([112,78,50],.9),.06);
+    trace(v,[[X,0,z],[X,0,fond],[X,.68,fond],[X,.68,z]],T([244,220,184],gauche?.9:.8));
+    const B=X+(A-X)*.5;trace(v,[[B,2.3,z],[B,2.3,fond],[A,2.64,fond],[A,2.64,z]],T([250,234,208],gauche?1:.92));trace(v,[[X,2.12,z],[X,2.12,fond],[B,2.3,fond],[B,2.3,z]],T([250,234,208],gauche?.97:.89));
+    trace(v,[[X,1.98,z],[X,1.98,fond],[X,2.16,fond],[X,2.16,z]],T([244,222,188],gauche?.86:.78));
+  }
   function place(v){
     const e=etat();if(!e.montee||!atlas())return;
     if(e.stand){
-      socle(v,stand.x+.1,stand.l-.2,stand.z,.42,.6);pose(v,'fete','stand',stand.x,0,stand.z,stand.l);
+      flancStand(v);socle(v,stand.x+.1,stand.l-.2,stand.z,.42,.6);pose(v,'fete','stand',stand.x,0,stand.z,stand.l);
       if(v.lueur>.02){eclaire(v,stand.x+1.7,1.6,stand.z,2.1,'#ffc27a',.5*v.lueur);nappe(v,stand.x+1.7,stand.z-.5,2.2,'#ffc27a',.5*v.lueur);}
     }
     for(const f of fils)fil(v,...f);
@@ -191,7 +200,7 @@
     const temps=v.t*112/60,pluie=v.l.umbrellaWet>.02;
     for(const p of liste){
       const x=vu(p.X,p.z,v.eye),H=p.t*k(p.z)*METRE,y=pied(0,p.z);if(loin(v,x-80,x+80))continue;
-      const dir=p.X>14||p.X<MILIEU?1:-1,b=temps*PI-p.i*.23-(p.nom?.6:0),{c}=v;
+      const dir=p.X>13||p.X<MILIEU?1:-1,b=temps*PI-p.i*.23-(p.nom?.6:0),{c}=v;
       // Sous la pluie, chacun ouvre son parapluie et reste. Le premier rang est à l'abri de la toile.
       if(pluie&&!p.nom){
         const portrait=L.tenue(p.qui,p.tenue);L.marcheur(c,'foule'+p.i,p.qui,x,y,H,dir,{portrait,...L.manche({rain:{id:p.i%4,amount:1}},p.tenue),...encre(v)},{bouge:false,lean:.012*sin(b)});

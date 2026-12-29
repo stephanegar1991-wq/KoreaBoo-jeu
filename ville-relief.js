@@ -14,7 +14,7 @@
     const RUE=plan.rue||{h:H,bord:ZF+9.3,gens:[ZF+11.2,ZF+12.5],lampes:ZF+13.5,facades:ZF+14.6};
 
     // --- Le plan ------------------------------------------------------------------------------------------
-    // cotes : le dessin du mur de gauche, puis de droite. Avec « tranche » dans le plan, un mur de côté prend plutôt la matière du bord de sa façade. toit : [objet, x depuis la gauche, retrait depuis le bord]. grille : un garde-corps au bord du toit.
+    // cotes : le dessin du mur de gauche, puis de droite. Avec « tranche » dans le plan, un mur de côté prend plutôt la matière du bord de sa façade (trancheD : une autre part du dessin pour celui de droite, quand une enseigne touche ce bord). toit : [objet, x depuis la gauche, retrait depuis le bord]. grille : un garde-corps au bord du toit.
     // gradin : [largeur, hauteur], un immeuble en escalier ; au-dessus de cette hauteur, il n'a plus que cette largeur.
     // gouttiere : la hauteur des murs de côté d'une maison à pignon. rond : le coin droit est arrondi, son mur de côté commence plus loin.
     const RUELLE={
@@ -72,7 +72,7 @@
         const u=o.retrait||.03,X=s<0?o.X+u:o.X+o.l-u,haut=o.gouttiere?o.bas+o.gouttiere:s>0&&o.gradin?o.bas+o.gradin[1]:o.h,de=voisin?max(o.bas,min(haut,(voisin.gouttiere?voisin.bas+voisin.gouttiere:voisin.h)-2.2)):o.bas,t=haut-de,z=r.z+(s>0&&o.rond||0);
         if(t>.1&&!cache(v,vu(X,z,v.eye),vu(X,r.z+r.p,v.eye),min(pied(haut,z),pied(haut,r.z+r.p)),z))if(plan.tranche){
           // Un mur aveugle, de la même matière que la façade : le bord du dessin, étiré sur toute la profondeur.
-          const [a,b]=o.tranche||[.004,.03],bas=1-(de-o.bas)/o.t;pan(v,o.atlas||r.atlas,o.id,[X,X],de,z,r.z+r.p,t,{face:s,part:s<0?[b,a]:[1-b,1-a],rang:[max(0,bas-t/o.t),bas],ombre:s<0?.2:.34,fin:4});
+          const [a,b]=s>0&&o.trancheD||o.tranche||[.004,.03],bas=1-(de-o.bas)/o.t;pan(v,o.atlas||r.atlas,o.id,[X,X],de,z,r.z+r.p,t,{face:s,part:s<0?[b,a]:[1-b,1-a],rang:[max(0,bas-t/o.t),bas],ombre:s<0?.2:.34,fin:4});
         }else pan(v,COTES,o.cotes[s<0?0:1],[X,X],de,z,r.z+r.p,t,{face:s,part:s<0?[1,0]:[0,1],rang:[0,min(1,t/COTE)],ombre:r.z<30?.16:.3,fin:r.z<30?2.6:4});
       }
       // Les deux pentes d'un toit à pignon continuent derrière la façade.
@@ -89,14 +89,18 @@
       for(const [id,x,dz] of [...o.toit||[]].sort((a,b)=>b[2]-a[2])){const m=mesures[id],z=r.z+dz;if(m&&!cache(v,vu(o.X+x,z,v.eye),vu(o.X+x+m[0],z,v.eye),pied(o.h+m[1],z),z))pose(v,'toits',id,o.X+x,o.h,z,m[0]);}
       if(!o.grille||cache(v,vu(o.X,r.z,v.eye),vu(o.X+o.l,r.z,v.eye),pied(o.h+1.05,r.z),r.z-.6))return;
       // Le garde-corps du toit : le long des côtés, puis devant.
-      const fer=ton(v,[58,74,70]);for(const X of [o.X+.12,o.X+o.l-.12-(o.rond||0)*.3])for(const h of [.52,1.02])barre(v,[[X,o.h+h,r.z+.15],[X,o.h+h,r.z+r.p-.2]],fer,.04);
+      const fer=ton(v,[58,74,70]),{c}=v;for(const X of [o.X+.12,o.X+o.l-.12-(o.rond||0)*.3]){
+        for(const h of [.52,1.02])barre(v,[[X,o.h+h,r.z+.15],[X,o.h+h,r.z+r.p-.1]],fer,.04);
+        // Ses poteaux, tous les mètres et quelques.
+        const n=Math.ceil(r.p/1.2);c.save();c.strokeStyle=fer;c.lineWidth=max(.8,.035*k(r.z)*METRE);c.beginPath();for(let i=1;i<=n;i++){const z=r.z+.15+(r.p-.25)*i/n,x=vu(X,z,v.eye);c.moveTo(x,pied(o.h-.02,z));c.lineTo(x,pied(o.h+1.02,z));}c.stroke();c.restore();
+      }
       if(mesures['toit-grille'])bande(v,'toits','toit-grille',o.X+.12,o.X+o.l-.12-(o.rond||0)*.3,o.h-.05,r.z+.15,mesures['toit-grille'][0],mesures['toit-grille'][1]);
     }
     // --- Les pièces derrière les vitrines -------------------------------------------------------------------
     // L'œil est dans la rue, à 2,04 m : à l'étage, on voit surtout le plafond et le haut du mur du fond, jamais le sol ni le dessus d'une table.
     // En mètres, depuis le bas gauche de l'immeuble. vue : ce que laissent voir les vitres, [x, h, largeur, hauteur]. de, a, bas, haut : la pièce. p : sa profondeur, depuis la façade.
     // salle : le dessin du mur du fond ; sinon mur, une couleur. cote, plafond : les couleurs. spots : [x, z]. tubes : [x, z, longueur, couleur]. quoi : [meuble ou lampe, x, z].
-    // Une lampe (l-…) pend du plafond ; un meuble est posé sur le sol.
+    // Une lampe (l-…) pend du plafond ; un meuble est posé sur le sol. sol : la couleur du plancher, pour une pièce plus basse que les yeux. Un meuble peut aussi venir de la planche « meubles » de la rue.
     const AMBRE={cote:[168,112,64],plafond:[126,82,50]},rang=(id,xs,z)=>xs.map(x=>[id,x,z]);
     const CHAMBRES=plan.chambres||{
       'h-maison':[{salle:'bar-v',vue:[.75,.8,6,1.4],de:.6,a:6.75,bas:0,haut:2.45,p:3.6,...AMBRE,quoi:[...rang('l-cafe',[1.4,2.9,5.2,6.3],1.3),['v-cafe',1.7,1.4],['v-cafe',5.6,1.6]]}],
@@ -144,6 +148,9 @@
         face(v,A,b,l,t-b,F,rgb(q.mur||q.cote));
         if(q.carreaux){c.strokeStyle='rgba(30,6,12,.5)';c.lineWidth=1;c.beginPath();for(let X=A+q.carreaux;X<B;X+=q.carreaux){c.moveTo(vu(X,F,v.eye),pied(b,F));c.lineTo(vu(X,F,v.eye),pied(t,F));}for(let h=b+q.carreaux;h<t;h+=q.carreaux){c.moveTo(vu(A,F,v.eye),pied(h,F));c.lineTo(vu(B,F,v.eye),pied(h,F));}c.stroke();}
       }
+      // Le plancher : on ne le voit que dans une pièce plus basse que les yeux.
+      if(q.sol&&b<2){const p0=pied(b,z),p1=pied(b,F),s=c.createLinearGradient(0,p1,0,p0);s.addColorStop(0,rgb(q.sol,.7));s.addColorStop(1,rgb(q.sol,1.05));relief.quad(v,[[A,b,z],[B,b,z],[B,b,F],[A,b,F]],s,0);
+        c.strokeStyle='rgba(30,18,24,.26)';c.lineWidth=1;c.beginPath();for(let X=A+.3;X<B-.1;X+=.3){c.moveTo(vu(X,z,v.eye),p0);c.lineTo(vu(X,F,v.eye),p1);}c.stroke();}
       // Le plafond, et ses joints qui fuient vers le même horizon que toute la rue.
       const yf=pied(t,F),yz=pied(t,z),g=c.createLinearGradient(0,yz,0,yf);g.addColorStop(0,rgb(q.plafond,.62));g.addColorStop(1,rgb(q.plafond,1.08));
       relief.quad(v,[[A,t,z],[B,t,z],[B,t,F],[A,t,F]],g,0);
@@ -158,7 +165,7 @@
       // noir : le soir, une chambre où personne n'a allumé.
       const eteint=q.noir?q.noir(v):0;
       if(q.bleu){c.globalAlpha=q.bleu;c.fillStyle='#1c2456';c.fillRect(x0,y0,x1-x0,y1-y0);c.globalAlpha=1;}
-      for(const [id,x,d] of [...q.quoi||[]].sort((m,n)=>n[2]-m[2])){const m=mesures[id];if(m)pose(v,'meubles-ville',id,o.X+x-m[0]/2,id.startsWith('l-')?t-m[1]:b,z+d,m[0]);}
+      for(const [id,x,d] of [...q.quoi||[]].sort((m,n)=>n[2]-m[2])){const m=mesures[id];if(m)pose(v,boites['meubles-ville']?.[id]?'meubles-ville':'meubles',id,o.X+x-m[0]/2,id.startsWith('l-')?t-m[1]:b,z+d,m[0]);}
       if(eteint>.01){c.globalAlpha=eteint;c.fillStyle='#141530';c.fillRect(x0,y0,x1-x0,y1-y0);c.globalAlpha=1;}
       c.restore();
     }
