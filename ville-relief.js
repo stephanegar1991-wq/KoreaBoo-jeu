@@ -51,12 +51,13 @@
     // --- Ce que l'on ne peut pas voir ------------------------------------------------------------------------
     // Un objet est caché quand les façades devant lui couvrent toute sa largeur et montent plus haut que lui.
     function ecrans(v){
-      const l=maisons.map(([a,b,h])=>[vu(a+.04,ZF,v.eye),vu(b-.04,ZF,v.eye),pied(h-.35,ZF),ZF]);
-      for(const r of RANGS)if(r.plan)for(const o of r.liste)l.push([vu(o.X+.06,r.z,v.eye),vu(o.X+o.l-.06,r.z,v.eye),pied(o.bas+(o.gradin?.[1]||o.gouttiere||o.t)-.5,r.z),r.z]);
+      const l=maisons.map(([a,b,h])=>[vu(a+.01,ZF,v.eye),vu(b-.01,ZF,v.eye),pied(h-.35,ZF),ZF]);
+      for(const r of RANGS)if(r.plan)for(const o of r.liste)l.push([vu(o.X+.02,r.z,v.eye),vu(o.X+o.l-.02,r.z,v.eye),pied(o.bas+(o.gradin?.[1]||o.gouttiere||o.t)-.5,r.z),r.z]);
       v.ecrans=l.filter(e=>!loin(v,e[0],e[1])).sort((a,b)=>a[0]-b[0]);
     }
+    // Une fente de plus de deux points et demi se voit : ce qu'il y a derrière doit être peint, sinon on y verrait le ciel.
     function cache(v,a,b,y,z){
-      let x=max(v.gauche,min(a,b));const fin=min(v.droite,max(a,b));for(const e of v.ecrans){if(x>=fin)return true;if(e[3]<z-.5&&y>=e[2]&&e[0]<=x+9&&e[1]>x)x=e[1];}return x>=fin;
+      let x=max(v.gauche,min(a,b));const fin=min(v.droite,max(a,b));for(const e of v.ecrans){if(x>=fin)return true;if(e[3]<z-.5&&y>=e[2]&&e[0]<=x+2.5&&e[1]>x)x=e[1];}return x>=fin;
     }
 
     // --- Les immeubles -------------------------------------------------------------------------------------
@@ -70,7 +71,14 @@
         if(t>.1&&!cache(v,vu(X,z,v.eye),vu(X,r.z+r.p,v.eye),min(pied(haut,z),pied(haut,r.z+r.p)),z))pan(v,'cotes',o.cotes[s<0?0:1],[X,X],de,z,r.z+r.p,t,{face:s,part:s<0?[1,0]:[0,1],rang:[0,min(1,t/COTE)],ombre:r.z<30?.16:.3,fin:r.z<30?2.6:4});
       }
       // Les deux pentes d'un toit à pignon continuent derrière la façade.
-      if(o.faitage)for(const s of [-1,1]){const X=s<0?o.X+.05:o.X+o.l-.05,m=o.X+o.l/2,h=o.bas+o.gouttiere,f=o.bas+o.faitage;relief.quad(v,[[X,h,r.z],[m,f,r.z],[m,f,r.z+r.p],[X,h,r.z+r.p]],ton(v,[84,62,66]),.6);}
+      if(o.faitage)for(const s of [-1,1]){
+        const X=s<0?o.X+.05:o.X+o.l-.05,m=o.X+o.l/2,h=o.bas+o.gouttiere,f=o.bas+o.faitage,z=r.z,F=z+r.p,{c}=v;if(!relief.voit(v,[X,z],h,s*(f-h),abs(m-X),0))continue;
+        const P=(u,z)=>[vu(m+(X-m)*u,z,v.eye),pied(f+(h-f)*u,z)],g=c.createLinearGradient(...P(0,z),...P(1,z));g.addColorStop(0,ton(v,[104,74,74]));g.addColorStop(1,ton(v,[66,48,56]));
+        relief.quad(v,[[X,h,z],[m,f,z],[m,f,F],[X,h,F]],g,.7);
+        c.save();c.lineWidth=1.1;for(const [d,encre] of [[0,ton(v,[42,30,40])],[.05,ton(v,[136,98,94])]]){c.strokeStyle=encre;c.beginPath();for(let q=.5;q<r.p-.1;q+=.5){c.moveTo(...P(0,z+q+d));c.lineTo(...P(1,z+q+d));}c.stroke();}
+        // Deux rangées de tôles se recouvrent, puis la rive basse, plus épaisse.
+        c.strokeStyle=ton(v,[48,34,42]);c.beginPath();c.moveTo(...P(.52,z));c.lineTo(...P(.52,F));c.stroke();c.lineWidth=2.2;c.beginPath();c.moveTo(...P(1,z));c.lineTo(...P(1,F));c.stroke();c.restore();
+      }
     }
     function dessus(v,r,o){
       for(const [id,x,dz] of [...o.toit||[]].sort((a,b)=>b[2]-a[2])){const m=mesures[id],z=r.z+dz;if(m&&!cache(v,vu(o.X+x,z,v.eye),vu(o.X+x+m[0],z,v.eye),pied(o.h+m[1],z),z))pose(v,'toits',id,o.X+x,o.h,z,m[0]);}
@@ -78,6 +86,73 @@
       // Le garde-corps du toit : le long des côtés, puis devant.
       const fer=ton(v,[58,74,70]);for(const X of [o.X+.12,o.X+o.l-.12-(o.rond||0)*.3])for(const h of [.52,1.02])barre(v,[[X,o.h+h,r.z+.15],[X,o.h+h,r.z+r.p-.2]],fer,.04);
       if(mesures['toit-grille'])bande(v,'toits','toit-grille',o.X+.12,o.X+o.l-.12-(o.rond||0)*.3,o.h-.05,r.z+.15,mesures['toit-grille'][0],mesures['toit-grille'][1]);
+    }
+    // --- Les pièces derrière les vitrines -------------------------------------------------------------------
+    // L'œil est dans la rue, à 2,04 m : à l'étage, on voit surtout le plafond et le haut du mur du fond, jamais le sol ni le dessus d'une table.
+    // En mètres, depuis le bas gauche de l'immeuble. vue : ce que laissent voir les vitres, [x, h, largeur, hauteur]. de, a, bas, haut : la pièce. p : sa profondeur, depuis la façade.
+    // salle : le dessin du mur du fond ; sinon mur, une couleur. cote, plafond : les couleurs. spots : [x, z]. tubes : [x, z, longueur, couleur]. quoi : [meuble ou lampe, x, z].
+    // Une lampe (l-…) pend du plafond ; un meuble est posé sur le sol.
+    const AMBRE={cote:[168,112,64],plafond:[126,82,50]},rang=(id,xs,z)=>xs.map(x=>[id,x,z]);
+    const CHAMBRES={
+      'h-maison':[{salle:'bar-v',vue:[.75,.8,6,1.4],de:.6,a:6.75,bas:0,haut:2.45,p:3.6,...AMBRE,quoi:[...rang('l-cafe',[1.4,2.9,5.2,6.3],1.3),['v-cafe',1.7,1.4],['v-cafe',5.6,1.6]]}],
+      'h-cafe':[{salle:'comptoir',vue:[.7,0,8.3,3.05],de:.4,a:9.25,bas:0,haut:3.2,p:4.4,...AMBRE,quoi:[...rang('l-cafe',[1.6,3,6.7,8.2],1.6),['v-cafe',2.2,1.1],['v-cafe',7.5,1.1]]},
+        {salle:'cafe',vue:[.7,3.9,8.3,2.6],de:.4,a:9.25,bas:3.75,haut:6.6,p:4.6,...AMBRE,quoi:[...rang('l-cafe',[1.5,3.3,5.1,6.9,8.4],1.5),['v-cafe',2.4,1],['v-cafe',4.6,1],['v-cafe',7.4,1]]},
+        {salle:'danse',vue:[.7,7.2,8.3,2.75],de:.4,a:9.25,bas:6.95,haut:10.1,p:4.8,cote:[132,44,158],plafond:[74,26,104],spots:[1.4,3.2,5,6.8,8.4].flatMap(x=>[[x,1.4],[x,3.2]])}],
+      'h-tarot':[{salle:'saju',part:.2,vue:[1.7,.7,2.4,2.4],de:1.2,a:4.25,bas:0,haut:3.1,p:2.6,cote:[96,44,132],plafond:[52,26,76],quoi:[['l-papier',3.6,1.4],['v-boule',2.9,.8]]}],
+      'h-enseignes':[{salle:'grillade-v',vue:[.45,0,7.52,3.05],de:.35,a:7.95,bas:0,haut:3.2,p:4.2,cote:[112,66,44],plafond:[64,42,38],quoi:[...rang('l-hotte',[1.9,6.5],1.1),...rang('l-hotte',[3.3,5.2],2.8),...rang('v-grill',[1.9,6.5],1.1)]},
+        {salle:'saju',vue:[1.2,4.8,6.2,1.75],de:.9,a:7.7,bas:4.5,haut:6.8,p:4,cote:[96,44,112],plafond:[54,28,66],quoi:[...rang('l-papier',[2.3,5.6],1.2),['v-boule',4,.7]]},
+        {salle:'billard',vue:[1.2,7.75,6.2,1.9],de:.9,a:7.7,bas:7.45,haut:9.85,p:4.6,cote:[52,66,54],plafond:[40,44,46],quoi:[...rang('l-billard',[1.9,2.9,5.2,6.2],1.7),['v-billard',2.4,1.7],['v-billard',5.7,1.7]]},
+        {salle:'bd',vue:[1.2,10.9,6.2,2],de:.9,a:7.7,bas:10.6,haut:13.05,p:4.2,...AMBRE,quoi:[...rang('l-cafe',[2.2,4.2,6.2],1.6),['v-banquette',4.4,2.4]]}],
+      'h-biais':[{salle:'arcade',vue:[.25,0,6.1,3.4],de:.2,a:6.4,bas:0,haut:3.5,p:4.2,cote:[44,38,96],plafond:[26,24,58],tubes:[[.8,.9,1.4,'#5a8dff'],[2.5,1.9,1.6,'#ff5fb8'],[4.5,.9,1.4,'#5a8dff'],[1.2,3,1.4,'#ff5fb8'],[4.2,3,1.5,'#7a6cff']],quoi:[['v-pinces',5.5,1.1]]},
+        {salle:'photo',part:.1,vue:[.3,6.55,1.28,1.6],de:.15,a:1.6,bas:6.55,haut:8.7,p:3,...AMBRE,quoi:[['l-cafe',1,1.1]]},{salle:'photo',part:.3,vue:[1.6,9.05,1.8,1.95],de:.4,a:3.4,bas:8.7,haut:11.15,p:3.2,...AMBRE,quoi:[['l-papier',2.7,1.2]]},{salle:'photo',part:.32,vue:[1.6,11.7,2.4,1.8],de:.5,a:4.3,bas:11.2,haut:13.7,p:3.4,...AMBRE,quoi:[['l-papier',2.4,1.3]]},
+        ...[[4.45,6.6,.3],[6.62,8.75,1.7],[8.77,10.85,3.1],[10.87,13.9,4.5]].map(([bas,haut,de],i)=>({salle:i===3?null:'cafe',part:i*.14,mur:[36,46,92],vue:[de,bas,6.42-de,haut-bas],de:[.2,1.6,3.1,4.3][i],a:6.44,bas:bas-.1,haut:haut-.05,p:4,cote:[58,52,84],plafond:[42,40,66],bleu:i===3?0:.34,
+          quoi:i===3?[]:[...rang('l-cafe',[1.5,3.1,4.6,5.8].filter(x=>x>de+.4),1.5),...rang('v-cafe',[2.6,5].filter(x=>x>de+1),1.1)]}))],
+      'h-club':[{mur:[122,22,30],vue:[2.65,0,3.2,3.3],de:2.7,a:5.82,bas:0,haut:3.25,p:1.34,cote:[96,16,24],plafond:[60,14,20],carreaux:.62,spots:[[4.26,.6]],rouge:true}],
+      'h-brique':[{salle:'ongles',part:.52,cadre:.46,vue:[1.35,.8,2.45,1.55],de:.9,a:4.3,bas:0,haut:2.55,p:2.3,cote:[84,40,36],plafond:[70,30,28],quoi:[['l-papier',1.95,.6],['l-papier',3.2,.6],['v-marmite',2.55,.45]]},
+        {salle:'ongles',part:.02,cadre:.46,vue:[.4,4.55,4.3,1.9],de:.3,a:4.9,bas:4.25,haut:6.6,p:3.4,cote:[196,112,124],plafond:[150,88,100],quoi:rang('l-papier',[1.3,4.45],1.3)},
+        {salle:'musique',vue:[.4,7.15,3.3,1.85],de:.3,a:4.6,bas:6.85,haut:9.2,p:3.2,cote:[92,58,46],plafond:[58,40,38],quoi:[['l-cafe',2.4,1.1]]},
+        {salle:'salon',vue:[.4,9.55,3.3,1.9],de:.3,a:4.6,bas:9.25,haut:11.65,p:3.2,...AMBRE,quoi:[['l-papier',1.7,1.2]]}],
+      'h-rond':[{salle:'pharmacie',vue:[.35,0,6.4,2.65],de:.25,a:6.8,bas:0,haut:2.85,p:3.6,cote:[176,182,170],plafond:[186,190,180],spots:[1.2,2.8,4.4,6].flatMap(x=>[[x,1],[x,2.4]])},
+        {salle:'pc-bang',vue:[.25,7.15,6.3,2.25],de:.2,a:6.75,bas:6.9,haut:9.55,p:4.6,cote:[52,46,104],plafond:[34,32,72],tubes:[.8,2.6,4.4].flatMap(x=>[[x,1.2,1.3,'#79a6ff'],[x+.4,2.9,1.3,'#9a7bff']]),quoi:[['v-postes',1.83,1.3],['v-postes',5.13,1.3],['v-postes',3.6,2.8]]}],
+      'h-verre':[{salle:'hall-v',vue:[2.1,0,4.22,3],de:1.9,a:6.36,bas:0,haut:3.2,p:4.6,cote:[150,140,132],plafond:[132,112,92],spots:[2.7,3.8,4.9,6].flatMap(x=>[[x,1],[x,2.6]])},
+        {salle:'salon',part:.02,vue:[4.25,4.35,1.85,1.8],de:3.6,a:6.4,bas:3.95,haut:6.4,p:3.4,...AMBRE,quoi:[['l-papier',5.3,1.1]]},{salle:'salon',part:.35,vue:[3.05,7.2,1.5,1.65],de:2.2,a:5,bas:6.85,haut:9.15,p:3.4,...AMBRE,quoi:[['l-cafe',4,1.2]]},{salle:'salon',part:0,vue:[2.45,10.4,1.95,1.9],de:2.1,a:4.9,bas:10,haut:12.55,p:3.4,...AMBRE,quoi:[['l-cafe',3.75,1]]}]
+    };
+    const rgb=(c,f=1)=>'rgb('+c.map(v=>Math.round(min(255,v*f))).join()+')';
+    const hexa=(c,f)=>'#'+c.map(v=>Math.round(min(255,v*f)).toString(16).padStart(2,'0')).join('');
+    // La pièce garde son dessin tant que son mur du fond n'a pas glissé de sept dixièmes de point. Entre-temps, elle suit le milieu de sa profondeur : personne ne voit la différence, et le jeu reste fluide.
+    function chambre(v,r,o,q){
+      const [wx,wh,wl,wt]=q.vue,z=r.z,F=z+q.p,x0=vu(o.X+wx,z,v.eye),x1=vu(o.X+wx+wl,z,v.eye),y0=pied(o.bas+wh+wt,z),y1=pied(o.bas+wh,z);
+      if(loin(v,x0,x1)||cache(v,x0,x1,y0,z))return;
+      const {c}=v,S=c.getTransform().a*1.2,pas=.7/(k(z)-k(F)),w=Math.ceil((x1-x0+2)*S),h=Math.ceil((y1-y0+2)*S),cle=[floor((v.eye+o.X*7.3+q.bas*41)/pas),w,h,...[v.h.ombre,v.h.or,v.h.gris,v.neon].map(a=>Math.round(a*28))].join(),garde=(o.pieces??=new Map()),t=garde.get(q)||{c:document.createElement('canvas').getContext('2d'),cle:''},g=t.c;garde.set(q,t);
+      if(t.cle!==cle){
+        if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
+        g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,(1-x0)*S,(1-y0)*S);t.cle=cle;t.x=x0;t.eye=v.eye;interieur({...v,c:g,gauche:-1e9,droite:1e9},r,o,q);
+      }
+      const m=(z+F)/2;c.drawImage(g.canvas,t.x-1+vu(o.X,m,v.eye)-vu(o.X,m,t.eye),y0-1,w/S,h/S);
+    }
+    function interieur(v,r,o,q){
+      const {c}=v,[wx,wh,wl,wt]=q.vue,z=r.z,F=z+q.p,A=o.X+q.de,B=o.X+q.a,b=o.bas+q.bas,t=o.bas+q.haut,l=B-A,x0=vu(o.X+wx,z,v.eye),x1=vu(o.X+wx+wl,z,v.eye),y0=pied(o.bas+wh+wt,z),y1=pied(o.bas+wh,z);
+      c.save();c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();
+      const box=q.salle&&boites['salles-ville']?.[q.salle];
+      if(box){const u=min(1,l*box[3]/((t-b)*box[2]))*1,d=q.cadre?q.part:q.part??(1-u)/2,w=q.cadre||u;pose(v,'salles-ville',q.salle,A,b,F,l,{t:t-b,part:[d,min(1,d+w)]});}
+      else{
+        face(v,A,b,l,t-b,F,rgb(q.mur||q.cote));
+        if(q.carreaux){c.strokeStyle='rgba(30,6,12,.5)';c.lineWidth=1;c.beginPath();for(let X=A+q.carreaux;X<B;X+=q.carreaux){c.moveTo(vu(X,F,v.eye),pied(b,F));c.lineTo(vu(X,F,v.eye),pied(t,F));}for(let h=b+q.carreaux;h<t;h+=q.carreaux){c.moveTo(vu(A,F,v.eye),pied(h,F));c.lineTo(vu(B,F,v.eye),pied(h,F));}c.stroke();}
+      }
+      // Le plafond, et ses joints qui fuient vers le même horizon que toute la rue.
+      const yf=pied(t,F),yz=pied(t,z),g=c.createLinearGradient(0,yz,0,yf);g.addColorStop(0,rgb(q.plafond,.62));g.addColorStop(1,rgb(q.plafond,1.08));
+      relief.quad(v,[[A,t,z],[B,t,z],[B,t,F],[A,t,F]],g,0);
+      c.strokeStyle='rgba(20,12,24,.28)';c.lineWidth=1;c.beginPath();for(let X=A+1.2;X<B-.3;X+=1.2){c.moveTo(vu(X,z,v.eye),yz);c.lineTo(vu(X,F,v.eye),yf);}for(let d=1.2;d<q.p-.2;d+=1.2){const y=pied(t,z+d);c.moveTo(vu(A,z+d,v.eye),y);c.lineTo(vu(B,z+d,v.eye),y);}c.stroke();
+      for(const [x,d] of q.spots||[]){const X=vu(o.X+x,z+d,v.eye),e=k(z+d)*METRE,h=max(1.1,(pied(t,z+d+.15)-pied(t,z+d-.15))/2),y=pied(t,z+d);c.fillStyle=q.rouge?'#ffb0a0':'#fff3dc';c.beginPath();c.ellipse(X,y,.15*e,h,0,0,7);c.fill();eclaire(v,o.X+x,t-.1,z+d,.8,q.rouge?'#ff3428':hexa(q.cote,1.5),.4);}
+      for(const [x,d,L,encre] of q.tubes||[]){relief.quad(v,[[o.X+x,t-.03,z+d],[o.X+x+L,t-.03,z+d],[o.X+x+L,t-.03,z+d+.16],[o.X+x,t-.03,z+d+.16]],'#eef2ff',0);eclaire(v,o.X+x+L/2,t-.1,z+d,1.1,encre,.5);}
+      // Le mur de côté que l'on découvre en marchant.
+      for(const X of [A,B]){const m=vu(X,z,v.eye),n=vu(X,F,v.eye);if((X===A)!==(m<n)||abs(m-n)<.5)continue;
+        const s=c.createLinearGradient(m,0,n,0);s.addColorStop(0,rgb(q.cote,.5));s.addColorStop(1,rgb(q.cote,.92));relief.quad(v,[[X,b,z],[X,t,z],[X,t,F],[X,b,F]],s,0);
+        relief.quad(v,[[X,t-.12,z],[X,t,z],[X,t,F],[X,t-.12,F]],rgb(q.cote,.42),0);}
+      face(v,A,t-.1,l,.1,F-.01,rgb(q.cote,.45));
+      if(q.bleu){c.globalAlpha=q.bleu;c.fillStyle='#1c2456';c.fillRect(x0,y0,x1-x0,y1-y0);c.globalAlpha=1;}
+      for(const [id,x,d] of [...q.quoi||[]].sort((m,n)=>n[2]-m[2])){const m=mesures[id];if(m)pose(v,'meubles-ville',id,o.X+x-m[0]/2,id.startsWith('l-')?t-m[1]:b,z+d,m[0]);}
+      c.restore();
     }
     const PAS=22,BORD=26;
     function facade(v,r,o){
@@ -98,7 +173,7 @@
       // Entre deux immeubles, une fente sombre : jamais de ciel au ras du sol.
       const a=r.liste[la[0]].X-2,b=r.liste[la.at(-1)];face(v,a,0,b.X+b.l+2-a,min(...la.map(i=>r.liste[i].bas))+(r.plan?3:.3),r.z+(r.p||0)+.3,ton(v,[54,50,64]));
       if(r.plan){for(const i of la)flancs(v,r,i);for(const i of la)dessus(v,r,r.liste[i]);}
-      for(const i of la)facade(v,r,r.liste[i]);
+      for(const i of la){if(r.plan===RUELLE)for(const q of CHAMBRES[r.liste[i].id]||[])chambre(v,r,r.liste[i],q);facade(v,r,r.liste[i]);}
       if(v.neon>.02)for(const i of la){const o=r.liste[i];for(const [u,h,encre,rayon,bat] of HALOS[o.id]||[])eclaire(v,o.X+o.l*u,o.bas+h,r.z-.3,rayon,encre,v.neon*(.32+.2*v.lueur)*(bat?.72+.28*sin(v.t*2.1):1));}
       brume(v,r.p?(r.z<30?420:330):300,760,r.voile);
     }
@@ -153,6 +228,6 @@
     }
     // Toutes les rangées, de la plus lointaine à la plus proche, puis la vie de la ruelle.
     const peint=(v,autres)=>{ecrans(v);for(const r of RANGS)rangee(v,r);ruelle(v,autres);};
-    return {RUE,RANGS,RUELLE,DERRIERE,HALOS,GENS,LAMPES,POTEAUX,ecrans,cache,peint,bord};
+    return {RUE,RANGS,CHAMBRES,chambre,RUELLE,DERRIERE,HALOS,GENS,LAMPES,POTEAUX,ecrans,cache,peint,bord};
   };
 })();

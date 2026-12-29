@@ -10,6 +10,8 @@
   const {min,max,abs,round,ceil,hypot}=Math;
   // Les mêmes couleurs de nuit que les façades (decors-rue-industrielle.cjs).
   const NUIT=[.62,.58,.82],FER=[58,53,58];
+  // Les montants des vitrines : métal noir, laiton, acier peint, bois.
+  const ENCRES=[[38,36,44],[204,168,110],[98,94,110],[104,66,44]];
   window.KoreaRelief=(outils,reliefs,boites={})=>{
     const {k,pied,vu,METRE,MILIEU,RECUL,OEIL,pan,pose,loin,borne,images,toile}=outils;
 
@@ -64,18 +66,40 @@
       else pan(v,atlas,s,[X0,X1],F.H(c),z0,z1,(e-c)*F.eh,{ombre,net:false});
     }
 
+    // --- Une vitrine ouverte : on voit la pièce au travers. Il reste un reflet du ciel, les montants, et ce qui est collé sur la vitre -----------
+    function vitrage(v,F,atlas,o){
+      const {c}=v,z=F.A[1]-o.d,e=k(z)*METRE,X=q=>vu(F.P(q,0)[0],z,v.eye),Y=q=>pied(F.H(q),z),[x,h,l,t]=o.r,a=X(x),b=X(x+l),y=Y(h+t),w=Y(h);
+      if(o.o.length&&!o.un){
+        c.save();c.beginPath();if(o.b){c.moveTo(X(o.b[0]),Y(o.b[1]));c.lineTo(X(o.b[2]),Y(o.b[3]));c.lineTo(b,w);c.closePath();}else c.rect(a,y,b-a,w-y);c.clip();
+        const g=c.createLinearGradient(0,y,0,w);g.addColorStop(0,'rgba(170,190,226,.13)');g.addColorStop(.7,'rgba(170,190,226,.02)');c.fillStyle=g;c.fillRect(a,y,b-a,w-y);
+        c.fillStyle='rgba(214,226,246,.05)';for(const [u,q] of [[.22,.1],[.38,.03],[.74,.13]]){const m=a+(b-a)*u,n=(b-a)*q,p=(w-y)*.4;c.beginPath();c.moveTo(m,y);c.lineTo(m+n,y);c.lineTo(m+n-p,w);c.lineTo(m-p,w);c.fill();}
+        c.restore();
+      }
+      if(o.k)plaque(v,F,atlas,o.k[1],o.k[0],o.d);
+      const noir=teinte(v,ENCRES[0],1);
+      for(const [q0,q1,q2,q3] of o.a||[]){const m=X((q0+q1)/2),r=X(q1)-m,s=Y(q2)-Y(q3)-1;c.fillStyle=noir;c.beginPath();c.moveTo(X(q0),Y(q3)-1);c.lineTo(X(q1),Y(q3)-1);c.lineTo(X(q1),Y(q2));c.ellipse(m,Y(q2),r-1,s,0,0,-Math.PI,true);c.closePath();c.fill();}
+      for(const [q,u,L,T,n] of o.o){
+        const g=X(q),r=Y(u+T),W=L*F.ex*e,H=T*F.eh*e;c.fillStyle=teinte(v,ENCRES[n],1);c.fillRect(g,r,W,H);
+        // Une arête un peu plus claire : le montant a une épaisseur.
+        c.fillStyle=teinte(v,ENCRES[n],1.5);if(H>W)c.fillRect(g,r,.6,H);else c.fillRect(g,r,W,.6);
+      }
+      if(o.b){const [q0,u0,q1,u1,E]=o.b;c.strokeStyle=noir;c.lineWidth=E*e;c.beginPath();c.moveTo(X(q0),Y(u0));c.lineTo(X(q1),Y(u1));c.stroke();}
+    }
     // --- De loin, l'épaisseur ne fait que quelques points : des bandes droites suffisent, et le jeu reste fluide -----------
     const bandeau=(c,encre,a,b,g,d)=>{if(d-g>.15&&b-a>.15){c.fillStyle=encre;c.fillRect(a,g,b-a,d-g);}};
     function deLoin(v,F,atlas,o){
       const {c}=v,[x,h,l,t]=o.r,z=F.A[1],p=o.d,w=z-p,X0=F.P(x,0)[0],X1=F.P(x+l,0)[0],b=F.H(h),q=F.H(h+t),a0=vu(X0,z,v.eye),a1=vu(X1,z,v.eye),y0=pied(q,z),y1=pied(b,z),g0=vu(X0,w,v.eye),g1=vu(X1,w,v.eye),f0=pied(q,w),f1=pied(b,w);
       if(p<0){
         // Un trou : ses côtés, son dessous de linteau, son appui, puis la fenêtre au fond.
-        bandeau(c,teinte(v,o.e,.66),a0-.3,a1+.3,y0-.3,y1+.3);if(f0>y0)bandeau(c,teinte(v,o.e,.4),a0,a1,y0,f0+.4);if(f1<y1&&h>.05)bandeau(c,teinte(v,o.e,1.02),a0,a1,f1-.4,y1);
+        // Derrière une vitrine ouverte, on laisse voir la pièce : seulement les deux côtés du trou.
+        if(o.o){if(!o.c){bandeau(c,teinte(v,o.e,.66),a0-.3,g0+.4,y0-.3,y1+.3);bandeau(c,teinte(v,o.e,.66),g1-.4,a1+.3,y0-.3,y1+.3);}}
+        else bandeau(c,teinte(v,o.e,.66),a0-.3,a1+.3,y0-.3,y1+.3);
+        if(f0>y0)bandeau(c,teinte(v,o.e,.4),a0,a1,y0,f0+.4);if(f1<y1&&h>.05)bandeau(c,teinte(v,o.e,1.02),a0,a1,f1-.4,y1);
       }else{
         if(g0>a0)bandeau(c,teinte(v,o.e,.62),a0,g0+.4,min(y0,f0)+abs(y0-f0)*.5,max(y1,f1)-abs(y1-f1)*.5);if(g1<a1)bandeau(c,teinte(v,o.e,.62),g1-.4,a1,min(y0,f0)+abs(y0-f0)*.5,max(y1,f1)-abs(y1-f1)*.5);
         if(f1<y1)bandeau(c,teinte(v,o.e,.4),min(a0,g0)+abs(a0-g0)*.5,max(a1,g1)-abs(a1-g1)*.5,f1-.4,y1);
       }
-      plaque(v,F,atlas,o.s,o.r,p);
+      if(o.o)vitrage(v,F,atlas,o);else plaque(v,F,atlas,o.s,o.r,p);
     }
 
     // --- Une boîte : son devant vient du dessin, ses côtés ont sa couleur ---------------------------------
@@ -104,7 +128,7 @@
     function creux(v,F,atlas,o,nom){
       const p=-o.d,[x,h,l,t]=o.r,a=max(x,F.x[0]),b=min(x+l,F.x[1]),c=max(h,F.h[0]),e=min(h+t,F.h[1]);if(b-a<.05||e-c<.05)return;
       const tour=o.c?o.c.map(([q,w])=>[borne(q,a,b),borne(w,c,e)]):[[a,c],[a,e],[b,e],[b,c]];
-      plaque(v,F,atlas,o.s,o.r,-p);
+      if(o.o)vitrage(v,F,atlas,o);else plaque(v,F,atlas,o.s,o.r,-p);
       for(let i=0;i<tour.length;i++){
         const [x0,h0]=tour[i],[x1,h1]=tour[(i+1)%tour.length],dx=x1-x0,dh=h1-h0,L=hypot(dx,dh);if(L<.004)continue;
         // Au ras du sol, il n'y a pas de seuil : c'est le pavé qui continue.

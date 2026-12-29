@@ -25,10 +25,10 @@
 
   // --- Les dessins ------------------------------------------------------------------------------------------------------------------
   const DOSSIER='assets/industrielle/',FACADES=['facades-1','facades-2','facades-3','facades-4','facades-5','facades-6'];
-  const DOUBLES=[...FACADES,'murs','tente','ruelle','etage','ville-1','ville-2','ville-loin','cotes','toits','tours'],SIMPLES=['salles','meubles','mobilier','trottoir','lapin','gens','roule','choses','grill','tables','convives','arbres'];
+  const DOUBLES=[...FACADES,'murs','tente','ruelle','etage','ville-1','ville-2','ville-loin','cotes','toits','tours'],SIMPLES=['salles','salles-ville','meubles-ville','meubles','mobilier','trottoir','lapin','gens','roule','choses','grill','tables','convives','arbres'];
   const NOMS=[...DOUBLES,...DOUBLES.map(n=>n+'-soir'),...SIMPLES,'sol','sol-soir'];
   const moteur=KoreaMetres({large:round(LONG*1080*.186/1.65),dossier:DOSSIER,planches,noms:NOMS,
-    encres:{salles:'#ffffff',grill:'#ffffff',tables:'#ffffff',choses:'#b4aec6',mobilier:'#565f8c',trottoir:'#565f8c',arbres:'#5a6494',roule:'#9a9cc4',meubles:'#a8928c',lapin:'#7a7496'},sous:{sol:[118,106,116]},abri:.24,neons:.55,mur:ZF,
+    encres:{salles:'#ffffff','salles-ville':'#ffffff','meubles-ville':'#ffffff',grill:'#ffffff',tables:'#ffffff',choses:'#b4aec6',mobilier:'#565f8c',trottoir:'#565f8c',arbres:'#5a6494',roule:'#9a9cc4',meubles:'#a8928c',lapin:'#7a7496'},sous:{sol:[118,106,116]},abri:.24,neons:.55,mur:ZF,
     lampe:{haut:4.2,mat:.5,tete:0,tetes:[-.42,.42],ampoule:3.46,verre:[.5,.168,.5,.045]},
     place:(o,x,X,y)=>KoreaTrottinette.ecarte('industrielle',x,y)});
   const {HORIZON,LIGNE,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,vu,images,image,feuillage,pret,ton,regard,loin,pose,pan,perle,trace,plat,face,barre,ombre,socle,ombrage,
@@ -55,7 +55,7 @@
   const arbresLoin=v=>PLANTES.forEach(o=>{if(o.z>ZF+6)foret.dessine(v,o);}),arbresPres=v=>PLANTES.forEach(o=>{if(o.z<ZF+6)plusTard(v,o.z,()=>foret.dessine(v,o));});
   // Un arbre a son carré de terre et l'ombre de ses feuilles.
   const terre=(v,i,l=1.1)=>{const o=ARBRES.filter(o=>o.z<ZF+6)[i];plat(v,M(o.x)-l/2,l,.02,o.z-.48,min(o.z+.48,o.z<ZF?ZF-.03:99),ton(v,[96,72,60]));ombrage(v,M(o.x+.3),max(1.6,o.z-1.4),o.rx+.9);};
-  const resources=()=>[...NOMS.map(image),feuillage(),KoreaPanneaux.image(),window.ResidentialRoad.velo(),...KoreaParc.resources()];
+  const resources=()=>[...NOMS.map(image),KoreaTrottinette.image(),feuillage(),KoreaPanneaux.image(),window.ResidentialRoad.velo(),...KoreaParc.resources()];
   const melange=(v,jour,soir,f=1)=>{const n=v.h.ombre;return 'rgb('+jour.map((c,i)=>round(borne((c+(soir[i]-c)*n)*f,0,255))).join()+')';};
   // marge : ce qui dépasse d'un lieu, en mètres. Un arbre loin derrière un mur se voit bien avant le mur : sans elle, il apparaîtrait d'un coup.
   const visible=(v,x,l,z=ZF,marge=0)=>!loin(v,vu(M(x)-marge,z,v.eye),vu(M(x+l)+marge,z,v.eye));
@@ -247,10 +247,14 @@
     }
   }
   // L'étage est en retrait derrière la terrasse, avec un parasol à droite, comme sur l'image de Nadia.
+  // La pièce vitrée de la terrasse : on la voit d'en bas, donc son plafond, ses lampes et le haut de ses étagères. Mesures en mètres, depuis son coin.
+  const BAIE={salle:'bar-v',part:.18,vue:[.1,.06,4.22,2.3],de:.05,a:4.35,bas:0,haut:2.45,p:2.8,cote:[150,92,50],plafond:[108,68,44],quoi:[...[.75,2.2,3.65].map(x=>['l-cafe',x,1]),['v-cafe',1.4,1],['v-cafe',3.3,1.2]]};
   function etage(v,o){
     const h=4.62,z=ZF+2.7,m=mesures.baie,L=m?.[0]||4.4,H=m?.[1]||2.7;
     for(const [x,cote] of [[.12,-1],[.12+L,1]]){const pres=[M(o.x+x),z],loin=[M(o.x+x),z+3];deBiais(v,'murs','brique',...(cote<0?[loin,pres]:[pres,loin]),h,H-.1,{x:[0,3],y:[4.4-(H-.1),4.4],ombre:.24,nu:true});}
-    pose(v,'etage','baie',M(o.x+.12),h,z,L);eclaire(v,M(o.x+.12+L/2),h+1.3,z,2.6,'#ffb868',.28*v.neon);
+    quartier.chambre(v,{z},Object.assign(BAIE.ici??={},{X:M(o.x+.12),bas:h}),BAIE);pose(v,'etage','baie',M(o.x+.12),h,z,L);
+    for(let i=0;i<5;i++){const e=k(z)*METRE;vitre(v,vu(M(o.x+.24+i*.86),z,v.eye),pied(h+2.35,z),.74*e,2.27*e,.6*(1-v.h.ombre));}
+    eclaire(v,M(o.x+.12+L/2),h+1.3,z,2.6,'#ffb868',.28*v.neon);
     const p=mesures.parasol,gens=v.monde&&!v.fermee&&KoreaStreetLife.present('ind-terrasse',sec(v.l));
     const petite=x=>{face(v,M(x-.4),h+.7,.8,.05,ZF+1.15,ton(v,[150,92,56]));for(const u of [-.3,.26])face(v,M(x+u),h,.05,.7,ZF+1.15,ton(v,[96,58,40]));};
     if(p)pose(v,'etage','parasol',M(o.x+6)-p[0]/2,h,ZF+1.5,p[0]);
@@ -427,7 +431,8 @@
     o=lieu.fin;
     if(visible(v,o.x-9,o.l+9,ZF,7)){
       const m=mesures.portail,L=m?m[0]:9.1;
-      for(const d of [2,1])deFace(v,'murs','portail',M(o.x-d*L*.28+.03),0,ZF,L*.28,{t:3.1,part:[.72,1]});deFace(v,'murs','portail',M(o.x),0,ZF,L,{t:3.1});
+      // À gauche, le mur continue : ces deux coupes tombent là où les briques se suivent.
+      for(const d of [3,2,1])deFace(v,'murs','portail',M(o.x-d*L*.245),0,ZF,L*.245+.01,{t:3.1,part:[.7467,.9917]});deFace(v,'murs','portail',M(o.x),0,ZF,L,{t:3.1});
       socle(v,M(o.x-18),27,ZF,.42,.8);ecran(v,o.x+4.2);
       terre(v,3);
     }
@@ -644,5 +649,5 @@
   ];
   Object.assign(window.HongdaeStreets.scenes,{industrielle});
   window.HongdaeStreets.routes.push(...routes);
-  window.KoreaIndustrielle={LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
+  window.KoreaIndustrielle={LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,BAIE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
 })();
