@@ -590,7 +590,7 @@
     const tables=ici(pig.x+3.8,440)+.8*ici(tente.x+3.6,380);
     lit('resto',tables*.55*(1-l.late*.9)*(1-l.wet*.5),{pan:pan(x<R.monde(tente.x+7)?tente.x+3.6:pig.x+3.8),filtre:'lowpass',hz:3000});
     lit('clim',ici(seven.x+5.4,230)*.42,{pan:pan(seven.x+5.4)});
-    const nid=Math.floor(time/6.3),arbres=[lapin.x+1,fin.x+1.3,R.lieu.entree.x+5.3,R.lieu.jardin.x+2];
+    const nid=Math.floor(time/6.3),arbres=R.ARBRES.filter(o=>o.z<R.ZF+4).map(o=>o.x);
     if(nid!==dernierNid){
       dernierNid=nid;const u=arbres[nid%4],v=(l.day+.7*l.morning)*(1-l.wet)*ici(u,820);
       if(v>.12&&Math.random()<.6)for(let i=0;i<2;i++)joue('moineau',{x:R.monde(u),vol:.55*v,delai:i*(.17+Math.random()*.1)});

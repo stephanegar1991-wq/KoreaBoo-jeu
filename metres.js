@@ -116,14 +116,14 @@
   // [X0, X1] : le pied du mur, de z0 à z1 ; il peut être oblique. entre : la partie de l'image où il peut se voir. Vu par derrière, il n'existe pas.
   // face : 1 si le mur regarde vers la droite, -1 vers la gauche. h : le pied du mur, ou [h0, h1] quand il suit une pente.
   // net : le contour est coupé au trait près. Un petit objet posé sur le mur s'en passe, et le jeu va plus vite.
-  function pan(v,atlas,nom,[X0,X1],h,z0,z1,t,{part=[0,1],face=1,entre=[-1e9,1e9],ombre=.2,rang=[0,1],net=true}={}){
+  function pan(v,atlas,nom,[X0,X1],h,z0,z1,t,{part=[0,1],face=1,entre=[-1e9,1e9],ombre=.2,rang=[0,1],net=true,fin=1.4}={}){
     const box=typeof nom==='string'?planches[atlas]?.[nom]:nom;if(!box)return;
     const p0=monde(X0)-v.eye,p1=monde(X1)-v.eye,a=v.eye+k(z0)*p0,b=v.eye+k(z1)*p1;if((b-a)*face<.5)return;
     const g=max(min(a,b),v.gauche,entre[0]),d=min(max(a,b),v.droite,entre[1]);if(d<=g)return;
     const [x,y,w,q]=box,img=v.planche(atlas),{c}=v,dz=z1-z0,dp=p1-p0,ou=X=>borne((RECUL*p0-(X-v.eye)*(RECUL+z0))/((X-v.eye)*dz-RECUL*dp)),sy=y+q*rang[0],sq=q*(rang[1]-rang[0]),U=part[1]-part[0];
     const [h0,h1]=h.length?h:[h,h],bord=s=>{const z=z0+dz*s,p=h0+(h1-h0)*s;return [pied(p+t,z),pied(p,z)];};
     // Des colonnes aussi larges que possible, tant que le haut et le bas restent justes au tiers de pixel.
-    const contour=()=>{c.beginPath();c.moveTo(a,pied(h0+t,z0));c.lineTo(b,pied(h1+t,z1));c.lineTo(b,pied(h1,z1));c.lineTo(a,pied(h0,z0));c.closePath();},ecart=abs(pied(h1+t,z1)-pied(h0+t,z0)-pied(h1,z1)+pied(h0,z0))/abs(b-a),n=max(1,Math.ceil((d-g)/borne(1.4/(ecart+.001),1.6,14))),pas=(d-g)/n;
+    const contour=()=>{c.beginPath();c.moveTo(a,pied(h0+t,z0));c.lineTo(b,pied(h1+t,z1));c.lineTo(b,pied(h1,z1));c.lineTo(a,pied(h0,z0));c.closePath();},ecart=abs(pied(h1+t,z1)-pied(h0+t,z0)-pied(h1,z1)+pied(h0,z0))/abs(b-a),n=max(1,Math.ceil((d-g)/borne(fin/(ecart+.001),1.6,14))),pas=(d-g)/n;
     // Le contour est coupé net, et chaque colonne suit la pente du mur : ni marches d'escalier au bord, ni câble en dents de scie.
     if(net){c.save();contour();c.clip();}
     let s0=ou(g),b0=bord(s0);
@@ -241,9 +241,10 @@
     if(haut>=bas)return HongdaeWeather.halo(c,x,y,r,bas,couleur,f);
     for(const [de,t] of [[y-haut,haut],[y,bas]]){c.save();c.beginPath();c.rect(x-r,de,2*r,t);c.clip();HongdaeWeather.halo(c,x,y,r,t,couleur,f);c.restore();}
   }
-  function lampadaire(v,X,z,h=0,miroir=false){
+  function lampadaire(v,X,z,h=0,miroir=false,auSol=true){
     const box=planches.mobilier?.eteint;if(!box)return;
-    ombre(v,X,z,.26,.34,h);
+    // auSol : faux pour une lampe d'une rue plus haute que les yeux. On n'en voit pas le sol, ni son ombre, ni sa flaque de lumière.
+    if(auSol)ombre(v,X,z,.26,.34,h);
     // C'est le mât qui est planté à X.
     const {haut,mat,ampoule}=lampe,l=haut*box[2]/box[3],g=X-l*(miroir?1-mat:mat);
     pose(v,'mobilier','eteint',g,h,z,l,{t:haut,miroir});
@@ -251,7 +252,7 @@
       v.c.save();v.c.globalAlpha*=v.lueur;pose(v,'mobilier','allume',g,h,z,l,{t:haut,miroir});v.c.restore();
       const tete=X+(miroir?-1:1)*TETE;
       eclaire(v,tete,h+ampoule,z,1.5,'#ffd2a0',.62*v.lueur);for(const d of lampe.tetes||[TETE])eclaire(v,X+(miroir?-1:1)*d,h+ampoule,z,.5,'#fff1d2',.8*v.lueur);
-      nappe(v,tete,z-.7,3.3,'#ffc48a',.72*v.lueur,h);
+      if(auSol)nappe(v,tete,z-.7,3.3,'#ffc48a',.72*v.lueur,h);
     }
   }
   const TETE=lampe.tete;
@@ -343,6 +344,21 @@
     ombre(v,X,z,.3,.26,h);v.c.save();v.c.translate(0,pied(h,z));
     KoreaStreetLife.stand(v.c,qui,x,0,taille*e,dir,v.t,{alpha:.3*v.l.night+.08*v.l.over,color:'#2a305c'});v.c.restore();return true;
   };
+  // Quelqu'un qui bouge à peine garde son dessin un court instant ; il reste pourtant à sa place exacte à chaque image, et le jeu reste fluide.
+  // cle : qui. (x, y) : ses pieds. T : sa taille. dessine(g) le peint comme s'il peignait la rue. sous : ce qu'il faut garder sous ses pieds, en part de sa taille.
+  const gardes=new Map();
+  // rythme : combien de dessins par seconde. Pas plus de trois personnes refont le leur dans la même image, sauf celle qui attend depuis trop longtemps.
+  function repose(v,cle,x,y,T,dessine,{large=1.5,haut=1.5,sous=.12,decale=0,fin=1,rythme=25}={}){
+    const {c}=v,s=c.getTransform().a*fin,L=T*large,A=T*haut,B=T*sous,w=Math.ceil(L*s),h=Math.ceil((A+B)*s);let q=gardes.get(cle);if(!q)gardes.set(cle,q={c:document.createElement('canvas').getContext('2d'),n:-1,jour:''});
+    const n=calme.matches?0:floor(v.t*rythme+decale),jour=round(v.h.ombre*28)+' '+round(v.l.damp*20),g=q.c;
+    const autre=q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h;
+    if(autre||q.n!==n&&((v.refaits||0)<3||abs(n-q.n)>2)){
+      v.refaits=(v.refaits||0)+1;
+      if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
+      g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(s,0,0,s,(L/2-x)*s,(A-y)*s);q.n=n;q.jour=jour;dessine(g);
+    }
+    c.drawImage(g.canvas,x-L/2,y-A,w/s,h/s);
+  }
   // Les lampes proches éclairent aussi les passants et Hana.
   function lumieres(v,liste,allume=v.lueur){const f=.35*v.l.over+allume;if(f>.02)for(const [X,encre,force,rayon] of liste)HongdaeDistrict.registerLight(monde(X),encre,force*f,rayon);}
   // Le soleil passe entre les feuilles : de larges rayons doux, et leur tache au sol.
@@ -378,6 +394,6 @@
   }
   return {HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,images,image,feuillage,pret,toile,encres,ajoute,moment,allumage,vent,ton,
     regard,loin,pose,flanc,pan,bande,trace,plat,face,barre,ombre,socle,ombrage,arbre,plantes,cypres,garde,perle,eclaire,nappe,lampadaire,TETE,seoul,brume,verdure,sol,mouille,petalesAuSol,petales,
-    tour,passant,derriere,debout,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
+    tour,passant,derriere,debout,repose,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
   };
 })();

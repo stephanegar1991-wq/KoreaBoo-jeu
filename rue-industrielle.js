@@ -25,18 +25,36 @@
 
   // --- Les dessins ------------------------------------------------------------------------------------------------------------------
   const DOSSIER='assets/industrielle/',FACADES=['facades-1','facades-2','facades-3','facades-4','facades-5','facades-6'];
-  const DOUBLES=[...FACADES,'murs','tente','ruelle','etage','colline','immeubles','tours'],SIMPLES=['salles','meubles','mobilier','trottoir','lapin','gens','roule','choses','grill','tables','convives'];
+  const DOUBLES=[...FACADES,'murs','tente','ruelle','etage','ville-1','ville-2','ville-loin','cotes','toits','tours'],SIMPLES=['salles','meubles','mobilier','trottoir','lapin','gens','roule','choses','grill','tables','convives','arbres'];
   const NOMS=[...DOUBLES,...DOUBLES.map(n=>n+'-soir'),...SIMPLES,'sol','sol-soir'];
   const moteur=KoreaMetres({large:round(LONG*1080*.186/1.65),dossier:DOSSIER,planches,noms:NOMS,
-    encres:{salles:'#ffffff',grill:'#ffffff',tables:'#ffffff',choses:'#b4aec6',mobilier:'#565f8c',trottoir:'#565f8c',roule:'#9a9cc4',meubles:'#a8928c',lapin:'#7a7496'},sous:{sol:[118,106,116]},abri:.24,neons:.55,mur:ZF,
+    encres:{salles:'#ffffff',grill:'#ffffff',tables:'#ffffff',choses:'#b4aec6',mobilier:'#565f8c',trottoir:'#565f8c',arbres:'#5a6494',roule:'#9a9cc4',meubles:'#a8928c',lapin:'#7a7496'},sous:{sol:[118,106,116]},abri:.24,neons:.55,mur:ZF,
     lampe:{haut:4.2,mat:.5,tete:0,tetes:[-.42,.42],ampoule:3.46,verre:[.5,.168,.5,.045]},
     place:(o,x,X,y)=>KoreaTrottinette.ecarte('industrielle',x,y)});
-  const {HORIZON,LIGNE,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,vu,images,image,feuillage,pret,ton,regard,loin,pose,pan,perle,trace,plat,face,barre,ombre,socle,ombrage,arbre,
-    eclaire,nappe,lampadaire,seoul,brume,sol,mouille,passant,derriere,lumieres,soleil,premierPlan}=moteur;
+  const {HORIZON,LIGNE,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,vu,images,image,feuillage,pret,ton,regard,loin,pose,pan,perle,trace,plat,face,barre,ombre,socle,ombrage,
+    eclaire,nappe,lampadaire,seoul,brume,sol,mouille,passant,derriere,lumieres,soleil,premierPlan,repose}=moteur;
   // Tout ce qui est accroché aux murs est en relief : relief.js, mesuré dans Tests/relief-rue-industrielle.cjs.
-  const {cadre,mur:enRelief}=KoreaRelief(moteur,window.IndustriellePlanches?.reliefs||{},window.IndustriellePlanches?.boites||{});
+  const relief=KoreaRelief(moteur,window.IndustriellePlanches?.reliefs||{},window.IndustriellePlanches?.boites||{}),{cadre,mur:enRelief}=relief;
   // Le moteur compte depuis le milieu du lieu, le plan depuis le bout gauche.
   const M=x=>x-DEMI,monde=x=>MILIEU+M(x)*METRE;
+  // Les arbres de la rue. x, z : le pied. haut : la hauteur. bas : où commencent les feuilles. rx, rz : le rayon de la cime.
+  // Ceux du fond poussent derrière les maisons, plus loin que leurs murs. Les autres restent entre les murs de leur cour : aucune feuille ne traverse rien.
+  const ARBRES=[];
+  {const loin=(ou,x,z,haut,rx,plus)=>ARBRES.push({tronc:'tronc1',x:lieu[ou].x+x,z:ZF+z,haut:min(8.9,haut+.9),bas:4.75,rx,rz:min(rx,z-6.6,1.9),n:19,taille:1.3,cache:[ZF+3,2.8],devant:ZF+6.65,graine:ARBRES.length+3,...plus}),
+    ginkgo={tronc:'tronc2',pointe:.85,n:20,taille:1.15},pres=(ou,x,z,plus)=>ARBRES.push({x:lieu[ou].x+x,z:ZF+z,n:20,graine:ARBRES.length+3,...plus});
+    const mural={cache:[ZF+5,4.7]};loin('lapin',1.2,8.8,7.6,2,mural);loin('lapin',5,9,8.3,2.1,{...mural,miroir:true});loin('lapin',8.8,9.2,8.6,1.5,{...ginkgo,...mural});loin('cour',1.1,8.7,6.8,1.7,{tronc:'tronc3'});loin('jardin',3.1,8.7,6.8,1.8,{miroir:true});
+    loin('tente',1.1,8.9,8,1.4,ginkgo);loin('pig',6.7,9,8.6,2.1,{devant:ZF+7.7,cache:[ZF+6,4.4]});loin('entree',2.6,8.7,8.2,1.5,ginkgo);loin('entree',9.2,8.7,7,1.9);loin('fin',-2.8,8.7,8.4,1.5,ginkgo);loin('fin',6.2,8.8,7,1.9,{miroir:true});
+    // Le jardin et la place du lapin : entre deux murs, devant le mur du fond.
+    pres('jardin',2,1.55,{tronc:'tronc1',haut:5.3,bas:2.2,rx:1.45,rz:1.3,gauche:lieu.jardin.x+.4,droite:lieu.jardin.x+3.6,devant:ZF+.15,mur:[ZF+3,3.2]});
+    pres('lapin',1.35,3.7,{tronc:'tronc3',haut:4.3,bas:2.2,rx:1.15,rz:1.05,n:18,gauche:lieu.lapin.x+.3,droite:lieu.lapin.x+2.75,mur:[ZF+5,4.8]});
+    // Aux deux bouts, contre le mur : la lampe et le panneau restent devant l'arbre.
+    pres('entree',5.5,-.42,{tronc:'tronc1',haut:5.6,bas:2.35,rx:1.55,rz:1.3,devant:ZF-.56,mur:[ZF,3.35],miroir:true});
+    pres('fin',2,-.42,{tronc:'tronc3',haut:5.1,bas:2.35,rx:1.5,rz:1.3,droite:lieu.fin.x+4,devant:ZF-.56,mur:[ZF,3.45]});}
+  const foret=KoreaArbres(moteur,planches,mesures),PLANTES=ARBRES.map(({x,gauche=-1e9,droite=1e9,...o})=>foret.plante({...o,X:M(x),gauche:M(gauche),droite:M(droite)}));
+  // Ceux du fond d'abord ; ceux des cours attendent leur tour, du plus loin au plus proche.
+  const arbresLoin=v=>PLANTES.forEach(o=>{if(o.z>ZF+6)foret.dessine(v,o);}),arbresPres=v=>PLANTES.forEach(o=>{if(o.z<ZF+6)plusTard(v,o.z,()=>foret.dessine(v,o));});
+  // Un arbre a son carré de terre et l'ombre de ses feuilles.
+  const terre=(v,i,l=1.1)=>{const o=ARBRES.filter(o=>o.z<ZF+6)[i];plat(v,M(o.x)-l/2,l,.02,o.z-.48,min(o.z+.48,o.z<ZF?ZF-.03:99),ton(v,[96,72,60]));ombrage(v,M(o.x+.3),max(1.6,o.z-1.4),o.rx+.9);};
   const resources=()=>[...NOMS.map(image),feuillage(),KoreaPanneaux.image(),window.ResidentialRoad.velo(),...KoreaParc.resources()];
   const melange=(v,jour,soir,f=1)=>{const n=v.h.ombre;return 'rgb('+jour.map((c,i)=>round(borne((c+(soir[i]-c)*n)*f,0,255))).join()+')';};
   // marge : ce qui dépasse d'un lieu, en mètres. Un arbre loin derrière un mur se voit bien avant le mur : sans elle, il apparaîtrait d'un coup.
@@ -115,7 +133,7 @@
   function bar(v,o){
     if(v.fermee||!v.monde)return;
     for(const [qui,x,z,sens,taille] of [['denim',3.25,2.3,1,1.75],['lilac',3.85,2.5,-1,1.65],['coal',5.35,1.7,-1,1.78]])if(qui==='coal'||KoreaStreetLife.present('ind-public',soir(v.l))){
-      const e=k(ZF+z)*METRE;ombre(v,M(o.x+x),ZF+z,.3,.3);KoreaStreetLife.stand(v.c,qui,vu(M(o.x+x),ZF+z,v.eye),pied(0,ZF+z),taille*e,sens,v.t,{alpha:.62,color:'#2c1a34'});}
+      const e=k(ZF+z)*METRE;ombre(v,M(o.x+x),ZF+z,.3,.3);const X=vu(M(o.x+x),ZF+z,v.eye),y=pied(0,ZF+z);if(!loin(v,X-60,X+60))repose(v,'bar-'+qui,X,y,taille*e,c=>KoreaStreetLife.stand(c,qui,X,y,taille*e,sens,v.t,{alpha:.62,color:'#2c1a34'}),{haut:1.1,decale:x,fin:1.25,rythme:12});}
   }
   // Le reflet de la rue sur une vitre : deux bandes claires penchées, qui glissent un peu quand on passe devant.
   function vitre(v,x,y,w,h,jour){
@@ -243,6 +261,8 @@
   // --- Entre les bâtiments ------------------------------------------------------------------------------------------------------------------
   const PAVE=[134,120,118];
   const mur=(v,o,id,h,t,{part,x=o.x,l=o.l,r=o.r,nu}={})=>deFace(v,'murs',id,M(x),h,ZF+r,l,{t,part,nu});
+  // La pierre qui couvre le haut d'un mur.
+  const chaperon=(v,x,h,l,z)=>{for(let u=0;u<l-.01;u+=6){const q=min(6,l-u);pose(v,'ruelle','peint',M(x+u),h,z,q+.01,{t:.17,part:[.02,.02+q/6.5],rang:[0,.026]});}};
   // plusTard : dessiné après les côtés des bâtiments, du plus loin au plus proche.
   const plusTard=(v,z,peint)=>v.cours.push([z,peint]);
   const range=(v,id,x,z,...reste)=>plusTard(v,z,()=>objet(v,id,x,z,...reste));
@@ -260,13 +280,10 @@
   // La place du lapin, un peu en retrait, comme sur l'image de Nadia : la grande fresque en hauteur, le lapin doré à taille humaine devant elle, les arbres derrière le mur.
   function placeLapin(v){
     const o=lieu.lapin;if(!visible(v,o.x,o.l,ZF,9))return;
-    arbre(v,'rond0',M(o.x+1.5),0,ZF+8,7.6);arbre(v,'rond1',M(o.x+5.4),0,ZF+8.6,8.2,{miroir:true});arbre(v,'ginkgo1',M(o.x+8.6),0,ZF+9,8.4);
-    face(v,M(o.x),0,o.l,4.72,ZF+o.r,ton(v,[104,92,88]));face(v,M(o.x),1.24,o.l,.09,ZF+o.r-.03,ton(v,[140,126,120]));pose(v,'murs','fille',M(o.x),1.3,ZF+o.r,o.l,{t:3.26});face(v,M(o.x),4.56,o.l,.16,ZF+o.r-.02,ton(v,[84,76,76]));
+    face(v,M(o.x),0,o.l,4.72,ZF+o.r,ton(v,[104,92,88]));for(const i of [1,0])pose(v,'ruelle','peint',M(o.x),i*.62,ZF+o.r,o.l,{t:.63,part:[i*.04,.96+i*.04],rang:[.905,.985],miroir:!i});face(v,M(o.x),0,o.l,1.25,ZF+o.r,'#262a44',.42);face(v,M(o.x),1.24,o.l,.09,ZF+o.r-.03,ton(v,[140,126,120]));pose(v,'murs','fille',M(o.x),1.3,ZF+o.r,o.l,{t:3.26});chaperon(v,o.x,4.58,o.l,ZF+o.r-.02);
     socle(v,M(o.x),o.l,ZF+o.r,.5,.8);
     for(const x of [1.6,3.8,6])eclaire(v,M(o.x+x),2.9,ZF+o.r,2.1,'#ffd0a4',.3*v.neon);
-    // L'arbre de la place a son carré de terre et sa bordure.
-    for(const [x,id,t,m] of [[.5,'rond1',4,false]]){const z=ZF+3.4;plat(v,M(o.x+x-.55),1.1,.02,z-.5,z+.5,ton(v,[96,72,60]));plusTard(v,z,()=>arbre(v,id,M(o.x+x),0,z,t,{miroir:m,force:1.15}));}
-    ombrage(v,M(o.x+.9),ZF+1.6,2.2);
+    terre(v,1);
     const box=mesures.lapin;if(box){const z=ZF+2.3,l=1.5;ombre(v,M(o.x+3.8),z-.18,l*.56,.42);pose(v,'lapin','lapin',M(o.x+3.8)-l/2,0,z,l);
       eclaire(v,M(o.x+3.8),1.2,z,1.2,'#ffcf86',.3*v.neon);nappe(v,M(o.x+3.8),z-.6,2.4,'#ffd79a',.4*v.neon);
       if(v.l.strength>.2&&!calme.matches)eclaire(v,M(o.x+3.64),1.62,z,.34,'#fff3cf',.4*v.l.strength*(.5+.5*sin(v.t*.9)));}
@@ -275,69 +292,101 @@
   }
   function courette(v){
     const o=lieu.cour;if(!visible(v,o.x,o.l,ZF,7))return;
-    arbre(v,'rond1',M(o.x+1.1),0,ZF+4.4,6);mur(v,o,'carreaux',0,3.1,{part:[.385,.908]});socle(v,M(o.x),o.l,ZF+o.r,.5,.7);
+    mur(v,o,'carreaux',0,3.1,{part:[.385,.908]});socle(v,M(o.x),o.l,ZF+o.r,.5,.7);
     range(v,'palette',o.x+1.15,ZF+2.6,1.2,{atlas:'trottoir'});range(v,'casiers',o.x+1.7,ZF+1.7,.52,{atlas:'trottoir'});
   }
-  // La ruelle en escalier de l'image de Nadia. Elle s'ouvre large sur la rue, puis se resserre et monte entre les vieilles maisons.
-  // La fresque se voit donc de face en passant, et l'on devine tout l'escalier derrière. z : depuis les façades. n marches de h sur g.
-  const ESCALIER={z:1.4,n:36,h:.18,g:.32,bout:15.2,gauche:[[0,0],[6.5,1.95],[9.8,2.15],[12.92,2.3]],droite:[[0,5.2],[6.5,4.6],[9.8,4.3],[12.92,4.1]]};
+  // La ruelle en escalier de l'image de Nadia. Elle s'ouvre large sur la rue, puis se resserre et monte entre deux maisons.
+  // Dix-huit marches, et l'on arrive dans une autre ruelle, juste au-dessus des yeux : ses immeubles y posent leur pied (ville-relief.js).
+  // La fresque se voit donc de face en passant, et l'on devine tout l'escalier derrière. z : depuis les façades. h : la hauteur d'une marche.
+  // volees : [première marche, nombre, profondeur d'une marche]. Entre les deux, un palier devant la porte de l'atelier. gauche, droite : le pied des murs, [z, x].
+  const ESCALIER={h:.18,volees:[[1.4,7,.28],[4.5,11,.3]],bout:9.3,gauche:[[0,0],[6.5,1.95],[9.3,2.1]],droite:[[0,5.2],[6.5,4.6],[9.3,4.42]]};
+  // NEZ : où commence chaque marche. niveau : la hauteur du sol à la distance z.
+  const NEZ=ESCALIER.volees.flatMap(([z,n,g])=>Array.from({length:n},(_,i)=>z+i*g)),niveau=z=>ESCALIER.h*NEZ.filter(m=>m<=z+1e-6).length;
+  // Le limon : la bordure de pierre qui monte le long des deux murs, dix centimètres au-dessus des marches. Elle suit chaque mur, avec son angle, et le palier.
+  const LIMON=[[1.28,.2],[3.08,1.36],[4.2,1.36],[6.5,2.74],[7.5,3.34],[9.3,3.34]],Q=.1,HAUT=niveau(ESCALIER.bout);
   // [côté, de z, à z, dessin, pied du mur, hauteur, morceau du dessin, ombre]
-  const MURS=[[-1,9.8,12.92,'m2',4.55,5.2,[0,.62],.34],[1,9.8,12.92,'m4',4.55,5.2,[0,.62],.34],[-1,6.5,9.8,'m1',2.7,5,[0,.68],.2],[1,6.5,9.8,'m3',2.7,5,[0,.68],.2],[-1,0,6.5,'peint',0,7.3,[0,1],.04],[1,0,6.5,'face',0,6.4,[0,1],.06]];
+  const MURS=[[-1,6.5,9.3,'m1',2.4,5,[0,.57],.2],[1,6.5,9.3,'m3',2.4,5,[0,.57],.2],[-1,0,6.5,'peint',0,7.3,[0,1],.04],[1,0,6.5,'face',0,6.4,[0,1],.06]];
   const rive=(cote,z)=>{const l=cote<0?ESCALIER.gauche:ESCALIER.droite;let i=0;while(i<l.length-2&&z>l[i+1][0])i++;const [a,x]=l[i],[b,y]=l[i+1];return x+(y-x)*borne((z-a)/(b-a));};
-  // Ceux qui montent : ils étaient déjà dans l'escalier quand on arrive, puis tournent en haut. Un pied reste posé pendant que l'autre jambe pousse.
-  const MONTENT=[['monte1',14,2.85],['monte2',7,3.5]],PAS=.68;
+  // Le perron de la porte de l'atelier : deux petites marches posées sur le palier. [débord depuis le mur, de z, à z, hauteur du bas]
+  const PERRON=[[.8,3.13,4.4,1.26],[.45,3.17,4.34,1.44]];
+  // Ceux qui montent : ils étaient déjà dans l'escalier quand on arrive. En haut, ils traversent la ruelle et entrent dans la maison d'en face.
+  // Dans l'escalier, un pied reste posé pendant que l'autre jambe pousse.
+  // APPUIS : où se pose chaque pas, [z, hauteur]. Sur le palier, on fait deux pas de plus.
+  const APPUIS=[[1.15,0],...NEZ.flatMap((z,i)=>i===6?[[3.25,1.26],[3.74,1.26],[4.22,1.26]]:[[z+.15,(i+1)*ESCALIER.h]])];
+  const MONTENT=[['monte1',9,2.7],['monte2',3,3.3]],PAS=.68;
+  // Hongdae derrière la rue. La maison à pignon fait face à l'escalier : c'est là que vont ceux qui montent.
+  const AXE=M(lieu.escalier.x+3.28),quartier=KoreaVille(moteur,relief,{boites:planches,mesures,ZF,H:HAUT,axe:AXE,maisons:LIEUX.filter(o=>o.H).map(o=>[M(o.x),M(o.x+o.l),o.H]).sort((a,b)=>a[0]-b[0])}),RANGS=quartier.RANGS;
   let montee=null;
-  function monteurs(v,o,palier){
-    if(!montee)return;const e=ESCALIER,s0=(v.t-montee.t)/PAS;
+  function monteurs(v,o){
+    if(!montee)return;const s0=(v.t-montee.t)/PAS,n=APPUIS.length;
     for(const [id,de,x] of MONTENT){
-      const s=s0+de,i=floor(s),u=s-i,haut=i>=e.n;if(haut!==palier)continue;
-      if(!haut){personne(v,id+'-'+(1+i%2),o.x+x+(3.1-x)*.5*i/e.n,ZF+e.z+(i-.45)*e.g,{h:i*e.h,atlas:'convives',assis:true,etire:1+.1*ease(u)});continue;}
-      const d=(s-e.n)*PAS*.95;if(d>6)continue;personne(v,id+'-'+(1+i%2),o.x+3.1+max(0,d-1.1),ZF+e.z+e.n*e.g+.2+min(1.1,d)*.9,{h:e.n*e.h,atlas:'convives',assis:true});
+      const s=s0+de,i=floor(s);if(i>=n)continue;const [z,h]=APPUIS[i];personne(v,id+'-'+(1+i%2),o.x+x+(3.28-x)*i/n,ZF+z,{h,atlas:'convives',assis:true,etire:1+.1*ease(s-i)});
     }
+  }
+  // Une fois en haut : [distance, dessin], pour les ranger avec les passants de la ruelle.
+  function arrives(v){
+    if(!montee||v.t<montee.t)return [];const s0=(v.t-montee.t)/PAS,n=APPUIS.length,z0=ZF+NEZ.at(-1)+.15,z1=quartier.RUE.facades-.05,o=lieu.escalier;
+    return MONTENT.map(([id,de])=>[z0+(s0+de-n)*.62,id,floor(s0+de)]).filter(([z])=>z>=z0&&z<z1).map(([z,id,i])=>[z,()=>{const {c}=v;c.save();c.globalAlpha*=borne((z1-z)/.6);personne(v,id+'-'+(1+i%2),o.x+3.28,z,{h:HAUT,atlas:'convives',assis:true});c.restore();}]);
   }
   function ruelle(v){
     const o=lieu.escalier,e=ESCALIER;if(!visible(v,o.x,o.l,ZF,1)){montee=null;return;}
     if(!montee||v.t-montee.vu>1||v.t<montee.t)montee=KoreaStreetLife.present('ind-monte',ouvert(v.l))?{t:v.t,vu:v.t}:null;if(montee)montee.vu=v.t;
-    const X=M(o.x),fin=ZF+e.z+e.n*e.g,H=e.n*e.h,entre=[vu(X,ZF,v.eye)-1,vu(X+o.l,ZF,v.eye)+1];
-    pose(v,'ruelle','bout',X+.7,H,ZF+e.bout,5,{t:4.38,rang:[.124,1]});if(v.neon>.02)eclaire(v,X+3.1,H+2.4,ZF+e.bout-.1,1.7,'#ffb860',.4*v.neon);
-    monteurs(v,o,true);
-    const {c}=v;c.save();c.beginPath();c.rect(entre[0],-900,entre[1]-entre[0],2600);c.clip();
-    for(const [cote,z0,z1,nom,h,t,part,ombre] of MURS){
-      const a=rive(cote,z0),b=rive(cote,z1),L=mesures[nom]?.[0]||5;
+    const X=M(o.x),H=HAUT,entre=[vu(X,ZF,v.eye)-1,vu(X+o.l,ZF,v.eye)+1];
+    const {c}=v,coupe=()=>{c.save();c.beginPath();c.rect(entre[0],-900,entre[1]-entre[0],2600);c.clip();};
+    const paroi=([cote,z0,z1,nom,h,t,part,ombre],quoi)=>{const pres=[X+rive(cote,z0),ZF+z0],loin=[X+rive(cote,z1),ZF+z1],L=mesures[nom]?.[0]||5;deBiais(v,'ruelle',nom,...(cote<0?[pres,loin]:[loin,pres]),h,t,{x:part.map(u=>u*L),ombre,entre,quoi});};
+    // Un tuyau dépasse du mur : il passe devant les marches qui sont plus loin que lui.
+    const tuyau=nom=>{coupe();paroi(MURS.find(m=>m[3]===nom),q=>q.v);c.restore();};
+    coupe();
+    for(const mur of MURS){
+      const [cote,z0,,nom,h,t]=mur,a=rive(cote,z0);
       // La face de la maison du dessus, derrière le mur le plus proche.
-      if(z0){const l=cote<0?a+.4:o.l+.4-a,x=cote<0?X-.4:X+a;deFace(v,'ruelle',nom,x,h+t*.4,ZF+z0,l,{t:t*.6,part:cote<0?[.62-l/5,.62]:[.02,.02+l/5],bas:mesures[nom][1]*.4});face(v,x-.05,h+t-.05,l+.1,.16,ZF+z0-.02,ton(v,[128,110,106]));face(v,x,h+t*.4,l,t*.6,ZF+z0,'#1c2340',.24);}
-      const pres=[X+a,ZF+z0],loin=[X+b,ZF+z1];deBiais(v,'ruelle',nom,...(cote<0?[pres,loin]:[loin,pres]),h,t,{x:part.map(u=>u*L),ombre,entre});
+      if(z0){const l=cote<0?a+.4:o.l+.4-a,x=cote<0?X-.4:X+a;deFace(v,'ruelle',nom,x,h+t*.4,ZF+z0,l,{t:t*.6,part:cote<0?[.62-l/5,.62]:[.02,.02+l/5],bas:mesures[nom][1]*.4});pose(v,'ruelle',cote<0?'peint':'face',x-.05,h+t-.05,ZF+z0-.02,l+.1,{t:.17,part:[.1,.1+(l+.1)/6.5],rang:[0,.026]});face(v,x,h+t*.4,l,t*.6,ZF+z0,'#1c2340',.24);}
+      paroi(mur);
     }
     c.restore();
-    for(let i=e.n-1;i>=0;i--){
-      const z=ZF+e.z+i*e.g,h=i*e.h,z2=z+e.g+.02,a=rive(-1,z-ZF),b=rive(1,z-ZF),l=b-a,r=i*5%12,u=.02+(.94-l/5)*hasard(i,9);
-      if(h+e.h<2.04)trace(v,[[X+a,h+e.h,z],[X+b,h+e.h,z],[X+rive(1,z2-ZF),h+e.h,z2],[X+rive(-1,z2-ZF),h+e.h,z2]],ton(v,[150,122,116]));
-      pose(v,'ruelle','marches',X+a,h,z,l,{t:e.h+.012,part:[max(0,u),min(1,max(0,u)+l/5)],rang:[(r+.03)/12,(r+.97)/12]});
+    // Le limon de pierre, contre chaque mur : sa tranche, puis son dessus. Les marches, dessinées après, s'arrêtent contre lui.
+    for(const cote of [-1,1])for(let i=1;i<LIMON.length;i++){
+      const [z0,l0]=LIMON[i-1],[z1,l1]=LIMON[i],a=X+rive(cote,z0),b=X+rive(cote,z1),A=a-cote*Q,B=b-cote*Q;
+      trace(v,[[a,l0,ZF+z0],[A,l0,ZF+z0],[B,l1,ZF+z1],[b,l1,ZF+z1]],ton(v,[170,138,130]));
+      c.save();if(i===1){c.beginPath();for(const [x,h,z] of [[A,0,z0],[A,9,z0],[B,9,z1],[B,0,z1]])c.lineTo(vu(x,ZF+z,v.eye),pied(h,ZF+z));c.clip();}
+      pan(v,'ruelle','peint',[A,B],[l0-.5,l1-.5],ZF+z0,ZF+z1,.5,{part:[z0/13,z1/13],face:-cote,entre,rang:[.905,.985],ombre:.1});c.restore();
+      barre(v,[[A,l0,ZF+z0],[B,l1,ZF+z1]],ton(v,[84,66,68]),.014);
+      if(i===1)pose(v,'ruelle','peint',min(a,A),0,ZF+z0,Q,{t:l0,part:[.1,.12],rang:[.93,.985]});
     }
-    // Le muret de pierre suit la pente, à gauche ; à droite, une rampe d'acier.
-    const z0=e.z-.3,z1=e.z+e.n*e.g,m0=rive(-1,z0),m1=rive(-1,z1),q=.16,m=.3;
-    if(v.eye>vu(X+m0+q,ZF+z0,v.eye))trace(v,[[X+m0+q,0,ZF+z0],[X+m0+q,m,ZF+z0],[X+m1+q,H+m,ZF+z1],[X+m1+q,H,ZF+z1]],ton(v,[126,100,100]));
-    c.save();c.globalAlpha*=.45;pan(v,'ruelle','peint',[X+m0+q,X+m1+q],[0,H],ZF+z0,ZF+z1,m,{part:[0,1],entre,rang:[.9,.985],ombre:.12});c.restore();
-    trace(v,[[X+m0,m,ZF+z0],[X+m0+q,m,ZF+z0],[X+m1+q,H+m,ZF+z1],[X+m1,H+m,ZF+z1]],ton(v,[188,160,148]));barre(v,[[X+m0+q,m,ZF+z0],[X+m1+q,H+m,ZF+z1]],ton(v,[70,54,58]),.018);
-    pose(v,'ruelle','peint',X+m0,0,ZF+z0,q,{t:m+.02,part:[.1,.14],rang:[.9,.985]});face(v,X+m0-.02,m-.02,q+.04,.05,ZF+z0-.01,ton(v,[200,172,158]));
-    const rampe=[];for(let i=0;i<=e.n;i+=6){const z=e.z+i*e.g,h=i*e.h,x=X+rive(1,z)-.16;rampe.push([x,h+.9,ZF+z]);barre(v,[[x,h,ZF+z],[x,h+.9,ZF+z]],ton(v,[52,52,62]),.04);}barre(v,rampe,ton(v,[86,86,98]),.05);
+    // Les marches, de la plus haute à la plus basse. Au-dessus des yeux, on ne voit que leur devant ; plus bas, on voit aussi leur dessus.
+    for(let i=NEZ.length-1;i>=0;i--){
+      const z=NEZ[i],h=i*e.h,z2=(NEZ[i+1]??ESCALIER.bout)+.02,a=rive(-1,z)+Q,b=rive(1,z)-Q,l=b-a,r=i*5%12,u=.02+(.94-l/5)*hasard(i,9);
+      if(h+e.h<2.04)trace(v,[[X+a,h+e.h,ZF+z],[X+b,h+e.h,ZF+z],[X+rive(1,z2)-Q,h+e.h,ZF+z2],[X+rive(-1,z2)+Q,h+e.h,ZF+z2]],ton(v,[150,122,116]));
+      pose(v,'ruelle','marches',X+a,h,ZF+z,l,{t:e.h+.012,part:[max(0,u),min(1,max(0,u)+l/5)],rang:[(r+.03)/12,(r+.97)/12]});
+      if(i===6)perron(v,X);if(i===16)tuyau('m1');
+    }
+    tuyau('face');
+    // La main courante est tenue par le mur, après la porte : rien ne la gêne et elle ne gêne personne.
+    {const l=[],h=z=>2.26+(z-4.5)*.6;for(const z of [4.75,6.5,7.75])l.push([X+rive(1,z)-.13,h(z),ZF+z]);for(const z of [4.95,6.2,7.55])barre(v,[[X+rive(1,z),h(z)-.07,ZF+z],[X+rive(1,z)-.13,h(z)-.02,ZF+z]],ton(v,[52,52,62]),.03);barre(v,l,ton(v,[52,52,62]),.05);barre(v,l.map(([x,h,z])=>[x,h+.012,z]),ton(v,[128,128,142]),.018);}
     // L'ombre bleue du soir monte avec l'escalier.
-    {const g=c.createLinearGradient(0,pied(H,fin),0,pied(0,ZF+e.z));g.addColorStop(0,'rgba(34,40,96,.36)');g.addColorStop(.6,'rgba(34,40,96,.12)');g.addColorStop(1,'rgba(34,40,96,0)');trace(v,[[X+rive(-1,z0),0,ZF+z0],[X+m1,H,fin],[X+rive(1,z1),H,fin],[X+rive(1,z0),0,ZF+z0]],g);}
-    monteurs(v,o,false);
+    {const g=c.createLinearGradient(0,pied(H,ZF+7.5),0,pied(0,ZF+1.4)),bord=cote=>LIMON.map(([z,h])=>[X+rive(cote,z),h-.1,ZF+z]);g.addColorStop(0,'rgba(34,40,96,.24)');g.addColorStop(.6,'rgba(34,40,96,.1)');g.addColorStop(1,'rgba(34,40,96,0)');trace(v,[...bord(-1),...bord(1).reverse()],g);}
+    monteurs(v,o);
     // Les lanternes aux murs, les suspensions vertes, les câbles et le caisson des ateliers.
     const lumiere=(id,x,h,z,r,force)=>{const m=mesures[id];if(!m)return;pose(v,'choses',id,X+x-m[0]/2,h,ZF+z,m[0]);eclaire(v,X+x,h+m[1]*.4,ZF+z,r,'#ffb450',force*v.neon);};
-    lumiere('lanterne',rive(1,10.6)-.12,6.7,10.6,1,.6);lumiere('lanterne',rive(1,7.6)-.14,5.1,7.6,1.3,.7);lumiere('lanterne',rive(-1,6.7)+.15,4.6,6.7,1.4,.75);
-    for(const [z,h,x,gauche,droite] of [[7.4,6.05,3.15,6.9,6.9],[3.3,6.05,3.35,6.75,6.2]]){const m=mesures.suspension;barre(v,[[X+rive(-1,z),gauche,ZF+z],[X+x,h+.62,ZF+z],[X+rive(1,z),droite,ZF+z]],ton(v,[40,38,50]),.03);if(m){lumiere('suspension',x,h,z,1.7,.7);nappe(v,X+x,ZF+z,1.4,'#ffc070',.34*v.neon,max(0,(z-e.z)/e.g*e.h));}}
+    lumiere('lanterne',rive(1,8.9)-.13,5.35,8.9,1.2,.7);lumiere('lanterne',rive(-1,6.7)+.15,4.6,6.7,1.4,.75);
+    for(const [z,h,x,gauche,droite] of [[7.4,6.05,3.15,6.9,6.9],[3.3,6.05,3.35,6.75,6.2]]){const m=mesures.suspension;barre(v,[[X+rive(-1,z),gauche,ZF+z],[X+x,h+.62,ZF+z],[X+rive(1,z),droite,ZF+z]],ton(v,[40,38,50]),.03);if(m){lumiere('suspension',x,h,z,1.7,.7);nappe(v,X+x,ZF+z,1.4,'#ffc070',.34*v.neon,niveau(z));}}
     for(const [z,a,b,creux] of [[1.1,6.9,6.1,.55],[2.1,6.5,6.3,.5],[4.6,6.8,6.2,.45],[5.6,6.3,6,.4]]){const l=[],g=rive(-1,z),d=rive(1,z);for(let i=0;i<=12;i++){const u=i/12;l.push([X+g+(d-g)*u,a+(b-a)*u-creux*4*u*(1-u),ZF+z]);}barre(v,l,ton(v,[40,38,50]),.03);}
     {const m=mesures.caisson,z=.75,x=rive(1,z);if(m){face(v,X+x-.12,3.2+m[1]-.12,.14,.05,ZF+z,ton(v,[52,52,62]));pose(v,'choses','caisson',X+x-.1-m[0],3.2,ZF+z,m[0]);eclaire(v,X+x-.1-m[0]/2,3.7,ZF+z,1.1,'#ffe6c4',.3*v.neon);}}
     nappe(v,X+2.6,ZF+.5,2.4,'#ffb870',.55*v.neon);
+  }
+  function perron(v,X){
+    for(const [d,z0,z1,h] of PERRON){
+      const b=X+rive(1,z0),a=b-d;pan(v,'ruelle','marches',[a,a],h,ZF+z0,ZF+z1,.18,{face:-1,part:[.1,.1+(z1-z0)/5],rang:[.01,.08],ombre:.22});
+      trace(v,[[a,h+.18,ZF+z0],[b,h+.18,ZF+z0],[X+rive(1,z1),h+.18,ZF+z1],[a,h+.18,ZF+z1]],ton(v,[160,132,126]));
+      pose(v,'ruelle','marches',a,h,ZF+z0,d,{t:.19,part:[.3,.3+d/5],rang:[.086,.164]});
+    }
   }
   function passages(v){
     let o=lieu.fente;if(visible(v,o.x,o.l,ZF,1)){mur(v,o,'brique',0,4.6,{part:[.3,.5]});if(v.lueur>.02)eclaire(v,M(o.x+.6),2.6,ZF+5.6,1.5,'#ffb877',.55*v.lueur);range(v,'poubelles',o.x-.02,ZF+4.4,1.24);}
     o=lieu.livraison;if(visible(v,o.x,o.l,ZF,1)){mur(v,o,'brique',0,4.67,{part:[.1,.36]});if(v.lueur>.02)eclaire(v,M(o.x+.8),2.7,ZF+5.6,1.6,'#d8ecff',.5*v.lueur);range(v,'cartons',o.x+.3,ZF+1.4,1.07);}
     o=lieu.jardin;if(visible(v,o.x,o.l,ZF,7)){
-      arbre(v,'rond0',M(o.x+3.6),0,ZF+7,5.6);mur(v,o,'beton',0,3,{part:[.3,.94]});face(v,M(o.x),2.94,o.l,.12,ZF+o.r-.02,ton(v,[112,102,100]));socle(v,M(o.x),o.l,ZF+o.r,.45,.7);
-      plat(v,M(o.x+1.45),1.1,.02,ZF+1.75,ZF+2.6,ton(v,[96,72,60]));plusTard(v,ZF+2.2,()=>arbre(v,'rond1',M(o.x+2),0,ZF+2.2,5.7,{force:1.2}));ombrage(v,M(o.x+2),ZF+.7,2.3);
+      mur(v,o,'beton',0,3,{part:[.3,.94]});chaperon(v,o.x,2.9,o.l,ZF+o.r-.02);socle(v,M(o.x),o.l,ZF+o.r,.45,.7);
+      terre(v,0);
       range(v,'poubelle',o.x+.25,ZF+1.6,.64,{atlas:'trottoir'});range(v,'banc',o.x+1.25,ZF+.75,1.5);
     }
   }
@@ -345,7 +394,7 @@
   function tente(v,ground){
     const o=lieu.tente;if(!visible(v,o.x,o.l,ZF,7))return;
     const b=mesures.tente,x=o.x+.75,l=b?b[0]*1.02:5.7,z=ZF-.15,H=b?b[1]*1.02:3;
-    arbre(v,'ginkgo0',M(o.x+.4),0,ZF+7.5,7.4);mur(v,o,'brique',0,2.8,{part:[.02,.98],nu:true});socle(v,M(o.x),o.l,ZF+o.r,.5,.8);
+    mur(v,o,'brique',0,2.8,{part:[.02,.98],nu:true});chaperon(v,o.x,2.72,o.l,ZF+o.r-.02);socle(v,M(o.x),o.l,ZF+o.r,.5,.8);
     plat(v,M(x+.3),l-.6,.015,z+.1,z+2.1,melange(v,[150,120,104],[168,116,80]));
     pose(v,'salles','fond-tente',M(x+.42),0,z+2,l-.84,{t:2.45,part:[0,1]});
     // Sous la toile, la lumière est orange.
@@ -369,20 +418,18 @@
   function bouts(v){
     let o=lieu.entree;
     if(visible(v,o.x,o.l+7,ZF,7)){
-      arbre(v,'ginkgo2',M(o.x+3),0,ZF+5,7.6);arbre(v,'rond0',M(o.x+9.4),0,ZF+4.4,6.4);
       for(const i of [0,1])deFace(v,'murs','brique',M(o.x+i*2.99),0,ZF,3,{t:2.8,part:[.48,.98],nu:true});for(const i of [1,2])deFace(v,'murs','brique',M(o.x+i*5.98),0,ZF,6,{t:2.8});
       const m=mesures.notes;if(m)pose(v,'murs','notes',M(o.x+.35),.62,ZF-.02,5.5,{t:1.62,part:[.06,.94]});
-      face(v,M(o.x),2.74,18,.15,ZF-.05,ton(v,[112,102,100]));socle(v,M(o.x),18,ZF,.42,.8);
-      plat(v,M(o.x+4.7),1.2,.02,ZF-1.35,ZF-.35,ton(v,[96,72,60]));arbre(v,'rond1',M(o.x+5.3),0,ZF-.85,5.6,{force:1.2});ombrage(v,M(o.x+5),1.6,2.6);
+      chaperon(v,o.x,2.72,18,ZF-.05);socle(v,M(o.x),18,ZF,.42,.8);
+      terre(v,2,1.2);
       objet(v,'armoire',o.x+.35,ZF-.5,1,{atlas:'trottoir'});
     }
     o=lieu.fin;
     if(visible(v,o.x-9,o.l+9,ZF,7)){
-      arbre(v,'ginkgo0',M(o.x-3),0,ZF+4.4,8);arbre(v,'rond1',M(o.x+6.4),0,ZF+4.8,6);
       const m=mesures.portail,L=m?m[0]:9.1;
       for(const d of [2,1])deFace(v,'murs','portail',M(o.x-d*L*.28+.03),0,ZF,L*.28,{t:3.1,part:[.72,1]});deFace(v,'murs','portail',M(o.x),0,ZF,L,{t:3.1});
       socle(v,M(o.x-18),27,ZF,.42,.8);ecran(v,o.x+4.2);
-      plat(v,M(o.x+.75),1.1,.02,ZF-1.35,ZF-.35,ton(v,[96,72,60]));arbre(v,'rond0',M(o.x+1.3),0,ZF-.85,5.2,{force:1.15});ombrage(v,M(o.x+1.6),1.6,2.4);
+      terre(v,3);
     }
   }
   // Un seul écran lumineux, discret, au-dessus du mur du club. Les mêmes calculs que les écrans du Moon After Dark : rien ne clignote.
@@ -396,40 +443,6 @@
     const g=c.createLinearGradient(0,b,0,b-t*e);[['#5ad9ff','#8f7dff','#ff6fd0'],['#ffe2a0','#ff9f6e','#b56cff'],['#6ff3e6','#8f7dff','#ff6fd0']][i].forEach((s,j)=>g.addColorStop(j/2,s));
     c.save();c.fillStyle=g;[.9,.5,.24].forEach((w,j)=>{c.globalAlpha=w*(.15+.85*force)*(.62+.38*v.h.ombre);c.fill(plan[j]);});c.restore();
     eclaire(v,M(x+l/2),h+t/2,z,2.6,'#9a7dff',.34*v.neon);nappe(v,M(x+l/2),ZF-1.4,2.8,'#a58bff',.3*v.neon);
-  }
-
-  // --- La rue des clubs, derrière --------------------------------------------------------------------------------------------------------
-  // On est en pleine ville : une rangée d'immeubles serrés couverts d'enseignes, puis des tours. Il ne reste qu'un peu de ciel entre les toits.
-  // z : la distance. pas : l'espace entre deux immeubles. Le rez-de-chaussée est toujours caché par les boutiques : il n'est pas dessiné.
-  // Derrière la ruelle, la rangée s'ouvre : on voit plus loin les immeubles bleus de l'image de Nadia. Leurs hauteurs sont dans BLEUS.
-  const TROU=[-12.5,10.5],BLEUS={h1:23,h2:20.5,h3:25.5,h4:21.8};
-  const RANGS=[
-    {atlas:'tours',z:52,bas:0,X:98,ordre:['t2','t5','t4','t7','t1','t6','t3','t8','t9'],pas:[.5,1.2,.3,.8]},
-    {atlas:'immeubles',z:ZF+14.6,bas:3,X:80,ordre:['a2','c1','b3','a4','c2','b1','a1','c4','b4','a3','b2','c3'],pas:[.3,.75,.2,.5,.9]}
-  ];
-  for(const r of RANGS){
-    r.liste=[];let X=-r.X,i=0;
-    while(X<r.X){const id=r.ordre[i%r.ordre.length],[l,h]=mesures[id]||[6,12];r.liste.push({id,X,l,h:r.bas+h});X+=l+r.pas[i%r.pas.length];i++;}
-  }
-  RANGS[1].liste=RANGS[1].liste.filter(o=>o.X+o.l/2<TROU[0]||o.X+o.l/2>TROU[1]);
-  {const r={atlas:'colline',z:46,bas:4,X:52,liste:[]};let X=-r.X,i=0;while(X<r.X+6){const id=['h2','h1','h4','h3'][i++%4],[l,t]=mesures[id]||[11.6,16];r.liste.push({id,X,l,h:BLEUS[id],bas:BLEUS[id]-t});X+=l+.7;}RANGS.splice(1,0,r);}
-  function ville(v){
-    for(const r of RANGS){
-      if(r.atlas!=='colline')face(v,-r.X,0,2*r.X,r.bas+.2,r.z+.3,ton(v,[62,58,70]));
-      for(const o of r.liste)pose(v,r.atlas,o.id,o.X,o.bas??r.bas,r.z,o.l);
-      brume(v,r.atlas==='immeubles'?400:300,760,r.atlas==='immeubles'?.22:r.atlas==='tours'?.34:.16);
-      if(r.atlas==='immeubles')neonsVille(v,r);
-    }
-  }
-  // Les enseignes teintent l'air au-dessus des toits. Celle du club respire lentement, comme la musique ; rien ne clignote.
-  // [part de la largeur, hauteur, couleur, rayon, 1 si elle respire], mesurés sur les dessins.
-  const HALOS={a1:[[.842,12.2,'#ff3f8e',2.6]],a2:[[.54,14,'#a85cff',3.2,1]],a3:[[.51,15.3,'#58c98a',1.8],[.51,12.5,'#ffd890',1.8],[.51,9.4,'#ff4f8c',1.9]],a4:[[.15,11,'#ffb040',2.4]],
-    b1:[[.53,11.1,'#ff4a38',2.8,1]],b2:[[.5,12.8,'#ffce7a',2.2]],b3:[[.377,12.3,'#7a5cff',2.4,1],[.823,12.4,'#3fc8ff',2.2]],b4:[[.19,11.6,'#ff7a30',2.2]],
-    c1:[[.54,13.2,'#4f8cff',2.4]],c2:[[.73,13.6,'#ff3a34',2.4]],c3:[[.51,13.2,'#cfe89a',2]],c4:[[.5,15.3,'#ff4f9a',2.4],[.5,16.4,'#ffcf8f',1.6]]};
-  function neonsVille(v,r){
-    if(v.neon<.02)return;
-    for(const o of r.liste)for(const [u,h,encre,rayon,bat] of HALOS[o.id]||[])eclaire(v,o.X+o.l*u,h,r.z,rayon,encre,v.neon*(.34+.2*v.lueur)*(bat?.72+.28*sin(v.t*2.1):1));
-    if(v.lueur>.02){const {c}=v,g=c.createLinearGradient(0,120,0,640);g.addColorStop(0,'rgba(120,64,190,0)');g.addColorStop(.6,'rgba(168,70,176,.13)');g.addColorStop(1,'rgba(232,104,150,.2)');c.save();c.globalCompositeOperation='screen';c.globalAlpha*=v.lueur;c.fillStyle=g;c.fillRect(v.gauche,120,v.droite-v.gauche,520);c.restore();}
   }
 
   // --- Devant les façades ----------------------------------------------------------------------------------------------------------------------
@@ -483,10 +496,14 @@
   function personne(v,id,x,z,{h=0,sens=1,assis=/^(cliente|client|grillade.|musicienne)$/.test(id),sol=null,atlas='gens',large=.36,etire=1,sombre=true}={}){
     const box=planches[atlas]?.[id],img=images[atlas];if(!box||!img?.naturalWidth)return;
     const [sx,sy,w,q,axe]=box,X=vu(M(x),z,v.eye),e=k(z)*METRE,H=mesures[id][1]*e*etire;if(loin(v,X-H*.6,X+H*.6))return;
-    const g=hasard(x,7)*20,t=v.t,forme=KoreaStreetLife.souple(v.c,img,[sx,sy,w,q,axe],H,{souffle:sin(t*1.7+g),tete:.005*sin(t*.63+g)+.003*sin(t*1.9+g*2),...(assis?{}:{hanche:.006*sin(t*.41+g),epaule:.004*sin(t*.41+g+.8)})});
-    const {hauteur,...reste}=forme,y=sol??pied(h,z);
+    const g=hasard(x,7)*20,t=v.t,y=sol??pied(h,z);
     if(!h&&!assis)ombre(v,M(x),z,.3,.3);else if(!h)ombre(v,M(x),z,large,.26);
-    KoreaStreetLife.figure(v.c,'service',0,X,y,hauteur,sens,0,0,{alpha:sombre?.26*v.l.night+.07*v.l.over:0,color:'#2a305c',...reste},false);
+    // Un peu plus fin que l'écran : le visage reste net quand le dessin est reposé.
+    repose(v,atlas+id,X,y,H,c=>{
+    const forme=KoreaStreetLife.souple(c,img,[sx,sy,w,q,axe],H,{souffle:sin(t*1.7+g),tete:.005*sin(t*.63+g)+.003*sin(t*1.9+g*2),...(assis?{}:{hanche:.006*sin(t*.41+g),epaule:.004*sin(t*.41+g+.8)})});
+    const {hauteur,...reste}=forme;
+    KoreaStreetLife.figure(c,'service',0,X,y,hauteur,sens,0,0,{alpha:sombre?.26*v.l.night+.07*v.l.over:0,color:'#2a305c',...reste},false);
+    },{large:max(1.2,2.2*w/q),haut:1.08,sous:v.l.damp>.015?.46:.04,decale:g,fin:1.25,rythme:12});
   }
   function presents(v){
     for(const o of [...DEBOUT].sort((a,b)=>b.z-a.z))if(visible(v,o.x-.6,1.2,o.z)&&KoreaStreetLife.present('ind-'+o.id,o.quand(v.l)))personne(v,o.id,o.x,o.z,{sens:o.sens||1,atlas:o.atlas||'gens'});
@@ -559,6 +576,13 @@
     for(const [,peint] of file.sort((a,b)=>b[0]-a[0]))peint();
   }
 
+  // Le soir, les néons de tout le quartier rosissent l'air au-dessus des toits.
+  function voileDuSoir(v){
+    if(v.lueur<=.02)return;const {c}=v,g=c.createLinearGradient(0,120,0,640);g.addColorStop(0,'rgba(120,64,190,0)');g.addColorStop(.6,'rgba(168,70,176,.13)');g.addColorStop(1,'rgba(232,104,150,.2)');c.save();c.globalCompositeOperation='screen';c.globalAlpha*=v.lueur;c.fillStyle=g;c.fillRect(v.gauche,120,v.droite-v.gauche,520);c.restore();
+  }
+  // Là où aucune maison ne cache la ruelle du haut.
+  const COURS=LIEUX.filter(o=>!o.H&&o.id!=='escalier').map(o=>[M(o.id==='fin'?-30:o.x),M(o.id==='entree'?LONG+30:o.x+o.l)]);
+
   // Le haut du dessin du sol, calculé jusqu'à seize mètres derrière Hana.
   const HAUT_SOL=floor(HORIZON+(LIGNE-HORIZON)*k(16));
 
@@ -582,18 +606,18 @@
     // baies : les vitres du PIG & SOJU sont tirées quand il pleut et quand il a fermé.
     v.baies=KoreaStreetLife.present('ind-baies',l.wet>.3||!vivant(l))||v.fermee;
     ctx.save();ctx.translate(0,ground-LIGNE);
-    // Au loin, Séoul ; puis les tours, puis les immeubles de la rue des clubs.
-    seoul(v,500);brume(v,430,690,.3);ville(v);
+    // Au loin, Séoul ; puis les immeubles de Hongdae, en volume, et la vie de la ruelle du haut.
+    seoul(v,500);brume(v,430,690,.3);quartier.peint(v,arrives(v));voileDuSoir(v);
     // Un seul sol, du fond des ruelles jusqu'à nous.
     sol(v,'sol',HAUT_SOL,4.8);mouille(v,HAUT_SOL,FLAQUES);
     // Les ruelles et les cours, d'abord ; puis les côtés des bâtiments, puis leurs façades.
-    v.cours=[];arbre(v,'rond1',M(lieu.pig.x+6.7),0,ZF+8,8);
+    // Le mur qui porte la ruelle du haut se voit par les cours, derrière les arbres.
+    v.cours=[];quartier.bord(v,COURS);arbresLoin(v);
     const cotes=suite=>LIEUX.forEach((o,i)=>{if(o.H&&visible(v,o.x,o.l,ZF,9)){cote(v,o,o.x,LIEUX[i+1],suite);cote(v,o,o.x+o.l,LIEUX[i-1],suite);}});
-    cotes(true);placeLapin(v);courette(v);ruelle(v);passages(v);bouts(v);
+    cotes(true);placeLapin(v);courette(v);ruelle(v);passages(v);bouts(v);arbresPres(v);
     cotes(false);for(const [,peint] of v.cours.sort((a,b)=>b[0]-a[0]))peint();
     tente(v);
     for(const o of LIEUX)if(o.H)batiment(v,o);
-    // Les arbres des ruelles et de la place du lapin dépassent un peu devant les murs voisins : ils sont posés plus haut, à leur vraie place.
     devantLumiere(v);reflets(v);
     KoreaTrottinette.peintSol(ctx,'industrielle',camera,view,l);
     devantures(v);KoreaTrottinette.peintBorne(ctx,'industrielle',camera,view,l);
@@ -620,5 +644,5 @@
   ];
   Object.assign(window.HongdaeStreets.scenes,{industrielle});
   window.HongdaeStreets.routes.push(...routes);
-  window.KoreaIndustrielle={LIEUX,lieu,LONG,LARGE,ZF,METRE,HORIZON,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,HALOS,mesures,ENTREES,BORNES,PIETONS,TROU,SALLE,TABLES,MURS,rive,DEBOUT,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
+  window.KoreaIndustrielle={LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
 })();

@@ -16,10 +16,11 @@
     // --- Où est le mur ------------------------------------------------------------------------------
     // A, B : [X, z]. x : ce que le mur montre du dessin, de A à B, en mètres du dessin. h : de même en hauteur. bas : la vraie hauteur du bas.
     // haut : la vraie hauteur du mur ; sans elle, le dessin garde ses proportions. ombre : comme dans pan. nu : le mur sans ses objets.
+    // cache : dit si un objet est entièrement caché par ce qui est devant ; il n'est alors pas dessiné.
     // etage : le même mur, posé au-dessus de lui-même. dessin : [x, h, largeur, hauteur] du dessin entier, pour reprendre la matière du mur dans son épaisseur.
-    function cadre({A,B,x,h,bas=0,haut,ombre=0,nu=false,etage=false,dessin}){
+    function cadre({A,B,x,h,bas=0,haut,ombre=0,nu=false,etage=false,dessin,cache}){
       const dx=B[0]-A[0],dz=B[1]-A[1],L=hypot(dx,dz),tx=dx/L,tz=dz/L,ex=L/(x[1]-x[0]),eh=haut?haut/(h[1]-h[0]):ex;
-      return {A,B,x,h,bas,eh,ex,tx,tz,nx:tz,nz:-tx,ombre,nu,etage,dessin,face:abs(tz)<1e-6,
+      return {A,B,x,h,bas,cache,eh,ex,tx,tz,nx:tz,nz:-tx,ombre,nu,etage,dessin,face:abs(tz)<1e-6,
         P:(q,d)=>{const s=(q-x[0])*ex;return [A[0]+tx*s+tz*d,A[1]+tz*s-tx*d];},H:q=>bas+(q-h[0])*eh};
     }
     // Une face se voit si l'œil est du côté où elle regarde. L'œil est à 12 m devant la ligne de Hana, à 2,04 m de haut.
@@ -61,6 +62,20 @@
       const [sx,sy,w,q]=box,s=[sx+w*(a-x)/l,sy+q*(1-(e-h)/t),w*(b-a)/l,q*(e-c)/t],[X0,z0]=F.P(a,d),[X1,z1]=F.P(b,d);
       if(F.face)pose(v,atlas,s,X0,F.H(c),z0,X1-X0,{t:(e-c)*F.eh});
       else pan(v,atlas,s,[X0,X1],F.H(c),z0,z1,(e-c)*F.eh,{ombre,net:false});
+    }
+
+    // --- De loin, l'épaisseur ne fait que quelques points : des bandes droites suffisent, et le jeu reste fluide -----------
+    const bandeau=(c,encre,a,b,g,d)=>{if(d-g>.15&&b-a>.15){c.fillStyle=encre;c.fillRect(a,g,b-a,d-g);}};
+    function deLoin(v,F,atlas,o){
+      const {c}=v,[x,h,l,t]=o.r,z=F.A[1],p=o.d,w=z-p,X0=F.P(x,0)[0],X1=F.P(x+l,0)[0],b=F.H(h),q=F.H(h+t),a0=vu(X0,z,v.eye),a1=vu(X1,z,v.eye),y0=pied(q,z),y1=pied(b,z),g0=vu(X0,w,v.eye),g1=vu(X1,w,v.eye),f0=pied(q,w),f1=pied(b,w);
+      if(p<0){
+        // Un trou : ses côtés, son dessous de linteau, son appui, puis la fenêtre au fond.
+        bandeau(c,teinte(v,o.e,.66),a0-.3,a1+.3,y0-.3,y1+.3);if(f0>y0)bandeau(c,teinte(v,o.e,.4),a0,a1,y0,f0+.4);if(f1<y1&&h>.05)bandeau(c,teinte(v,o.e,1.02),a0,a1,f1-.4,y1);
+      }else{
+        if(g0>a0)bandeau(c,teinte(v,o.e,.62),a0,g0+.4,min(y0,f0)+abs(y0-f0)*.5,max(y1,f1)-abs(y1-f1)*.5);if(g1<a1)bandeau(c,teinte(v,o.e,.62),g1-.4,a1,min(y0,f0)+abs(y0-f0)*.5,max(y1,f1)-abs(y1-f1)*.5);
+        if(f1<y1)bandeau(c,teinte(v,o.e,.4),min(a0,g0)+abs(a0-g0)*.5,max(a1,g1)-abs(a1-g1)*.5,f1-.4,y1);
+      }
+      plaque(v,F,atlas,o.s,o.r,p);
     }
 
     // --- Une boîte : son devant vient du dessin, ses côtés ont sa couleur ---------------------------------
@@ -172,19 +187,20 @@
     }
 
     // --- Tout un mur ------------------------------------------------------------------------------------------------------
-    const SORTES={b:boite,f:forme,a:auvent,c:creux};
+    const SORTES={b:boite,f:forme,a:auvent,c:creux},DE_LOIN=15,leger=(F,o)=>F.face&&F.A[1]>DE_LOIN&&(o.t==='c'&&!o.c||o.t==='b'&&o.d<.3&&!o.co)?deLoin:SORTES[o.t];
     // De face, le plus près du mur d'abord. De biais : ce qui court le long du mur, puis du plus loin au plus proche.
     const ordre=(F,o)=>F.face?o.d:o.d<.11&&!o.v?o.d-99:-F.P(o.r[0]+o.r[2]/2,o.d)[1];
     const tris=new Map();
+    // quoi : 'mur', 'objets', ou un choix d'objets à redessiner, quand quelque chose passe entre le mur et eux.
     function mur(v,F,atlas,nom,peint,quoi){
       const liste=reliefs[nom]||[];let l;
       if(F.face){l=tris.get(nom);if(!l)tris.set(nom,l=[...liste].sort((a,b)=>a.d-b.d));}else{const cle=nom+(F.tz>0?' +':' -');l=tris.get(cle);if(!l)tris.set(cle,l=liste.map(o=>[ordre(F,o),o]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]));}
-      const devant=voit(v,F.A,0,F.nx,0,F.nz);
-      if(devant&&quoi!=='objets'){for(const o of l)if(o.d<0&&(!F.nu||o.t==='c'))SORTES[o.t](v,F,atlas,o,nom);peint();}
+      const devant=voit(v,F.A,0,F.nx,0,F.nz),choix=typeof quoi==='function'?quoi:null;
+      if(devant&&!choix&&quoi!=='objets'){for(const o of l)if(o.d<0&&(!F.nu||o.t==='c')&&!F.cache?.(o))leger(F,o)(v,F,atlas,o,nom);peint();}
       if(F.nu||quoi==='mur')return;
-      for(const o of l)if(o.d>=0&&(devant||o.r[2]<2.4)&&!(F.etage&&o.u)){
+      for(const o of l)if(o.d>=0&&!F.cache?.(o)&&(!choix||choix(o))&&(devant||o.r[2]<2.4)&&!(F.etage&&o.u)){
         const a=F.P(max(o.r[0],F.x[0]),0),b=F.P(min(o.r[0]+o.r[2],F.x[1]),0);if(loin(v,min(vu(...a,v.eye),vu(...b,v.eye))-90,max(vu(...a,v.eye),vu(...b,v.eye))+90))continue;
-        SORTES[o.t](v,F,atlas,o);
+        leger(F,o)(v,F,atlas,o);
       }
     }
     return {cadre,mur,teinte,quad,avance,voit};
