@@ -43,69 +43,37 @@
     preserve(list,...details);
     list[list.length-1].lamps=details;
   }
-  const shop=(i,t,...panes)=>bay(main[i],t,panes);
-  // Sakura Café, fashion, cosmetics, and the inset counter at Kimchi House.
-  shop(0,1,[155,142,255,170,47],[155,174,180,228],[185,174,205,228],[209,174,228,228],[232,174,255,228]);
-  shop(0,1,[309,183,326,211],[330,183,350,211],[354,183,372,211],[376,183,387,211]);
-  shop(0,1,[101,387,246,387,246,488,120,488,101,472],[266,400,293,437],[295,400,320,437],
-    [266,440,293,512],[295,440,320,512],[340,387,487,387,487,472,456,486,456,514,340,514]);
-  shop(0,0,...grid([[584,661],[665,753],[757,843],[848,928]],[[194,338]]));
-  shop(0,0,[571,394,709,551],[719,400,754,557],[757,400,792,557],[803,394,940,551]);
-  for(const x of [1034,1157,1279]){
-    shop(0,.64,[x,197,x+94,243,46],...grid([[x,x+26],[x+28,x+66],[x+68,x+94]],[[246,338]]));
-  }
-  shop(0,.64,[1027,404,1153,544],[1163,409,1199,540],[1208,409,1244,540],[1255,404,1380,544]);
-  shop(0,1,[1788,371,1814,371,1814,483,1788,475],[1824,371,1969,467],
-    [1981,371,2030,371,2030,479,2008,481,2008,498,2022,501,2022,530,1981,530]);
-  pendants(main[0],...[1810,1841,1867,1893,1922,1952,2021].map(cx=>[cx,388,13.2,15]));
-  // The display racks, hanging board and plants sit in front of these panes.
-  shop(1,.17,[126,371,251,371,251,474,182,474,178,546,155,546,155,485,126,485],
-    [259,394,299,547],[309,394,347,547],[359,371,447,371,447,470,359,470]);
-  pendants(main[1],[213,396,7.6,8.2],[388,396,7.6,8.2]);
-  shop(1,0,[649,350,669,368],[675,350,800,368],[807,350,828,368],
-    [650,375,670,375,670,540,661,540,666,468,650,415],
-    [681,383,732,536],[745,383,795,536],[806,375,828,375,828,410,806,474]);
-  preserve(main[1],[731,467,2.4,29],[746,467,2.4,29]);
-  shop(1,0,...grid([[1318,1344],[1348,1410],[1414,1477],[1481,1542],[1546,1609],[1613,1685]],[[186,324]]));
-  shop(1,0,[1294,388,1442,551],[1453,394,1489,557],[1492,394,1529,557],[1540,388,1687,551]);
-  shop(1,.38,[1803,367,1908,367,1908,548,1808,548,1803,474],
-    [1920,381,1974,546],[1985,367,2089,550]);
-  pendants(main[1],...[1837,1881,1942,2006,2035,2061].map(cx=>[cx,cx===1942?394:380,7.6,8.6]));
-  // Upstairs windows above RESPAWN and K-VERSE. The two shops below are listed as tenants.
-  shop(2,.97,...grid([[258,281],[285,307],[367,405],[412,451],[534,571],[578,618]],[[137,158],[162,183]]));
-  shop(2,.8,...grid([[1704,1737],[1745,1781],[1938,1972],[1979,2013]],[[140,160],[164,187]]));
-  // Open arch at the far end of the Moon lobby, in moon.webp pixels.
-  // There is no pane of glass across the entrance or on the upper wall.
-  const arch=bay(club,0,[[566,953,695,1100,64]]);
-  // Inside edge of the door stiles, in facade coordinates. Keep the
-  // outer frame, kick plates, handles and planters in front of this layer.
-  function doorway(panel,id,x,y,r,b,exclude=[]){
-    const pane=main[panel].find(p=>p.x<=x&&p.r>=r&&p.y<=y&&p.y+p.h>=b);
-    const mask=new Path2D();mask.rect(x,y,r-x,b-y);
-    for(const [u,v,w,h] of exclude)mask.rect(u,v,w,h);
-    pane.door={id,x,y,w:r-x,h:b-y,mask};
-    if(exclude.length){
-      pane.hardware=new Path2D();pane.hardware.rect(pane.x-1,pane.y-1,pane.w+2,pane.h+2);
-      for(const rect of exclude)pane.hardware.rect(...rect);
+  // Les vitres de la grande rue, relevées sur les façades de Codex, en points de leur planche (110 par mètre, voir Tests/relief-grande-rue.cjs).
+  // milieu, base : le milieu du mur et la ligne du sol sur la planche. centre : le milieu du bâtiment dans la rue. recul : la profondeur du cadre, en mètres.
+  // Chaque lot de vitres suit la règle de grande-rue.js : au fond de son cadre, il est un peu plus petit et glisse un peu moins vite.
+  const POINT=60.5732/110,RECUL=16.17,portes={},FEUILLES={cafe:1,photo:1,restaurant:0};
+  function facade(i,mur,tone,[centre,milieu,base,recul],lots,porte,boules){
+    const X=x=>centre+(x-milieu)*POINT,Y=y=>565-(base-y)*POINT,R=([x,y,r,b,a],e=.5)=>[X(x)-e,Y(y)-e,X(r)+e,Y(b)+e,...a?[a*POINT]:[]];
+    for(const [n,panes] of lots.entries()){
+      const pane=bay(main[i],tone,panes.map(p=>R(p)));Object.assign(pane,{mur,recul,k:RECUL/(RECUL+recul)});
+      if(n||!porte)continue;
+      const [x,y,r,b]=R(porte[0],0),mask=new Path2D();mask.rect(x,y,r-x,b-y);pane.door={id:mur,x,y,w:r-x,h:b-y,mask};
+      // La même porte dans la rue : son milieu, son haut et sa taille au ras du mur, k la place de son cadre, et le nombre de battants.
+      {const u=3240/2172;portes[mur]={x:i*3240+(x+r)/2*u,y:y*u,w:(r-x)*u,h:(b-y)*u,k:pane.k,feuilles:FEUILLES[mur]??2};}
+      // Les poignées sont posées sur la porte : quand elle s'ouvre, elles restent pleines.
+      if(porte[1]){pane.poignees=new Path2D();pane.poignees.rect(pane.x-1,pane.y-1,pane.w+2,pane.h+2);for(const q of porte[1]){const [u,v,s,t]=R(q,.6);pane.poignees.rect(u,v,s-u,t-v);}}
+      if(boules)pane.lamps=boules.map(([x,y,a])=>[X(x),Y(y),a,a*1.06]);
     }
   }
-  doorway(0,'cafe',266,400,320,512);
-  doorway(0,'fashion',719,400,792,557,[[739,449,4,43],[769,449,4,43]]);
-  doorway(0,'music',1163,409,1244,540);
-  doorway(0,'restaurant',1981,404,2030,530);
-  doorway(1,'market',259,394,347,547);
-  doorway(1,'karaoke',681,383,795,536);
-  doorway(1,'arcade',1453,394,1529,557,[[1478,451,4,62],[1502,451,4,62]]);
-  doorway(1,'photo',1920,381,1974,546,[[1971,451,3,33]]);
-
-  const tenants=[];
-  for(const [x,a,b,r] of [[154,383,499,676],[1604,1785,1891,2065]]){
-    const pane=bay(tenants,.45,[[x+9,349,a-6,500],[a+6,361,(a+b)/2-3,548],
-      [(a+b)/2+3,361,b-6,548],[b+6,349,r-9,500]]);
-    pane.hardware=new Path2D();pane.hardware.rect(x,335,r-x,220);
-    const mid=(a+b)/2;
-    for(const dx of [-9,4])pane.hardware.rect(mid+dx,440,5,50);
-  }
+  const carreaux=(xs,ys)=>xs.flatMap(([x,r])=>ys.map(([y,b])=>[x,y,r,b]));
+  facade(0,'cafe',1,[292.3,512.25,1440,.14],[[[159,1111,434,1307],[593,1111,872,1354],...carreaux([[469,511],[517,559]],[[1139,1186],[1192,1239],[1245,1292],[1298,1345]])],
+    [...carreaux([[267,308],[315,352],[358,395],[401,443]],[[730,777],[784,828]]),[315,676,352,722],[358,676,395,722],[401,683,443,722,18],[267,685,308,722,18]]],[[447,1121,581,1437],[[454,1263,463,1324]]]);
+  facade(0,'fashion',0,[757.5,768.3,980,.14],[[[432,674,679,957],[851,674,1100,957],[700,683,760,966],[770,683,830,966]],[[455,309,603,573],[613,309,761,573],[771,309,919,573],[929,309,1077,573]]],[[691,673,838,975],[[750,784,754,897],[775,784,779,897]]]);
+  facade(0,'music',.64,[1204.65,768.15,980,.14],[[[449,691,672,938],[863,691,1083,938],[695,698,756,936],[778,698,837,936]],...[455,678,902].map(x=>[[x+6,312,x+173,570,82]])],[[683,686,853,947],[[751,781,761,860],[773,781,783,860]]]);
+  facade(0,'restaurant',1,[1922.6,767.45,980,.2],[[[524,590,856,798],[870,611,970,973]]],[[870,611,970,973]]);
+  facade(1,'market',.17,[282.55,767.9,980,.16],[[[480,622,715,956],[900,622,1073,956],[727,670,795,950],[816,670,884,950]]],[[718,655,893,956],[[796,779,802,836],[809,779,815,836]]]);
+  facade(1,'karaoke',0,[725,768.3,980,.18],[[[625,584,673,629],[681,584,903,629],[911,584,961,629],[626,631,673,937],[911,631,960,937],[681,642,784,937],[801,642,903,937]]],[[674,634,911,952],[[776,761,783,852],[801,761,808,852]]]);
+  facade(1,'arcade',0,[1489.85,767.85,980,.14],[[[414,662,681,956],[859,662,1127,956],[701,669,766,968],[774,669,840,968]],[...[[457,502],[511,623],[632,743],[752,862],[871,984]].map(([x,r])=>[x,292,r,545]),[993,300,1123,545]]],[[699,664,842,974],[[753,765,758,901],[780,765,785,901]]]);
+  facade(1,'photo',.38,[1950,768.05,980,.16],[[[496,615,698,959],[826,615,1027,959],[714,649,812,949]]],[[702,640,823,956],[[706,755,720,842]]]);
+  facade(2,'respawn',.45,[415,767.85,1000,.14],[[[305,600,705,888],[712,600,920,665],[926,600,1232,888],[717,687,800,966],[832,687,915,966]]],[[711,678,921,985],[[795,781,810,864],[826,781,841,864]]]);
+  facade(2,'kverse',.45,[1835,768.05,1000,.14],[[[359,600,673,888],[684,600,864,666],[875,600,1176,888],[693,690,758,967],[790,690,855,967]]],[[688,680,860,985],[[754,781,767,864],[781,781,794,864]]]);
+  // Le bout du couloir du Moon After Dark, ouvert sur la salle. Il n'y a aucune vitre.
+  const arch=bay(club,0,[[(110.428*90.35-9720)/1.49171+2.72*60.5732,390,(110.428*90.35-9720)/1.49171+4.76*60.5732,566]]);
   // Dream Books et Bloom & Love, mesurés sur passage-printemps.webp. Le chariot de livres et la plante restent dehors.
   const passage=[],vitre=(t,...panes)=>bay(passage,t,panes,ResidentialBlocks.passage.origine);
   vitre(.6,...grid([[156,197],[204,245],[251,292]],[[213,286]])).room=2;
@@ -248,10 +216,9 @@
   };
   function material(bays,x,y){
     if(bays===passage)return y<330?finishes.flat:x<ResidentialBlocks.passage.origine+750?finishes.books:finishes.florist;
-    if(bays===tenants)return x<900?finishes.studio:finishes.beauty;
-    if(bays===main[0])return x<540?finishes.cafe:x<990?finishes.fashion:x<1500?finishes.beauty:finishes.kitchen;
-    if(bays===main[1])return x<550?finishes.market:x<1000?finishes.karaoke:x<1720?finishes.studio:finishes.photo;
-    if(bays===main[2])return x<900?finishes.books:finishes.florist;
+    if(bays.panneau===0)return x<540?finishes.cafe:x<990?finishes.fashion:x<1500?finishes.beauty:finishes.kitchen;
+    if(bays.panneau===1)return x<550?finishes.market:x<1000?finishes.karaoke:x<1720?finishes.studio:finishes.photo;
+    if(bays.panneau===2)return x<900?finishes.studio:finishes.beauty;
     if(bays===homes){
       if(x<450)return finishes.cafe;
       if(x<881)return y<400?finishes.flat:finishes.hall;
@@ -264,6 +231,11 @@
     }
     return finishes.flat;
   }
+  // Au fond de son cadre, tout se dessine comme au ras du mur, réduit autour du point que l'on regarde.
+  function enRetrait(c,pane,eye){if(pane.k){c.translate(eye*(1-pane.k),FacadeDepth.horizon*(1-pane.k));c.scale(pane.k,pane.k);}}
+  // Les vitres d'un seul bâtiment de la grande rue, ou toutes celles d'un tiers de rue.
+  const lotsDe=new Map();
+  function vitresDe(i,mur){const cle=i+(mur||'');let l=lotsDe.get(cle);if(!l){l=mur?main[i].filter(p=>p.mur===mur):main[i].slice();l.panneau=i;lotsDe.set(cle,l);}return l;}
   const occupancy=[1,.21,.76,.35,.92,.16,.99,.43,.85];
   const lateOccupancy=[.15,.88,.13,.06,.22,.71,.55,.18,.1];
   function paint(c,bays,source,cam,view,light,residential=false){
@@ -276,8 +248,8 @@
     const glint='rgb('+[184+71*sun+41*over,222-26*sun,245-109*sun].map(Math.round).join(',')+')';
     for(const pane of bays){
       const {path,lamps,door,room,x,y,r,w,h}=pane;
-      if(r<cam||x>cam+view)continue;
-      c.save();clipPane(c,pane);
+      if(pane.mur==='restaurant'||r<cam-30||x>cam+view+30)continue;
+      c.save();enRetrait(c,pane,eye);clipPane(c,pane);
       if(door&&!pane.projected){
         c.save();c.clip(door.mask,'evenodd');c.translate(door.x,door.y);
         ShopInteriors.threshold(c,door.id,door.w,door.h,light,cam+view*.5-door.x-door.w*.5);c.restore();
@@ -322,7 +294,7 @@
       c.fillStyle=ray;c.fillRect(0,0,w,h);
       // Painted pendants and display shelves behind the glass receive
       // local light even when the street is in direct sunlight.
-      if(bays===main[0]&&y>345){
+      if(bays.panneau===0&&y>345){
         const centres=x<540?[[85,28,42],[344,69,55]]:x<990?[[64,38,47],[299,33,45]]:
           x<1500?[[72,60,54],[295,55,55]]:[[126,58,47]];
         for(const [cx,cy,radius] of centres){
@@ -337,7 +309,7 @@
         stop(pool,'#ffd582','#ffb9564c','#ffa24000');
         c.globalAlpha=(.17+.23*night)*eteint;c.fillStyle=pool;
         c.fillRect(cx-4*rx,cy-4*rx,8*rx,8*rx);
-        if(residential||(bays===main[1]&&door?.id!=='photo'))continue;
+        if(residential)continue;
         c.globalCompositeOperation='source-over';c.globalAlpha=.78;
         c.fillStyle='#37241e';c.fillRect(cx-.74,0,1.48,cy-ry+1);
         c.fillRect(cx-2.2,cy-ry-2,4.4,3);
@@ -354,21 +326,8 @@
       c.restore();
     }
   }
-  // Back-street lots move as a single parallax layer. Bake their smaller
-  // windows once, ahead of the existing shadow and light passes.
-  const lots=[];
-  // Leave the laundry, vines, and flower boxes on the outside of the rail.
-  bay(lots,.7,[[151,265,186,289],[195,265,235,298],[242,265,283,320],[290,265,324,314]]);
-  bay(lots,.7,[[151,439,187,492],[195,439,226,447],[195,449,227,449,227,471,195,477]]);
-  bay(lots,.7,grid([[151,187],[195,235],[242,270],[276,293]],[[612,661]]));
-  bay(lots,.7,[[120,822,217,882],[225,822,306,894],[323,831,364,911],[381,822,421,892]]);
-  for(const y of [257,415,578])bay(lots,.18,grid([[571,608],[615,630],[636,782],[791,817]],[[y,y+112]]));
-  bay(lots,.35,grid([[570,624],[631,769],[782,837],[851,913],[921,947]],[[791,808],[815,966]]));
-  for(const [x,y] of [[1135,249],[1100,416],[1148,578]])
-    bay(lots,.74,grid([[x,x+31],[x+36,x+86],[x+92,x+104]],[[y,y+82]]));
-  bay(lots,.22,[[1211,793,1265,923],[1273,830,1316,966],[1326,830,1368,966],[1378,793,1410,927]]);
-  const distant=[];
-  window.StreetGlass={
+  // vitrines : le rectangle de chaque vitrine de la grande rue, dans le dessin des façades.
+  window.StreetGlass={portes,vitrines:Object.fromEntries(main.flat().filter(p=>p.door).map(p=>[p.mur,[p.x,p.y,p.r,p.y+p.h]])),
     residentialDepth(c,cam,view,light,strips,shade){
       for(const [id,pane] of businesses){
         if(pane.x>cam+view||pane.r<cam)continue;
@@ -383,45 +342,20 @@
         });
       }
     },
-    clubDepth(c,x,top,size,cam,view,light,art){
-      const left=x-size*.5,k=size/1254;
-      c.save();c.translate(left,top);c.scale(k,k);
-      FacadeDepth.facade(c,'club',arch,(cam+view*.5-left)/k,light,art);
+    club(c,left,cam,view,light){
+      c.save();c.translate(left,0);c.scale(3240/2172,1080/724);
+      FacadeDepth.facade(c,'club',arch,(cam+view*.5-left)*2172/3240,light,null);
       c.restore();
     },
-    depth(c,index,left,width,height,cam,view,light,art){
+    // mur : un seul bâtiment. La pièce est vue au fond du cadre de sa vitrine.
+    depth(c,index,left,width,height,cam,view,light,art,mur){
       const k=width/2172,eye=(cam+view*.5-left)/k;
       c.save();c.translate(left,0);c.scale(k,height/724);
-      for(const pane of main[index]){
-        if(!pane.door||Math.abs(eye-pane.x-pane.w*.5)>pane.w*.5+view*.5/k)continue;
-        pane.projected=FacadeDepth.facade(c,pane.door.id,pane,eye,light,art);
+      for(const pane of vitresDe(index,mur)){
+        if(!pane.door||Math.abs(eye-pane.x-pane.w*.5)>pane.w*.5+view*.5/k+30)continue;
+        c.save();enRetrait(c,pane,eye);pane.projected=FacadeDepth.facade(c,pane.door.id,pane,eye,light,art);c.restore();
       }
       c.restore();
-    },
-    // These painted displays already have diffuse highlights baked in.
-    // Restore separation of light and dark on the cached layer, before any
-    // animated shoppers, without grading the masonry or door hardware.
-    displays(c,index){
-      if(index===2)return;
-      const {width:w,height:h}=c.canvas;
-      c.save();c.scale(w/2172,h/724);
-      const mask=new Path2D();
-      for(const pane of main[index]){
-        if(pane.front||index===1&&pane.x<1200)continue;
-        mask.addPath(pane.path);
-      }
-      c.clip(mask);
-      c.globalCompositeOperation='overlay';c.globalAlpha=.31;
-      c.drawImage(c.canvas,0,0,2172,724);
-      c.globalCompositeOperation='multiply';c.globalAlpha=.081;
-      c.fillStyle='#2d1f24';c.fillRect(0,0,2172,724);
-      c.restore();
-    },
-    tenants(c,cam,view,light){
-      paint(c,tenants,KoreaDreamsAtmosphere.skyline(),cam,view,light);
-    },
-    tenantDepth(c,id,eye,light,art){
-      FacadeDepth.facade(c,id,tenants[id==='respawn'?0:1],eye,light,art);
     },
     passage(c,cam,view,light,source){paint(c,passage,source,cam,view,light,true)},
     // La nuit, une chambre est-elle allumée ? De 0 à 1.
@@ -429,27 +363,10 @@
     behind(c,name,draw){
       c.save();clipPane(c,rooms[name]);draw();c.restore();
     },
-    distant(source,night=0){
-      if(!distant[night]){
-        const back=document.createElement('canvas');
-        back.width=source.naturalWidth;back.height=source.naturalHeight;
-        const c=back.getContext('2d');c.drawImage(source,0,0);
-        paint(c,lots,window.KoreaDreamsAtmosphere.skyline(),0,back.width,{night,wet:0,gold:0,over:0});
-        // A rehearsal studio on the rear street is not a second K-VERSE.
-        // Match the existing stone sign band and keep its lamps untouched.
-        c.save();
-        c.drawImage(source,610,732,53,48,671,732,150,48);
-        c.textAlign='center';c.textBaseline='middle';c.font='600 25px system-ui, sans-serif';
-        c.fillStyle='#b9daef';c.fillText('STUDIO',746,757,142);
-        c.restore();
-        distant[night]=back;
-      }
-      return distant[night];
-    },
-    shops(c,index,left,width,height,cam,view,light,source){
+    shops(c,index,left,width,height,cam,view,light,source,mur){
       const scale=width/2172;
       c.save();c.translate(left,0);c.scale(scale,height/724);
-      paint(c,main[index],source,(cam-left)/scale,view/scale,light);c.restore();
+      paint(c,vitresDe(index,mur),source,(cam-left)/scale,view/scale,light);c.restore();
     },
     homes(c,cam,view,light,source){paint(c,homes,source,cam,view,light,true)}
   };

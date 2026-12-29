@@ -1,22 +1,26 @@
-// Le moteur en mètres du Playground et de la rue industrielle : deux lieux sans voiture.
+// Le moteur en mètres du Playground, de la Rue industrielle et des bâtiments de la grande rue.
 // Tout est en mètres : X depuis le milieu du lieu, h la hauteur, z la distance derrière la ligne où marche Hana.
 // Une seule règle : k=12/(12+z) donne à la fois la taille, la hauteur sur l'image et la vitesse. Ne jamais régler l'une sans les autres.
 // KoreaMetres({large, dossier, planches, noms, encres, lueurs, sous, place, abri, neons}) rend les outils d'un lieu :
 //   large : la largeur du lieu. noms : les images à charger. encres : la couleur de la nuit d'une planche sans dessin du soir.
 //   lampe : les mesures du lampadaire de la planche « mobilier ». tetes : où sont ses têtes, quand il en a plusieurs.
 //   abri : l'ombre qui reste en plein jour dans une rue étroite (0 : aucune). neons : la force des vitrines et des néons en plein jour.
+//   regle : une autre règle que celle du parc. Dans la grande rue, z=0 est le mur des façades : tout y est compté depuis lui (grande-rue.js).
+//   ailleurs : { planche: chemin }, les planches partagées avec une autre rue.
+//   penombre : combien il fait nuit, de 0 à 1, quand le lieu ne suit pas la lumière du parc.
 //   sous : la couleur sous le sol, pour les écrans très hauts. place : où un passant pose les pieds (il contourne une trottinette, il descend un escalier).
 (() => {
   'use strict';
   const {sin,cos,min,max,abs,floor,round,PI}=Math;
-  const HORIZON=659,LIGNE=907,RECUL=12,OEIL=2.04,METRE=1080*.186/1.65;
-  const k=z=>RECUL/(RECUL+z),pied=(h,z)=>HORIZON+k(z)*METRE*(OEIL-h);
+  const REGLE={horizon:659,ligne:907,recul:12,oeil:2.04,metre:1080*.186/1.65};
   const borne=(v,a=0,b=1)=>min(b,max(a,v)),ease=v=>{v=borne(v);return v*v*(3-2*v);};
   const hasard=(n,graine=1)=>{const v=sin(n*127.1+graine*311.7)*43758.5453;return v-floor(v);};
   const calme=matchMedia('(prefers-reduced-motion: reduce)');
   // Le lampadaire du parc : sa hauteur, où est le mât et la tête dans le dessin, et le verre [milieu, haut, demi-largeur, demi-hauteur] qui garde sa lumière.
   const LAMPE={haut:4.8,mat:.13,tete:.79,ampoule:4.45,verre:[.69,.065,.3,.022]};
-  window.KoreaMetres=({large:LARGE,dossier:DOSSIER,planches,noms,encres={},lueurs={},sous={},lampe=LAMPE,place=(o,x,X,y)=>y,abri=0,neons=0,mur=0})=>{
+  window.KoreaMetres=({large:LARGE,dossier:DOSSIER,planches,noms,encres={},lueurs={},sous={},lampe=LAMPE,place=(o,x,X,y)=>y,abri=0,neons=0,mur=0,regle,ailleurs={},penombre=l=>KoreaParc.penombre(l)})=>{
+  const {horizon:HORIZON,ligne:LIGNE,recul:RECUL,oeil:OEIL,metre:METRE}={...REGLE,...regle};
+  const k=z=>RECUL/(RECUL+z),pied=(h,z)=>HORIZON+k(z)*METRE*(OEIL-h);
   const MILIEU=LARGE/2,monde=X=>MILIEU+X*METRE;
   // Où une chose placée à X, à la distance z, apparaît quand le regard est au-dessus de « eye ».
   const vu=(X,z,eye)=>eye+k(z)*(monde(X)-eye);
@@ -24,7 +28,7 @@
   // --- Les dessins ----------------------------------------------------------------------------
   // [x, y, largeur, hauteur] dans chaque planche.
   const images={};
-  const image=nom=>{const i=images[nom]??=new Image();if(!i.src)i.src=DOSSIER+nom+'.webp';return i;};
+  const image=nom=>{const i=images[nom]??=new Image();if(!i.src)i.src=(ailleurs[nom]||DOSSIER+nom)+'.webp';return i;};
   const feuillage=()=>{const i=images.feuillage??=new Image();if(!i.src)i.src='assets/residential/feuillage-printemps.webp';return i;};
   const pret=()=>noms.every(n=>images[n]?.naturalWidth)&&KoreaParc.pret();
   const toile=(w,h)=>{const a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d');};
@@ -34,7 +38,10 @@
     if(nuits[nom])return nuits[nom];
     if(images[nom+'-soir'])return nuits[nom]=images[nom+'-soir'];
     const src=images[nom],c=toile(src.naturalWidth,src.naturalHeight),{width:w,height:h}=c.canvas;
-    c.drawImage(src,0,0);c.globalCompositeOperation='multiply';c.fillStyle=encres[nom]||'#4b5880';c.fillRect(0,0,w,h);
+    c.drawImage(src,0,0);c.globalCompositeOperation='multiply';
+    // Une encre pour toute la planche, ou une par famille de dessins : { début du nom : couleur }.
+    const encre=encres[nom]||'#4b5880';if(typeof encre==='string'){c.fillStyle=encre;c.fillRect(0,0,w,h);}
+    else for(const [id,[x,y,l,t]] of Object.entries(planches[nom])){c.fillStyle=encre[Object.keys(encre).find(p=>id.startsWith(p))]||'#8a8498';c.fillRect(x-2,y-2,l+4,t+4);}
     // Le soir, les guirlandes éclairent la toile et le bois par-dessous : [dessin, d'où, force].
     for(const [id,haut,force] of lueurs[nom]||[]){
       const box=planches[nom][id];if(!box)continue;const [x,y,l,t]=box,g=c.createLinearGradient(0,y+t*haut,0,y+t);
@@ -78,7 +85,7 @@
   // --- Poser les choses --------------------------------------------------------------------------
   // v : tout ce qu'il faut savoir de l'image en cours. Un élément hors de l'écran n'est jamais dessiné.
   function regard(c,ground,time,camera,view){
-    const l=HongdaeWeather.evening(time),h={ombre:abri+(1-abri)*KoreaParc.penombre(l),or:l.gold,gris:l.over};
+    const l=HongdaeWeather.evening(time),h={ombre:abri+(1-abri)*penombre(l),or:l.gold,gris:l.over};
     return {c,l,h,t:calme.matches?0:time,camera,view,eye:camera+view/2,gauche:camera-4,droite:camera+view+4,lueur:allumage(l),neon:max(neons,allumage(l)),
       planche:nom=>moment(nom,h)};
   }
@@ -116,23 +123,40 @@
   // [X0, X1] : le pied du mur, de z0 à z1 ; il peut être oblique. entre : la partie de l'image où il peut se voir. Vu par derrière, il n'existe pas.
   // face : 1 si le mur regarde vers la droite, -1 vers la gauche. h : le pied du mur, ou [h0, h1] quand il suit une pente.
   // net : le contour est coupé au trait près. Un petit objet posé sur le mur s'en passe, et le jeu va plus vite.
+  // v.joint : deux colonnes voisines se recouvrent d'un point et demi, avec la suite exacte du dessin : aucune rayure sur un mur clair.
   function pan(v,atlas,nom,[X0,X1],h,z0,z1,t,{part=[0,1],face=1,entre=[-1e9,1e9],ombre=.2,rang=[0,1],net=true,fin=1.4}={}){
     const box=typeof nom==='string'?planches[atlas]?.[nom]:nom;if(!box)return;
+    if(v.garde&&net&&X0===X1&&!h.length&&typeof nom==='string')return panGarde(v,atlas,nom,X0,h,z0,z1,t,{part,face,entre,ombre,rang});
     const p0=monde(X0)-v.eye,p1=monde(X1)-v.eye,a=v.eye+k(z0)*p0,b=v.eye+k(z1)*p1;if((b-a)*face<.5)return;
     const g=max(min(a,b),v.gauche,entre[0]),d=min(max(a,b),v.droite,entre[1]);if(d<=g)return;
     const [x,y,w,q]=box,img=v.planche(atlas),{c}=v,dz=z1-z0,dp=p1-p0,ou=X=>borne((RECUL*p0-(X-v.eye)*(RECUL+z0))/((X-v.eye)*dz-RECUL*dp)),sy=y+q*rang[0],sq=q*(rang[1]-rang[0]),U=part[1]-part[0];
     const [h0,h1]=h.length?h:[h,h],bord=s=>{const z=z0+dz*s,p=h0+(h1-h0)*s;return [pied(p+t,z),pied(p,z)];};
     // Des colonnes aussi larges que possible, tant que le haut et le bas restent justes au tiers de pixel.
-    const contour=()=>{c.beginPath();c.moveTo(a,pied(h0+t,z0));c.lineTo(b,pied(h1+t,z1));c.lineTo(b,pied(h1,z1));c.lineTo(a,pied(h0,z0));c.closePath();},ecart=abs(pied(h1+t,z1)-pied(h0+t,z0)-pied(h1,z1)+pied(h0,z0))/abs(b-a),n=max(1,Math.ceil((d-g)/borne(fin/(ecart+.001),1.6,14))),pas=(d-g)/n;
+    const contour=()=>{c.beginPath();c.moveTo(a,pied(h0+t,z0));c.lineTo(b,pied(h1+t,z1));c.lineTo(b,pied(h1,z1));c.lineTo(a,pied(h0,z0));c.closePath();},ecart=abs(pied(h1+t,z1)-pied(h0+t,z0)-pied(h1,z1)+pied(h0,z0))/abs(b-a),n=max(1,Math.ceil((d-g)/borne(fin/(ecart+.001),v.fine||1.6,14))),pas=(d-g)/n;
     // Le contour est coupé net, et chaque colonne suit la pente du mur : ni marches d'escalier au bord, ni câble en dents de scie.
     if(net){c.save();contour();c.clip();}
     let s0=ou(g),b0=bord(s0);
     for(let i=0;i<n;i++){
-      const s1=ou(g+(i+1)*pas),b1=bord(s1),p0=b1[0]-b0[0],p1=b1[1]-b0[1],f=(p0+p1)/2/pas,m=g+(i+.5)*pas,haut=(b0[0]+b1[0])/2,plus=net?abs(p0-p1)/4+.3:0,u=part[0]+U*(U<0?max(s0,s1):min(s0,s1));
-      c.transform(1,f,0,1,0,-f*m);c.drawImage(img,x+w*u,sy,max(.2,w*abs(U*(s1-s0))),sq,g+i*pas,haut-plus,pas+.5,(b0[1]+b1[1])/2-haut+2*plus);c.transform(1,-f,0,1,0,f*m);s0=s1;b0=b1;
+      const s1=ou(g+(i+1)*pas),b1=bord(s1),p0=b1[0]-b0[0],p1=b1[1]-b0[1],f=(p0+p1)/2/pas,m=g+(i+.5)*pas,haut=(b0[0]+b1[0])/2,plus=net?abs(p0-p1)/4+.3:0,j=v.joint&&i<n-1?v.joint:0,u=part[0]+U*(U<0?max(s0,s1):min(s0,s1));
+      c.transform(1,f,0,1,0,-f*m);c.drawImage(img,x+w*u,sy,max(.2,w*abs(U*(s1-s0)))*(1+j/pas),sq,g+i*pas,haut-plus,pas+(j||.5),(b0[1]+b1[1])/2-haut+2*plus);c.transform(1,-f,0,1,0,f*m);s0=s1;b0=b1;
     }
     if(ombre>0){const f=c.globalAlpha;c.globalAlpha=f*ombre;c.fillStyle='#1c2340';contour();c.fill();c.globalAlpha=f;}
     if(net)c.restore();
+  }
+  // Un mur qui s'enfonce droit devant nous ne change jamais de forme : quand l'œil avance, il s'élargit ou se resserre autour de l'œil, et rien d'autre.
+  // Il est donc peint une seule fois, vu de très côté, puis étiré à sa largeur exacte. La grande rue s'en sert (v.garde) : elle a des dizaines de ces murs.
+  const pans=new Map(),COTE=960;
+  function panGarde(v,atlas,nom,X,h,z0,z1,t,o){
+    const m=monde(X),a=v.eye+k(z0)*(m-v.eye),b=v.eye+k(z1)*(m-v.eye);if((b-a)*o.face<.5)return;
+    const g=max(a<b?a:b,v.gauche,o.entre[0]),d=min(a<b?b:a,v.droite,o.entre[1]);if(d<=g)return;
+    const {c}=v,S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,cle=[atlas,nom,h,z0,z1,t,o.face,o.part,o.rang,o.ombre].join(),jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+S;
+    let q=pans.get(cle);pans.delete(cle);if(!q)q={c:document.createElement('canvas').getContext('2d'),jour:''};pans.set(cle,q);if(pans.size>90)pans.delete(pans.keys().next().value);
+    const eye=m+o.face*COTE,A=eye-o.face*k(z0)*COTE,B=eye-o.face*k(z1)*COTE,x=min(A,B),L=abs(B-A),y=min(pied(h+t,z0),pied(h+t,z1))-1,T=max(pied(h,z0),pied(h,z1))+1-y;
+    if(q.jour!==jour){
+      const w=max(1,Math.ceil(L*S)),n=max(1,Math.ceil(T*S)),p=q.c;if(p.canvas.width!==w||p.canvas.height!==n){p.canvas.width=w;p.canvas.height=n;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,n);}
+      p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(w/L,0,0,n/T,-x*w/L,-y*n/T);q.jour=jour;pan({...v,c:p,eye,gauche:-1e9,droite:1e9,garde:false,fine:1.6,joint:1.6*L/w},atlas,nom,[X,X],h,z0,z1,t,{part:o.part,face:o.face,ombre:o.ombre,rang:o.rang});
+    }
+    const i=q.c.canvas,G=min(a,b),W=abs(b-a);c.drawImage(i,(g-G)/W*i.width,0,(d-g)/W*i.width,i.height,g,y,d-g,T);
   }
   // Une bande qui se répète d'un bout à l'autre. ligne : ce que mesure un dessin entier, en mètres.
   function bande(v,atlas,nom,X0,X1,h,z,ligne,t,part=[0,1]){
@@ -344,15 +368,20 @@
     ombre(v,X,z,.3,.26,h);v.c.save();v.c.translate(0,pied(h,z));
     KoreaStreetLife.stand(v.c,qui,x,0,taille*e,dir,v.t,{alpha:.3*v.l.night+.08*v.l.over,color:'#2a305c'});v.c.restore();return true;
   };
+  // Un dessin gardé (q.eye : d'où il a été peint) est-il à refaire ? Pas avant que l'œil ait avancé de pas. genre : les murs, les façades, les pièces.
+  // Quand Hana court (v.vit : de combien l'œil avance par image), un seul de chaque genre refait son dessin par image, chacun à son tour, sauf celui qui a trop attendu.
+  function perime(v,q,genre,pas,voisins=4){
+    const d=abs(v.eye-q.eye),p=max(pas,(v.vit||0)*voisins);if(!(d<=p)){const t=v.travaux??={};if(!t[genre]||!(d<=2.2*p)){t[genre]=1;return true;}}return false;
+  }
   // Quelqu'un qui bouge à peine garde son dessin un court instant ; il reste pourtant à sa place exacte à chaque image, et le jeu reste fluide.
   // cle : qui. (x, y) : ses pieds. T : sa taille. dessine(g) le peint comme s'il peignait la rue. sous : ce qu'il faut garder sous ses pieds, en part de sa taille.
   const gardes=new Map();
-  // rythme : combien de dessins par seconde. Pas plus de trois personnes refont le leur dans la même image, sauf celle qui attend depuis trop longtemps.
-  function repose(v,cle,x,y,T,dessine,{large=1.5,haut=1.5,sous=.12,decale=0,fin=1,rythme=25}={}){
+  // rythme : combien de dessins par seconde. Pas plus de trois personnes (plein) refont le leur dans la même image, sauf celle qui attend depuis trop longtemps.
+  function repose(v,cle,x,y,T,dessine,{large=1.5,haut=1.5,sous=.12,decale=0,fin=1,rythme=25,plein=3}={}){
     const {c}=v,s=c.getTransform().a*fin,L=T*large,A=T*haut,B=T*sous,w=Math.ceil(L*s),h=Math.ceil((A+B)*s);let q=gardes.get(cle);if(!q)gardes.set(cle,q={c:document.createElement('canvas').getContext('2d'),n:-1,jour:''});
     const n=calme.matches?0:floor(v.t*rythme+decale),jour=round(v.h.ombre*28)+' '+round(v.l.damp*20),g=q.c;
     const autre=q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h;
-    if(autre||q.n!==n&&((v.refaits||0)<3||abs(n-q.n)>2)){
+    if(autre||q.n!==n&&((v.refaits||0)<plein||abs(n-q.n)>2)){
       v.refaits=(v.refaits||0)+1;
       if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
       g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(s,0,0,s,(L/2-x)*s,(A-y)*s);q.n=n;q.jour=jour;dessine(g);
@@ -394,6 +423,6 @@
   }
   return {HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,images,image,feuillage,pret,toile,encres,ajoute,moment,allumage,vent,ton,
     regard,loin,pose,flanc,pan,bande,trace,plat,face,barre,ombre,socle,ombrage,arbre,plantes,cypres,garde,perle,eclaire,nappe,lampadaire,TETE,seoul,brume,verdure,sol,mouille,petalesAuSol,petales,
-    tour,passant,derriere,debout,repose,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
+    tour,passant,derriere,debout,repose,perime,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
   };
 })();

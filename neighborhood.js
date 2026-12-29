@@ -13,7 +13,6 @@
     move_tan:[[93,4,204,274,98.59],[418,3,138,274,73.59],[722,2,109,275,46.55],[997,2,104,275,40.55],[1263,1,106,275,43.55],[1507,7,173,271,71.7],[98,303,203,277,95.47],[436,303,120,276,56.51],[723,303,104,276,41.51],[997,302,104,276,40.51],[1254,303,114,275,51.55],[1506,304,187,275,77.55],[51,613,252,269,126.26],[399,607,156,278,66.97],[654,608,176,277,87.11],[899,605,209,253,122.57],[1207,608,217,275,88.4],[1524,609,147,276,61.26]],
     move_coal:[[108,4,202,274,93.15],[417,2,137,272,75.2],[722,2,88,271,52.23],[1004,2,85,271,47.23],[1286,2,90,271,46.23],[1536,3,181,271,76.22],[111,302,193,277,89.08],[422,301,114,274,70.15],[731,298,84,273,41.18],[1010,298,83,272,40.2],[1278,297,94,274,51.15],[1534,300,184,277,82.08],[56,603,268,272,143.46],[362,602,190,276,113.91],[668,601,172,274,94.19],[932,599,193,271,116.6],[1198,602,252,267,136.15],[1490,604,254,272,129.46]],
     move_sage:[[89,2,197,288,93.92],[423,2,107,288,59.92],[717,2,105,288,58.92],[1004,2,90,288,50.92],[1272,2,117,288,58.92],[1540,2,180,288,75.92],[89,299,201,286,98.99],[411,299,130,286,71.99],[718,299,103,286,50.99],[1004,299,94,286,46.99],[1285,300,93,285,47.03],[1525,299,200,286,102.99],[45,595,262,282,130.44],[388,596,159,288,86.73],[684,597,143,287,74.85],[955,598,156,285,84.09],[1248,598,149,289,77.61],[1519,599,209,284,103.2]],
-    maple:[[3,4,1248,1250,624]],
     details:[[70,35,457,415,228],[668,16,251,434,125],[1085,23,388,408,194],[0,595,603,379,300],[608,484,316,522,158],[932,537,602,433,301]],
     // Keep the shared umbrella grip 28 source pixels ahead of the walk pivot.
     raincouple:[[111,3,281,483,140],[625,3,278,481,138],[1147,3,268,483,128],[96,516,322,482,155],[630,516,273,481,133],[1160,516,254,481,115]]
@@ -21,7 +20,7 @@
   // The atlas builder reads the same frame rectangles as the game.
   if(typeof window==='undefined'&&typeof module!=='undefined'){module.exports=atlas;return;}
   const sheets=Object.fromEntries(Object.keys(atlas).map(key=>[key,
-    Object.assign(new Image(),{src:(['cat','maple','details'].includes(key)?'assets/':'assets/visages/')+'social/'+key+'.webp'})]));
+    Object.assign(new Image(),{src:(['cat','details'].includes(key)?'assets/':'assets/visages/')+'social/'+key+'.webp'})]));
   const {sin,PI}=Math, unit=x=>Math.min(1,Math.max(0,x));
   const ease=x=>unit(x)**2*(3-2*unit(x));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,32 +30,6 @@
   function story(time){
     const t=time%storyPeriod,second=t>=15;
     return {beat:second?(t-15)*.85:t,second,lap:2*Math.floor(time/storyPeriod)+Number(second)};
-  }
-  let shadowMaple;
-  function gardens(ctx,t,camera,view,crown,shade,eye,front,light){
-    const img=sheets.maple;
-    if(!img.naturalWidth)return;
-    const center=camera+view/2;
-    for(const [world,s,height] of [[1510,.81,714],[3120,.80,683],[4613,.81,805],[6495,.84,695],
-        [7820,.87,817],[10060,.79,798],[11270,.85,741]]){
-      const x=center+s*(world-center),y=eye+(front-eye)*s,size=height*s;
-      if(x+size/2<camera||x-size/2>camera+view)continue;
-      shade(ctx,x,y,135,18,.48);
-      ctx.save();ctx.translate(x,y);ctx.scale(world%2?-1:1,1);
-      crown(ctx,img,atlas.maple[0],-size*.5,-size,size,size,t,world);
-      // Cool the sunlit leaves without tinting the windows behind the tree.
-      const cool=Math.min(1,.17+.67*light.night+.29*light.wet);
-      if(!shadowMaple){
-        shadowMaple=document.createElement('canvas');
-        shadowMaple.width=img.naturalWidth;shadowMaple.height=img.naturalHeight;
-        const pen=shadowMaple.getContext('2d');
-        pen.filter='brightness(.53) saturate(.62) hue-rotate(27deg)';
-        pen.drawImage(img,0,0);
-      }
-      ctx.globalAlpha=cool;
-      crown(ctx,shadowMaple,atlas.maple[0],-size*.5,-size,size,size,t,world);
-      ctx.restore();
-    }
   }
   // Le guitariste, sur son coin de trottoir ou sur la petite scène : les mêmes gestes, le même son.
   function guitariste(ctx,t,x,y,taille,light=null,ombre=true){
@@ -120,12 +93,10 @@
         }else figure(ctx,'raincouple',Math.floor(t*4.3)%6,x,y,h,1,.005*sin(t*4.6),2*sin(t*4.5)**2);
       });
     }
-    // Mount fittings against masonry. Ground objects use the depth queue.
-    for(const [id,x,y,h] of [[0,3109,565,53],[0,4608,453,59],[1,4071,432,112],[2,2575,439,102],[3,2081,867,112],[4,5942,870,145],[5,7863,859,99],[5,9450,865,85]]){
+    // Posés sur le trottoir, contre les façades. Ce qui est accroché aux murs est dans grande-rue.js.
+    for(const [id,x,y,h] of [[3,2081,867,112],[4,5942,870,145],[5,7863,859,99],[5,9450,865,85]]){
       if(!visible(x))continue;
-      const paint=()=>figure(ctx,'details',id,x,y,h,1,0,0,null,y>800);
-      if(y>800){shade(ctx,x,y,h*.93,11,.5);enqueue(y,paint);}
-      else paint();
+      shade(ctx,x,y,h*.93,11,.5);enqueue(y,()=>figure(ctx,'details',id,x,y,h,1,0,0,null,true));
     }
     for(const x of [1510,2370,4620,6500,7850,8200,9440]){
       if(!visible(x,410))continue;
@@ -135,5 +106,5 @@
       }
     }
   }
-  window.HongdaeBlock={atlas,sheets,draw,gardens,story,guitariste};
+  window.HongdaeBlock={atlas,sheets,draw,story,guitariste};
 })();

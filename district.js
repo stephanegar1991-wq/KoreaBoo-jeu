@@ -4,19 +4,16 @@
   const extra=1, crossing=10660, stage=11970;
   const {sin,cos,PI}=Math, clamp=u=>Math.max(0,Math.min(1,u));
   const ease=u=>clamp(u)**2*(3-2*clamp(u));
-  const art=Object.fromEntries(['blocks','district','fest','work','walkdog','delivery','dance'].map(name=>
-    [name,Object.assign(new Image(),{src:(['blocks','district','fest'].includes(name)?'assets/':'assets/visages/')+(name==='dance'?'life/dance-poses':'festival/'+name)+'.webp'})]));
-  // Les immeubles de derrière, fenêtres éteintes et béton au soleil.
-  const blocsJour=Object.assign(new Image(),{src:'assets/festival/blocks-jour.webp'});
+  const art=Object.fromEntries(['district','fest','work','walkdog','delivery','dance'].map(name=>
+    [name,Object.assign(new Image(),{src:(['district','fest'].includes(name)?'assets/':'assets/visages/')+(name==='dance'?'life/dance-poses':'festival/'+name)+'.webp'})]));
   const cells={
-    blocks:[[22,6,472,977],[526,8,466,975],[1021,15,497,970]],
     district:[[12,97,496,382],[511,41,520,438],[1119,61,356,420],[7,590,494,380],[515,567,503,406],[1031,548,497,428]],
     fest:[[31,13,710,480],[791,264,718,230],[24,529,766,473],[840,512,635,497]],
     walkdog:[[27,5,457,470,158],[580,5,398,470,78],[1117,5,381,470,80],[31,518,451,473,158],[580,517,403,473,83],[1064,518,445,472,144]],
     work:[[175,3,114,431,51],[604,3,174,431,53],[997,8,230,426,55],[1423,35,238,399,54],[145,442,135,437,62],[533,593,231,286,70],[1031,442,156,437,55],[1400,443,248,436,114]],
     delivery:[[18,30,693,657],[732,16,697,692],[1482,201,690,486]],
   };
-  let prepared,shadows,quests=0,jour=1,sceneLight={},lamps=[];
+  let prepared,quests=0,jour=1,sceneLight={},lamps=[];
   // The semitransparent white matte of the lighting rig must not obscure the street.
   function rig(){
     if(!prepared){
@@ -45,23 +42,7 @@
     if(!art[name].naturalWidth)return;
     const [sx,sy,sw,sh,p=sw/2]=cells[name][index];
     c.save();c.translate(x,y);c.rotate(lean);c.scale(dir*h/sh,h/sh);
-    const source=name==='blocks'?StreetGlass.distant(art.blocks):name==='fest'?rig():art[name];
-    c.drawImage(source,sx,sy,sw,sh,-p,-sh,sw,sh);
-    const part=name==='blocks'?KoreaLumiere.jour(sceneLight):0;
-    if(part>.02){c.globalAlpha=part;c.drawImage(blocsJour,sx,sy,sw,sh,-p,-sh,sw,sh);c.globalAlpha=1;}
-    if(name==='blocks'){
-      if(!shadows){
-        shadows=document.createElement('canvas');
-        shadows.width=art.blocks.naturalWidth;shadows.height=art.blocks.naturalHeight;
-        const pen=shadows.getContext('2d');
-        pen.filter='brightness(.47) saturate(.82) hue-rotate(15deg)';
-        pen.drawImage(StreetGlass.distant(art.blocks,1),0,0);
-        pen.filter='none';pen.globalCompositeOperation='source-atop';
-        pen.fillStyle='#15385859';pen.fillRect(0,0,shadows.width,shadows.height);
-      }
-      c.globalAlpha=clamp(.17*(1-part)+sceneLight.night*.5+sceneLight.wet*.17);
-      c.drawImage(shadows,sx,sy,sw,sh,-p,-sh,sw,sh);
-    }
+    c.drawImage(name==='fest'?rig():art[name],sx,sy,sw,sh,-p,-sh,sw,sh);
     c.restore();
   }
   function line(c,x,y,u,v,color,width){
@@ -75,53 +56,24 @@
   }
   // Combien de missions sont terminées, et quel jour on est. Le reste de la fête est au Playground (fete.js).
   function progress(count,day=jour){quests=count;jour=day;}
-  // Buildings share the ground plane and depth transformation of backstreet pedestrians.
-  // Position, perspective scale, elevation, height before projection.
-  const lots=[
-    [1170,.47,0,1610],[2900,.465,1,1520],[3850,.48,2,1750],[5370,.47,0,1570],
-    [6800,.465,1,1680],[7660,.475,2,1540],[9270,.47,0,1700],[10180,.475,2,1540],
-    [11540,.47,1,1530],[13840,.47,2,1740],[14690,.48,1,1510],
-    [12550,.605,0,1470]
-  ];
-  function layer(c,lane,camera,view,eye,front,t,light,shade,glow){
-    const center=camera+view/2,X=(u,s)=>center+(u-center)*s,Y=s=>eye+(front-eye)*s;
-    const visible=(x,w)=>x+w>camera&&x-w<camera+view;
-    if(!lane)resetLights(light);
-    for(const [u,s,id,size] of lots){
-      const x=X(u,s),y=Y(s),h=size*s;
-      if((s>.49?1:0)!==lane||!visible(x,h*.27))continue;
-      shade(c,x,y,h*.33,13,.83);
-      draw(c,'blocks',id,x,y,h);
-      // Window light switches on by apartment, tied to the time of day.
-      const windows=[[[.32,.56],[.28,.72],[.29,.40]],[[.36,.34],[.39,.51],[.32,.68]],[[.32,.28],[.28,.44],[.3,.62]]][id];
-      for(const [a,b] of windows){
-        const p=clamp(4*(light.night-.31-.26*sin(u*b)));
-        glow(c,x+(a-.5)*h*.48,y-h*(1-b),h*.079,h*.063,'#ffb04e',.05*light.night+.66*p);
-      }
-    }
-    if(lane===0&&(light.morning||light.wet||light.night)){
-      const air=c.createLinearGradient(0,-90,0,750);
-      air.addColorStop(0,'#1c314500');air.addColorStop(1,light.morning?'#d9ecee':'#142c46');
-      c.save();c.globalAlpha=.31*light.morning+.18*light.wet+.23*light.night;
-      c.fillStyle=air;c.fillRect(camera,-90,view,840);c.restore();
-    }
-    if(lane===2){
-      for(const [u,id,size,s] of [[9850,5,232,.74],[11445,5,233,.77],[12920,5,255,.72]]){
-        const x=X(u,s);
-        if(visible(x,195)){
-          const base=Y(s),height=size*s;
-          shade(c,x,base,128,10,.53);draw(c,'district',id,x,base,height);
-          // Printed access notice on the stone lintel, no gameplay prompt.
-          c.save();c.translate(x,base-height*.392);
-          c.fillStyle='#28313a';c.fillRect(-49,-10,98,20);
-          label(c,'B1  관계자 외 출입금지',0,4,10,'#e8dbc1');c.restore();
-        }
-      }
-      for(const [u,kind] of [[10920,'sedan'],[14080,'suv']]){
-        const s=.72,x=X(u,s);
-        if(visible(x,230))window.KoreaStreetLife.parked(c,kind,x,Y(s),s,light);
-      }
-    }
+  // Les accès du parking souterrain et les voitures garées, sur la place : [le milieu, dessin, hauteur en mètres, z, l'autre sens].
+  const poses=[[108.45,'acces',2.5,6.2],[126.7,'acces',2.52,5.2],[143,'acces',2.6,6.2],[121,'sedan',0,6.4],[155.8,'suv',0,6.2]];
+  // Le début d'une image : l'heure qu'il est, et aucune lampe encore allumée.
+  const ouvre=light=>resetLights(light);
+  // v : l'image en cours, en mètres (metres.js). Rend [z, dessine] : la grande rue les range avec ses arbres et ses objets, du plus loin au plus proche.
+  function place(v,shade){
+    return poses.map(([X,quoi,haut,z])=>[z,()=>{
+      const {c}=v,o=KoreaGrandeRue.moteur,x=o.vu(X,z,v.eye),y=o.pied(0,z),e=o.k(z)*KoreaGrandeRue.M;
+      if(o.loin(v,x-3*e,x+3*e))return;
+      // Une voiture garée est à l'échelle de la rue : 116,8 unités par mètre pour les voitures qui roulent.
+      // Elle ne bouge pas : son dessin est gardé un court instant.
+      if(quoi!=='acces')return o.repose(v,'gr-auto'+X,x,y,1.7*e,g=>window.KoreaStreetLife.parked(g,quoi,x,y,e/116.8,v.l),{large:3.8,haut:1.25,sous:.3,decale:X*.31,rythme:4});
+      const height=haut*e;
+      shade(c,x,y,height*.62,8,.53);draw(c,'district',5,x,y,height);
+      c.save();c.translate(x,y-height*.392);c.scale(height/172,height/172);
+      c.fillStyle='#28313a';c.fillRect(-49,-10,98,20);
+      label(c,'B1  관계자 외 출입금지',0,4,10,'#e8dbc1');c.restore();
+    }]);
   }
 
   // Time at the stop line, in a 32 s cycle. Allow the last vehicle to clear the
@@ -439,6 +391,6 @@
     }
     c.restore();
   }
-  window.HongdaeDistrict={florist,extra,images:[...Object.values(art),blocsJour],progress,stageArt:()=>art.fest.naturalWidth?rig():null,layer,activities,pavement,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
+  window.HongdaeDistrict={florist,extra,images:[...Object.values(art)],progress,stageArt:()=>art.fest.naturalWidth?rig():null,ouvre,place,activities,pavement,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
     courier:{art,cell:cells.work[7]}};
 })();

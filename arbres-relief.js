@@ -8,7 +8,8 @@
   // Chaque branche dessinée : le côté de sa tige (1 : à gauche, -1 : à droite, 0 : au milieu) et sa pente, en degrés.
   // bas : vues par en dessous. face : de face. sombre : dans l'ombre, pour le fond.
   const BRANCHES={bas:[[-1,20],[0,85],[1,35],[0,60]],face:[[1,45],[1,22],[1,5],[1,42]],sombre:[[-1,-12],[1,45],[-1,0],[1,28]]};
-  window.KoreaArbres=({METRE,k,pied,vu,vent,hasard,calme,loin,pose,borne},boites,mesures,atlas='arbres')=>{
+  // branches et prefixe : une autre essence, avec ses propres dessins, comme les cerisiers de la grande rue (grande-rue.js).
+  window.KoreaArbres=({METRE,k,pied,vu,vent,hasard,calme,loin,pose,borne},boites,mesures,atlas='arbres',{branches=BRANCHES,prefixe='touffe-'}={})=>{
     // Un arbre : tronc, X et z du pied, haut. bas : où commencent les feuilles. rx, rz : le rayon de la cime, en largeur et en profondeur.
     // n : le nombre de branches. pointe : de 0, une cime ronde, à 1, une cime en cône. mur : [z, h], le mur derrière lequel ou devant lequel il pousse.
     // cache : [z, h], ce qui le cache toujours depuis la rue. Les branches que personne ne peut voir ne sont pas dessinées.
@@ -18,7 +19,7 @@
         const f=sorte||(y<-.25&&dz<rz*.45?'bas':dz>rz*.25?'sombre':'face');
         // Une branche part du tronc : couchée sur les côtés, dressée vers la cime.
         const sens=abs(dx)<.12*rx?(hasard(i,graine+9)>.5?1:-1):dx>0?1:-1,vise=borne(atan2(y*ry*.8+.35*ry,abs(dx)+.2)*180/PI,-8,84);
-        const choix=BRANCHES[f].map(([cote,pente],j)=>[abs(pente-vise)+hasard(i*4+j,graine)*34,j,cote,pente]).sort((a,b)=>a[0]-b[0])[0],id='touffe-'+f+(choix[1]+1);
+        const choix=branches[f].map(([cote,pente],j)=>[abs(pente-vise)+hasard(i*4+j,graine)*34,j,cote,pente]).sort((a,b)=>a[0]-b[0])[0],id=prefixe+f+(choix[1]+1);
         const [l0,t0]=mesures[id]||[1.2,.8],e=q*taille*(.88+.26*hasard(i,graine+5)),l=l0*e,t=t0*e,a=borne(vise-choix[3],-24,24)*PI/180,L=l*cos(a)+t*abs(sin(a)),T=t*cos(a)+l*abs(sin(a));
         const x=borne(X+dx,gauche+L/2,max(gauche+L/2,droite-L/2)),c=min(max(m+y*ry,bas+T/2-.15),haut-T/2+.12),h=c-T/2;let p=max(z+dz,devant);
         // Au-dessous du haut d'un mur, tout reste du même côté que le tronc.

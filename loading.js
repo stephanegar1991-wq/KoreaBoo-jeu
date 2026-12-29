@@ -95,7 +95,7 @@
   function create(interiors){
     const life=window.KoreaStreetLife;
     const characters=life.people;
-    const street=[...characters,...life.props,...BusArt.images,...window.KoreaDreamsAtmosphere.images,
+    const street=[...characters,...life.props,...BusArt.images,...window.KoreaDreamsAtmosphere.images,...KoreaGrandeRue.images,
       ...window.KoreaSigns.images,KoreaPanneaux.image(),...interiors,...FacadeDepth.resources('street')];
     const home={title:'Hongdae',local:'홍대',images:street},rue=[residential,...street];
     return {

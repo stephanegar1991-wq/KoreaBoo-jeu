@@ -238,11 +238,8 @@
 
   // Geometry measured at the jambs of each painted facade, in world units.
   // Width, lintel, threshold, number of leaves.
-  const entrances={
-    cafe:[135,580,838,1],fashion:[119,594,835,2],music:[131,604,814,2],
-    restaurant:[90,600,805,1],market:[139,578,831,2],karaoke:[186,562,820,2],
-    arcade:[124,590,828,2],photo:[92,563,829,1],stationery:[172,579,824,2],flowers:[151,582,818,2]
-  };
+  // Les portes de la grande rue sont celles de street-glass.js, relevées sur les façades.
+  const entrances=Object.fromEntries(Object.entries(StreetGlass.portes).map(([id,p])=>[id,[p.w,p.y,p.y+p.h,p.feuilles]]));
   const streetLayout=window.KoreaStreetLife.roadLayout;
   const touchScreen=matchMedia('(pointer:coarse), (hover:none)');
   let streetSpan=streetLayout.span, streetTop=-streetLayout.sky, walkLine=.77;
@@ -268,7 +265,8 @@
   venues.push(Venues.create('club',10316,'street','문 애프터 다크'),
     Venues.create('respawn',6480+.203*3240,'street','리스폰 PC방'),
     Venues.create('kverse',6480+.8462*3240,'street','케이벌스'));
-  Object.assign(entrances,{club:[162,619,853,2],respawn:[173,576,826,2],kverse:[158,576,826,2]});
+  // Au bout de son couloir, la porte du club est toujours ouverte.
+  entrances.club=[164,606,839,0];
   for(const shop of [...venues,null]){
     const button=$('#doorTemplate').content.firstElementChild.cloneNode(true);
     button.hidden=true;button.disabled=true;
@@ -594,11 +592,14 @@
   }
   function lightEntrance(shop){
     if(!shop)return;
-    const [width,top,floor,count]=entrances[shop.id],x=shopWorldX(shop),h=floor-top;
+    const [width,top,floor,count]=entrances[shop.id],porte=StreetGlass.portes[shop.id],x=porte?.x??shopWorldX(shop),h=floor-top;
+    // La porte est au fond de son cadre : elle glisse un peu moins vite que le mur, comme sa vitre.
+    const recul=porte?.k??1,regard=camera+viewW*streetSpan/viewH*.5;
+    ctx.save();ctx.translate(regard*(1-recul),660*(1-recul));ctx.scale(recul,recul);
     const progress=!transition||reducedMotion.matches?0:transition.phase==='out'
       ?clamp(transition.time/.32,0,1):clamp(1-transition.time/.36,0,1);
     const open=progress*progress*(3-2*progress);
-    if(open>0&&!shop.custom)openLeaves(shop,x-width/2,top,width,h,count,open);
+    if(open>0&&!shop.custom&&count)openLeaves(shop,x-width/2,top,width,h,count,open);
     const near=1-Math.abs(x-player.x-player.w/2)/(viewH*.15);
     ctx.save();ctx.globalCompositeOperation='screen';
     ctx.globalAlpha=clamp(smooth(near*1.65)+open,0,1)*(window.KoreaSigns.isSoft() ? .56 : 1)*(1-.68*open);
@@ -623,7 +624,7 @@
     const pool=ctx.createRadialGradient(0,0,0,0,0,1);
     pool.addColorStop(0,'#ffe7a4aa');pool.addColorStop(1,'#ffc46200');
     ctx.fillStyle=pool;ctx.fillRect(-1,-1,2,2);
-    ctx.restore();
+    ctx.restore();ctx.restore();
   }
 
   function loadJson(key, fallback) {

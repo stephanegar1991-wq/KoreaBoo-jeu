@@ -4,12 +4,6 @@ window.FacadeDepth=(()=>{
   'use strict';
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
   const rooms=new Map(),views=new Map();
-  // Street furniture and pendants crossing an entrance. Their outlines
-  // have to be cut from both the captured leaf and the moving aperture.
-  const outside={
-    restaurant:new Path2D('M2006 479H2042V500H2023V533H2019V499H2009Z M2000 517H2019V525H2000Z M2001 524H2004V557H2001Z M2014 524H2018V557H2014Z'),
-    photo:new Path2D('M1941 376H1943V386A8 8 0 1 1 1941 386Z')
-  };
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   // Horizontal framing in the 540 x 180 interior survey, street sill,
   // then silhouettes in front of the room (depth as a fraction of the
@@ -46,51 +40,18 @@ window.FacadeDepth=(()=>{
     'local-restaurant':[285,580,[
       [0,'M3575 385L3601 388L3592 478L3608 476L3610 534H3575Z M3580 485H3690V530H3580Z M3810 485H3920V537H3810Z M3643 390H3646V429H3643Z M3857 390H3860V429H3857Z']
     ]],
-    club:[302,1101,[]],
-    cafe:[331,562,[
-      [0,'M99 385H141L119 405L108 461L119 485H99Z M453 385H488V485L474 453Z M113 465L248 466V494H113Z'],
-      [.12,'M123 462L126 446H140L142 462L156 457H170V480H124Z M347 515V442Q347 435 355 435H462L470 446V517Z'],
-      [0,'M103 460L139 504V518H99Z M460 481L489 457V514H454Z']
-    ]],
-    music:[300,552,[
-      [.24,'M1037 501L1049 492L1057 478L1035 458L1040 440L1059 448L1065 432L1089 448L1094 471L1075 479L1073 491L1131 491L1135 498V532Q1086 548 1038 532Z M1256 492L1269 487L1270 474L1257 459L1262 440L1276 437L1290 432L1314 444L1306 461L1291 476L1287 487L1295 489V529Q1274 537 1256 528Z'],
-      [.14,'M1301 496L1330 470H1365L1362 496L1377 501V539L1340 541L1301 530Z'],
-      [0,'M1340 522L1356 512L1373 515L1386 513V548H1345Z']
-    ]],
-    restaurant:[330,540,[
-      [.28,'M1824 466V439L1831 426L1848 434L1862 450H1880V428L1890 426L1897 432H1960L1967 468Z'],
-      [0,'M1785 370H2038V376H1785Z M1785 455H1814V489H1785Z M1821 466H1977V467H1821Z M2004 478H2036V537H2006Z']
-    ]],
-    karaoke:[330,550,[[0,'M648 415L657 414L671 443V528L657 525Z M805 417H830V464H804Z']]],
-    arcade:[305,564,[
-      [.32,'M1342 512L1375 502H1412V524L1390 537H1342Z M1564 504H1606L1631 512L1630 535H1581L1564 524Z'],
-      [.115,'M1305 514L1312 509L1296 480L1304 478L1296 435L1314 452L1322 430L1331 451L1340 444L1336 464L1346 462L1324 501V512H1330V545H1305Z M1658 506L1644 452L1669 444L1682 462L1670 507L1680 508V544H1656Z'],
-      [0,'M1293 478H1308L1310 550H1293Z']
-    ]],
-    photo:[322,554,[
-      [.115,'M1988 549V478H1993L1998 456H2029L2026 475L2034 476V460L2040 457L2050 460L2047 477H2062L2059 461L2065 459L2071 462L2069 478L2082 483V549Z'],
-      [0,'M1801 473L1807 473L1808 481L1814 482L1813 488L1817 493V501L1821 506L1814 525V549H1801Z']
-    ]],
-    respawn:[279,554,[
-      [.36,'M253 412L350 428L381 434V471H253Z M502 435L590 436V467L561 476V502H501Z'],
-      [.10,'M158 504V422H260V464H382V505Z M580 504V462H664V504Z']
-    ]],
-    kverse:[293,554,[
-      [.35,'M1616 369H1781V425H1616Z M1897 370H2058V423H1897Z'],
-      [.085,'M1610 507V428L1777 429V510Z M1893 506V441L1906 434L1922 441L1938 429L1954 440L1972 425L1988 437L2011 426L2030 441L2059 436V508Z']
-    ]],
-    fashion:[296,561,[
-      [.14,'M574 465Q577 447 594 453L594 445L583 437L578 410L594 417L599 401L607 415L626 402L633 421L616 441L610 454L626 470L607 497L608 515L610 544L582 549L581 516L590 510L589 495L576 484Z M900 455L906 432L912 437L918 416L930 431L941 425V491L926 500L928 511L934 515L931 549L907 550L906 514L916 511L916 503L904 485Z'],
-      [.22,'M615 487L617 449L626 443L628 435L632 435L633 444L642 449L645 483L640 486L647 535L633 535L635 546H621L624 535L614 535L620 488Z M648 489L648 445L659 440L661 432L665 432L667 440L678 445V492H674L674 540L678 546H650L653 540L653 492Z M680 486L683 450L691 447L692 439L696 439L698 447L706 450L708 491L705 493L706 521L696 523L696 541L702 545H686L692 541V523H682L684 492Z'],
-      [.29,'M805 492L806 449L813 445L815 438H819L820 445L829 448L832 489L829 492L830 525H819V540L825 545H808L812 540V526H805Z M830 446L851 440L871 439L878 433H887L899 440L905 487L900 492L900 511L900 530H887L888 540L894 546H875L880 541V530L870 529L867 507L855 478L835 484Z'],
-      [.095,'M824 549V515H827V496L833 494L834 478L841 477L845 494L856 496V514H865V549Z'],
-      [0,'M570 549H714V552H570Z M799 549H942V552H799Z']
-    ]],
-    market:[290,558,[
-      [0,'M121 372H252V375H121Z M211 370H215V390H211Z M386 370H390V390H386Z M124 450H151L154 456V488H124Z'],
-      [.15,'M124 387L206 409V474H181L178 547H123Z M407 423L448 406V469H407Z'],
-      [.09,'M360 469V458L370 457V439L395 438V457L408 457V445H417V456H446V471Z']
-    ]]
+    // La salle du Moon After Dark, au bout de son couloir (grande-rue.js). Les autres boutiques de Hongdae ont leurs objets en vrai volume : aucun découpage ici.
+    club:[302,565,[]],
+    cafe:[331,562,[]],
+    music:[300,552,[]],
+    restaurant:[330,540,[]],
+    karaoke:[330,550,[]],
+    arcade:[305,564,[]],
+    photo:[322,554,[]],
+    respawn:[279,554,[]],
+    kverse:[293,554,[]],
+    fashion:[296,561,[]],
+    market:[290,558,[]]
   };
   // --- Les boutiques de Hongdae : de vraies pièces, avec un mur au fond -------------------------------
   // Une seule règle, la même que pour la rue. Tout ce qui s'éloigne va vers l'horizon H, en face de l'œil.
@@ -269,55 +230,6 @@ window.FacadeDepth=(()=>{
       c.transform(1,0,slope,1,-slope*seam,0);paint();c.restore();
     }
   }
-  // Use the four planes of the painted vestibule. Both jambs, the
-  // lintel and the threshold are fixed. Every plane meets the same
-  // moving rear arch, behind which the actual club is visible.
-  const lobbyPieces=[
-    new Path2D('M490 836L563 948V1102L490 1209Z'),
-    new Path2D('M763 836L698 948V1102L763 1209Z'),
-    new Path2D('M490 836H763L698 948H563Z'),
-    new Path2D('M490 1209H763L698 1102H563Z')
-  ];
-  function lobby(c,art,room,pane,v,light){
-    const dx=v.shift*.64;
-    c.save();
-    c.beginPath();c.rect(490,836,273,373);c.clip();
-    // Underpaint the joins so subpixel coverage of a diagonal never
-    // exposes a line of the unmoving counter from the source image.
-    c.drawImage(art,563,948,135,154,562+dx,947,137,156);
-    for(let i=0;i<4;i++){
-      c.save();
-      if(i<2){
-        const k=dx/(i===0?73:-65);
-        c.transform(1+k,0,0,1,-k*(i===0?490:763),0);
-      }else{
-        const k=dx/(i===2?112:-107);
-        c.transform(1,0,k,1,-k*(i===2?836:1209),0);
-      }
-      c.clip(lobbyPieces[i]);
-      c.drawImage(art,489,835,275,375,489,835,275,375);
-      c.restore();
-    }
-    c.save();c.translate(dx,0);c.clip(pane.path);
-    plate(c,room,{...v,shift:v.shift-dx},light);
-    const recess=c.createLinearGradient(566,0,695,0);
-    for(const [p,col] of [[0,'#1c1027e8'],[.16,'#3715283d'],[.5,'#2419331c'],[.84,'#3715283d'],[1,'#1c1027ed']])
-      recess.addColorStop(p,col);
-    c.fillStyle=recess;c.fillRect(566,953,129,147);
-    c.restore();
-    // Let the violet spill from the dance floor fade into the warm
-    // reflected lines of the passage, with its origin on the inner sill.
-    c.save();c.translate(630+dx,1100);c.scale(1,.75);
-    const spill=c.createRadialGradient(0,0,3,0,0,106);
-    spill.addColorStop(0,'#742b72a6');spill.addColorStop(.59,'#952b783c');spill.addColorStop(1,'#75225e00');
-    c.fillStyle=spill;c.fillRect(-106,-32,212,138);c.restore();
-    const falloff=c.createLinearGradient(0,836,0,1209);
-    falloff.addColorStop(0,'#24151dae');falloff.addColorStop(.35,'#2011244a');
-    falloff.addColorStop(.79,'#29162253');falloff.addColorStop(1,'#21152a00');
-    c.globalAlpha=1-.6*light.night;c.fillStyle=falloff;c.fillRect(490,836,273,373);
-    c.restore();
-    return true;
-  }
   // The lens, lamp, cameras and counter are from the same studio as the
   // booths. The back wall is seen behind them, through all three openings.
   const cabinet=new Path2D('M154 818V712H178V692L182 685V673L150 669Q151 648 171 638L199 636Q218 640 224 666L207 668L216 684L232 676L248 692L253 667L273 677L286 696V685H293V677H305V685H323V705H328V674H354V706H410V718H406V818Z');
@@ -341,7 +253,6 @@ window.FacadeDepth=(()=>{
     const {x,y,w,h}=pane;
     const m=c.getTransform();
     views.set(id,{v,room,m,pane,light});
-    if(id==='club')return lobby(c,art,room,pane,v,light);
     c.save();c.clip(pane.path);
     if(pane.front)c.clip(pane.front,'evenodd');
     if(pane.hardware)c.clip(pane.hardware,'evenodd');
@@ -377,17 +288,8 @@ window.FacadeDepth=(()=>{
       const t=c.getTransform(),sx=leaf.canvas.width/(w*t.a),sy=leaf.canvas.height/(h*t.d);
       leaf.save();
       leaf.setTransform(m.a*sx,0,0,m.d*sy,(m.e-t.e)*sx,(m.f-t.f)*sy);
-      if(outside[id]){
-        const aperture=new Path2D();
-        aperture.rect(pane.x-100,pane.y-100,pane.w+200,pane.h+200);
-        aperture.addPath(outside[id]);
-        c.setTransform(m);c.clip(aperture,'evenodd');c.setTransform(t);
-        leaf.save();leaf.clip(outside[id]);
-        leaf.resetTransform();leaf.clearRect(0,0,leaf.canvas.width,leaf.canvas.height);
-        leaf.restore();
-      }
       leaf.clip(pane.path);
-      if(pane.front&&id==='karaoke')leaf.clip(pane.front,'evenodd');
+      if(pane.poignees)leaf.clip(pane.poignees,'evenodd');
       if(pane.hardware)leaf.clip(pane.hardware,'evenodd');
       leaf.resetTransform();const {width,height}=leaf.canvas;
       leaf.clearRect(0,0,width,height);

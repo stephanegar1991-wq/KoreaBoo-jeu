@@ -12,7 +12,9 @@
   const NUIT=[.62,.58,.82],FER=[58,53,58];
   // Les montants des vitrines : métal noir, laiton, acier peint, bois.
   const ENCRES=[[38,36,44],[204,168,110],[98,94,110],[104,66,44]];
-  window.KoreaRelief=(outils,reliefs,boites={})=>{
+  // at : la planche d'un objet, quand ce n'est pas celle de son mur.
+  // teinteNuit : la couleur que la nuit donne aux côtés des objets, la même que celle des façades de la rue.
+  window.KoreaRelief=(outils,reliefs,boites={},{teinteNuit=NUIT}={})=>{
     const {k,pied,vu,METRE,MILIEU,RECUL,OEIL,pan,pose,loin,borne,images,toile}=outils;
 
     // --- Où est le mur ------------------------------------------------------------------------------
@@ -32,7 +34,7 @@
       const {ombre:n,or,gris}=v.h;if(!v.heure)v.heure=[n,or,gris].map(a=>round(a*28)).join()+' ';const cle=v.heure+rgb[0]+' '+rgb[1]+' '+rgb[2]+' '+f;let t=teintes.get(cle);
       if(!t){
         if(teintes.size>1500)teintes.clear();
-        const o=or*.36,q=gris*.13*(1-n);t='rgb('+rgb.map((c,i)=>{c*=f*(1-n*(1-NUIT[i]))*(1-o*(1-[1,.69,.55][i]));return round(borne(c+([57,64,94][i]-c)*q,0,255));}).join()+')';teintes.set(cle,t);
+        const o=or*.36,q=gris*.13*(1-n);t='rgb('+rgb.map((c,i)=>{c*=f*(1-n*(1-teinteNuit[i]))*(1-o*(1-[1,.69,.55][i]));return round(borne(c+([57,64,94][i]-c)*q,0,255));}).join()+')';teintes.set(cle,t);
       }
       return t;
     }
@@ -69,7 +71,13 @@
     // --- Une vitrine ouverte : on voit la pièce au travers. Il reste un reflet du ciel, les montants, et ce qui est collé sur la vitre -----------
     function vitrage(v,F,atlas,o){
       const {c}=v,z=F.A[1]-o.d,e=k(z)*METRE,X=q=>vu(F.P(q,0)[0],z,v.eye),Y=q=>pied(F.H(q),z),[x,h,l,t]=o.r,a=X(x),b=X(x+l),y=Y(h+t),w=Y(h);
-      if(o.o.length&&!o.un){
+      // La pièce dessinée, à sa vraie distance derrière la vitre : en marchant, elle glisse moins vite que son cadre.
+      if(o.g){
+        const [fond,box,marge]=o.g,L=b-a,W=L*(1+2*marge)*1.04,H=(w-y)*1.04,m=(a+b)/2,jeu=(W-L)/2-1,dx=max(-jeu,min(jeu,(v.eye-m)*(1-k(z+fond)/k(z))));
+        c.save();c.beginPath();c.rect(a,y,L,w-y);c.clip();c.drawImage(v.planche(atlas),...box,m-W/2+dx,y-(H-w+y)/2,W,H);
+        const g=c.createLinearGradient(0,y,0,y+min(26,w-y));g.addColorStop(0,'rgba(18,14,30,.34)');g.addColorStop(1,'rgba(18,14,30,0)');c.fillStyle=g;c.fillRect(a,y,L,min(26,w-y));c.restore();
+      }
+      if((o.o.length||o.g)&&!o.un){
         c.save();c.beginPath();if(o.b){c.moveTo(X(o.b[0]),Y(o.b[1]));c.lineTo(X(o.b[2]),Y(o.b[3]));c.lineTo(b,w);c.closePath();}else c.rect(a,y,b-a,w-y);c.clip();
         const g=c.createLinearGradient(0,y,0,w);g.addColorStop(0,'rgba(170,190,226,.13)');g.addColorStop(.7,'rgba(170,190,226,.02)');c.fillStyle=g;c.fillRect(a,y,b-a,w-y);
         c.fillStyle='rgba(214,226,246,.05)';for(const [u,q] of [[.22,.1],[.38,.03],[.74,.13]]){const m=a+(b-a)*u,n=(b-a)*q,p=(w-y)*.4;c.beginPath();c.moveTo(m,y);c.lineTo(m+n,y);c.lineTo(m+n-p,w);c.lineTo(m-p,w);c.fill();}
@@ -109,7 +117,7 @@
       if(l<2.4&&(x<F.x[0]-.02||x1>F.x[1]+.02))return;
       const g=max(x,F.x[0]),r=min(x1,F.x[1]);if(r-g<.02)return;
       const A0=F.P(g,0),A1=F.P(g,d),B0=F.P(r,0),B1=F.P(r,d),b=F.H(h0),c=F.H(hh),lampe=F.face?.62:.88;
-      for(const q of o.co||[]){tige(v,F,[q,h0-.3,.01],[q,h0-.03,d*.86],teinte(v,FER,1.15),.026);tige(v,F,[q,h0-.02,.01],[q,h0-.02,d*.96],teinte(v,FER,1.4),.03);}
+      for(const q of o.co||[]){tige(v,F,[q,h0-.34,.012],[q,h0-.02,.012],teinte(v,FER,1.25),.03);tige(v,F,[q,h0-.3,.01],[q,h0-.03,d*.86],teinte(v,FER,1.15),.026);tige(v,F,[q,h0-.02,.01],[q,h0-.02,d*.96],teinte(v,FER,1.4),.03);}
       if(voit(v,A0,b,-F.tx,0,-F.tz))cote(v,A0,A1,b,c,o.e,lampe,o.co);
       if(voit(v,B0,b,F.tx,0,F.tz))cote(v,B0,B1,b,c,o.e,lampe,o.co);
       if(b>OEIL)quad(v,[[A1[0],b,A1[1]],[B1[0],b,B1[1]],[B0[0],b,B0[1]],[A0[0],b,A0[1]]],teinte(v,o.e,.4));
@@ -224,7 +232,7 @@
       if(F.nu||quoi==='mur')return;
       for(const o of l)if(o.d>=0&&!F.cache?.(o)&&(!choix||choix(o))&&(devant||o.r[2]<2.4)&&!(F.etage&&o.u)){
         const a=F.P(max(o.r[0],F.x[0]),0),b=F.P(min(o.r[0]+o.r[2],F.x[1]),0);if(loin(v,min(vu(...a,v.eye),vu(...b,v.eye))-90,max(vu(...a,v.eye),vu(...b,v.eye))+90))continue;
-        leger(F,o)(v,F,atlas,o);
+        leger(F,o)(v,F,o.at||atlas,o);
       }
     }
     return {cadre,mur,teinte,quad,avance,voit};

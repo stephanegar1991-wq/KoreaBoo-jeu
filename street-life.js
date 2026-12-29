@@ -22,8 +22,8 @@
   };
   // The atlas builder reads the same frame rectangles as the game.
   if(typeof window==='undefined'&&typeof module!=='undefined'){module.exports=atlas;return;}
-  const sheets=Object.fromEntries([...Object.keys(atlas),'moon'].map(name=>
-    [name,Object.assign(new Image(),{src:(name==='moon'?'assets/':'assets/visages/')+'night/'+name+'.webp'})]));
+  const sheets=Object.fromEntries(Object.keys(atlas).map(name=>
+    [name,Object.assign(new Image(),{src:'assets/visages/night/'+name+'.webp'})]));
   Object.assign(atlas,window.HongdaeBlock?.atlas);
   Object.assign(sheets,window.HongdaeBlock?.sheets);
   const people=avatars.map(key=>sheets[key]);
@@ -33,7 +33,6 @@
     atlas.hana=[hana.box];
     people.push(hana.sheet);
   }
-  const nightclub=sheets.moon;
   const stylist=load('stylist');
   const terrace=load('prop-1'), photographer=Object.assign(new Image(),{src:'assets/visages/life/photographer-poses.webp'});
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -469,28 +468,6 @@
     }
     figure(ctx,key,0,x,y,height,dir,0,0,{portrait:data.tile,poseBox:[sx,sy,w,h,walkers.box[4]*h/walkers.box[3]]});
   }
-  function backstreet(ctx,time,camera,view,eye,front,h,onlyLane){
-    const t=clock(time),center=camera+view/2;
-    ctx.save();
-    // Slower strollers take shorter steps, so their cadence stays that of a real walk.
-    for(const [lane,scale,dir,speed,spacing,pas] of [[0,.49,1,98,950,.78],[1,.64,-1,122,1080,.87]]){
-      if(onlyLane!==undefined&&onlyLane!==lane)continue;
-      const offset=loop(dir*speed*t+lane*361,spacing*8);
-      const first=Math.floor((center-view/(2*scale)-offset-250)/spacing);
-      for(let i=first;i<=first+Math.ceil(view/(spacing*scale))+2;i++){
-        const key=loop(i+lane*3,8);
-        const x=center+scale*(i*spacing+offset-center);
-        const y=eye+scale*(front-eye),height=h*adultHeight*scale;
-        if(x<camera-140||x>camera+view+140)continue;
-        distantWalk(ctx,[...avatars,...guests][key],x,y,height,dir,(speed*t+key*33)*scale,pas);
-        if(key%3===0)distantWalk(ctx,guests[(key+2)%4],x+scale*115,y+3,height*.94,dir,speed*t*scale,pas);
-      }
-    }
-    ctx.restore();
-  }
-
-
-
   function drawProp(ctx,image,x,foot,h) {
     if (!ready(image)) return;
     const w=h*image.naturalWidth/image.naturalHeight;
@@ -704,44 +681,6 @@
     ctx.restore();
   }
 
-  // Extend the patinated metal from under the sloped roof. Cache the
-  // cladding at the native resolution of moon.webp, behind the original
-  // ivy, drainpipe, cornice and two brick piers.
-  let clubWall;
-  function upperWall(){
-    if(clubWall)return clubWall;
-    const panel=document.createElement('canvas');
-    panel.width=894;panel.height=319;
-    const c=panel.getContext('2d');
-    c.beginPath();c.rect(0,0,894,319);c.clip();
-    const cuts=[0,178,357,535,714,894];
-    for(let i=0;i<5;i++){
-      const x=cuts[i],w=cuts[i+1]-x;
-      c.save();c.translate(x+(i%2?w:0),0);if(i%2)c.scale(-1,1);
-      // Use differently weathered areas of the lintel and the two
-      // solid side panels. Avoid repeating a bright spot at each joint.
-      const [a,b,sw,sh]=[[384,171,170,71],[563,199,116,43],[388,172,140,68],[397,186,157,53],[574,201,101,39]][i];
-      c.drawImage(nightclub,a,b,sw,sh,0,0,w,319);
-      c.globalAlpha=.42;c.drawImage(nightclub,149,1168,214,36,0,0,w,319);
-      c.restore();c.save();c.translate(x,0);
-      c.fillStyle=['#17262844','#18273158','#291f234d','#13222a64','#211c2054'][i];c.fillRect(0,0,w,319);
-      c.fillStyle='#100f18a6';c.fillRect(0,0,2,319);
-      c.fillStyle='#e3b6814a';c.fillRect(2,0,1.3,319);
-      c.restore();
-    }
-    const shade=c.createLinearGradient(0,0,0,319);
-    for(const [p,col] of [[0,'#0e0b12ed'],[.065,'#0c0c14a6'],[.25,'#0a111935'],[.85,'#0f1b1b10'],[.97,'#6a40242b'],[1,'#0c1416b8']])
-      shade.addColorStop(p,col);
-    c.fillStyle=shade;c.fillRect(0,0,894,319);
-    const sides=c.createLinearGradient(0,0,894,0);
-    sides.addColorStop(0,'#150f16b0');sides.addColorStop(.045,'#28151700');
-    sides.addColorStop(.935,'#28151700');sides.addColorStop(1,'#150f168f');
-    c.fillStyle=sides;c.fillRect(0,0,894,319);
-    c.save();c.translate(-202,-269);
-    c.clip(new Path2D('M976 269H1015L1012 286L1006 281L1003 305L995 323L992 297L985 309L981 290L977 294Z'));
-    c.drawImage(nightclub,0,0);c.restore();
-    return clubWall=panel;
-  }
   function clubLights(ctx,x,foot,size,t){
     const soft=window.KoreaSigns?.isSoft(), beat=soft?0:Math.sin(t*3.1);
     ctx.save();ctx.translate(x,foot-size);ctx.scale(size/1000,size/1000);
@@ -759,20 +698,11 @@
 
   function drawNightclub(ctx,left,width,h,time,camera,view){
     const x=left+width*extension*.46;
-    if(!ready(nightclub)||x>camera+view+h)return;
+    if(x>camera+view+h)return;
     // Ceux qui viennent faire la queue se voient jusqu'au bout de la rue, même quand le club est hors de l'écran.
     const size=h*.69,foot=h*.803,t=clock(time),phase=t%interval,proche=x>=camera-h;
-    if(proche){
-      drawProp(ctx,nightclub,x,foot,size);
-      const k=size/1254;
-      ctx.drawImage(upperWall(),x-425*k,foot-size+269*k,894*k,319*k);
-      if(climate){
-        const w=size*nightclub.naturalWidth/nightclub.naturalHeight;
-        weather()?.roof(ctx,'club',nightclub,x-w/2,foot-size,w,size,climate);
-      }
-      if(climate)StreetGlass.clubDepth(ctx,x,foot-size,size,camera,view,climate,nightclub);
-      clubLights(ctx,x,foot,size,t);
-    }
+    // Le bâtiment et son couloir sont dans grande-rue.js. Ici, la lumière de l'entrée et ceux qui attendent.
+    if(proche)clubLights(ctx,x,foot,size,t);
     // The club opens at sunset: nobody queues in broad daylight.
     if(!present('club-queue',!climate||climate.day+climate.morning<.35))return;
     const pose=phase<.52?0:phase<1.17?1:phase<2.1?2:phase<3.36?3:phase<4.46?4:phase<5.9?5:0;
@@ -812,44 +742,38 @@
     if(proche)enqueue(foot+16,()=>velvet(ctx,x+27,foot+16));
   }
 
-  // Coordinates follow the same panes as StreetGlass, in facade pixels.
-  function windowVisitors(ctx,left,width,h,time,regard){
-    ctx.save();
-    ctx.translate(left,0);
-    ctx.scale(width/2172,h/724);
-    const t=clock(time);
-    // Upper terrace under the parasol. Preserve the painted table and rail.
-    if(ready(sheets.meal)&&present('sakura-balcony',(climate?.late??0)<.65)){
-      const [a,b]=atlas.meal[0];
-      ctx.save();ctx.translate(61,50);ctx.scale(465/446,522/500);
-      for(const side of [-1,1]){
-        const leftSeat=side<0,x=leftSeat?253:322;
-        const phase=t*.94+side*1.72;
-        const chuckle=ease(1-Math.abs(loop(t+side,9)-4)/1.45);
-        ctx.save();ctx.translate(x,177);
-        const u=leftSeat?0:310;
-        ctx.drawImage(sheets.meal,a+u,b+340,255,379,-15,0,31,40);
-        ctx.rotate(.045*Math.sin(phase)+.025*chuckle*Math.sin(t*7));
-        ctx.drawImage(sheets.meal,a+u,b,255,316,-16,-41+chuckle*Math.sin(t*12),33,43);
-        ctx.restore();
-      }
-      ctx.fillStyle='#422722';ctx.fillRect(266,177,47,3);
-      ctx.fillStyle='#ffe2c4';ctx.fillRect(267,176,45,1.3);
-      for(const x of [272,302]){ctx.fillStyle='#eddac3';ctx.fillRect(x,170,6,6);ctx.fillStyle='#522615';ctx.fillRect(x,170,6,1)}
-      ctx.restore();
+  // Deux clients assis sur la terrasse du café, à l'étage. L'origine est à leurs pieds, au milieu de la table ; l'unité est celle du dessin des façades.
+  function balcon(c,time){
+    if(!ready(sheets.meal)||!present('sakura-balcony',(climate?.late??0)<.65))return;
+    const t=clock(time),[a,b]=atlas.meal[0];
+    c.save();c.scale(1.0426,1.044);c.translate(-287.5,-217);
+    for(const side of [-1,1]){
+      const leftSeat=side<0,x=leftSeat?253:322;
+      const phase=t*.94+side*1.72;
+      const chuckle=ease(1-Math.abs(loop(t+side,9)-4)/1.45);
+      c.save();c.translate(x,177);
+      const u=leftSeat?0:310;
+      c.drawImage(sheets.meal,a+u,b+340,255,379,-15,0,31,40);
+      c.rotate(.045*Math.sin(phase)+.025*chuckle*Math.sin(t*7));
+      c.drawImage(sheets.meal,a+u,b,255,316,-16,-41+chuckle*Math.sin(t*12),33,43);
+      c.restore();
     }
+    c.restore();
+  }
+  // Ceux que l'on voit derrière une vitre, dessinés entre la pièce et le verre, dans le dessin des façades. regard : le point que l'on regarde.
+  function vitrine(ctx,id,time,regard){
+    const t=clock(time);
+    if(id==='fashion')return conseiller(ctx,t);
+    if(id!=='cafe')return;
     // Yuna sert en terrasse : derrière la vitre, un client attend son café de l'autre côté du comptoir, qui le cache jusqu'à la poitrine.
     // Il suit la même règle que la pièce : plus loin, donc plus petit, la tête à hauteur d'horizon, et il glisse avec elle.
     ctx.save();
-    ctx.beginPath();ctx.rect(136,388,109,82);ctx.clip();
+    ctx.beginPath();ctx.rect(98,384,151,108);ctx.clip();
     if(present('sakura-client',(climate?.late??0)<.65)){
       const loin=.8,ligne=window.FacadeDepth?.horizon??442,sol=window.FacadeDepth?.sol??565,taille=adultAt(724,sol)*loin;
       const glisse=motion.matches?0:30*Math.tanh((regard-176)*(1-loin)/30),coup=loop(t,11)>6.2&&loop(t,11)<9.4;
       figure(ctx,'waiting',4+Number(coup),176+glisse,ligne+(sol-ligne)*loin,taille,1,.01*Math.sin(t*1.3),0,{alpha:.105,color:'#ed915e'},false);
     }
-    ctx.fillStyle='#fff9ce1f';ctx.fill(new Path2D('M191 388h7l-30 82h-7Z'));
-    ctx.restore();
-    conseiller(ctx,t);
     ctx.restore();
   }
 
@@ -885,7 +809,6 @@
   function drawShopLife(ctx, panel, left, width, height, time, camera, viewWidth) {
     const visible = (x, margin) => x + margin > camera && x - margin < camera + viewWidth;
     if (panel === 0) {
-      if(visible(left+.22*width,width*.22))windowVisitors(ctx,left,width,height,time,(camera+viewWidth/2-left)*2172/width);
       if (visible(left + .137*width, width*.09)) sakuraService(ctx,left,width,height,time);
       if (visible(left + .877*width,160)) dinersAtCounter(ctx,left+.877*width,height*.799,height*.165,time);
     }
@@ -1317,8 +1240,8 @@
   // Une tenue du soir n'a que la première pose : le visage vient alors de celle-ci.
   const dessin=(key,image)=>{const poses=atlas[key],debout=poses?.[2];return poses&&ready(sheets[key])?{source:image||texture(key),boite:debout&&!(image&&image.width<debout[0]+debout[2])?debout:poses[0]}:null;};
   window.KoreaStreetLife={ people, dessin, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)),terrace,photographer],
-    backstreet, photoRoute, admission, traffic, rouleurs, vehicles, figure, roadLayout, dimensions, placement,
+    balcon, vitrine, photoRoute, admission, traffic, rouleurs, vehicles, figure, roadLayout, dimensions, placement,
     beginFrame, present, enqueue, parked, walk, marcheur, manche, contourne, souple, vire, stand, groove, repete, automobile, riders,
     drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook, tenue,
-    adultHeight, extraStreet:() => ready(nightclub) ? extension+(window.HongdaeDistrict?.extra||0) : 0 };
+    adultHeight, extraStreet:() => extension+(window.HongdaeDistrict?.extra||0) };
 })();

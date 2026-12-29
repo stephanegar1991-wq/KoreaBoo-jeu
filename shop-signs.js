@@ -19,9 +19,6 @@
     {id:'respawn',name:'RESPAWN',ko:'리스폰 PC방',panel:2,rect:[.068,.339,.244,.109],color:'#5aebcf',kind:'rhythm',shop:[154,246,522,318],door:[441,116]},
     {id:'kverse',name:'K-VERSE',ko:'케이벌스',panel:2,rect:[.741,.337,.215,.111],color:'#ffa9dc',kind:'sparkle',shop:[1604,246,461,318],door:[1838,106]}
   ];
-  for(const tenant of tenants){
-    tenant.image=Object.assign(new Image(),{src:'assets/additions/'+tenant.id+'.webp'});
-  }
   const storageKey = 'koreaboo-soft-lights';
   let soft = false;
   try { soft = localStorage.getItem(storageKey) === '1'; } catch {}
@@ -222,81 +219,12 @@
       effects(ctx, sign, x, y, w, h, height, time, index);
   }
 
-  // Keep the doorway scale independent of the width of the display cases.
-  // Keep the surrounding masonry and roof on the shared façade layer.
-  function tenantFront(ctx, shop, time, eye, light){
-    const [x,y,w,h]=shop.shop,[cx,door]=shop.door;
-    if(!shop.graded){
-      const tile=document.createElement('canvas'),source=shop.image;
-      tile.width=source.naturalWidth;tile.height=source.naturalHeight;
-      const p=tile.getContext('2d');
-      p.filter=shop.id==='kverse'?'saturate(.59) brightness(.90) contrast(1.05)':'saturate(.76) brightness(.96) contrast(1.04)';
-      p.drawImage(source,0,0);shop.graded=tile;
-    }
-    const image=shop.graded, iw=image.width;
-    const top=335, l=cx-door/2, r=cx+door/2;
-    ctx.drawImage(image,0,0,iw,252,x,y,w,top-y+1);
-    // Keep the frame still. Move only the merchandise inside the cutouts.
-    const panel=(a,b,u,v,pan)=>ctx.drawImage(image,a+10-pan,251,b-a-20,636,u,top,v-u,y+h-top);
-    panel(0,296,x,l+1,0);
-    panel(590,iw,r-1,x+w,0);
-    panel(296,590,l,r,0);
-    StreetGlass.tenantDepth(ctx,shop.id,eye,light,(c,dx)=>{
-      c.translate(-dx,0);
-      panel(0,296,x,l+1,Math.max(-9,Math.min(9,dx*276/(l-x))));
-      panel(590,iw,r-1,x+w,Math.max(-9,Math.min(9,dx*(iw-610)/(x+w-r))));
-    });
-    const dark=shop.id==='respawn',edge=x+w,floor=y+h;
-    ctx.save();
-    const metal=ctx.createLinearGradient(0,top-5,0,top+9);
-    for(const [p,col] of [[0,'#27202b'],[.25,dark?'#87989a':'#b69483'],[.39,'#433839'],[.74,'#241e29'],[1,'#141520']])metal.addColorStop(p,col);
-    ctx.fillStyle=metal;ctx.fillRect(x-5,top-5,w+10,13);
-    const shadow=ctx.createLinearGradient(0,top+8,0,top+54);
-    shadow.addColorStop(0,'#100d1cb0');shadow.addColorStop(1,'#17102100');
-    ctx.fillStyle=shadow;ctx.fillRect(x,top+8,w,46);
-    for(const [u,dir] of [[x,1],[l,-1],[r,1],[edge,-1]]){
-      const bevel=ctx.createLinearGradient(u,0,u+dir*11,0);
-      for(const [p,col] of [[0,'#191722'],[.3,dark?'#786c65':'#987663'],[.48,'#d7c7a6'],[.6,'#423439'],[1,'#0f1020cc']])bevel.addColorStop(p,col);
-      ctx.fillStyle=bevel;ctx.fillRect(u,top+7,dir*11,floor-top-7);
-    }
-    for(const [a,b] of [[x,l],[r,edge]]){
-      ctx.fillStyle='#191920aa';ctx.fillRect(a,floor-12,b-a,12);
-      ctx.fillStyle='#cfbba470';ctx.fillRect(a,floor-12,b-a,1.5);
-      const led=ctx.createRadialGradient((a+b)/2,top+9,1,(a+b)/2,top+9,62);
-      led.addColorStop(0,dark?'#c5ecff86':'#ffe6ad7a');led.addColorStop(1,'#fff6dd00');
-      ctx.fillStyle=led;ctx.fillRect(a,top+7,b-a,65);
-      ctx.fillStyle='#ffefd7';ctx.fillRect((a+b)/2-8,top+6,16,2);
-    }
-    ctx.fillStyle='#38313a';ctx.fillRect(l-4,floor-4,door+8,8);
-    ctx.fillStyle='#bcb09d';ctx.fillRect(l-4,floor-4,door+8,2);
-    ctx.fillStyle='#20152273';ctx.fillRect(x,floor,w,3);
-    const glow=ctx.createLinearGradient(0,floor,0,floor+31);
-    glow.addColorStop(0,shop.color+'58');glow.addColorStop(1,shop.color+'00');
-    ctx.globalAlpha=.22+.47*light.night;ctx.fillStyle=glow;ctx.fillRect(l,floor,door,31);
-    ctx.restore();
-    effects(ctx,shop,x,y,w,top-y,724,time,8+tenants.indexOf(shop));
-  }
-
-  function draw(ctx, panel, left, width, height, time, camera, viewWidth) {
-    if(panel===2){
-      ctx.save();
-      ctx.translate(left,0);
-      ctx.scale(width/2172,height/724);
-      for(const shop of tenants){
-        const [x,y,w,h]=shop.shop;
-        if(!shop.image.naturalWidth||left+x*width/2172>camera+viewWidth+80||left+(x+w)*width/2172<camera-80)continue;
-        tenantFront(ctx,shop,time,(camera+viewWidth*.5-left)*2172/width,HongdaeWeather.evening(time));
-      }
-      StreetGlass.tenants(ctx,(camera-left)*2172/width,viewWidth*2172/width,HongdaeWeather.evening(time));
-      ctx.restore();
-      return;
-    }
-    signs.forEach((sign, index) => {
-      if (panel !== sign.panel) return;
-      const x=left+sign.rect[0]*width,w=sign.rect[2]*width;
-      if (x + w * 1.2 < camera || x - w * .2 > camera + viewWidth) return;
-      board(ctx,sign,index,left,width,height,time);
-    });
+  // L'enseigne d'une boutique, sur la face de son coffre (grande-rue.js). Respawn et K-Verse ont leurs lettres en relief sur leur façade : il ne reste que leurs jeux de lumière.
+  function enseigne(ctx,id,left,width,height,time){
+    const index=signs.findIndex(s=>s.id===id&&!ailleurs.includes(id));
+    if(index>=0)return board(ctx,signs[index],index,left,width,height,time);
+    const locataire=tenants.find(s=>s.id===id);if(!locataire)return;
+    const [x,y,w,h]=locataire.rect;effects(ctx,locataire,left+x*width,y*height,w*width,h*height,height,time,8+tenants.indexOf(locataire));
   }
 
   function toggle() {
@@ -304,6 +232,6 @@
     try { localStorage.setItem(storageKey, soft ? '1' : '0'); } catch {}
     return soft;
   }
-  window.KoreaSigns = {draw,byId,toggle,isSoft:()=>soft,
-    images:[...signs.filter(sign=>sign.letters).map(sign=>sign.letters),...tenants.map(shop=>shop.image)]};
+  window.KoreaSigns = {enseigne,byId,toggle,isSoft:()=>soft,
+    images:signs.filter(sign=>sign.letters).map(sign=>sign.letters)};
 })();
