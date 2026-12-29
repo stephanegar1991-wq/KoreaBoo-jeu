@@ -444,7 +444,7 @@
     if(!actif())return;
     glisse(partition.gain,1,.3);soundtrack(null,1,.47);range();
   }
-  // Les bruits propres à la rue principale : circulation, musicien, scène, métro aérien.
+  // Les bruits propres à la rue principale : circulation, musicien, scène, métro.
   function rue({x,l,cars,traffic,transport}){
     const autourDe=(u,r)=>Math.exp(-.5*((u-x)/r)**2);
     for(const dir of [-1,1]){
@@ -533,8 +533,9 @@
         if(joke.beat>4.38&&joke.beat<4.96&&lastJoke!==joke.lap){lastJoke=joke.lap;joue('laugh',{x:scene.amis==='moon'?S.MOON:S.CAFE,rate:joke.second?.95:1.02});}
         const date=Math.floor(time/24);
         if(date!==lastGiggle&&time%24>6.91&&time%24<7.7){lastGiggle=date;joue('giggle',{x:4873});}
-        const train=(time*141)%6400-800,lap=Math.floor(time*141/6400);
-        if(lap!==lastTrain&&Math.abs(train-x*.48)<205){joue('metro',{voile:1500,pan:-.2});lastTrain=lap;}
+        // Une rame passe sous la bouche de métro : on ne l'entend que de tout près, étouffée.
+        const lap=Math.floor(time/47);
+        if(lap!==lastTrain&&Math.abs(13250-x)<700){joue('metro',{x:13250,voile:900});lastTrain=lap;}
       }
     }
 
