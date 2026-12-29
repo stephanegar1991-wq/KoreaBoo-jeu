@@ -1,373 +1,50 @@
+// La rue résidentielle dans le jeu : ses passages, ses adresses, et l'ordre dans lequel tout est peint.
+// Les maisons et le sol sont dans rue-calme.js, le parc et la ville dans parc-calme.js, les habitants dans residential-life.js.
 // Outdoor destinations share Hongdae's controls, projection and clock.
 (() => {
   'use strict';
-  const image=new Image();
-  // Coordinates from the approved 2172 × 724 panorama. The walk line
-  // runs between the base of the façades (580) and the kerb (629).
-  const blocks=window.ResidentialBlocks;
-  const originalWidth=2172,W=originalWidth+blocks.addedWidth,H=724;
-  const scale=1.57, width=(W+1406)*scale, pathY=610;
-  const life=ResidentialLife.create(scale,pathY,W+1406);
-  // Composite light on the original paint at native resolution. Dark wood,
-  // railings, furniture and the ink lines retain their own contrast.
+  // Les places de cette rue sont en points de son dessin : le pied des façades est à 580, la ligne où marche Hana à 610, la bordure à 629.
+  const blocks=window.ResidentialBlocks,{passage}=blocks,cut=passage.debut,extra=passage.width;
+  const H=724,scale=1.57,width=(2172+blocks.addedWidth+extra)*scale,pathY=610;
+  // BASE : parc-calme.js compte ses hauteurs depuis le haut d'un écran où Hana marche à 907.
+  const BASE=907;
+  const life=ResidentialLife.create(scale,pathY,2172+blocks.addedWidth+extra);
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
-  const original={width:originalWidth};
-  function buffer(h,w){
-    const c=document.createElement('canvas');
-    c.width=w;c.height=h;
-    return c.getContext('2d');
-  }
-  function nightLighting(panel,late=false){
-    const c=buffer(H,panel.width);
-    const ambient=c.createLinearGradient(0,0,0,H);
-    for(const [at,color] of [[0,'#252d58'],[.16,'#3d4974'],[.34,'#525e8d'],
-      [.64,'#47527c'],[.8,'#455174'],[.87,'#535c86'],[1,'#3a4167']])ambient.addColorStop(at,color);
-    c.fillStyle=ambient;c.fillRect(0,0,panel.width,H);
-
-    // All coordinates are on the panorama, never in the camera's frame.
-    function within(points,paint){
-      c.save();c.beginPath();c.moveTo(points[0],points[1]);
-      for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
-      c.closePath();c.clip();paint();c.restore();
-    }
-    function wash(x,y,rx,ry,power,color='#ffcb95',angle=0){
-      c.save();c.translate(x,y);c.rotate(angle);c.scale(rx,ry);
-      const g=c.createRadialGradient(0,0,0,0,0,1);
-      g.addColorStop(0,color);g.addColorStop(.28,color+'cb');
-      g.addColorStop(.68,color+'48');g.addColorStop(1,color+'00');
-      c.globalAlpha=power;c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
-    }
-    // Individual panes bounded by the inside edges of each frame. The
-    // dimmer edges leave the curtains and reflections readable.
-    function glazing(columns,rows,x,y,rx,ry,power,color='#ffe1ad'){
-      c.save();c.beginPath();
-      for(const [l,r] of columns)for(const [t,b] of rows)c.rect(l,t,r-l,b-t);
-      c.clip();wash(x,y,rx,ry,power,color);c.restore();
-    }
-    function down(x,y,h,spread,power){
-      // The recess hides the top of the beam. Spread below it with a
-      // soft penumbra rather than a hard triangle across the door.
-      within([x-spread,y-1,x+spread,y-1,x+spread,y+h,x-spread,y+h],()=>{
-        wash(x,y+3,spread*.31,h*.29,power*.76);
-        wash(x,y+h*.28,spread*.56,h*.31,power*.46);
-        wash(x,y+h*.51,spread*.94,h*.48,power*.21);
-      });
-      wash(x,y,8,4,.98,'#fff6d5');
-    }
-    // Pools lie on the paving, interrupted at the raised kerb.
-    function paving(x,y,rx,ry,power,color='#ffc586'){
-      within([0,580,W,580,W,629,0,629],()=>wash(x,y,rx,ry,power,color));
-    }
-
-    if(panel!==original){
-      blocks.lighting(c,panel,{wash,glazing,down,paving,late});
-    }else{
-    // Furniture shop. Separate the awning, display bays and glazed door.
-    wash(273,283,175,84,.18);
-    glazing([[165,214],[219,243],[246,270],[273,297],[300,324],[328,352],[355,381]],
-      [[229,253],[257,289],[293,319]],286,281,163,103,.92);
-    wash(301,282,30,31,.74,'#fff0c2');
-    wash(255,361,171,31,.48);
-    wash(248,493,235,135,.38);
-    within([178,420,249,420,249,553,138,553,134,541,126,532,118,529,118,453,178,453],()=>{
-      wash(191,478,130,147,.98,'#fff1c8');
-      wash(195,442,22,23,1,'#ffffe5');
-    });
-    glazing([[268,288],[291,311]],[[438,467],[470,496],[500,529]],
-      283,473,62,99,.82);
-    glazing([[329,405]],[[422,455],[459,482],[486,511]],358,457,81,108,.98);
-    wash(358,445,24,17,1,'#fffce2');
-    wash(367,535,64,42,.35);
-    wash(131,540,46,49,.33);
-    wash(116,431,95,41,.24,'#ffe5b7');
-    paving(192,576,165,48,.43);paving(359,576,94,37,.37);
-
-    // Apartment. A few occupied rooms, one dim stairwell, recessed lobby.
-    glazing([[493,518],[522,548],[551,576],[580,605]],[[138,178],[182,213]],
-      572,176,112,65,late?.05:.54);
-    glazing([[670,692],[695,718],[722,741],[745,765]],[[138,173]],705,163,94,48,late?.71:.22);
-    const stair=[[807,829],[833,853]];
-    glazing(stair,[[106,149],[154,180]],821,162,52,80,.72);
-    glazing(stair,[[218,260],[265,293]],834,265,54,76,.32);
-    glazing(stair,[[332,377],[382,415]],822,365,45,79,.54);
-    glazing([[494,518],[522,548],[552,576],[580,604]],[[252,299]],522,271,102,58,.28);
-    wash(709,289,91,74,.15);
-    glazing([[669,692],[695,717],[721,742],[746,763]],[[252,299],[303,335]],
-      706,288,86,74,late?.09:.94);
-    wash(706,291,16,19,late?.12:.9,'#fff5cf');
-    within([562,389,797,389,783,405,783,579,570,579,570,404],()=>{
-      wash(664,489,170,184,.36);
-      for(const x of [606,653,708,753])down(x,394,80,40,.64);
-    });
-    glazing([[586,621],[627,679],[685,719],[724,746]],[[406,429],[434,569]],
-      668,493,146,153,1,'#fff1c3');
-    wash(662,479,54,57,.41);
-    wash(545,501,43,82,.29);wash(796,505,52,103,.28);
-    // La lumière cachée derrière les lettres de la Résidence Hongdae.
-    for(const x of [632,678,724]){wash(x,354,54,18,.72,'#ffe2b4');wash(x,378,52,13,.5,'#ffe2b4');}
-    paving(668,578,150,60,.62);
-
-    // La lampe du poteau, à l'entrée de la rue.
-    wash(70,312,39,48,.3);wash(70,312,13,18,1,'#ffecb6');
-    glazing([[62,78]],[[301,322]],70,312,18,22,1,'#ffffe9');wash(94,346,49,94,.22,'#ffcb83',-.46);
-    wash(84,340,36,49,.28);paving(65,595,88,37,.27);
-    // L'entrée du parc : ses deux lampadaires éclairent les fleurs de la jardinière et le trottoir.
-    wash(942,483,74,63,.58,'#ffce87',.19);wash(970,539,49,26,.22);
-    paving(964,579,89,33,.19);paving(1269,579,89,33,.19);
-
-    // Brick villa. The canopy blocks light above the porch lamp.
-    glazing([[1369,1400],[1405,1433],[1437,1467]],[[184,248]],
-      1423,218,91,60,late?.08:.92);
-    wash(1421,214,11,8,late?.06:.95,'#fff9de');
-    glazing([[1552,1582],[1587,1618]],[[199,248]],1609,231,53,43,late?.78:.38);
-    wash(1585,406,99,81,.16);
-    glazing([[1536,1559],[1563,1584],[1588,1611],[1615,1641]],[[360,397],[401,439]],
-      1580,402,102,77,.96);
-    within([1383,348,1485,348,1480,510,1382,510],()=>{
-      wash(1434,392,76,151,.42);down(1434,355,134,74,.91);
-    });
-    glazing([[1389,1397],[1404,1460],[1465,1476]],[[361,378]],1427,372,59,32,.88);
-    glazing([[1414,1424],[1433,1450]],[[394,453]],1433,415,37,62,.68);
-    for(const [i,y] of [510,525,539,553,568].entries()){
-      within([1392-i*1.6,y,1492+i*1.6,y,1494+i*1.6,y+5,1390-i*1.6,y+5],
-        ()=>wash(1436,y,71,14,.46-i*.063));
-    }
-    wash(1364,475,37,71,.22);paving(1434,577,90,35,.16);
-
-    // House. Glazing behind timber lattice, two lanterns and eave spots.
-    glazing([[1869,1912],[1916,1962]],[[242,270],[275,308]],1927,270,82,65,.72);
-    glazing([[2020,2052],[2057,2072],[2076,2094]],[[241,308]],2062,282,70,69,.85);
-    for(const [x,s] of [[1894,1],[2055,-1]]){
-      within([x-22,417,x+22,417,x+28,578,x-27,578],()=>wash(x,448,33,99,.76));
-      wash(x,447,8,15,1,'#ffffda');
-      wash(x-s*36,487,73,53,.4,'#ffca88',-s*.49);
-      wash(x+s*25,480,51,95,.32,'#ffbe74',s*.34);
-      paving(x,582,77,44,.34);
-    }
-    within([1907,411,2035,411,2035,578,1907,578],()=>{
-      wash(1970,472,112,139,.37);
-      for(const x of [1918,1945,1974,2000,2023])down(x,413,102,33,.56);
-    });
-    paving(1972,580,105,39,.33);
-    }
-
-    // Modulate the painted radiance once, instead of screening a second
-    // bright copy over the illustration. Black strokes always stay black.
-    c.globalCompositeOperation='multiply';
-    c.drawImage(panel.day,0,0);
-    // Entre les maisons, rien : la nuit du parc est peinte par le parc.
-    c.globalCompositeOperation='destination-in';c.drawImage(panel.day,0,0);
-    return c.canvas;
-  }
-  // Le couchant et l'orage teintent le haut des maisons, jamais ce qu'on voit entre elles.
-  function teinte(panel,h,...encres){
-    const c=buffer(h,panel.width),g=c.createLinearGradient(0,0,0,h);
-    encres.forEach(([at,ink])=>g.addColorStop(at,ink));c.fillStyle=g;c.fillRect(0,0,panel.width,h);
-    c.globalCompositeOperation='destination-in';c.drawImage(panel.day,0,0);return c.canvas;
-  }
-  // A fixed strip in street coordinates. Broken horizontal glints are
-  // narrower on paving, rougher on asphalt. Never cross the vertical kerb.
-  function wetLighting(panel){
-    const c=buffer(H-578,panel.width);
-    let seed=903;
-    function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-    let reflection='#ffd9a1';
-    function streak(x,y,w,h,opacity){
-      c.save();c.translate(x,y-578);c.scale(w,h);
-      const g=c.createRadialGradient(0,0,0,0,0,1);
-      g.addColorStop(0,reflection);g.addColorStop(.4,reflection+'91');g.addColorStop(1,reflection+'00');
-      c.globalAlpha=opacity;c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
-    }
-    const sources=panel===original?[[70,16,.47,47],[192,54,.59,31],[291,10,.23,19],
-      [359,32,.59,29],[662,52,.68,40],[961,17,.47,57],[1284,18,.48,55],
-      [1434,13,.37,32],[1580,25,.32,19],[1894,13,.48,33],[1973,25,.29,21],[2055,13,.48,33]]:
-      panel.pools.map(([x,r,power])=>[panel.at(x),r*.35,power*1.12,26+r*.1,blocks.temperature(panel,x)]);
-    for(const [x,r,power,reach,tint] of sources){
-      reflection=tint||'#ffcb8c';
-      for(const road of [false,true]){
-        const top=road?647:580,depth=road?reach:Math.min(46,reach*1.22);
-        const strength=power*(road ? .78 : 1);
-        c.save();c.beginPath();c.rect(0,top-578,W,road?77:48);c.clip();
-        streak(x,top+3,r*1.65,depth*1.1,strength*.34);
-        for(let i=0;i<42;i++){
-          const d=noise(),w=r*(.38+.86*d);
-          const cx=x+(noise()+noise()-1)*w;
-          const y=top+d*depth;
-          const alpha=strength*(1-d*.8)*(.18+.64*noise());
-          streak(cx,y,(road?5:3)+noise()*w*.78,.46+noise()*(road?1.15:1.75),alpha);
-        }
-        c.restore();
-      }
-    }
-    return c.canvas;
-  }
-  // Keep the 3 pieces of the original plate at 1:1, including their light
-  // and rain maps. Only the visible panels are sampled during scrolling.
-  const strips=[];
-  let cursor=0,offset=0;
-  for(const panel of blocks.inserts){
-    strips.push({panel:original,left:cursor+offset,x:cursor,w:panel.cut-cursor});
-    strips.push({panel,left:panel.cut+offset,x:0,w:panel.width});
-    cursor=panel.cut;offset+=panel.width;
-  }
-  strips.push({panel:original,left:cursor+offset,x:cursor,w:originalWidth-cursor});
-  // With a fractional mobile projection two touching canvas edges may
-  // each cover half a device pixel. Paint the base first with a tiny
-  // underlap, then the insert at its exact scale and subpixel position.
-  const paintOrder=[...strips.filter(s=>s.panel===original),...strips.filter(s=>s.panel!==original)];
-  // Deux morceaux voisins se rejoignent sur un pixel entier de l'écran. Un pixel
-  // couvert à moitié par chacun dessinait un filet clair la nuit et sous la pluie.
-  function cale(ctx,x){
-    const {a,e}=ctx.getTransform();
-    return a?(Math.round(x*a+e)-e)/a:x;
-  }
-  function prepare(panel){
-    if(panel.day)return;
-    const c=buffer(H,panel.width);
-    if(panel===original){c.drawImage(image,0,0);blocks.auvent(c);}
-    else blocks.paint(c,panel,image);
-    ResidentialDetails.dress(c,panel,panel===original?image:panel.image);
-    panel.day=c.canvas;
-  }
-  function paintStrip(ctx,layer,sy,h,y,dh,camera,view,bandes=paintOrder){
-    for(const {panel,left,x,w} of bandes){
-      if(left*scale>camera+view+2||(left+w)*scale<camera-2)continue;
-      prepare(panel);
-      if(layer==='night')panel.night??=nightLighting(panel);
-      if(layer==='wet')panel.wet??=wetLighting(panel);
-      if(layer==='orage')panel.orage??=teinte(panel,325,[0,'#201936'],[1,'#30284200']);
-      if(layer==='couchant')panel.couchant??=teinte(panel,352,[0,'#b069ac'],[.52,'#ffa16d'],[1,'#ffa76f00']);
-      const l=cale(ctx,left),r=cale(ctx,left+w);
-      let a=x,b=x+w;
-      if(panel===original){a=Math.max(0,a+l-left);b=Math.min(panel.width,b+r-left-w);}
-      ctx.drawImage(panel[layer],a,sy,b-a,h,l,y,r-l,dh);
-    }
-  }
-  // Sous l'image, la chaussée continue avec le reflet de son propre goudron,
-  // au lieu d'une ligne étirée qui dessinait des rayures verticales.
-  function basDeRoute(ctx,peint){
-    ctx.save();ctx.translate(0,1446);ctx.scale(1,-1);peint(660,64,640,83);ctx.restore();
-  }
-  // Keep only small patches of the second lighting pass. The original
-  // panorama is split into three strips, hence the local-to-world offset.
-  function rooms(ctx,amount,camera,view){
-    if(amount<=0)return;
-    for(const {panel,left,x,w} of strips){
-      const west=blocks.inserts[0];
-      if(panel!==original&&panel!==west)continue;
-      if(left*scale>camera+view||(left+w)*scale<camera)continue;
-      if(!panel.late){
-        const areas=panel===original?[[482,125,298,222],[1358,174,276,88]]:[[1284,110,310,261]];
-        const full=nightLighting(panel,true);
-        panel.late=areas.map(([sx,sy,sw,sh])=>{
-          const c=buffer(sh,sw);c.drawImage(full,sx,sy,sw,sh,0,0,sw,sh);
-          return {sx,sy,patch:c.canvas};
-        });
-        full.width=0;
-      }
-      for(const {sx,sy,patch} of panel.late){
-        if(sx<x||sx>=x+w)continue;
-        const dx=left+sx-x;
-        if(dx*scale>camera+view||(dx+patch.width)*scale<camera)continue;
-        ctx.globalAlpha=amount;ctx.drawImage(patch,dx,sy);
-      }
-    }
-    ctx.globalAlpha=1;
-  }
-  // La part d'ombre, la même pour les maisons et pour le parc.
-  // HongdaeWeather already interpolates clock and manual weather changes.
-  const penombre=KoreaParc.penombre;
-  function scenery(ctx,ground,light,camera,view,post=false,bandes=paintOrder){
-    const {wet,over,damp,gold}=light,shade=penombre(light);
-    ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
-    if(post)ctx.clip(lamp);
-    if(shade<1)paintStrip(ctx,'day',0,H,0,H,camera,view,bandes);
-    if(shade>0){
-      ctx.globalAlpha=shade;paintStrip(ctx,'night',0,H,0,H,camera,view,bandes);ctx.globalAlpha=1;
-      if(!post&&bandes===paintOrder)rooms(ctx,light.late*shade,camera,view);
-    }
-    if(!post&&bandes===paintOrder)StreetGlass.residentialDepth(ctx,camera/scale,view/scale,light,strips,shade);
-    if(!post&&!quiet.matches)life.breeze(ctx,light,camera,view,shade,bandes===paintOrder?strips:bandes);
-    if(over>0){
-      ctx.globalAlpha=.37*over;paintStrip(ctx,'orage',0,325,0,325,camera,view,bandes);ctx.globalAlpha=1;
-    }
-    if(gold>0){
-      ctx.globalAlpha=gold*.39;ctx.globalCompositeOperation='multiply';
-      paintStrip(ctx,'couchant',0,352,0,352,camera,view,bandes);
-      ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-    }
-    // Continue the asphalt below the painted strip for tall viewports.
-    const suite=layer=>basDeRoute(ctx,(...lignes)=>paintStrip(ctx,layer,...lignes,camera,view,bandes));
-    suite(shade===1?'night':'day');
-    if(shade>0&&shade<1){ctx.globalAlpha=shade;suite('night');ctx.globalAlpha=1;}
-    const edge=ctx.createLinearGradient(0,694,0,804);
-    edge.addColorStop(0,'#26223400');edge.addColorStop(1,'#272633');
-    ctx.fillStyle=edge;ctx.fillRect(0,694,W,169);
-    const moisture=.65*damp+.35*wet;
-    if(moisture>0){
-      ctx.globalAlpha=moisture*.17;ctx.fillStyle='#100e24';
-      ctx.fillRect(0,580,W,283);
-      ctx.globalAlpha=moisture*(.35+.65*shade);
-      ctx.globalCompositeOperation='screen';
-      paintStrip(ctx,'wet',0,H-578,578,H-578,camera,view,bandes);
-    }
-    ctx.restore();
-  }
+  // L'écran de chargement attend cette image, la première dont la rue a besoin.
+  const image=new Image();
   // Le panneau vers Hongdae se tient contre le pilier de la boutique de meubles, entre sa vitrine et sa porte :
   // il ne cache ni le nom, ni la porte, et laisse libre la bande podotactile.
   const FLECHE=[256*scale,-1,-294],marker=KoreaPanneaux.repere(...FLECHE);
   const panneau=(c,ground,l,montre)=>KoreaPanneaux.pose(c,{x:FLECHE[0],sens:FLECHE[1],dy:FLECHE[2],pied:ground-12,l,montre});
-  // The new section separates Sodam and the park. Keep the approved
-  // panorama in native coordinates on both sides of the extension.
-  const passage=blocks.passage,cut=passage.debut,extra=passage.width,mira=962+passage.recul;
-  // La librairie et la fleuriste sont un morceau de rue comme les autres : mêmes lumières de nuit,
-  // même pluie, même trottoir. Le passage se peint en dernier, au pixel près, sur le bord des voisins.
-  const bande=[{panel:passage,left:cut,x:0,w:extra}];
-  function neighbourhood(ctx,ground,l,camera,view){
-    for(const [a,b,delta,bandes] of [[0,cut,0,paintOrder],[cut+extra,W+extra,extra,paintOrder],[cut,cut+extra,0,bande]]){
-      if(a*scale>camera+view||b*scale<camera)continue;
-      // Chaque morceau s'arrête sur un pixel entier : aucun ne dépasse dans le ciel entre deux maisons.
-      const de=cale(ctx,a*scale),vers=cale(ctx,b*scale);
-      ctx.save();ctx.beginPath();ctx.rect(de,-1000,vers-de,4000);ctx.clip();
-      ctx.translate(delta*scale,0);scenery(ctx,ground,l,camera-delta*scale,view,false,bandes);
-      if(bandes===bande){
-        ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
-        StreetGlass.passage(ctx,camera/scale,view/scale,l,image);
-      }
-      ctx.restore();
-    }
-  }
-  // Native coordinates after inserting the bookstore and flower shop.
-  // Keep the existing painted panes and reflected highlights intact.
+  // Mira arrose les tulipes de sa vitrine. Son vélo de livraison attend à droite de sa porte.
+  const MIRA=3562,VELO=3888;
+
+  // --- La lumière que la rue pose sur le trottoir et sur les gens ------------------------------------------------
+  // Les lampes elles-mêmes sont dessinées avec leur maison. [x, y, pied, rayon, couleur]
   const amber='#ffbe75',paper='#ffdb9a',cool='#badaff',white='#eaf6ff';
   const fittings=[
-    [70,312,610,121,amber],[195,442,579,73,amber],[358,445,579,73,amber],
-    ...[606,653,708,753].map(x=>[x,394,578,62,paper]),
-    [950,435,580,59,amber],[1212,435,580,59,amber],
-    ...[1302,1388,1492,1564,1613].map(x=>[x,410,580,74,white]),
-    [1905,418,580,178,cool],[2249,449,580,55,amber],[2403,449,580,55,amber],[2452,464,580,49,paper],
-    [4040,383,595,109,amber],[4363,383,595,109,amber],[4428,455,580,55,paper],
-    [4834,442,580,68,paper],[4973,429,580,71,amber],[5359,429,580,71,amber],
-    ...[5059,5161,5263].map(x=>[x,331,384,45,amber]),
-    [5512,355,580,79,paper],[5972,447,580,65,amber],[6133,447,580,65,amber]
+    [83,322,610,121,amber],[951,447,580,62,amber],[1216,447,580,62,amber],...[600,648,697,745].map(x=>[x,408,578,58,paper]),
+    [2249,449,549,52,amber],[2399,449,549,52,amber],[3984,392,590,104,amber],[4399,392,590,104,amber],[4834,461,580,62,paper],
+    ...[5051,5165,5278].map(x=>[x,322,580,74,amber]),[5512,400,580,70,paper],[5973,474,580,62,amber],[6128,474,580,62,amber]
   ];
-  // Light transmitted by windows. The bookshop and florist have no exterior
-  // wall lamps. Their lit displays still cast broad pools on the pavement.
+  // La lumière des vitrines : [milieu, demi-largeur, couleur].
   const shopWindows=[
-    [268,123,amber],[670,72,paper],[1074,113,paper],[1460,141,white],
-    [1905,124,cool],[2325,48,paper],[2937,179,'#ffe0ab'],[3732,148,'#ffd3b4'],
+    [268,123,amber],[670,72,paper],[1074,113,paper],[1460,141,white],[1905,124,cool],[2325,48,paper],[2937,179,'#ffe0ab'],[3732,148,'#ffd3b4'],
     [4623,118,'#ffe9c2'],[5164,151,'#ffb467'],[6047,73,amber]
   ];
   function lightStreet(ctx,ground,l,camera,view){
     const weather=HongdaeWeather,start=camera/scale,end=(camera+view)/scale;
     HongdaeDistrict.resetLights(l);
     ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
-    for(const [x,r,color] of shopWindows)
+    for(const [x,r,color] of shopWindows){
       HongdaeDistrict.registerLight(x*scale,color,.014+.089*l.night+.014*l.over,147*scale,false,r*scale);
+      // La nuit, chaque vitrine étend sa lumière devant elle, sur les dalles.
+      if(x>start-r-160&&x<end+r+160)weather.halo(ctx,x,588,r*1.35,17+5*l.damp,color,(.30*l.night+.05*l.over)*(1+.35*l.damp));
+    }
     for(const [x,y,base,r,color] of fittings){
-      const flux=(.184*l.night+.045*l.over+.012)*(r>140?.74:1);
-      if(x>=start-250&&x<=end+250)weather.fixture(ctx,x,y,base,color,r,flux,l);
-      if(base>=580)HongdaeDistrict.registerLight(x*scale,color,flux*.51,(r+64)*scale);
+      const flux=.184*l.night+.045*l.over+.012;
+      if(x>=start-250&&x<=end+250)weather.fixture(ctx,x,y,base,color,r,flux*.72,l);
+      if(base>=578)HongdaeDistrict.registerLight(x*scale,color,flux*.51,(r+64)*scale);
     }
     for(const x of [461,856,1680,2161,2543,3390,4160,4903,5420,5824]){
       if(x<start-590||x>end+590)continue;
@@ -378,39 +55,38 @@
     if(l.flash>.002)weather.halo(ctx,start+.71*(end-start),0,end-start,755,'#c7e9ff',.37*l.flash);
     ctx.restore();
   }
+
+  // --- Toute la rue, du plus loin au plus près -----------------------------------------------------------------------
+  const vue=(ctx,light,camera,view)=>KoreaParcCalme.vue(ctx,light,camera+view/2,camera,camera+view,{arret:quiet.matches});
+  // Ceux du parc, à la distance z, dans les points du dessin de la rue.
+  const parc=(v,z)=>KoreaRueCalme.enArt(v,c=>life.promenade(c,v.l,v.eye/scale,v.gauche/scale,v.droite/scale,z));
+  // Tant qu'une planche manque, on ne voit que le ciel : rien n'est dessiné à moitié. La demander suffit à la faire venir.
+  const pret=()=>{const l=[KoreaParc,KoreaParcCalme,KoreaRueCalme];if(l.every(o=>o.pret()))return true;for(const o of l)o.resources();return false;};
   function background(ctx,ground,time,camera,view,playerX,available){
     const light=HongdaeWeather.evening(time);
-    // Du plus loin au plus près : le ciel, le parc, son entrée, puis les maisons. Voir parc-rue.js.
     KoreaParc.ciel(ctx,camera,view,light,ground+(KoreaParc.HORIZON-pathY)*scale);
-    ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
-    const left=camera/scale,right=left+view/scale,ombre=penombre(light);
-    prepare(original);prepare(passage);
-    KoreaParc.peint(ctx,light,(left+right)/2,left,right,{ombre,calme:quiet.matches,gens:life.promenade});
-    if(ombre>0){original.night??=nightLighting(original);passage.night??=nightLighting(passage);}
-    KoreaParc.muret(ctx,light,left,right,ombre,passage);
-    KoreaParc.seuil(ctx,light,left,right,ombre,original);
+    if(!pret())return;
+    ctx.save();ctx.translate(0,ground-BASE);
+    const v=life.habite(vue(ctx,light,camera,view));
+    KoreaParcCalme.fond(v,quiet.matches?null:parc);
+    KoreaRueCalme.peint(v);KoreaRueCalme.poteau(v);
     ctx.restore();
-    neighbourhood(ctx,ground,light,camera,view);
     lightStreet(ctx,ground,light,camera,view);
     KoreaTrottinette.peintSol(ctx,'residential',camera,view,light);KoreaTrottinette.peintBorne(ctx,'residential',camera,view,light);
     if(camera<FLECHE[0]+60)panneau(ctx,ground,light,available?.to==='street');
     HongdaeBus.stop(ctx,ground,light);
-    // Le vélo de livraison attend devant la jardinière du parc, à côté de Bloom & Love, sans cacher le banc.
-    // Mira arrose les tulipes posées devant sa vitrine.
-    ctx.save();ctx.translate(cut*scale,ground-pathY*scale);ctx.scale(scale,scale);
-    if((cut+extra+42)*scale>camera-140&&(cut+extra+42)*scale<camera+view+140)
-      KoreaDreamsAtmosphere.floristBike(ctx,extra+42,586,71);
+    const proche=x=>x*scale>camera-140&&x*scale<camera+view+140;
+    ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
+    if(proche(VELO))KoreaDreamsAtmosphere.floristBike(ctx,VELO,586,68);
     // Elle ne les arrose ni sous la pluie, ni la nuit.
-    if((cut+mira)*scale>camera-140&&(cut+mira)*scale<camera+view+140&&KoreaStreetLife.present('mira-dehors',light.wet<.2&&light.night<.5))
-      HongdaeWeather.litPose(ctx,mira,585,162,134,q=>{
-        HongdaeDistrict.florist(q,light.time,mira,585,121,quiet.matches,light);
-      },(cut+mira)*scale);
+    if(proche(MIRA)&&KoreaStreetLife.present('mira-dehors',light.wet<.2&&light.night<.5))
+      HongdaeWeather.litPose(ctx,MIRA,585,162,134,q=>{HongdaeDistrict.florist(q,light.time,MIRA,585,113,quiet.matches,light);},MIRA*scale);
     ctx.restore();
-    life.behind(ctx,ground,light,camera,view,quiet.matches,playerX,image);
+    life.behind(ctx,ground,light,camera,view,quiet.matches,playerX);
     HongdaeWeather.drops(ctx,camera,view,light,0);
     if(quiet.matches)return;
     ctx.save();
-    for(let i=0;i<32;i++){
+    for(let i=0;i<48;i++){
       const age=(time*(.063+i%4*.012)+i*.173)%1;
       const x=(i*349+age*248+32*Math.sin(i+time*1.65))%width;
       if(x<camera-15||x>camera+view+15)continue;
@@ -422,18 +98,15 @@
     }
     ctx.restore();
   }
-  // The curb-side post is 9 px nearer the viewer than the walk line.
-  // Restore it whenever visible. A passerby can cross behind the post
-  // even when Hana is already several shops away.
-  const lamp=new Path2D('M35 221H47L50 338L52 494L54 496L52 500L54 511L58 515L55 519L57 598L60 601L58 605L64 609V617Q46 622 29 617V609L35 605L32 601L36 598L35 519L33 515L36 510L38 500L36 496L38 494Z M49 286L61 284L68 279L78 286L87 296L83 300L81 326L73 332L72 341H68L66 332L58 327L55 302L50 301Z');
   function foreground(ctx,time,camera,view,ground=pathY*scale,playerX,span=H*scale,walkLine=.77){
     const light=HongdaeWeather.evening(time);
-    if(camera<90*scale)scenery(ctx,ground,light,0,90*scale,true);
+    // Le poteau de l'entrée est au bord du trottoir, plus près de nous que Hana : on passe derrière lui.
+    if(camera<240&&pret()){ctx.save();ctx.translate(0,ground-BASE);KoreaRueCalme.poteau(vue(ctx,light,camera,view),true);ctx.restore();}
     HongdaeWeather.drops(ctx,camera,view,light,1);
     life.front(ctx,ground,light,camera,view,span,quiet.matches,walkLine);
     HongdaeWeather.drops(ctx,camera,view,light,2);
   }
-  // Les promeneurs du parc se voient aussi par les fenêtres de Sodam.
+  // Les coureurs et la lectrice du parc se voient aussi par les fenêtres de Sodam.
   KoreaParc.gens=life.promenade;
   const crossing=HongdaeDistrict.crossing,arrival=190*scale;
   const residential={title:'Rue résidentielle',local:'주택가',width,image,
@@ -442,13 +115,8 @@
     walkStart:90*scale,entryX:38*scale,
     places:[...blocks.places.map(({id,ko,en,x})=>({id,ko,en,x:(x+(x>=cut?extra:0))*scale})),
       {id:'stationery',x:(passage.origine+355)*scale},{id:'flowers',x:(passage.origine+1150)*scale}],
-    get resources(){
-      return [...KoreaParc.resources(),...ResidentialDetails.resources(),...life.resources(),...[...blocks.inserts,passage].map(panel=>{
-        if(!panel.image.src)panel.image.src=panel.src;
-        return panel.image;
-      })];
-    },
-    src:'assets/residential/rue-printemps.webp',background,foreground};
+    get resources(){return [...KoreaParc.resources(),...KoreaParcCalme.resources(),...KoreaRueCalme.resources(),...life.resources()];},
+    src:'assets/calme/trottoir.webp',background,foreground};
   window.HongdaeStreets={
     scenes:{residential},
     routes:[

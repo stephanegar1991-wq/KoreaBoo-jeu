@@ -1,5 +1,7 @@
-// The art plane is in native pixels. The camera, NPC feet and shared rain
-// rigs use game units. All animation phases use the pausable game clock.
+// Les habitants de la rue résidentielle : ceux du trottoir, ceux du parc, et la vie derrière les vitrines.
+// Les places sont en points du dessin de la rue (60,573 points font un mètre), à partir de son bout gauche. Ce qui est loin du trottoir passe par « ici »,
+// avec la même règle que les maisons : rue-calme.js appelle « habite » au bon moment, quand il dessine chaque maison.
+// The camera, NPC feet and shared rain rigs use game units. All animation phases use the pausable game clock.
 (() => {
   'use strict';
   const {sin,cos,min,max,PI}=Math,tau=PI*2;
@@ -71,39 +73,6 @@
     c.save();c.translate(x,y);c.scale(dir,1);
     c.drawImage(HongdaeBlock.sheets[id],...b.slice(0,4),-w*b[4]/b[2],-h,w,h);c.restore();
   };
-  // Compact masks on the native day and night plates. Their soft edges
-  // end within the foliage, not on architecture or the pavement.
-  const anchors=[
-    [109,226,31,78,2],[409,293,22,32,1.4],[587,302,31,16,1.4],[733,189,34,11,1.1],
-    [521,511,36,16,1.5],[836,526,24,12,1.3],[940,539,16,15,1.3],
-    [993,308,30,17,1.6],[1187,300,15,22,1.3],[1587,289,32,17,1.3],
-    [1741,520,20,18,1.5],[2177,251,12,57,1.3],[2205,523,36,23,2],
-    [2454,533,37,23,1.7],[3070,306,39,66,2.4],[3366,240,41,37,2],[3432,520,17,30,1.6],
-    [3612,267,34,18,1.5],[3930,258,20,22,1.6],[4041,281,23,35,1.6],[4247,453,27,13,1.2],
-    [4532,341,87,34,2.3],[4776,389,25,29,1.6],[326,252,11,29,.48],
-    [154,411,46,6,.42],[3239,414,72,6,.43]
-  ];
-  function tuft(panel,layer,x,y,w,h){
-    const p=tile(w*2,h*2),mask=p.createRadialGradient(0,0,.15,0,0,1);
-    mask.addColorStop(0,'#000');mask.addColorStop(.58,'#000e');mask.addColorStop(1,'#0000');
-    p.drawImage(panel[layer],x-w,y-h,w*2,h*2,0,0,w*2,h*2);
-    p.globalCompositeOperation='destination-in';p.translate(w,h);p.scale(w,h);
-    p.fillStyle=mask;p.fillRect(-1,-1,2,2);
-    return p.canvas;
-  }
-  // Entre le jour et la nuit, les deux copies s'additionnent sur une petite toile avant d'être posées.
-  // Posées l'une après l'autre, leurs bords adoucis laissaient un halo de jour autour des feuilles.
-  let melange;
-  function fondu(c,jour,nuit,part,x,y){
-    if(part<=0||part>=1)return c.drawImage(part>=1?nuit:jour,x,y);
-    const w=jour.width,h=jour.height;melange??=tile(1,1);
-    const a=melange.canvas;
-    if(a.width<w||a.height<h){a.width=Math.max(a.width,w);a.height=Math.max(a.height,h);}
-    melange.globalCompositeOperation='source-over';melange.globalAlpha=1;melange.clearRect(0,0,w,h);
-    melange.globalCompositeOperation='lighter';
-    melange.globalAlpha=1-part;melange.drawImage(jour,0,0);melange.globalAlpha=part;melange.drawImage(nuit,0,0);
-    c.drawImage(a,0,0,w,h,x,y,w,h);
-  }
   function wind(x,t,l){
     const a=t-x*.0017;
     return (.53+.62*l.wind+.38*l.gust)*(.75*sin(1.43*a)+.35*sin(2.07*a+.3)+.19*sin(3.67*a+1));
@@ -118,57 +87,7 @@
       if(!voisins.src)voisins.src='assets/residential/voisins.webp';
     return [people,foliage,coureurs,voisins,...road.resources()];
     };
-    const pieces=anchors.map(([x,y,w,h,power])=>({x,y,w,h,power}));
-    // Les vignes et les fleurs de la librairie et de la fleuriste. Les arbres du parc bougent dans parc-rue.js.
     const passage=ResidentialBlocks.passage;
-    const buissons=[[34,480,34,30,1.6],[78,505,22,22,1.4],[690,506,50,24,1.7],[815,506,38,24,1.8],[128,222,18,30,1.2],[392,250,20,44,1.4],[593,512,26,23,1.5],
-      [946,146,34,34,1.3],[1312,140,24,36,1.3],[1012,275,60,14,1],[1272,275,60,14,1],[1022,532,24,18,1.1],[1280,520,40,22,1.1]
-    ].map(([x,y,w,h,power])=>({x:x+passage.origine,y,w,h,power}));
-    let original,ombre=0;
-    // Each clipping path follows the fabric inside its own pane. The top
-    // stays pinned. Bars, window frames, pegs and balcony rails are fixed.
-    const cloth=[
-      [1346,220,31,38,1.35,'M0 0H31V38L0 37Z'],
-      [1378,221,36,48,1.95,'M0 0H36V47L18 48L0 47Z'],
-      [1415,221,37,48,1.62,'M0 0H36L37 46L17 48L0 47Z'],
-      [495,141,21,37,.58,'M0 0H21L17 28L12 37H0Z'],
-      [584,141,20,37,.56,'M0 0H20V37H9L4 29Z'],
-      [4292,361,18,37,.46,'M0 0H18V37H8L4 23Z']
-    ].map(([x,y,w,h,amp,d])=>({x,y,w,h,amp,mask:path(d)}));
-    function fabric(c,l,left,right,shade,strips){
-      for(const item of cloth){
-        const {x,y,w,h,amp,mask}=item;
-        if(x>right||x+w<left)continue;
-        const s=item.strip??=strips.find(p=>x>=p.left&&x<p.left+p.w);
-        const sx=x-s.left+s.x;
-        const dx=amp*wind(x,l.time+x*.007,l);
-        c.save();c.translate(x,y);c.clip(mask);
-        c.transform(1,0,dx/h,1-.009*Math.abs(dx),0,0);
-        if(shade<1)c.drawImage(s.panel.day,sx-3,y,w+6,h+1,-3,0,w+6,h+1);
-        if(shade>0){c.globalAlpha=shade;c.drawImage(s.panel.night,sx-3,y,w+6,h+1,-3,0,w+6,h+1)}
-        c.restore();
-      }
-    }
-    function breeze(c,l,cam,view,shade,strips){
-      const ici=strips[0].panel===passage;
-      const left=cam/scale,right=left+view/scale;
-      const t=l.time;
-      if(!ici){original=strips[0].panel;ombre=shade;fabric(c,l,left,right,shade,strips);}
-      for(const p of ici?buissons:pieces){
-        const {x,y,w,h,power}=p;
-        if(x+w<left||x-w>right)continue;
-        const s=p.strip??=strips.find(a=>x>=a.left&&x<a.left+a.w);
-        if(!s.panel.day)continue;
-        const dx=wind(x,t,l)*power,dy=.19*power*sin(t*2.15-x*.003);
-        c.save();c.translate(x+dx,y+dy);c.transform(1,dx*.003,-dx*.009,1,0,0);
-        const u=x-s.left+s.x;
-        const part=s.panel.night?shade:0;
-        if(part<1)p.day??=tuft(s.panel,'day',u,y,w,h);
-        if(part>0)p.night??=tuft(s.panel,'night',u,y,w,h);
-        fondu(c,p.day,p.night,part,-w,-h);
-        c.restore();
-      }
-    }
     function canopy(c,l,left,right,span,walkLine){
       crown??=prepareCrown();
       const draw=(box,...out)=>sprite(c,crown,box.map(q=>q*940/1254),...out);
@@ -258,119 +177,78 @@
       stroke(-7,-3,8,-3,'#e9dcc39c',1.25);stroke(-6,-19,-6,-6,dark,2);
       c.restore();side(true);c.restore();
     }
-    // Deux habitués vus de dos, face à leur console : une foulée en quatre dessins, pieds
-    // posés sur le tapis à l'appui et corps un peu plus haut pendant la suspension.
-    function treadmill(c,x,i,cycle){
+    // Un point de la rue, en mètres : X depuis le bout gauche, h au-dessus du sol, z derrière le mur des façades. Rend sa place à l'écran et la taille d'un mètre.
+    const POINT=60.573,ici=(X,h,z,eye)=>{const k=13/(13+z);return [eye+(X*POINT-eye)*k,473+107*k-h*POINT*k,POINT*k];};
+    // Deux habitués vus de dos, face à leur tapis de course : une foulée en quatre dessins, pieds posés sur le tapis
+    // à l'appui et corps un peu plus haut pendant la suspension.
+    function treadmill(c,x,y,m,i,cycle){
       if(!coureurs.naturalWidth)return;
-      const pas=phase(cycle)*4,pose=Math.floor(pas)%4,h=i?80:85,w=h*200/280;
-      const saut=1.5*Math.abs(sin(cycle*tau));
-      shade(c,x,326,13);
-      c.drawImage(coureurs,pose*200,i*280,200,280,x-w/2,327-h*.976-saut+.6,w,h);
+      const pas=phase(cycle)*4,pose=Math.floor(pas)%4,h=(i?1.66:1.78)*m,w=h*200/280;
+      c.drawImage(coureurs,pose*200,i*280,200,280,x-w/2,y-h*.976-.02*m*Math.abs(sin(cycle*tau)),w,h);
     }
-    const balcon=path('M646 173.6H790V176.8H646Z M646 176L661 169L673 157L681 157L688 163L696 168V190L702 185L709 187L716 190L722 191.5L729 196L734 199L731 174L733 169L740 165L749 161L769 161L790 175V206H646Z');
-    function windows(c,l,left,right,t){
-      const sees=(x,w=180)=>x+w>left&&x-w<right;
-      const night=l.night,tone=unit(night*.71+l.over*.18),fair=1-ease(l.wet*3);
-      const panes=StreetGlass.behind;
-      function tv(x,y,w,h,period){
-        const duty=event(t,period,1,period*.76,1.3);
-        c.save();c.translate(x,y);
-        c.fillStyle='#322726';c.fillRect(-w*.03,-h*.06,w*1.06,h*1.15);
-        c.fillStyle='#211e26';c.fillRect(0,0,w,h);
-        if(duty>0){
-          c.globalAlpha=duty;
-          const blue=Math.floor((t+x)/6)%2===0;
-          const turn=phase(t+x,6),mix=ease(turn)*ease(6-turn);
-          c.globalAlpha*=.83*mix;
-          c.fillStyle=blue?'#779ebe':'#c79171';c.fillRect(0,0,w,h);
-          c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
-          c.translate(turn*1.4-5,0);
-          oval(c,w*.76,h*.3,h*.17,h*.17,'#ffe6b5');
-          c.fillStyle=blue?'#2d4b68':'#875345';
-          c.beginPath();c.moveTo(-10,h);c.lineTo(w*.4,h*.3);c.lineTo(w*.75,h*.8);c.lineTo(w*1.3,h*.55);
-          c.lineTo(w*1.3,h);c.fill();c.restore();
-          glow(c,w*.5,h*.4,w*.94,blue?'#91cfff':'#ffe2af',.19+night*.22);
-        }
-        c.restore();
-      }
-      if(sees(269,242)){
-        panes(c,'ongi',()=>tv(332,462,28,17,43));
-        steam(c,389,241,night*.52,t,.6);
-      }
-      // Les habitants chez eux : de temps en temps, une ombre traverse une pièce. Voir silhouettes.js.
-      KoreaSilhouettes.dessine(c,l,left,right,t);
-      if(sees(660)){
-        // Parfois, une voisine sort arroser son balcon. Chez elle, ce n'est qu'une ombre qui marche ; on la voit vraiment une fois dehors.
-        const S=KoreaSilhouettes,v=35,marche=S.duree(60,v),dehors=12.5,u=phase(t,211)-47,fin=2*marche+dehors;
-        if(u>0&&u<fin&&original?.day&&present('balcony',fair>.5&&night<.65)){
-          const visit=min(S.doux((u-marche)/.5),S.doux((fin-marche-u)/.5)),x=716,retour=u>fin/2;
-          if(visit<1)panes(c,'flatEast',()=>S.derriere(c,l,t,{id:'balcon',qui:'rose',taille:67,pied:208,sens:retour?1:-1,alpha:1-visit,
-            x:retour?716+S.trajet(60,v,u-marche-dehors):776-S.trajet(60,v,u),bouge:u<marche||u>marche+dehors}));
-          const elle=()=>person(c,2,x,208,67,tone,.03*sin(t*1.57));
-          if(visit>0){
-            c.save();c.beginPath();c.rect(650,120,136,86);c.clip();c.globalAlpha=visit;elle();
-            c.globalAlpha=ease((u-marche-1.2)*2)*ease((fin-marche-1.2-u)*2)*fair;
-            for(let k=0;k<7;k++){const a=phase(t*1.7+k/7);line(c,695-a*5,184+9*a,694-a*5,187+9*a,'#e1f6ffe0',.7);}
-            c.globalAlpha=1;
-            for(let b=697;b<730;b+=6.1)line(c,b,176,b,206,'#3a2c28',1);
-            // Ce qui est devant elle vient du décor : les plantes et la rambarde.
-            c.clip(balcon);c.drawImage(original.day,646,120,146,88,646,120,146,88);
-            if(ombre>0&&original.night){c.globalAlpha=ombre;c.drawImage(original.night,646,120,146,88,646,120,146,88);}
-            c.restore();
-          }
-        }
-      }
-      if(sees(1450,270)){
-        // Keep the original panes intact. Confine the cooler light to the right window.
-        panes(c,'market',()=>glow(c,1566,496,42,'#b3edff',.074+.025*sin(t*.91)));
-      }
-      if(sees(1930,223)){
-        panes(c,'gym',()=>{
-          for(const [i,x] of [1853,2006].entries()){
+    // Ce que la rue confie aux habitants, chacun à sa vraie distance. v : l'image en cours, b : la maison, b.X : son bord gauche en mètres.
+    function habite(v){
+      const l=v.l,t=v.t,quiet=!t,art=f=>KoreaRueCalme.enArt(v,f),eye=v.eye/scale;
+      const tone=unit(l.night*.71+l.over*.18),fair=1-ease(l.wet*3);
+      // Parfois, une voisine sort arroser ses fleurs au balcon. Chez elle, ce n'est qu'une ombre qui marche ; on la voit vraiment une fois dehors.
+      const S=KoreaSilhouettes,vite=48,porte=25.53,mur=27.26,trajet=(mur-porte+.32)*POINT,marche=S.duree(trajet,vite),dehors=12.5,u=phase(t,211)-47,fin=2*marche+dehors;
+      const sortie=!quiet&&u>0&&u<fin,visite=min(S.doux((u-marche)/.5),S.doux((fin-marche-u)/.5));
+      // Derrière une fenêtre, de temps en temps, une ombre traverse une pièce. Voir silhouettes.js.
+      v.dedans=b=>{
+        if(quiet)return;
+        art(c=>{
+          S.dessine(c,l,b.id,eye,t);
+          if(b.id!=='local-market'||!sortie||visite>=1||!present('balcony',fair>.5&&l.night<.65))return;
+          const retour=u>fin/2,x=porte*POINT+(retour?S.trajet(trajet,vite,u-marche-dehors):trajet-S.trajet(trajet,vite,u));
+          S.derriere(c,l,t,{piece:'haru',qui:'rose',x,sens:retour?1:-1,bouge:u<marche||u>marche+dehors,alpha:1-visite},eye);
+        });
+      };
+      v.balcon=(b,[nom])=>{
+        if(nom!=='balcon-haru'||!sortie||visite<=0||!present('balcony',fair>.5&&l.night<.65))return;
+        art(c=>{
+          const [x,y,m]=ici(porte,4.28,-.5,eye);
+          c.save();c.globalAlpha=visite;person(c,2,x,y,1.62*m,tone,.03*sin(t*1.57),-1);
+          c.globalAlpha=ease((u-marche-1.2)*2)*ease((fin-marche-1.2-u)*2)*fair;
+          for(let k=0;k<7;k++){const a=phase(t*1.7+k/7);line(c,x+.5*m+a*5,y-.72*m+15*a*a,x+.5*m+1+a*5,y-.72*m+3+15*a*a,'#e1f6ffe0',.7);}
+          c.restore();
+        });
+      };
+      v.vitrine=b=>{
+        // Deux habitués courent à l'étage du Core Fit. Un chat dort sur un coussin de Paw Prints.
+        if(b.id==='gym')art(c=>{
+          for(const [i,q] of [3,5.2].entries()){
             if(!present('gym'+i,l.late<(i?.36:.69)))continue;
-            const a=t*(i?1.27:1.39)+i*.55+.052*sin(t*.71+i*4);
-            glow(c,x,273,66,'#ffe0a6',.18+.15*night);
-            c.save();c.translate(x,326);c.scale(1.19,1.19);c.translate(-x,-326);
-            treadmill(c,x,i,a);
-            c.restore();
+            const [x,y,m]=ici(b.X+q,3.86,1.55,eye);treadmill(c,x,y,m,i,t*(i?1.27:1.39)+i*.55+.052*sin(t*.71+i*4));
           }
         });
-      }
-      if(sees(3250,225)){
-        // Sleeping cat on the display cushion beneath the pet-shop awning.
-        panes(c,'pets',()=>{
-          shade(c,3152,535,16);HongdaeWeather.litPose(c,3152,536,76,23,q=>atlas(q,'cat',7,3152,536,17+.45*sin(t*1.74)),4558*scale,false,0);
+        if(b.id==='pets')art(c=>{const [x,y,m]=ici(b.X+1.45,.62,.33,eye);atlas(c,'cat',7,x,y,(.27+.006*sin(t*1.74))*m);});
+      };
+      // Aux heures des repas, deux couples dînent derrière les vitres de Jeongdam. Sinon, leurs tables sont mises.
+      v.attables=(b,j,q,z)=>{
+        if(!present('meal'+j,l.late<.37+.18*j))return false;
+        const part=Math.floor(t*.22+1.31*j+.13)%3;let fait=false;
+        art(c=>{
+          const [x,y,m]=ici(b.X+q,0,z,eye);
+          fait=KoreaStreetLife.figure(c,'meal',part,x,y,1.5*m,1,0,.7*sin(t*1.48),null,false)!==false;
+          if(fait&&!quiet)steam(c,x,y-.93*m,.86*(1-l.late),t+j,.4);
+          // Par temps humide, la buée monte sur la vitre.
+          if(!j||l.damp<.05)return;
+          const [g,bas]=ici(b.X+.2,.79,.15,eye),[d,haut]=ici(b.X+6.2,2.1,.15,eye),buee=c.createLinearGradient(0,haut,0,bas);
+          buee.addColorStop(0,'#ffecdb00');buee.addColorStop(1,'#ffeece62');c.save();c.globalAlpha=l.damp;c.fillStyle=buee;c.fillRect(g,haut,d-g,bas-haut);
+          for(let i=0;i<32;i++){const a=g+phase(i*178.31,d-g),y=haut+20+phase(t*(.7+i%3)+i*13,bas-haut-22);line(c,a,y,a-.3,y+1+i%4,'#fffbdd7a',.67);}
+          c.restore();
         });
-      }
-      if(sees(3750,250)){
-        panes(c,'table',()=>{
-          for(const [j,x] of [3631,3857].entries()){
-            if(!present('meal'+j,l.late<.37+.18*j))continue;
-            const a=t*.22+1.31*j,part=Math.floor(a+.13)%3;
-            c.save();
-            KoreaStreetLife.figure(c,'meal',part,x,546,95,1,0,.7*sin(t*1.48),null,false);
-            c.restore();steam(c,x,490,.86*(1-l.late),t+j,.46);
-          }
-          if(l.damp>.05){
-            const mist=c.createLinearGradient(0,451,0,528);
-            mist.addColorStop(0,'#ffecdb00');mist.addColorStop(1,'#ffeece62');
-            c.globalAlpha=l.damp;c.fillStyle=mist;c.fillRect(3570,450,360,87);
-            for(let i=0;i<32;i++){
-              const x=3580+phase(i*178.31,337),y=485+phase(t*(.7+i%3)+i*13,57);
-              line(c,x,y,x-.3,y+1+i%4,'#fffbdd7a',.67);
-            }
-          }
+        return fait;
+      };
+      // Le banc de l'entrée du parc : un couple y est assis, les pieds devant.
+      v.entree=()=>{
+        if(!present('date',l.wet<.24&&l.late<.63))return;
+        art(c=>{
+          const [x,y,m]=ici(66.85,0,.02,eye);shade(c,x,y-1,27);
+          KoreaStreetLife.figure(c,'benchdate',Math.floor(t/5.6+.13)%6,x,y,1.27*m,1,.005*sin(t*1.8),0,{alpha:l.night*.21,color:'#503f56'},false);
         });
-        steam(c,3934,324,.86*(1-l.late),t,1.08);steam(c,3617,181,.52*(1-l.late),t*.93,.84);
-      }
-      if(sees(4650,234)){
-        steam(c,4754,215,.36+.37*night,t,1.33);
-        const a=wind(4620,t,l)*.48;
-        c.save();c.translate(4709,410);c.rotate(a*.55);
-        line(c,0,0,0,9,'#432d21');oval(c,0,11,4.8,4.3,'#90563c');
-        oval(c,0,13,5,1.6,'#edc77f');line(c,0,14,0,22,'#734637');
-        c.translate(0,22);c.rotate(a);c.fillStyle='#b5876a';c.fillRect(-2,0,4,12);c.restore();
-      }
+      };
+      return v;
     }
     // Each paw stays planted through stance. During swing the knee leads
     // the paw, while the collar and lead follow the torso's two-beat motion.
@@ -446,87 +324,59 @@
       paint(tabbyHead,308,145,.038*cos(beat)+sip*(1.07+.05*sin(11*t)));
       c.restore();leg(false,false);leg(true,false);c.restore();
     }
-    function pets(c,t,l,see){
-      if(see(2910,365)){
+    function pets(c,t,l,see,eye){
+      const A=4044;
+      if(see(A+290,365)){
+        // Le chat du quartier va boire devant Paw Prints, s'assoit un moment en route, puis rentre par le bord du trottoir.
         const u=phase(t+4,42);
-        // Outbound via the wall, home along the front of the pavement.
-        let x=2638,y=596,dir=1,air=0,p=0,squat=0,sip=0;
-        function stride(a,b,d){x+=d*ease((u-a)/(b-a))}
-        function hop(start,duration,run,rise){
-          p=unit((u-start)/duration);
-          air=4*p*(1-p);
-          x+=run*p;y+=rise*p-air*34;
-          squat=ease((u-start+.4)/.26)*(1-ease((u-start+.14)/.14))
-            +ease((u-start-duration)/.11)*(1-ease((u-start-duration-.11)/.34));
-        }
-        stride(1,7,246);
-        if(u<11)hop(7.5,.76,63,-48);
-        else{x+=63;y-=48;hop(12,.7,87,48)}
-        stride(8.8,10.6,31);stride(13.2,17.8,154);
+        let x=A,y=596,dir=1;
+        const stride=(a,b,d)=>{x+=d*ease((u-a)/(b-a))},assis=u<1||u>38||u>7.2&&u<10.2;
+        stride(1,7,246);stride(10.4,17.8,335);
         y-=10*ease((u-15)/3);
-        sip=ease((u-18)/.7)*(1-ease((u-22)/.8));
+        const sip=ease((u-18)/.7)*(1-ease((u-22)/.8));
         if(u>=24){dir=-1;stride(24.4,37.4,-581);y+=10*ease((u-24)/2)}
-        window.HongdaeAudio?.animal?.('chat',(x+1406)*scale);
-        c.save();c.globalAlpha=1-.72*air;
-        const high=ease((x-2897)/32)*(1-ease((x-2993)/19))*Number(u<14);
-        shade(c,x,596-48*high-10*ease((x-3130)/60),14+air*3);c.restore();
+        window.HongdaeAudio?.animal?.('chat',x*scale);
+        shade(c,x,y,14);
         HongdaeWeather.litPose(c,x,y,94,58,q=>{
-          if(u<1||u>38)atlas(q,'cat',5,x,y,34+.3*sin(t*2),dir);
-          else tabby(q,x,y,dir,(x-2638)*dir/19.07,t,air,p,squat,sip,l.night);
-        },(x+1406)*scale,false,(1-air)**2);
+          if(assis)atlas(q,'cat',5,x,y,34+.3*sin(t*2),dir);
+          else tabby(q,x,y,dir,(x-A)*dir/19.07,t,0,0,0,sip,l.night);
+        },x*scale,false,1);
       }
-      if(see(4525,32)&&present('wallCat',l.wet<1/3)){
-        // Keep the paws on the stone coping even while the cat breathes.
-        c.save();
-        shade(c,4525,455,11);
-        HongdaeWeather.litPose(c,4525,455,70,37,q=>atlas(q,'cat',5,4525,455,31+.32*sin(t*2.15),-1),5931*scale,false,.31);
-        c.restore();
+      // Un autre chat veille sur le chaperon de tuiles du hanok.
+      const [x,y,m]=ici(97.25,2.5,-.12,eye);
+      if(see(x,32)&&present('wallCat',l.wet<1/3)){
+        c.save();shade(c,x,y,9);
+        HongdaeWeather.litPose(c,x,y,70,37,q=>atlas(q,'cat',5,x,y,(.43+.005*sin(t*2.15))*m,-1),x*scale,false,.31);c.restore();
       }
     }
+    // L'entrée du parc : un grand-père donne des graines aux moineaux. Le soir, des lucioles.
     function garden(c,t,l,see){
-      if(!see(2792,348)&&!see(3190,396))return;
-      const dry=1-ease(l.wet*3.1),sun=1-l.night;
-      if(see(2792,348)&&present('date',l.wet<.24&&l.late<.63)){
-        c.save();
-        const a=t/5.6,f=Math.floor(a+.13)%6;
-        // Le banc de l'entrée du parc : le couple y est assis, les pieds devant.
-        const banc=KoreaParc.entree.banc-1406;
-        shade(c,banc,579,30);
-        KoreaStreetLife.figure(c,'benchdate',f,banc,580,87,1,.005*sin(t*1.8),0,
-          {alpha:l.night*.21,color:'#503f56'},false);
-        {
-          const feeding=event(t,69,2,31,2);
-          if(present('feeder',feeding>.05&&sun>.25)){
-            c.save();
-            shade(c,2811,586,14);person(c,0,2811,586,112,.10,.016*sin(t*2.7));
-            if(feeding>.45)for(let i=0;i<5;i++){
-              const u=phase(t*.87+i*.13);
-              oval(c,2837+u*(15+6*i),510+74*u*u,1,.76,'#eab16e');
-            }
-            c.restore();
-          }
-        }
-        c.restore();
+      const A=4205,G=4217;
+      if(!see(A,348))return;
+      const dry=1-ease(l.wet*3.1),sun=1-l.night,feeding=event(t,69,2,31,2);
+      if(present('feeder',l.wet<.24&&l.late<.63&&feeding>.05&&sun>.25)){
+        shade(c,G,586,14);person(c,0,G,586,112,.10,.016*sin(t*2.7));
+        if(feeding>.45)for(let i=0;i<5;i++){const u=phase(t*.87+i*.13);oval(c,G+26+u*(15+6*i),510+74*u*u,1,.76,'#eab16e');}
       }
       const retreat=l.gardenFlight;
       for(let i=0;i<5&&retreat<1;i++){
         const a=phase(t+i*.44+1,19+i*.23),take=ease((a-10)/3.2),land=1-ease((a-15)/3.3);
         const leave=ease((retreat-.024*i)/.9);
         const h=leave+(1-leave)*take*land;
-        const x=2852+i*13+sin(t*.87+i*4)*6+h*(87+31*i)+leave*295;
+        const x=A+53+i*13+sin(t*.87+i*4)*6+h*(87+31*i)+leave*295;
         const y=583+i%3*5-h*(136+i*17)-leave*690;
         if(y< -215)continue;
-        if(i===2)road.state.flock={x:(x+1406)*scale,level:(1-retreat)*sun*(.78+.22*l.morning),flying:h>.25};
+        if(i===2)road.state.flock={x:x*scale,level:(1-retreat)*sun*(.78+.22*l.morning),flying:h>.25};
         c.save();c.globalAlpha*=1-h;shade(c,x,583+i%3*5,6);c.restore();
         HongdaeWeather.litPose(c,x,y+5,38,27,q=>{
           q.translate(x,y);q.scale(i%2?-1:1,1);
           q.rotate((1-h)*.42*max(0,sin(t*4.4+i*21))**5);
           sprite(q,people,crops[5],-10,-13,19,14,.05);
           if(h>.01){q.rotate(-.8+1.06*sin(t*24+i));oval(q,0,-6,3,9,'#836146')}
-        },(x+1406)*scale,false,1-h);
+        },x*scale,false,1-h);
       }
       for(let i=0;i<16;i++){
-        const u=t*(.39+i%4*.06)+i*17,x=2799+187*sin(u*.56)+13*cos(u*1.8),y=459+57*cos(u)+11*sin(u*3.4);
+        const u=t*(.39+i%4*.06)+i*17,x=A+187*sin(u*.56)+13*cos(u*1.8),y=459+57*cos(u)+11*sin(u*3.4);
         const power=dry*l.night*(.5+.5*sin(u*3))**3;
         if(power>.01){glow(c,x,y,6,'#f2fa7b',power*.6);oval(c,x,y,1,1,'rgba(249,255,162,'+power+')')}
         if(i<4&&retreat<.94){
@@ -632,35 +482,27 @@
         life.marcheur(c,i?'maison'+i:'laisse',key,x*scale,foot,h*scale,dir,light);
         c.restore();
     }
-    // Sur la promenade du parc, à une vingtaine de mètres derrière les maisons : deux coureurs, des promeneurs, une lectrice.
-    // Chacun avance à sa vraie vitesse dans le parc. La perspective de parc-rue.js le rend petit et lent.
-    const allures=new Map(),long=13500,debut=-3600;
-    const promeneurs=[[0,1,214,1100],[1,-1,196,7400],['olive',1,86,5200],['denim',-1,80,2600],['lilac',-1,85,9300],['rose',1,78,12100]];
-    function promenade(c,l,eye,left,right){
-      const P=KoreaParc,t=l.time,k=P.plans.promeneurs.k,[a,b]=P.portee(k,eye,left,right),loin=-1e6;
+    // Dans le parc, en plus de ceux qui s'y promènent (parc-calme.js) : deux coureurs entre les deux files, et une lectrice sur un banc.
+    // z : la distance où l'on en est, en mètres derrière les façades. Le banc d'abord, puis la promenade, plus proche de nous.
+    const long=13500,debut=-3600,coureursDuParc=[[0,1,214,1100],[1,-1,196,7400]],LECTRICE=61.52;
+    function promenade(c,l,eye,left,right,z=17.6){
+      const P=KoreaParc,t=l.time,k=13/(13+z),[a,b]=P.portee(k,eye,left,right);
       c.save();P.dans(c,k,eye);
-      for(const [qui,dir,vite,depart] of promeneurs){
-        const d=phase(t*vite+depart,long),x=dir>0?debut+d:debut+long-d;
-        if(x<a-90||x>b+90||!present('parc'+qui,l.wet<.18&&l.night<(typeof qui==='number'?.78:.92)))continue;
-        shade(c,x,580,15);
-        if(typeof qui==='number')HongdaeWeather.litPose(c,x,580,162,124,q=>jog(q,x,580,120,dir,qui?1:2,d/(120*1.19)),loin,false,.5);
-        else{
-          // Les pieds sont posés à zéro : la rue ne prête ni ses lampes ni ses parapluies à quelqu'un d'aussi loin.
-          c.save();c.translate(0,580);c.scale(1/scale,1/scale);
-          KoreaStreetLife.marcheur(c,qui,qui,x*scale,0,118*scale,dir,{alpha:.44*l.night+.1*l.over,color:'#27305a'},{carnet:allures,muet:true});
-          c.restore();
-        }
+      if(z>19){
+        const x=LECTRICE*POINT;
+        if(x>a-60&&x<b+60&&present('reader',l.wet<.24&&l.night<.75))person(c,1,x,581,73,unit(l.night*.6+l.over*.3),.009*sin(t*1.7),-1);
+      }else for(const [qui,dir,vite,depart] of coureursDuParc){
+        const d=phase(t*vite+depart,long),x=dir>0?debut+d:debut+long-d,h=qui?100:106;
+        if(x<a-90||x>b+90||!present('parc'+qui,l.wet<.18&&l.night<.78))continue;
+        shade(c,x,580,14);
+        // Si loin, les lampes de la rue ne l'éclairent pas.
+        HongdaeWeather.litPose(c,x,580,150,112,q=>jog(q,x,580,h,dir,qui?1:2,d/(h*1.19)),-1e6,false,.5);
       }
       c.restore();
-      const banc=P.bancs.find(o=>o.cote>0),place=P.plans.mobilier.k,[g,h]=P.portee(place,eye,left,right);
-      if(banc.X>g-60&&banc.X<h+60&&present('reader',l.wet<.24&&l.night<.75)){
-        c.save();P.dans(c,place,eye);
-        person(c,1,banc.X-26,581,86,unit(l.night*.6+l.over*.3),.009*sin(t*1.7),-1);c.restore();
-      }
     }
     // Une grand-mère balaie les pétales devant le hanok pendant que sa petite-fille souffle des bulles.
     function famille(c,t,l,see){
-      const sec=l.wet<.16,x=4690,y=591,tone=unit(l.night*.5+l.over*.14);
+      const sec=l.wet<.16,x=6096,y=591,tone=unit(l.night*.5+l.over*.14);
       if(!see(x+20,190))return;
       if(present('balayeuse',sec&&l.night<.6)){
         const u=phase(t,2.3)/2.3,pousse=u<.55,elan=pousse?ease(u/.5):1-ease((u-.55)/.42);
@@ -669,7 +511,7 @@
           const a=i*2.39,r=2+(i*7%13),px=x-73-4*elan+r*1.35*cos(a),py=y-.6-Math.abs(sin(a))*r*.34;
           oval(c,px,py,2.7,1.35,i%3?'#f3adc6':'#ffdbe7');
         }
-        HongdaeWeather.litPose(c,x,y,190,130,q=>voisin(q,pousse?0:1,x+1.4*(elan-.5),y,1,tone,.012*sin(t*2.7)),(x+1406)*scale);
+        HongdaeWeather.litPose(c,x,y,190,130,q=>voisin(q,pousse?0:1,x+1.4*(elan-.5),y,1,tone,.012*sin(t*2.7)),x*scale);
         for(let i=0;i<4;i++){
           const a=phase(t/2.3+i*.05),h=sin(PI*unit(a*1.7));
           if(a<.58)oval(c,x-82-a*26-i*4,y-3-h*(6+3*i),2.3,1.2,'#ffcfdf');
@@ -678,7 +520,7 @@
       if(present('bulles',sec&&l.night<.34)){
         const g=x+66,souffle=ease(phase(t,13)/.8)*(1-ease((phase(t,13)-8.4)/.8));
         shade(c,g,y+1,11);
-        HongdaeWeather.litPose(c,g,y+1,90,100,q=>voisin(q,2,g,y+1,1,tone,-.018*souffle+.008*sin(t*1.9)),(g+1406)*scale);
+        HongdaeWeather.litPose(c,g,y+1,90,100,q=>voisin(q,2,g,y+1,1,tone,-.018*souffle+.008*sin(t*1.9)),g*scale);
         for(let i=0;i<11;i++){
           // Chaque bulle part de l'anneau, grossit, dérive avec le vent puis éclate.
           const a=phase(t*.15+i/11),ne=t-a/.15,vit=ease(phase(ne,13)/.8)*(1-ease((phase(ne,13)-8.4)/.8));
@@ -705,102 +547,78 @@
     }
     function neighbours(c,t,l,see){
       famille(c,t,l,see);
-      if(see(3231,40)){
-        c.save();c.translate(3231,585);c.scale(.49,.49);c.translate(-3231,-585);
-        // Glazed water bowl just left of the pet shop door.
-        shade(c,3231,585,22);
-        const glaze=c.createLinearGradient(3212,0,3250,0);
-        glaze.addColorStop(0,'#23474c');glaze.addColorStop(.4,'#72bfb0');glaze.addColorStop(1,'#254649');
-        c.fillStyle=glaze;c.fill(new Path2D('M3216 573H3246L3250 583Q3231 590 3212 583Z'));
-        oval(c,3231,573,16,4,'#e7dcb0');
-        oval(c,3231,573,13,3,'#488698');
-        oval(c,3228+2*sin(t*2),572,6,.8,'#daffff');
-        oval(c,3230,581,2,1.8,'#fce9bf');
-        for(const x of [3227,3230,3233])oval(c,x,578,1,1,'#fce9bf');
-        c.restore();
-      }
-      if(!see(2207,100)||!present('postbox',l.late<.65 && l.wet<.6))return;
-      // The resident reaches left for the bottom row of letter boxes.
+      if(!see(2230,100)||!present('postbox',l.late<.65 && l.wet<.6))return;
+      // Une locataire de Sodam prend son courrier dans la rangée du bas.
       const beat=phase(t,16);
       const reach=ease((beat-2)/.8)-ease((beat-8)/.8);
       const open=ease((beat-3)/.6)-ease((beat-7)/.5);
       const pull=ease((beat-4)/1.2);
-      const x=2221-5*reach;
-      shade(c,x,591,17);
-      HongdaeWeather.litPose(c,x,591,142,143,q=>{
-        KoreaStreetLife.figure(q,'waiting',reach>.34?3:2,x,591,128,1,-.04*reach+.007*sin(t*2));
+      const x=2245-5*reach,y=588;
+      shade(c,x,y,17);
+      HongdaeWeather.litPose(c,x,y,142,143,q=>{
+        KoreaStreetLife.figure(q,'waiting',reach>.34?3:2,x,y,122,1,-.04*reach+.007*sin(t*2));
       },x*scale);
       if(open>0){
-        c.save();c.translate(2190+8*pull,470+10*pull);
+        c.save();c.translate(2214+8*pull,480+10*pull);
         c.rotate(-.16*pull);c.scale(1,open);
-        c.fillStyle='#ffedcd';c.fillRect(-8,-5,16,10);
-        line(c,-8,-5,0,1,'#987253');line(c,0,1,8,-5,'#987253');
+        c.fillStyle='#ffedcd';c.fillRect(-7,-4.5,14,9);
+        line(c,-7,-4.5,0,1,'#987253');line(c,0,1,7,-4.5,'#987253');
         c.restore();
       }
     }
-
-    function details(c,t,l,see){
+    // Les lampes où tournent les papillons de nuit, et les bords de toits et de stores d'où la pluie goutte : [X, h, z] en mètres.
+    const LAMPES=[[65.28,3.1,.95],[66.28,3.1,.95],[72.12,3.1,.95],[73.12,3.1,.95],[83.38,4.2,-.36],[87.13,4.2,-.36],[98.61,1.75,-.12],[101.17,1.75,-.12]];
+    const GOUTTES=[[1.9,2.62,-.95],[4.3,2.62,-.95],[6.6,2.62,-.95],[9.5,2.98,-1.1],[13.4,2.98,-1.1],[45,2.93,-1],[48.6,2.93,-1],[52.3,2.93,-1],[58,2.93,-1],[61.4,2.93,-1],[64.9,2.93,-1],[74,2.57,-.95],[77.2,2.57,-.95],[80,2.57,-.95],[90.3,3.8,-.75],[98.3,2.64,-.6],[101.6,2.64,-.6]];
+    function details(c,t,l,see,eye){
       const dry=1-unit(l.wet*2);
-      for(const [x,y] of [[70,312],[2634,383],[2957,383],[3566,429],[3953,429],[4566,447],[4727,447]]){
-        if(!see(x,64)||l.night*dry<.02)continue;
+      if(l.night*dry>.02)for(const [X,h,z] of LAMPES){
+        const [x,y]=ici(X,h,z,eye);if(!see(x,64))continue;
         c.save();c.globalAlpha=l.night*dry;
-        for(let i=0;i<4;i++){
-          const a=t*(1.71+i*.59)+i*4.6+x;
-          oval(c,x+22*cos(a)+6*sin(3*a),y+17*sin(1.6*a),1.2,.7,'#fff0acbb');
+        for(let i=0;i<3;i++){
+          const a=t*(1.71+i*.59)+i*4.6+X*60;
+          oval(c,x+19*cos(a)+5*sin(3*a),y+15*sin(1.6*a),1.1,.65,'#fff0acbb');
         }
         c.restore();
       }
-      for(let i=0;i<23;i++){
-        const a=phase(t*.076+i*.781),x=phase(i*216+a*202,4844),y=623-i%4*6;
+      for(let i=0;i<30;i++){
+        const a=phase(t*.076+i*.781),x=phase(i*216+a*202,width),y=623-i%4*6;
         if(!see(x,10))continue;
         c.save();c.globalAlpha=sin(a*PI)*dry*(.89-l.night*.57);
         c.translate(x,y-5*Math.abs(sin(x*.07)));c.rotate(x*.097);
         oval(c,0,0,3.8,1.9,i%2?'#f0a3bf':'#ffd9e6');line(c,-3,0,1,.1,'#d9809f',.5);c.restore();
       }
-      if(l.wet>.006){
-        for(const [x,y] of [[97,418],[407,418],[828,386],[949,406],[1220,409],[1282,413],[1652,413],[2480,419],[3089,421],[3454,421],[3575,331],[3951,331],[4584,408],[4725,408]]){
-          if(!see(x,28))continue;
-          for(let j=0;j<3;j++){
-            const a=phase(t*(1.25+.09*(x%5))+j*.31+x*.13),u=min(1,a/.77);
-            const px=x+j*3-5*u,py=y+(588-y)*u*u;
-            c.save();c.globalAlpha=l.wet*.67;
-            if(a<.77)line(c,px,py,px-.2,py+2+8*u,'#e1f3ffd9',.86);
-            else {const k=(a-.77)/.23;
-              c.globalAlpha*=1-k;HongdaeWeather.splash(c,px,588,k,13,l.wet);
-              c.strokeStyle='#c9d9ed';c.lineWidth=.77;c.beginPath();c.ellipse(px,588,k*11,k*2,0,0,tau);c.stroke()}
-            c.restore();
-          }
+      if(l.wet>.006)for(const [X,h,z] of GOUTTES){
+        const [x,y]=ici(X,h,z,eye),sol=ici(X,0,z,eye)[1];if(!see(x,28))continue;
+        for(let j=0;j<3;j++){
+          const a=phase(t*(1.25+.09*(X*7%5))+j*.31+X*.37),u=min(1,a/.77);
+          const px=x+j*3-5*u,py=y+(sol-y)*u*u;
+          c.save();c.globalAlpha=l.wet*.67;
+          if(a<.77)line(c,px,py,px-.2,py+2+8*u,'#e1f3ffd9',.86);
+          else{const k=(a-.77)/.23;
+            c.globalAlpha*=1-k;HongdaeWeather.splash(c,px,sol,k,13,l.wet);
+            c.strokeStyle='#c9d9ed';c.lineWidth=.77;c.beginPath();c.ellipse(px,sol,k*11,k*2,0,0,tau);c.stroke()}
+          c.restore();
         }
       }
+      // Le carillon pend au coin du petit toit, devant le portail du hanok.
+      const [x,y]=ici(101.62,2.62,-.55,eye);
+      if(see(x,30)){
+        const a=wind(x,t,l)*.48;
+        c.save();c.translate(x,y);c.scale(.8,.8);c.rotate(a*.55);
+        line(c,0,0,0,9,'#432d21');oval(c,0,11,4.8,4.3,'#90563c');oval(c,0,13,5,1.6,'#edc77f');line(c,0,14,0,22,'#734637');
+        c.translate(0,22);c.rotate(a);c.fillStyle='#b5876a';c.fillRect(-2,0,4,12);c.restore();
+      }
     }
-    function behind(c,ground,l,cam,view,quiet,playerX,panorama){
-      const left=cam/scale,right=left+view/scale,see=(x,r)=>x+r>left&&x-r<right;
+    function behind(c,ground,l,cam,view,quiet,playerX){
+      const left=cam/scale,right=left+view/scale,eye=(left+right)/2,see=(x,r)=>x+r>left&&x-r<right;
       const t=quiet?0:l.time;
       const hx=(playerX??-5000)/scale;
       nearWalkers.length=0;
       road.advance(l,quiet,hx);road.state.flock=null;
       road.state.playerOffset=quiet?0:(KoreaCourier.playerLane(hx,pathY,road.state.rider?.courier??null)-pathY)*scale;
-      for(const delta of [0,1406]){
-        const a=delta?3960:0,b=delta?width:2554;
-        if(left>b||right<a)continue;
-        const lo=max(left,a)-delta,hi=min(right,b)-delta;
-        const visible=(x,r)=>x+r>lo&&x-r<hi;
-        c.save();c.beginPath();c.rect(a*scale,-1000,(b-a)*scale,4000);c.clip();
-        c.translate(delta*scale,0);
-        c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);
-        if(!quiet)windows(c,l,lo,hi,t);
-        // Reflection angles depend on the camera, not on how the panorama
-        // is split at the bookshop and florist.
-        StreetGlass.homes(c,left-delta,right-left,l,panorama);
-        c.restore();
-        c.translate(0,ground-pathY*scale);c.scale(scale,scale);
-        if(!quiet){garden(c,t,l,visible);pets(c,t,l,visible);details(c,t,l,visible)}
-        neighbours(c,t,l,visible);
-        c.restore();
-      }
-      if(right>passage.debut&&left<passage.debut+passage.width){
-        c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);clientele(c,t,l,see);c.restore();
-      }
+      c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);
+      if(!quiet){garden(c,t,l,see);pets(c,t,l,see,eye);details(c,t,l,see,eye)}
+      neighbours(c,t,l,see);clientele(c,t,l,see);c.restore();
       if(quiet)return;
       c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);
       road.doorstep(c,left,right);
@@ -820,7 +638,7 @@
       if(!road.state.cars.length&&!road.state.rider)return;
       c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);road.draw(c,l,cam/scale,(cam+view)/scale,true);c.restore();
     }
-    return {road:road.state,breeze,promenade,behind,ahead,front,resources};
+    return {road:road.state,habite,promenade,behind,ahead,front,resources};
   }
   window.ResidentialLife={create};
 })();

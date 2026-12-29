@@ -38,7 +38,7 @@
   };
 
   // --- Le parc, derrière la résidence -------------------------------------------------------
-  // C'est le parc de la rue, dessiné par parc-rue.js : mêmes arbres, mêmes lampadaires, même ville, même temps.
+  // C'est le parc de la rue, construit par parc-calme.js : mêmes arbres, mêmes lampadaires, même ville, même temps.
   // Vu de derrière la résidence, il commence un peu plus loin que vu de la rue : tout est « loin » fois plus petit.
   const PARC={loin:.5,branche:1.6};
   // Une branche de cerisier tout près de la vitre, prise dans le feuillage de la rue.
@@ -57,7 +57,7 @@
     air.addColorStop(0,mele([190,222,248],[52,58,112]));air.addColorStop(1,mele([234,243,247],[96,82,142]));
     c.fillStyle=air;c.fillRect(x,y,X-x,Y-y);
     c.save();c.translate(milieu+ecart,oeil);c.scale(k,k);c.translate(-regard,-KoreaParc.HORIZON);
-    KoreaParc.peint(c,l,regard,regard+(x-milieu-ecart)/k,regard+(X-milieu-ecart)/k,{ombre,calme:calme.matches,gens:KoreaParc.gens});
+    KoreaParcCalme.fenetre(c,l,regard,regard+(x-milieu-ecart)/k,regard+(X-milieu-ecart)/k,{ombre,calme:calme.matches,gens:KoreaParc.gens});
     c.restore();
     const dessin=branche(),vent=calme.matches?0:sin(t*.9)*(.25+l.wind),nuit=min(.86,.80*l.night+.25*l.over),pres=recul/(recul+PARC.branche);
     if(dessin){
@@ -181,7 +181,7 @@
   }
 
   const est=id=>Object.hasOwn(lieux,id);
-  const ressources=id=>est(id)?[...lieux[id].couches.map(n=>image(n)),...KoreaParc.resources(),image('feuillage-printemps','residential/')]:[];
+  const ressources=id=>est(id)?[...lieux[id].couches.map(n=>image(n)),...KoreaParc.resources(),...KoreaParcCalme.resources(),image('feuillage-printemps','residential/')]:[];
   // Hana passe de l'un à l'autre par la porte 104, sans repasser par la rue.
   const chambre={id:'chambre',name:'Chambre 104',ko:'104호',street:'residential',custom:true,parent:'gosiwon',spots:[0,0,0,-10],get image(){return image('chambre');},
     room:{npc:null,props:[

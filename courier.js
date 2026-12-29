@@ -17,8 +17,8 @@
   ].map(([shop,door,sill,w,height,start])=>({shop,door,sill,w,height,start,
     x:door-207,y:973,h:209,size:190,pair:true}));
   const homes=[
-    ['restaurant',5144,577,85,153],['market',1478,577,115,136],
-    ['pets',4765,577,74,151],['realty',1135,577,69,139],['gosiwon',2326,547,102,99]
+    ['restaurant',5144,578,87,187],['market',1478,578,107,147],
+    ['pets',4765,577,85,154],['realty',1135,578,70,143],['gosiwon',2325,547,107,130]
   ].map(([shop,door,sill,w,height])=>({shop,door,sill,w,height,
     x:door-134,y:664,h:134,size:116,pair:shop==='market'||shop==='gosiwon'}));
   const layout={street:stops[0],homes:homes[0]};

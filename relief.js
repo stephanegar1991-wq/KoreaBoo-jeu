@@ -210,7 +210,7 @@
         {const f=vu(bord.at(-1)[0],bord.at(-1)[2],v.eye),m=vu(bord.at(-1)[0],z,v.eye),g=c.createLinearGradient(f,0,m,0);g.addColorStop(0,'rgba(20,14,26,.34)');g.addColorStop(1,'rgba(20,14,26,.66)');quad(v,[...bord,...bord.map(([X,h])=>[X,h,z]).reverse()],g,.8);}
       }
       // Chaque rangée penche un peu, comme la pente : les bords des tuiles et des rayures restent droits.
-      const n=round(borne(t*k(z)*METRE/4,8,40)),X=F.P(x,0)[0],L=l*F.ex,mi=X+L/2;let z0=z-avance(o.pr,h+t),y0=pied(F.H(h+t),z0);
+      const n=round(borne(t*k(z)*METRE/4,8,40))*(o.fin||1),X=F.P(x,0)[0],L=l*F.ex,mi=X+L/2;let z0=z-avance(o.pr,h+t),y0=pied(F.H(h+t),z0);
       for(let i=0;i<n;i++){
         const b=h+t*(1-(i+1)/n),z1=z-avance(o.pr,b),y1=pied(F.H(b),z1);if(y1-y0<.05)continue;
         const f=(vu(mi,z1,v.eye)-vu(mi,z0,v.eye))/(y1-y0),zi=(z0+z1)/2,m=(y0+y1)/2;

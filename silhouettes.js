@@ -1,56 +1,38 @@
 // Les habitants du quartier résidentiel, chez eux. De la rue, on ne voit que leur ombre qui traverse la pièce, de temps en temps.
-// Ce fichier décide qui passe, quand et par où, et dessine l'ombre. Les reflets, la pluie et la nuit viennent ensuite, avec les vitres (street-glass.js).
-// Toutes les mesures sont en pixels du dessin de la rue.
+// Ce fichier décide qui passe, quand et par où, et dessine l'ombre dans la pièce, à 90 cm derrière la vitre. rue-calme.js pose ensuite les rideaux, les reflets et le mur.
+// Les places sont en points du dessin de la rue : 60,573 points font un mètre.
 (() => {
   'use strict';
   const {sin,min,max,floor}=Math;
   const part=v=>max(0,min(1,v)),doux=v=>part(v)**2*(3-2*part(v));
   const hasard=n=>{const v=sin(n*127.1+311.7)*43758.5453;return v-floor(v);};
-  const grille=(xs,ys)=>xs.flatMap(([a,b])=>ys.map(([h,f])=>'M'+a+' '+h+'H'+b+'V'+f+'H'+a+'Z')).join('');
-  const barres=(xs,ys,[a,b],[h,f])=>[...xs.map(x=>'M'+(x-.8)+' '+h+'h1.6V'+f+'h-1.6Z'),...ys.map(y=>'M'+a+' '+(y-.8)+'H'+b+'v1.6H'+a+'Z')];
-  // verre : les carreaux. voile : les rideaux, où l'ombre devient légère. devant : ce qui est plus près de nous que la personne
-  // (lampe et pots posés contre la vitre, fleurs du balcon). gens : ceux qui vivent là. de, a : les murs de la pièce.
-  // arrets : un endroit où l'on a une raison de s'arrêter, devant les livres ou près de la lampe.
+  // La règle de la rue : l'horizon est à 473, et tout rapetisse en s'éloignant. VITRE et PAS sont les places de la vitre et de la personne.
+  const POINT=60.573,HORIZON=473,RECUL=13,VITRE=RECUL/(RECUL+.16),PAS=RECUL/(RECUL+.9),TAILLE=100;
+  const reduit=(c,eye,k)=>{c.translate(eye*(1-k),HORIZON*(1-k));c.scale(k,k);};
+  // X : le bord gauche de la maison. murs : les deux murs de côté de la pièce. sol : son plancher. vitres : [gauche, bas, droite, haut]. Tout est en mètres, comme dans rue-calme.js.
+  // On entre et on sort par un mur de côté : l'ombre y passe comme par une porte, elle ne paraît jamais d'un coup.
+  // arrets : un endroit où l'on a une raison de s'arrêter. gens : ceux qui vivent là. chambre : le numéro qui dit si la pièce est allumée la nuit.
+  const chez=(id,lieu,X,murs,sol,vitres,{cycle,gens,arrets=[],chambre})=>({id,lieu,chambre,cycle,gens,taille:TAILLE,pied:580-sol*POINT,murs:murs.map(u=>(X+u)*POINT),de:(X+murs[0]-.32)*POINT,a:(X+murs[1]+.32)*POINT,arrets:arrets.map(u=>(X+u)*POINT),
+    verre:vitres.map(([g,b,d,h])=>'M'+((X+g)*POINT).toFixed(1)+' '+(580-h*POINT).toFixed(1)+'H'+((X+d)*POINT).toFixed(1)+'V'+(580-b*POINT).toFixed(1)+'H'+((X+g)*POINT).toFixed(1)+'Z').join('')});
   const maisons=[
-    {id:'ongi',de:138,a:404,taille:106,pied:347,cycle:113,gens:['coal','rose'],arrets:[238],
-      verre:grille([[164,185],[189,214],[219,243],[246,270]],[[230,254],[257,290],[293,317]])+grille([[273,297],[300,324]],[[230,254]])+grille([[273,324]],[[257,290],[293,317]])+grille([[328,351],[355,378]],[[230,254],[257,290],[293,317]]),
-      voile:'M160 228H208L204 268L197 290L200 318H160Z M320 228H380V318H320Z',
-      devant:['M160 226H197L190 240L184 249L176 262L166 258L160 250Z','M292 268H308L316 288H286Z','M298 288H304V318H298Z','M164 318V298L171 281L181 278L187 296V318Z','M219 318V303H235L238 311L245 310L246 300L255 297L263 306L270 310H273V318Z',
-        'M273 318V308L282 301L291 303V309L297.900 309V318Z','M304.100 318V308L313 304L322 304V318Z','M330 318L337 301L344 283L352 276L358 270L364 289L374 300V318Z']},
-    {id:'residence-haut',de:478,a:622,taille:65,pied:218,cycle:149,gens:['denim','lilac'],arrets:[548],reflet:.8,
-      verre:grille([[493,518],[523,547],[552,577],[581,605]],[[141,178],[182,184.500],[187.500,213]]),
-      voile:'M493 140H516L515 160L510 180V214H493Z M583 140Q586 164 591 178L589 214H605V140Z',
-      devant:['M502 130H514L512 146L508 161L503 158L505 146Z']},
-    {id:'residence-bas',de:654,a:780,taille:67,pied:337,cycle:127,gens:['coat','denim'],arrets:[732],
-      verre:grille([[669,691],[695,717],[721,741],[745,763]],[[254,299],[303,335]]),
-      voile:'M669 262H688L687 285L680 300L688 336H669Z M747 258H764V336H747Z',
-      devant:['M702 246H712L709 268H704Z','M700 281H712L716 298H696Z','M704 298H709L713 318H720V336H696V318H701Z','M720 303H764V336H720Z','M731 303L734 291L741 291L742 303Z','M746 303L750 284L764 269V303Z']},
-    {id:'daon',de:956,a:1216,taille:102,pied:341,cycle:131,gens:['rose','coal'],arrets:[1016,1108],
-      verre:grille([[980,1000],[1002,1025],[1031,1058],[1061,1089],[1097,1125],[1128,1152],[1159,1176],[1179,1194]],[[220,245],[249,287],[290,317]]),
-      voile:'M978 218H1012L1008 250L1000 287L998 318H978Z M1166 218H1196V318H1186L1172 262Z',
-      devant:['M976 214H994L991 236L986 240L980 236Z','M968 320V292L985 284L1000 289L1015 294L1026 302L1036 312V320Z','M1036.100 320L1032 303L1032 292L1037 275L1042 270L1048 277L1052 292L1050 304L1050 320Z','M1162 320L1166 285L1172 278L1185 270L1196 290V320Z']},
-    {id:'haru',de:1440,a:1650,taille:104,pied:318,cycle:139,gens:['lilac','denim'],arrets:[1518],
-      verre:grille([[1462,1497],[1500,1535],[1541,1580],[1584,1624]],[[200,318]]),
-      voile:'M1592 198H1625V318H1614L1602 242Z',
-      devant:['M1455 320V232L1470 221L1480 208L1491 221L1497 238L1494 262L1492 294V320Z','M1556 243H1572L1577 265H1549Z','M1561.500 265H1565V276H1561.500Z','M1590 266V247L1601 243L1608 252L1612 266Z','M1538 320V292L1546 281L1560 270L1575 266L1590 266.200L1612 266.200L1625 282V320Z','M1492.100 320V298L1505 293L1516 305V320Z',
-        'M1455 273.500H1626V276.500H1455Z']},
-    ...[2183.4,2291.7,2398.3].flatMap((x,i)=>[121.1,225.2,313.9].map((y,j)=>({id:'sodam'+(j*3+i),chambre:j*3+i,de:x-17,a:x+81,taille:57,pied:y+66,cycle:409+61*((i*2+j*4)%9),gens:[['coat','denim'],['coal','rose'],['lilac','coat']][(i+j)%3],arrets:[x+22],
-      verre:grille([[x+2,x+28],[x+34.500,x+62]],[[y+1,y+25],[y+30,y+47]]),
-      voile:'M'+x+' '+y+'h15l-3 24l-4 24h-8Z M'+(x+50)+' '+y+'h14v48h-7l-1 -20Z',devant:[]}))),
-    {id:'paw',de:3070,a:3312,taille:79,pied:238,cycle:109,gens:['coat','coal'],arrets:[3226],
-      verre:grille([[3091,3133],[3139,3199],[3251,3291]],[[142,198],[203,227]])+grille([[3205,3247]],[[142,227]]),
-      voile:'M3090 140H3120L3114 178L3110 228H3090Z M3268 140H3292V228H3276L3277 204L3271 175Z',
-      devant:['M3080 136H3117L3112 158L3105 152L3098 168L3092 188L3088 202H3080Z','M3141 228V214L3150 205L3158 201L3168 205L3181 219L3178 228Z','M3111 228V206L3118 203H3134V228Z']},
-    {id:'jeongdam',de:3582,a:3932,taille:73,pied:282,cycle:121,gens:['rose','denim'],arrets:[],
-      verre:grille([[3603,3637],[3643.500,3684],[3690,3723],[3794,3828],[3833,3872],[3877,3911]],[[189,269.500]]),
-      voile:'M3600 188H3637L3635 215L3627 248V270H3600Z M3690 188H3724V270H3698L3695 245Z M3792 188H3829V270H3792Z M3876 188H3912V270H3876Z',voileFort:.62,
-      devant:['M3598 272V238L3605 247L3612 245L3625 251L3636 256L3650 258L3665 262L3680 267L3690 272Z','M3646.500 218.500a10.500 8.700 0 1 0 21 0a10.500 8.700 0 1 0 -21 0Z','M3661 258V245L3667 236L3675 231L3684.500 234V262Z','M3838.500 219a10.500 8.700 0 1 0 21 0a10.500 8.700 0 1 0 -21 0Z','M3832 271V239L3840 235L3847 243L3850 249L3856 243L3862 235L3873 239V271Z',
-        ...barres([3608.500,3614.500,3620,3625.500,3631,3649,3655,3672.500,3695.500,3701,3706.500,3712,3717.500],[197.500,203.500,248.500,254,259.500],[3602,3724],[188,270]),
-        ...barres([3799.500,3805,3811,3816.500,3822,3838.500,3847.500,3860,3866.500,3882,3888,3893,3899,3905],[197.500,203.500,248.500,254,259.500],[3793,3912],[188,270])]},
-    {id:'villa',de:4024,a:4310,taille:70,pied:263,cycle:137,gens:['coal','lilac'],arrets:[4092],reflet:.8,
-      verre:grille([[4041,4072],[4077,4105],[4109,4139]],[[186,248]])+grille([[4224,4254],[4259,4290]],[[199,248]]),
-      voile:'M4040 184H4073V249H4040Z M4115 184Q4118 214 4126 230L4122 249H4140V184Z M4222 198H4240L4236 249H4222Z M4275 198H4291V249H4272Z',
-      devant:['M4030 252L4036 246L4045 242L4060 239L4075 245L4104 250V252Z']}
+    chez('ongi','furniture',1.461,[.35,5.2],3.45,[[1.19,4.19,4.95,5.98]],{cycle:173,gens:['coal','rose'],arrets:[3.1]}),
+    chez('residence-haut','apartments',7.701,[.12,2.8],5.62,[[.41,6.49,2.36,7.92]],{chambre:0,cycle:229,gens:['denim','lilac'],arrets:[1.4]}),
+    chez('residence-coin','apartments',7.701,[2.9,5.36],5.62,[[3.34,6.49,4.98,7.92]],{chambre:3,cycle:311,gens:['sage','rose']}),
+    chez('residence-bas','apartments',7.701,[.12,2.8],3.15,[[.41,4.04,2.36,5.47]],{chambre:1,cycle:263,gens:['coat','denim'],arrets:[1.5]}),
+    chez('residence-cour','apartments',7.701,[2.9,5.36],3.15,[[3.34,4.04,4.98,5.47]],{chambre:2,cycle:283,gens:['coal','lilac']}),
+    chez('daon','realty',15.477,[.2,4.56],3.5,[[.61,4.24,4.34,6.05]],{cycle:191,gens:['rose','coal'],arrets:[1.5,3.1]}),
+    chez('haru','local-market',20.561,[.3,6.7],4.2,[[1.055,4.29,6.31,6.45]],{cycle:199,gens:['lilac','denim'],arrets:[2.4]}),
+    ...[6.5,4.05].flatMap((h,j)=>[[.12,2.02,.609,1.755],[2.06,3.82,2.38,3.51],[3.86,5.7,4.145,5.27]].map(([a,b,g,d],i)=>
+      chez('sodam'+(3*j+i),'gosiwon',35.41,[a,b],h-.8,[[g,h,d,h+1.25]],{chambre:3*j+i,cycle:409+61*((i*2+j*4)%7),gens:[['coat','denim'],['coal','rose'],['lilac','coat']][(i+j)%3],arrets:[(g+d)/2]}))),
+    chez('dream-gauche','stationery',44.261,[.25,4.2],3.9,[[.864,4.74,3.28,6.16]],{chambre:2,cycle:251,gens:['tan','rose'],arrets:[2]}),
+    chez('dream-droite','stationery',44.261,[4.3,8.35],3.9,[[5.17,4.74,7.61,6.16]],{chambre:3,cycle:293,gens:['lilac','coat'],arrets:[6.6]}),
+    chez('bloom-gauche','flowers',57.237,[.2,4],3.9,[[.845,4.74,3.345,6.39]],{chambre:5,cycle:271,gens:['rose','sage'],arrets:[2.2]}),
+    chez('bloom-droite','flowers',57.237,[4.1,7.95],3.9,[[5.136,4.74,7.627,6.39]],{chambre:4,cycle:313,gens:['denim','lilac'],arrets:[6.2]}),
+    chez('paw-haut','pets',73.391,[.25,6.95],5.6,[[.77,6.41,4.28,7.85],[5.06,6.41,6.52,7.85]],{chambre:6,cycle:239,gens:['coat','coal'],arrets:[2.6]}),
+    chez('paw-bas','pets',73.391,[.25,6.95],3.2,[[.77,4.15,4.28,5.38],[5.06,4.15,6.52,5.38]],{chambre:0,cycle:277,gens:['denim','rose'],arrets:[3.2]}),
+    chez('jeongdam','local-restaurant',81.934,[.2,6.45],4.2,[[.66,5.01,2.92,6.55],[3.88,5.01,5.945,6.55]],{cycle:211,gens:['rose','denim']}),
+    chez('villa-haut','villa',89.487,[.15,5.2],4.5,[[.36,5.4,2.23,6.65],[3.42,5.33,4.66,6.38]],{chambre:0,cycle:233,gens:['coal','lilac'],arrets:[1.3]}),
+    chez('villa-bas','villa',89.487,[2.75,5.25],1.3,[[3.14,2.14,5.04,3.71]],{chambre:8,cycle:307,gens:['sage','coal'],arrets:[4]})
   ];
   const DEPART=.42;
   // Une marche de a vers b, qui part et s'arrête en douceur.
@@ -102,32 +84,31 @@
   }
   const chemins=new Map();
   function chemin(d){let p=chemins.get(d);if(!p)chemins.set(d,p=new Path2D(d));return p;}
-  const tout='M-9000 -9000H19000V19000H-9000Z';
   // La lumière de la pièce est derrière la personne : l'ombre est franche la nuit, plus légère en plein jour, quand la vitre reflète le ciel.
-  const force=(m,l)=>(.5+.08*l.over*(1-l.night)+.26*l.night)*((m.reflet??1)+(1-(m.reflet??1))*l.night);
-  function pose(c,m,l,t,q){
-    const {w,h}=ombre(m.id+q.tour,q.qui,m.taille,q.sens,t,q.x,q.bouge,l.night),a=force(m,l);
-    const place=()=>c.drawImage(toile,0,0,w,h,q.x-w/FIN/2,m.pied-m.taille*1.03,w/FIN,h/FIN);
-    c.save();c.clip(chemin(m.verre));
-    for(const d of m.devant)c.clip(chemin(tout+d),'evenodd');
-    c.save();c.clip(chemin(tout+m.voile),'evenodd');c.globalAlpha=a;place();c.restore();
-    c.clip(chemin(m.voile));c.globalAlpha=a*(m.voileFort??.42);place();
+  const force=l=>.5+.08*l.over*(1-l.night)+.26*l.night;
+  function pose(c,m,l,t,q,eye,alpha=1){
+    const {w,h}=ombre(m.id+q.tour,q.qui,m.taille,q.sens,t,q.x,q.bouge,l.night);
+    c.save();const droit=c.getTransform();
+    // On ne la voit que par sa fenêtre, et seulement entre les deux murs de sa pièce.
+    reduit(c,eye,VITRE);c.clip(chemin(m.verre));c.setTransform(droit);
+    reduit(c,eye,PAS);c.beginPath();c.rect(m.murs[0],-900,m.murs[1]-m.murs[0],2400);c.clip();
+    c.globalAlpha=alpha*force(l);c.drawImage(toile,0,0,w,h,q.x-w/FIN/2,m.pied-m.taille*1.03,w/FIN,h/FIN);
     c.restore();
   }
-  function dessine(c,l,gauche,droite,t){
+  // Les pièces d'une seule maison. eye : le point que l'on regarde, dans la même unité que les places.
+  function dessine(c,l,lieu,eye,t){
     for(const m of maisons){
-      if(m.a<gauche||m.de>droite)continue;
+      if(m.lieu!==lieu)continue;
       const q=passage(m,t);if(!q){if(pas.size>40)pas.clear();continue;}
       // La nuit, on ne voit une ombre que si la chambre est allumée. Très tard, presque tout le monde dort.
       const allume=m.chambre===undefined?1:StreetGlass.allumee(m.chambre,l);
       if(l.night>.35&&(allume<.6||hasard(q.tour*3.1+m.cycle)<(l.late??0)*.7))continue;
-      pose(c,m,l,t,q);
+      pose(c,m,l,t,q,eye);
     }
   }
-  // La même ombre pour quelqu'un que l'histoire de la rue fait entrer et sortir, comme la voisine du balcon.
-  function derriere(c,l,t,{id,qui,x,pied,taille,sens,bouge,alpha=1}){
-    const {w,h}=ombre(id,qui,taille,sens,t,x,bouge,l.night);
-    c.save();c.globalAlpha=alpha*force({},l);c.drawImage(toile,0,0,w,h,x-w/FIN/2,pied-taille*1.03,w/FIN,h/FIN);c.restore();
+  // La même ombre pour quelqu'un que l'histoire de la rue fait entrer et sortir, comme la voisine du balcon. piece : la pièce où elle marche.
+  function derriere(c,l,t,{piece,qui,x,sens,bouge,alpha=1},eye){
+    pose(c,maisons.find(m=>m.id===piece),l,t,{tour:'-visite',qui,x,sens,bouge},eye,alpha);
   }
   window.KoreaSilhouettes={maisons,passage,dessine,derriere,trajet,duree,doux};
 })();

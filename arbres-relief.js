@@ -13,7 +13,8 @@
     // Un arbre : tronc, X et z du pied, haut. bas : où commencent les feuilles. rx, rz : le rayon de la cime, en largeur et en profondeur.
     // n : le nombre de branches. pointe : de 0, une cime ronde, à 1, une cime en cône. mur : [z, h], le mur derrière lequel ou devant lequel il pousse.
     // cache : [z, h], ce qui le cache toujours depuis la rue. Les branches que personne ne peut voir ne sont pas dessinées.
-    function plante({tronc,X,z,haut,bas,rx,rz=rx,n=20,pointe=0,graine=1,taille=1,gauche=-1e9,droite=1e9,devant=-1e9,mur,cache,miroir=false}){
+    // planche : celle du tronc, quand il n'est pas avec ses branches.
+    function plante({tronc,planche,X,z,haut,bas,rx,rz=rx,n=20,pointe=0,graine=1,taille=1,gauche=-1e9,droite=1e9,devant=-1e9,mur,cache,miroir=false}){
       const m=(bas+haut)/2,ry=(haut-bas)/2,touffes=[];
       const ajoute=(i,dx,y,dz,q,sorte)=>{
         const f=sorte||(y<-.25&&dz<rz*.45?'bas':dz>rz*.25?'sombre':'face');
@@ -31,12 +32,12 @@
       for(let i=0;i<n/4;i++){const a=i*2.4+graine*2;ajoute(i+90,rx*.42*cos(a),.72*(1-2*(i+.5)/(n/4)),rz*.3*abs(sin(a))+.05,1.05,'sombre');}
       if(cache)for(let i=touffes.length;i--;){const f=touffes[i];if(f.c+f.T/2+.1<2.04+(cache[1]-2.04)*k(cache[0])/k(f.z))touffes.splice(i,1);}
       touffes.sort((a,b)=>b.z-a.z);
-      return {tronc,X,z,haut,touffes,miroir,rayon:max(rx+1,...touffes.map(o=>abs(o.x-X)+o.L/2))};
+      return {tronc,planche,X,z,haut,touffes,miroir,rayon:max(rx+1,...touffes.map(o=>abs(o.x-X)+o.L/2))};
     }
     function dessine(v,o){
       const e0=k(o.z)*METRE,a0=vu(o.X,o.z,v.eye);if(loin(v,a0-(o.rayon+.5)*e0,a0+(o.rayon+.5)*e0))return;
       const {c}=v,img=v.planche(atlas),places=boites[atlas]||{},m=mesures[o.tronc],B=c.getTransform();let bois=false;
-      const tronc=()=>{bois=true;if(!m)return;c.setTransform(B);const t=o.haut*.93,q=t/m[1],l=m[0]*q,axe=(o.miroir?m[0]-m[2]:m[2])*q;pose(v,atlas,o.tronc,o.X-axe,0,o.z,l,{t,miroir:o.miroir});};
+      const tronc=()=>{bois=true;if(!m)return;c.setTransform(B);const t=o.haut*.93,q=t/m[1],l=m[0]*q,axe=(o.miroir?m[0]-m[2]:m[2])*q;pose(v,o.planche||atlas,o.tronc,o.X-axe,0,o.z,l,{t,miroir:o.miroir});};
       for(const f of o.touffes){
         if(!bois&&f.z<o.z)tronc();
         const box=places[f.id];if(!box)continue;const e=k(f.z)*METRE,x0=vu(f.x,f.z,v.eye),L=f.l*e,H=f.t*e;if(loin(v,x0-f.L*e/2-9,x0+f.L*e/2+9))continue;

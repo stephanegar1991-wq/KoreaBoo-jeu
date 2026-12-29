@@ -9,37 +9,9 @@ window.FacadeDepth=(()=>{
   // then silhouettes in front of the room (depth as a fraction of the
   // back wall's displacement, path in the facade artist's coordinates).
   const fronts={
-    furniture:[296,580,[
-      [.17,'M114 458H139V451H153L147 496H134V526L162 531V551H116Z M162 505Q164 495 208 497L218 518L241 518L245 551H168Z'],
-      [.08,'M327 458H406V518H327Z'],
-      [0,'M189 420H198V444H189Z M357 420H360V445H357Z M266 494H274V516H266Z']
-    ]],
-    apartments:[305,580,[
-      [0,'M581 460L602 454L617 468L620 567H584Z M719 452L728 464L746 451V560H718Z M626 499H646V530H626Z M684 494H691V521H684Z']
-    ]],
-    realty:[184,566,[
-      [0,'M1097 519L1117 511L1119 521L1162 522L1162 536H1097Z M1171 468H1206V518H1171Z']
-    ]],
-    'local-market':[298,578,[
-      [.18,'M1347 487L1353 475L1409 474L1411 495V570H1347Z'],
-      [0,'M1274 464H1337V558H1274Z M1528 460H1599V558H1528Z'],
-      [0,'M1280 500L1323 504L1338 528V551H1280Z M1346 552H1359V578H1346Z M1581 525H1594V569H1581Z M1601 502L1626 477L1637 493V571H1601Z']
-    ]],
-    gym:[301,580,[
-      [.14,'M1776 511L1780 502H1842V532H1776Z M1775 520H1779V565H1775Z M1839 520H1844V565H1839Z'],
-      // Les deux plantes, au plus près des feuilles : aucun morceau de l'ancienne vitre autour.
-      [0,'M1736 474L1740 476L1746 473.5L1748 475L1746 478L1752 481L1755.5 484L1752.5 487L1757 489L1763 487.5L1768 492.5L1763 494L1764 500L1761 503L1768 503.5L1774 505.5L1771 508L1775 512L1770 513L1771 517L1767 521L1762 520.5L1760 523L1765 527L1764 531L1767 532L1769 537L1768 544L1766 548L1769.5 550V569H1736Z'
-        +'M2062.5 530L2062 521L2058.5 515L2056 517L2055.5 513.5L2051 514.5L2047.5 516.5L2050 511.5L2054 508.5L2057.5 507.5L2053 502L2050 500.5L2046.5 499.5L2048 496L2053 495L2050 492L2054 490.5L2058 491.5L2056.5 486L2052 482.5L2054.5 480L2060 479.5L2062 478L2060.5 473L2060 467L2063 468L2066.5 475L2067.5 466L2069 460L2070.5 460.5L2070.5 468L2071 474L2075 469L2079.5 466.5L2077 471.5L2073.5 478L2078 478L2083.5 477L2083 483L2078 485L2077 489L2081.5 490L2083 493L2078.5 494.5L2082.5 499L2078 501.5L2075.5 503.5L2080 505.5L2083.5 511L2078 511.5L2079.5 514.5L2074 514.5L2071.5 519L2071 530Z'
-        +'M2055.3 529H2080L2078.6 545L2076.4 565H2058.8L2056.6 545Z']
-    ]],
-    gosiwon:[126,550,[]],
-    pets:[218,574,[
-      [.16,'M3270 482H3287V466H3300V519H3315V552H3278V518H3285V493H3270Z'],
-      [0,'M3083 482H3219V548H3083Z M3090 480L3118 490L3118 558H3085Z M3101 545H3325V552H3101Z']
-    ]],
-    'local-restaurant':[285,580,[
-      [0,'M3575 385L3601 388L3592 478L3608 476L3610 534H3575Z M3580 485H3690V530H3580Z M3810 485H3920V537H3810Z M3643 390H3646V429H3643Z M3857 390H3860V429H3857Z']
-    ]],
+    // La rue résidentielle : la partie de la pièce que l'on voit en face de sa vitrine.
+    furniture:[296,580,[]],apartments:[176,580,[]],realty:[345,580,[]],'local-market':[298,580,[]],gym:[301,580,[]],gosiwon:[126,549,[]],
+    stationery:[300,580,[]],flowers:[290,580,[]],pets:[300,580,[]],'local-restaurant':[268,580,[]],
     // La salle du Moon After Dark, au bout de son couloir (grande-rue.js). Les autres boutiques de Hongdae ont leurs objets en vrai volume : aucun découpage ici.
     club:[302,565,[]],
     cafe:[331,562,[]],
@@ -59,7 +31,7 @@ window.FacadeDepth=(()=>{
   // oeil et pied : l'horizon et le bas du mur, dans le dessin de la pièce (540 x 180). de, a : la partie du mur visible de la rue ;
   // la porte vitrée de la pièce, à gauche, n'en fait jamais partie. mur : une colonne de mur nu, qui sert à peindre les côtés (ton : plus sombre).
   // SOL : le pied des façades. Le sol des boutiques est au niveau du trottoir ; le seuil et les soubassements en cachent le bord.
-  const H=660*724/1080,SOL=565;
+  const HAUTEUR=660*724/1080,H=HAUTEUR,SOL=565;
   const boites={
     cafe:{r:.61,oeil:50.7,pied:123.5,de:51,a:539,mur:54,bois:true},
     fashion:{r:.58,oeil:51.5,pied:112.9,de:54,a:539,mur:56,bois:true},
@@ -72,10 +44,24 @@ window.FacadeDepth=(()=>{
     respawn:{r:.67,oeil:55.6,pied:139,de:46,a:512,mur:48},
     kverse:{r:.67,oeil:58.5,pied:145,de:47,a:538,mur:50}
   };
+  // La rue résidentielle a son propre horizon et son propre pied de façade. L'entrée de Sodam est en haut de trois marches.
+  const CALME={H:473,sol:580};
+  Object.assign(boites,{
+    furniture:{...CALME,r:.64,oeil:50,pied:131,de:52,a:539,mur:198,bois:true},
+    apartments:{...CALME,r:.62,oeil:50.5,pied:131,de:52,a:258,mur:156,bois:true},
+    realty:{...CALME,r:.64,oeil:49,pied:133,de:209,a:538,mur:212,bois:true},
+    'local-market':{...CALME,r:.64,oeil:59.7,pied:142.5,de:52,a:539,mur:53},
+    gym:{...CALME,r:.62,oeil:58,pied:139.4,de:52,a:539,mur:279},
+    gosiwon:{...CALME,sol:549,r:.68,oeil:73.7,pied:133.7,de:56,a:539,mur:208,bois:true},
+    stationery:{...CALME,r:.64,oeil:47.5,pied:124,de:50,a:539,mur:52,bois:true},
+    flowers:{...CALME,r:.64,oeil:46.4,pied:122.4,de:51,a:539,mur:536},
+    pets:{...CALME,r:.66,oeil:42,pied:128.6,de:57,a:539,mur:58,bois:true},
+    'local-restaurant':{...CALME,r:.64,oeil:43.7,pied:132,de:62,a:539,mur:174,bois:true}
+  });
   function chambre(pane,room,eye){
-    const {x,w}=pane,b=room.boite,cx=x+w*.5,sol=SOL,f=(sol-H)/(b.pied-b.oeil),s=f*b.r;
+    const {x,w}=pane,b=room.boite,cx=x+w*.5,h=b.H??H,sol=b.sol??SOL,f=(sol-h)/(b.pied-b.oeil),s=f*b.r;
     const ecart=quiet.matches?0:clamp(eye-cx,-760,760);
-    return {f,s,base:cx-room.focus*s,top:H-b.oeil*s,floor:sol,width:540*s,height:180*s,seam:H+(sol-H)*b.r,
+    return {f,s,base:cx-room.focus*s,top:h-b.oeil*s,floor:sol,width:540*s,height:180*s,seam:h+(sol-h)*b.r,
       shift:ecart*(1-b.r),oeil:cx+ecart,face:g=>cx+(g-room.focus)*f};
   }
   // Les couleurs viennent du dessin de la pièce, à la même heure : le mur nu ligne par ligne, puis le sol.
@@ -100,9 +86,9 @@ window.FacadeDepth=(()=>{
     p.bas=bas*2;palettes.set(id,p);return p;
   }
   function boite(c,room,pane,v,light){
-    const {shop}=room,b=room.boite,id=shop.id,image=shop.custom?Venues.vue(shop,light):ShopInteriors.vue(id,light);
+    const {shop}=room,b=room.boite,H=b.H??HAUTEUR,id=shop.id,image=shop.custom?Venues.vue(shop,light):ShopInteriors.vue(id,light);
     const W=image.naturalWidth||image.width,G=(image.naturalHeight||image.height)-4,k=G/180,jour=KoreaLumiere.jour(light);
-    const p=palette(id,image,shop.custom?0:Math.round(jour*20),b);
+    const p=palette(id,image,shop.custom&&!shop.nuit?0:Math.round(jour*20),b);
     const {s,top,oeil,shift,floor}=v,gauche=pane.x-2,droite=pane.x+pane.w+2,haut=pane.y-2,bas=Math.max(floor,pane.y+pane.h)+2;
     const g=v.base+b.de*s+shift,d=v.base+b.a*s+shift,mur=top+p.bas*s;
     // Le sol : ses couleurs, rang par rang, puis le reflet du fond, qui reste toujours droit.
@@ -130,6 +116,8 @@ window.FacadeDepth=(()=>{
     }
     // Le mur du fond et ses meubles, vus de face.
     c.drawImage(image,b.de*W/540,2,(b.a-b.de)*W/540,p.bas*k,g,top,d-g,p.bas*s);
+    // L'écran du Core Fit montre le même exercice, vu de la rue ou de la salle : même horloge des deux côtés.
+    if(id==='gym'&&window.KoreaCoach){c.save();c.beginPath();c.rect(g,top,d-g,p.bas*s);c.clip();c.translate(v.base+shift,top);KoreaCoach.peint(c,540*s,180*s,light.time||0,quiet.matches);c.restore();}
     // Les murs de côté : le même mur nu, prolongé jusqu'à la façade. Chaque ligne va vers l'horizon.
     for(const [coin,X,sens] of [[g,G0,-1],[d,D0,1]]){
       if(sens<0?coin<=gauche||X>=oeil:coin>=droite||X<=oeil)continue;

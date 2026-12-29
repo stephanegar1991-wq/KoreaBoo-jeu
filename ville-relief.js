@@ -14,7 +14,7 @@
     const RUE=plan.rue||{h:H,bord:ZF+9.3,gens:[ZF+11.2,ZF+12.5],lampes:ZF+13.5,facades:ZF+14.6};
 
     // --- Le plan ------------------------------------------------------------------------------------------
-    // cotes : le dessin du mur de gauche, puis de droite. toit : [objet, x depuis la gauche, retrait depuis le bord]. grille : un garde-corps au bord du toit.
+    // cotes : le dessin du mur de gauche, puis de droite. Avec « tranche » dans le plan, un mur de côté prend plutôt la matière du bord de sa façade. toit : [objet, x depuis la gauche, retrait depuis le bord]. grille : un garde-corps au bord du toit.
     // gradin : [largeur, hauteur], un immeuble en escalier ; au-dessus de cette hauteur, il n'a plus que cette largeur.
     // gouttiere : la hauteur des murs de côté d'une maison à pignon. rond : le coin droit est arrondi, son mur de côté commence plus loin.
     const RUELLE={
@@ -52,7 +52,8 @@
     // --- Ce que l'on ne peut pas voir ------------------------------------------------------------------------
     // Un objet est caché quand les façades devant lui couvrent toute sa largeur et montent plus haut que lui.
     function ecrans(v){
-      const l=maisons.map(([a,b,h])=>[vu(a+.01,ZF,v.eye),vu(b-.01,ZF,v.eye),pied(h-.35,ZF),ZF]);
+      // v.libre : personne devant, comme par une fenêtre de la résidence Sodam, qui donne déjà sur le parc.
+      const l=v.libre?[]:maisons.map(([a,b,h])=>[vu(a+.01,ZF,v.eye),vu(b-.01,ZF,v.eye),pied(h-.35,ZF),ZF]);
       for(const r of RANGS)if(r.plan)for(const o of r.liste)l.push([vu(o.X+.02,r.z,v.eye),vu(o.X+o.l-.02,r.z,v.eye),pied(o.bas+(o.gradin?.[1]||o.gouttiere||o.t)-.5,r.z),r.z]);
       v.ecrans=l.filter(e=>!loin(v,e[0],e[1])).sort((a,b)=>a[0]-b[0]);
     }
@@ -62,14 +63,17 @@
     }
 
     // --- Les immeubles -------------------------------------------------------------------------------------
-    const COTE=22.7; // la hauteur d'un dessin de mur de côté, en mètres
+    const COTE=22.7,COTES=plan.cotes||'cotes'; // la hauteur d'un dessin de mur de côté, en mètres, et sa planche
     function flancs(v,r,i){
       const o=r.liste[i];
-      if(o.gradin){const [l,h]=o.gradin,X=o.X+l,bas=o.bas+h,t=o.h-bas;pan(v,'cotes',o.cotes[1],[X,X],bas,r.z,r.z+r.p,t,{part:[0,1],rang:[0,min(1,t/COTE)],ombre:.3,fin:4});}
+      if(o.gradin){const [l,h]=o.gradin,X=o.X+l,bas=o.bas+h,t=o.h-bas;pan(v,COTES,o.cotes[1],[X,X],bas,r.z,r.z+r.p,t,{part:[0,1],rang:[0,min(1,t/COTE)],ombre:.3,fin:4});}
       for(const [s,voisin] of [[-1,r.liste[i-1]],[1,r.liste[i+1]]]){
         // On ne voit d'un côté que ce qui dépasse du voisin ; tout le bas est derrière lui.
         const u=o.retrait||.03,X=s<0?o.X+u:o.X+o.l-u,haut=o.gouttiere?o.bas+o.gouttiere:s>0&&o.gradin?o.bas+o.gradin[1]:o.h,de=voisin?max(o.bas,min(haut,(voisin.gouttiere?voisin.bas+voisin.gouttiere:voisin.h)-2.2)):o.bas,t=haut-de,z=r.z+(s>0&&o.rond||0);
-        if(t>.1&&!cache(v,vu(X,z,v.eye),vu(X,r.z+r.p,v.eye),min(pied(haut,z),pied(haut,r.z+r.p)),z))pan(v,'cotes',o.cotes[s<0?0:1],[X,X],de,z,r.z+r.p,t,{face:s,part:s<0?[1,0]:[0,1],rang:[0,min(1,t/COTE)],ombre:r.z<30?.16:.3,fin:r.z<30?2.6:4});
+        if(t>.1&&!cache(v,vu(X,z,v.eye),vu(X,r.z+r.p,v.eye),min(pied(haut,z),pied(haut,r.z+r.p)),z))if(plan.tranche){
+          // Un mur aveugle, de la même matière que la façade : le bord du dessin, étiré sur toute la profondeur.
+          const [a,b]=o.tranche||[.004,.03],bas=1-(de-o.bas)/o.t;pan(v,o.atlas||r.atlas,o.id,[X,X],de,z,r.z+r.p,t,{face:s,part:s<0?[b,a]:[1-b,1-a],rang:[max(0,bas-t/o.t),bas],ombre:s<0?.2:.34,fin:4});
+        }else pan(v,COTES,o.cotes[s<0?0:1],[X,X],de,z,r.z+r.p,t,{face:s,part:s<0?[1,0]:[0,1],rang:[0,min(1,t/COTE)],ombre:r.z<30?.16:.3,fin:r.z<30?2.6:4});
       }
       // Les deux pentes d'un toit à pignon continuent derrière la façade.
       if(o.faitage)for(const s of [-1,1]){
@@ -124,7 +128,7 @@
     function chambre(v,r,o,q){
       const [wx,wh,wl,wt]=q.vue,z=r.z,F=z+q.p,x0=vu(o.X+wx,z,v.eye),x1=vu(o.X+wx+wl,z,v.eye),y0=pied(o.bas+wh+wt,z),y1=pied(o.bas+wh,z);
       if(loin(v,x0,x1)||cache(v,x0,x1,y0,z))return;
-      const {c}=v,S=c.getTransform().a*1.2,pas=.7/(k(z)-k(F)),w=Math.ceil((x1-x0+2)*S),h=Math.ceil((y1-y0+2)*S),cle=[w,h,...[v.h.ombre,v.h.or,v.h.gris,v.neon].map(a=>Math.round(a*28))].join(),garde=(o.pieces??=new Map()),t=garde.get(q)||{c:document.createElement('canvas').getContext('2d'),cle:''},g=t.c;garde.set(q,t);
+      const {c}=v,S=c.getTransform().a*1.2,pas=.7/(k(z)-k(F)),w=Math.ceil((x1-x0+2)*S),h=Math.ceil((y1-y0+2)*S),cle=[w,h,...[v.h.ombre,v.h.or,v.h.gris,v.neon,q.noir?q.noir(v):0].map(a=>Math.round(a*28))].join(),garde=(o.pieces??=new Map()),t=garde.get(q)||{c:document.createElement('canvas').getContext('2d'),cle:''},g=t.c;garde.set(q,t);
       if(t.cle!==cle||perime(v,t,'piece',pas)){
         if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
         g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,(1-x0)*S,(1-y0)*S);t.cle=cle;t.x=x0;t.eye=v.eye;interieur({...v,c:g,gauche:-1e9,droite:1e9},r,o,q);
@@ -151,15 +155,18 @@
         const s=c.createLinearGradient(m,0,n,0);s.addColorStop(0,rgb(q.cote,.5));s.addColorStop(1,rgb(q.cote,.92));relief.quad(v,[[X,b,z],[X,t,z],[X,t,F],[X,b,F]],s,0);
         relief.quad(v,[[X,t-.12,z],[X,t,z],[X,t,F],[X,t-.12,F]],rgb(q.cote,.42),0);}
       face(v,A,t-.1,l,.1,F-.01,rgb(q.cote,.45));
+      // noir : le soir, une chambre où personne n'a allumé.
+      const eteint=q.noir?q.noir(v):0;
       if(q.bleu){c.globalAlpha=q.bleu;c.fillStyle='#1c2456';c.fillRect(x0,y0,x1-x0,y1-y0);c.globalAlpha=1;}
       for(const [id,x,d] of [...q.quoi||[]].sort((m,n)=>n[2]-m[2])){const m=mesures[id];if(m)pose(v,'meubles-ville',id,o.X+x-m[0]/2,id.startsWith('l-')?t-m[1]:b,z+d,m[0]);}
+      if(eteint>.01){c.globalAlpha=eteint;c.fillStyle='#141530';c.fillRect(x0,y0,x1-x0,y1-y0);c.globalAlpha=1;}
       c.restore();
     }
     const PAS=22,BORD=26;
     function facade(v,r,o){
       if(cache(v,vu(o.X,r.z,v.eye),vu(o.X+o.l,r.z,v.eye),pied(o.h,r.z),r.z))return;
-      if(!r.plan)return pose(v,r.atlas,o.id,o.X,o.bas,r.z,o.l,{t:o.t});
-      const tout=w=>relief.mur(w,relief.cadre({A:[o.X,r.z],B:[o.X+o.l,r.z],x:[0,o.l],h:[0,o.t],bas:o.bas,dessin:[0,0,o.l,o.t]}),r.atlas,o.id,()=>pose(w,r.atlas,o.id,o.X,o.bas,r.z,o.l,{t:o.t}));
+      const atlas=o.atlas||r.atlas;if(!r.plan)return pose(v,atlas,o.id,o.X,o.bas,r.z,o.l,{t:o.t});
+      const tout=w=>relief.mur(w,relief.cadre({A:[o.X,r.z],B:[o.X+o.l,r.z],x:[0,o.l],h:[0,o.t],bas:o.bas,dessin:[0,0,o.l,o.t]}),atlas,o.id,()=>pose(w,atlas,o.id,o.X,o.bas,r.z,o.l,{t:o.t}));
       // Son relief ne glisse que d'un dixième de point quand l'œil avance de PAS : la façade est donc repeinte à ce rythme, chacune à son tour, et reposée à sa place exacte entre-temps.
       const {c}=v,S=c.getTransform().a*1.2,e=k(r.z)*METRE,x=vu(o.X,r.z,v.eye),y=pied(o.h,r.z),w=Math.ceil((o.l*e+2*BORD)*S),h=Math.ceil((o.t*e+2*BORD)*S),cle=[v.h.ombre,v.h.or,v.h.gris].map(a=>Math.round(a*28)).join(),q=o.toile??={c:document.createElement('canvas').getContext('2d'),cle:''},g=q.c;
       if(q.cle!==cle||g.canvas.width!==w||g.canvas.height!==h||perime(v,q,'facade',PAS,6)){
@@ -172,7 +179,7 @@
     function rangee(v,r){
       const la=r.liste.map((o,i)=>i).filter(i=>ici(v,r,r.liste[i]));if(!la.length)return;
       // Entre deux immeubles, une fente sombre : jamais de ciel au ras du sol.
-      const a=r.liste[la[0]].X-2,b=r.liste[la.at(-1)];face(v,a,0,b.X+b.l+2-a,min(...la.map(i=>r.liste[i].bas))+(r.plan?3:.3),r.z+(r.p||0)+.3,ton(v,[54,50,64]));
+      const a=r.liste[la[0]].X-2,b=r.liste[la.at(-1)];if(r.fente!==0)face(v,a,0,b.X+b.l+2-a,min(...la.map(i=>r.liste[i].bas))+(r.plan?3:.3),r.z+(r.p||0)+.3,ton(v,plan.fente||[54,50,64]));
       if(r.plan){for(const i of la)flancs(v,r,i);for(const i of la)dessus(v,r,r.liste[i]);}
       for(const i of la){if(r.plan)for(const q of CHAMBRES[r.liste[i].id]||[])chambre(v,r,r.liste[i],q);facade(v,r,r.liste[i]);}
       if(v.neon>.02)for(const i of la){const o=r.liste[i];for(const [u,h,encre,rayon,bat] of HALOS[o.id]||[])eclaire(v,o.X+o.l*u,o.bas+h,r.z-.3,rayon,encre,v.neon*(.32+.2*v.lueur)*(bat?.72+.28*sin(v.t*2.1):1));}
@@ -227,7 +234,7 @@
       const m=mesures.poteau,zp=RUE.facades-.45;
       file.push([zp,()=>{
         if(m)for(const X of POTEAUX)pose(v,'mobilier','poteau',X-m[0]/2,H,zp,m[0]);
-        const fils=[POTEAUX[0]-28,...POTEAUX,POTEAUX.at(-1)+28];for(let i=1;i<fils.length;i++){const a=fils[i-1],b=fils[i];if(loin(v,vu(a,zp,v.eye),vu(b,zp,v.eye)))continue;for(let j=0;j<3;j++){const l=[];for(let n=0;n<=14;n++){const u=n/14;l.push([a+(b-a)*u,H+6.3-j*.22-(.5+.12*j)*4*u*(1-u)+(calme.matches?0:.015*v.l.wind*sin(v.t*1.2+u*5+j)),zp]);}barre(v,l,ton(v,[40,38,50]),.03);}}
+        const fils=POTEAUX.length?[POTEAUX[0]-28,...POTEAUX,POTEAUX.at(-1)+28]:[];for(let i=1;i<fils.length;i++){const a=fils[i-1],b=fils[i];if(loin(v,vu(a,zp,v.eye),vu(b,zp,v.eye)))continue;for(let j=0;j<3;j++){const l=[];for(let n=0;n<=14;n++){const u=n/14;l.push([a+(b-a)*u,H+6.3-j*.22-(.5+.12*j)*4*u*(1-u)+(calme.matches?0:.015*v.l.wind*sin(v.t*1.2+u*5+j)),zp]);}barre(v,l,ton(v,[40,38,50]),.03);}}
       }]);
       for(const o of GENS)file.push([o.z,()=>promeneur(v,o)]);
       for(const [,peint] of file.sort((a,b)=>b[0]-a[0]))peint();

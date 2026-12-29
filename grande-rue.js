@@ -85,38 +85,12 @@ window.KoreaGrandeRue=(() => {
   const ville=KoreaVille(moteur,relief,{boites:planches,mesures,ZF:0,H:0,axe:26,maisons:BATIMENTS.map(b=>[b.X+.05,b.X+b.l-.05,b.H]),plan:{rue:RUE,rangs,halos:HALOS,gens:GENS,chambres:{},lampes:[],poteaux:tous(-26,180,24,2)}});
 
   // --- Les morceaux d'un bâtiment ------------------------------------------------------------------------------
-  // Tout ce qui est au plan z se dessine comme la façade, réduit ou agrandi autour du point que l'on regarde.
-  function auPlan(v,z,dessine){const {c}=v,q=k(z);c.save();c.translate(v.eye*(1-q),HORIZON*(1-q));c.scale(q,q);dessine(c);c.restore();}
-  // Un mur dessiné par Codex, avec tous ses objets. Les objets peuvent dépasser un peu du mur : corniche, toit, enseigne.
-  const DEBORD=.5;
-  // Un mur de face garde son dessin tant que l'œil n'a pas avancé de PAS : d'ici là, son relief glisserait de moins d'un quart de point. Il reste pourtant à sa place exacte à chaque image, et le jeu reste fluide.
-  const figes=new Map(),PAS=14,BORD=26;
-  function mur(v,atlas,nom,X,z,bas,l,haut){if(mesures[nom])fige(v,nom,X-DEBORD,z,bas,l+2*DEBORD,haut,w=>peintMur(w,atlas,nom,X,z,bas,l,haut));}
-  // peint(w) : comme s'il peignait la rue. rythme : combien de dessins par seconde, pour ce qui bouge un peu.
-  function fige(v,nom,X,z,bas,l,haut,peint,rythme=0){
-    const e=k(z)*M,x=vu(X,z,v.eye)-BORD,y=pied(bas+haut,z)-BORD,L=l*e+2*BORD,T=haut*e+2*BORD;if(loin(v,x,x+L))return;
-    const {c}=v,a=c.getTransform().a,S=Math.ceil(min(a*1.5,max(a*1.1,1.5))*8)/8,w=Math.ceil(L*S),h=Math.ceil(T*S),q=figes.get(nom)||{c:document.createElement('canvas').getContext('2d'),eye:1e9,jour:''},g=q.c,jour=[v.h.ombre,v.h.or,v.h.gris,rythme&&v.lueur].map(a=>round(a*28)).join()+(rythme?floor(v.t*rythme+X):'');figes.set(nom,q);
-    if(q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h||perime(v,q,'mur',PAS,5)){
-      if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
-      g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,-x*S,-y*S);q.eye=v.eye;q.jour=jour;peint({...v,c:g,gauche:-1e9,droite:1e9});
-    }
-    c.drawImage(g.canvas,x,y,w/S,h/S);
-  }
-  function peintMur(v,atlas,nom,X,z,bas,l,haut){
-    const m=mesures[nom];
-    const F=relief.cadre({A:[X-DEBORD,z],B:[X+l+DEBORD,z],x:[-DEBORD,l+DEBORD],h:[0,haut],bas,dessin:m});
-    relief.mur(v,F,atlas,nom,()=>pose(v,atlas,nom,X+m[0],bas+m[1],z,m[2],{t:m[3]}));
-  }
-  // Un mur de côté, de z0 à z1. Le dessin fait 12 m sur 8 : on en montre le bas, ou ce qui commence à la hauteur « de ».
-  // ECHELLE : la taille du dessin, pour que chaque porte ait la hauteur d'une vraie porte. Au bout, le même mur nu continue jusqu'à la ruelle.
+  // ECHELLE : la taille du dessin d'un mur de côté, pour que chaque porte ait la hauteur d'une vraie porte.
   const ECHELLE={'c-cafe':.8,'c-style':.9,'c-glow':.89,'c-kimchi':.8,'c-market':.76,'c-respawn':.72};
-  function flanc(v,nom,X,s,z0,z1,h,t,{entre,de=h,ombre=.12,e=ECHELLE[nom]||1}={}){
-    const L=P*e,fin=min(z1,L),u0=z0/L,u1=fin/L,rang=[max(0,1-(de+t)/8/e),max(.05,1-de/8/e)];
-    if(z1>L+.05)pan(v,'flancs',nom,[X,X],h,L-.02,z1,t,{face:s,part:s<0?[0,.13]:[1,.87],rang,entre,ombre});
-    const F=relief.cadre({A:s>0?[X,z0]:[X,fin],B:s>0?[X,fin]:[X,z0],x:s>0?[z0/e,fin/e]:[P-fin/e,P-z0/e],h:[de/e,(de+t)/e],bas:h,haut:t,dessin:[0,0,P,8],
-      cache:entre&&(o=>{const a=F.P(o.r[0],0),b=F.P(o.r[0]+o.r[2],0),x=vu(...a,v.eye),y=vu(...b,v.eye);return max(x,y)<entre[0]-20||min(x,y)>entre[1]+20;})});
-    relief.mur(v,F,'flancs',nom,()=>pan(v,'flancs',nom,[X,X],h,z0,fin,t,{face:s,part:s<0?[1-u0,1-u1]:[u0,u1],rang,entre,ombre}));
-  }
+  // Ce qui s'allume le soir : [hauteur de la lampe dans le dessin, rayon en mètres, couleur, force].
+  const ECLATS={applique:[.5,.75,'#ffc276',.8],'abat-jour1':[.16,.62,'#ffc882',.6],'abat-jour2':[.16,.62,'#ffc882',.6],lustre:[.45,1.1,'#ffd490',.6],'lanterne-rouge':[.6,.7,'#ff7a4c',.75],'lanterne-creme':[.6,.7,'#ffd08a',.75],cone:[.1,1.5,'#ffb45e',.7],cylindre:[.5,.8,'#ffa650',.8],boule:[.4,1.2,'#7ce6ff',.45],'enseigne-club':[.5,1.3,'#4fd8d0',.5],albums:[.5,.9,'#ff9ae6',.3],peluches:[.6,1,'#c79aff',.35],frigo:[.6,1.1,'#8fd0ff',.35]};
+  // Les outils communs avec la rue résidentielle : murs, murs de côté, stores, pots, garde-corps (volumes.js).
+  const {auPlan,fige,mur,flanc,rampe,pendStore,store,habit}=KoreaVolumes(moteur,relief,{planches,mesures,reliefs,cotes:['flancs',P,8],echelles:ECHELLE,eclats:ECLATS,pendant:a=>a==='lierre',vivant:(a,id)=>a==='lierre'?1:a==='pots'?id.startsWith('bac')?.6:.7:0});
   // Ce qui est accroché aux murs de côté : [côté, z, hauteur]. Une gouttière descend près de l'angle, une lampe éclaire chaque porte de service.
   const CLIMS={music:[[1,5.8,2.5]],restaurant:[[-1,4.4,2.5],[1,4.4,2.5]],market:[[-1,2,2.75]],karaoke:[[1,1.9,2.75],[1,6.6,2.75]],arcade:[[-1,5.6,2.4]],photo:[[1,1.8,2.75]],respawn:[[-1,3.7,2.3],[1,2.2,2.1],[1,3.5,2.1]],kverse:[[-1,3.6,2.3],[1,3.4,2.2]],club:[[1,2.35,2.6],[1,8.6,2.6]]};
   const PORTES={'c-kimchi':8.94,'c-market':6,'c-respawn':9.57},GOUTTIERES={'c-market':.5,'c-respawn':.6,'c-glow':1.1,'c-kimchi':.5};
@@ -157,13 +131,6 @@ window.KoreaGrandeRue=(() => {
     const o=b.haut??={X,bas,l};for(const q of piece||[])ville.chambre(v,{z:RETRAIT+.14},o,q);
     mur(v,'facades-c',nom,X,RETRAIT,bas,l,h+.3);
   }
-  // Un garde-corps de fer au bord de la terrasse, posé derrière la corniche.
-  function rampe(v,X0,X1,h,z,haut=.62,pas=1.45){
-    const fer=ton(v,[52,46,56]),n=max(1,round((X1-X0)/pas));if(loin(v,vu(X0,z,v.eye),vu(X1,z,v.eye)))return;
-    for(let i=0;i<=n;i++){const X=X0+(X1-X0)*i/n;barre(v,[[X,h-.4,z],[X,h+haut,z]],fer,.045);}
-    for(const [q,e] of [[1,.055],[.62,.024],[.3,.024]])barre(v,[[X0,h+haut*q,z],[X1,h+haut*q,z]],fer,e);
-  }
-
   // Une guirlande d'ampoules, de poteau en poteau, le long du garde-corps.
   function ampoules(v,X0,X1,h,z){
     const {c}=v,n=max(1,round((X1-X0)/2.4)),pt=(i,u)=>[X0+(X1-X0)*(i+u)/n,h-4*u*(1-u)*(.24+(calme.matches?0:.012*sin(v.t*.8+i))),z],fil=ton(v,[52,44,56]);if(loin(v,vu(X0,z,v.eye),vu(X1,z,v.eye)))return;
@@ -268,8 +235,6 @@ window.KoreaGrandeRue=(() => {
     kverse:[['jeux','affiche1',1.28,1.88,.4,.8],['jeux','affiche2',2.2,1.88,.4,.8],['jeux','affiche3',3.06,1.88,.4,.8],['jeux','albums',2.15,.96,.6,.64],['jeux','peluches',6.3,.96,.6,.72],['jeux','affiche4',7.68,1.88,.4,.8]],
     club:[['club','boule',3.75,5.25,1.6,1],['club','bar-club',5.5,3.94,1.5,1.1],['club','enceinte',1.45,3.94,1.2,1],['club','pupitre',3.5,3.94,2,1]]
   };
-  // Ce qui s'allume le soir : [hauteur de la lampe dans le dessin, rayon en mètres, couleur, force].
-  const ECLATS={applique:[.5,.75,'#ffc276',.8],'abat-jour1':[.16,.62,'#ffc882',.6],'abat-jour2':[.16,.62,'#ffc882',.6],lustre:[.45,1.1,'#ffd490',.6],'lanterne-rouge':[.6,.7,'#ff7a4c',.75],'lanterne-creme':[.6,.7,'#ffd08a',.75],cone:[.1,1.5,'#ffb45e',.7],cylindre:[.5,.8,'#ffa650',.8],boule:[.4,1.2,'#7ce6ff',.45],'enseigne-club':[.5,1.3,'#4fd8d0',.5],albums:[.5,.9,'#ff9ae6',.3],peluches:[.6,1,'#c79aff',.35],frigo:[.6,1.1,'#8fd0ff',.35]};
   // Les deux ronds de néon rose du karaoké.
   function neons(v,b){
     const {c}=v,doux=window.KoreaSigns?.isSoft()||calme.matches;for(const u of [.93,4.98]){const z=-.09,x=vu(b.X+u,z,v.eye),y=pied(2.3,z),r=.23*M;if(loin(v,x-40,x+40))continue;
@@ -279,28 +244,7 @@ window.KoreaGrandeRue=(() => {
   }
   // Les stores : [dessin, u du bord gauche, h du bas, largeur, avancée, couleur du dessous].
   const STORES={cafe:['store-cafe',.32,2.78,6.72,1,[214,116,96]],restaurant:['store-kimchi',.44,3.12,5.32,1,[196,150,118]],market:['store-market',.82,3.18,5.55,1.05,[70,112,150]],photo:['store-memories',.46,3.14,5.2,1,[96,128,176]]};
-  for(const [id,[nom,u,h,l,d,e]] of Object.entries(STORES)){
-    const s=planches.auvents?.[nom],m=mesures[nom];if(!s)continue;const t=m[1],bord=[1,.8,.55,.32,0].map(q=>[h+t*q,u,u+l]);
-    reliefs['store@'+id]=[{t:'a',r:[u,h,l,t],s,d,e,pr:[[h+t,.04],[h+t*.36,d-.03],[h,d]],bo:bord}];
-  }
-  function store(v,b){
-    const o=STORES[b.id];if(!o||!reliefs['store@'+b.id])return;const [,u,h,l]=o,{c}=v;
-    // L'ombre du store sur le mur, plus douce vers le bas.
-    const x0=vu(b.X+u,0,v.eye),x1=vu(b.X+u+l,0,v.eye),y0=pied(h+.3,0),y1=pied(h-.95,0),g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'rgba(28,18,40,.42)');g.addColorStop(.35,'rgba(28,18,40,.24)');g.addColorStop(1,'rgba(28,18,40,0)');c.fillStyle=g;c.fillRect(x0,y0,x1-x0,y1-y0);
-    relief.mur(v,relief.cadre({A:[b.X-DEBORD,0],B:[b.X+b.l+DEBORD,0],x:[-DEBORD,b.l+DEBORD],h:[0,9]}),'auvents','store@'+b.id,()=>{},'objets');
-  }
-  // Une plante se balance à peine : le lierre depuis son accroche, un pot depuis son bord.
-  function habit(v,b,[atlas,id,u,h,z,q=1,miroir],i){
-    const m=mesures[id],box=planches[atlas]?.[id];if(!m||!box)return;const {c}=v,e=k(z)*M*q,L=m[0]*e,T=m[1]*e,x=vu(b.X+u,z,v.eye)-L/2,y=pied(h,z);if(loin(v,x-9,x+L+9))return;
-    const vif=atlas==='lierre'||atlas==='pots',pend=atlas==='lierre',s=!vif||calme.matches?0:(pend?.016:-.012)*(vent((b.X+u)*M,v.t-i*.21,v.l)+.35*sin(v.t*1.25+i*1.9))*(.45+v.l.wind);
-    if(!h)ombre(v,b.X+u,z,m[0]*q*.4,.34);
-    c.save();
-    // Seule la partie vivante bouge : le pot, posé, ne penche pas.
-    const dessine=(y0,y1,s,ancre)=>{const n=y1-y0;c.save();if(s)c.transform(1,0,s,1,-s*ancre,0);if(miroir){c.translate(2*x+L,0);c.scale(-1,1);}c.drawImage(v.planche(atlas),box[0],box[1]+box[3]*y0,box[2],box[3]*n,x,y-T+T*y0,L,T*n);c.restore();};
-    if(pend)dessine(0,1,s,y-T);else if(vif&&s){const p=id.startsWith('bac')?.6:.7;dessine(p-.004,1,0,0);dessine(0,p,s,y-T*(1-p));}else dessine(0,1,0,0);
-    c.restore();
-    const g=ECLATS[id];if(g&&v.lueur>.04)eclaire(v,b.X+u,h+m[1]*q*g[0],z,g[1]*q,g[2],g[3]*v.lueur);
-  }
+  for(const [id,o] of Object.entries(STORES))pendStore(id,o);
   // devant : ce qui est contre la façade ou sur le trottoir. Sinon, ce qui est derrière elle, sur le toit ou la terrasse.
   function habille(v,b,devant){const l=b.habits??=(HABITS[b.id]||[]).map((o,i)=>[o,i]).sort((a,b)=>b[0][4]-a[0][4]);for(const [o,i] of l)if(devant?o[4]<=.1:o[4]>.1&&o[3]>4)habit(v,b,o,i);}
 
