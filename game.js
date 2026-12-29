@@ -28,9 +28,10 @@
     fashion: {
       wall: '#43283f', accent: '#ff91c0', floor: '#603b58', npc: { name: 'Minji', role: 'Conseillère mode', x: .74, line: 'Seo-jin m’a parlé de toi. J’ai préparé trois costumes pour le festival.' },
       props: [
-        { name: 'Costumes du festival', type: 'rack', verbe:'Essayer', zone:[.385,.495,.2,.63], x: .30, y: .56, w: .22, h: .19, solid: true, questId: 'fashion', description: 'Essaie les trois costumes de scène.', action: 'Essayer les costumes', result: 'Tu as choisi une tenue pour le festival.' },
-        { name: 'Miroir', type: 'mirror', verbe:'Se regarder', zone:[.523,.6,.05,.63], x: .58, y: .48, w: .10, h: .23, solid: false, description: 'Vérifie ton style sous les lumières de la boutique.', action: 'Personnaliser mon personnage', customize: true },
-        { name: 'Caisse', type: 'counter', zone:[.815,.985,.3,.64], x: .78, y: .62, w: .14, h: .14, solid: true, description: 'Le comptoir de la boutique.' }
+        { name: 'Costumes du festival', type: 'rack', verbe:'Essayer', questId: 'fashion', description: 'Essaie les trois costumes de scène.', action: 'Essayer les costumes', result: 'Tu as choisi une tenue pour le festival.' },
+        { name: 'Miroir', type: 'mirror', verbe:'Se regarder', description: 'Vérifie ton style sous les lumières de la boutique.', action: 'Personnaliser mon personnage', customize: true },
+        { name: 'Cabine d’essayage', type: 'cabine', verbe:'Entrer', description: 'Un rideau de velours rose et un crochet doré. Hana y essaie ses costumes de scène.' },
+        { name: 'Caisse', type: 'counter', description: 'Le comptoir de la boutique.' }
       ]
     },
     music: {
@@ -339,9 +340,9 @@
   let reperes=[],souris=null,survol=null,vers=null,versBloque=0;
   const cleDe=t=>t?t.type+'-'+(t.npc||t.prop||{name:''}).name:'';
   const meme=(a,b)=>!!a&&!!b&&cleDe(a)===cleDe(b);
-  // Au Sakura Café et chez Minji, s'adresser au comptoir, c'est parler à la personne. Au café, ils sont côte à côte : une seule étiquette pour les deux.
+  // Au Sakura Café et chez Minji, s'adresser au comptoir, c'est parler à la personne. Ils sont côte à côte : une seule étiquette pour les deux.
   const auComptoir=t=>t?.prop?.type==='counter'&&['cafe','fashion'].includes(currentShop?.id);
-  function pourEtiquette(t){return currentShop.id==='cafe'&&auComptoir(t)?roomTargets().find(q=>q.type==='npc')||t:t;}
+  function pourEtiquette(t){return auComptoir(t)?roomTargets().find(q=>q.type==='npc')||t:t;}
   // Le mot de l'étiquette et du bouton tactile.
   function libelle(t){
     const type=t.prop?.type,commande=currentShop.id==='cafe'&&cafePending();
@@ -532,14 +533,14 @@
     // Pendant que Hana traverse le couloir, sa chambre se prépare.
     if(id===KoreaSodam.chambre.parent)KoreaSodam.ressources('chambre');
     if(id==='club')KoreaClub.entre({moment:momentIci(),calme:reducedMotion.matches});else KoreaClub.sort();
-    KoreaInterieurs.entre({lieu:id,qui,largeur,haut:viewH,staff,sortie:exitX(),comptoir:lens.counter,fond:V?V.haut():RoomDepth.lane(id,-1e5,staff,viewH),voie:x=>V?V.haut():RoomDepth.lane(id,x,staff,viewH),stature:roomHeight,
+    KoreaInterieurs.entre({lieu:id,qui,largeur,haut:viewH,staff,sortie:exitX(),comptoir:lens.counter,fond:V?V.haut():RoomDepth.lane(id,-1e5,staff,viewH),voie:x=>V?V.haut():RoomDepth.lane(id,x,staff,viewH),stature:roomHeight,porte:V?.porteX,seuil:V&&V.piedDe(0),
       danseuses:DreamStudio.dancers,joueur:playerLook(),calme:reducedMotion.matches,moment:momentIci(),maintenant:lastFrame/1000,
       connue:past(id)||voisin||visagesConnus.has(qui),amie:voisin||id==='cafe'&&past('cafe')});
   }
-  // La porte automatique du Sakura Café : dans la rue aussi, son capteur voit Hana arriver à pied. Dans la salle, c'est tick qui s'en charge.
+  // Les portes automatiques des boutiques en volume : dans la rue aussi, leur capteur voit Hana arriver à pied. Dans la salle, c'est tick qui s'en charge.
   function suitPorte(dt){
-    if(scene!=='street'||menu.open)return;const x=player.x+player.w/2;
-    KoreaCafe.coulisse(dt,transition?.vers==='cafe'||!transition&&!T.attache(trott)&&!HongdaeBus.busy&&KoreaCafeRue.devant(x),KoreaCafeRue.milieu(),reducedMotion.matches);
+    if(scene!=='street'||menu.open)return;const x=player.x+player.w/2,pied=!transition&&!T.attache(trott)&&!HongdaeBus.busy;
+    for(const [id,rue] of Object.entries(KoreaVitrines))KoreaPieces[id].coulisse(dt,transition?.vers===id||pied&&rue.devant(x),rue.milieu(),reducedMotion.matches);
   }
   // La vie continue pendant une conversation ; elle s'arrête avec le menu.
   function vitDedans(dt){
@@ -1034,10 +1035,10 @@
       if(!preloadedArt.has(path)){const img=new Image();img.src='assets/'+path+'.webp';preloadedArt.set(path,img)}
       return preloadedArt.get(path);
     };
-    if(id==='cafe')return [...KoreaCafe.resources(),...KoreaCommercants.resources('yuna'),art('quests/sakura-breakfast')];
+    const costumes=()=>festivalCostumes.map(c=>art('festival/'+c.image.replace('.webp','')));
+    if(KoreaPieces[id])return [...KoreaPieces[id].resources(),...KoreaCommercants.resources(KoreaCommercants.de(id)),...(id==='cafe'?[art('quests/sakura-breakfast')]:id==='fashion'?costumes():[])];
     const boutique=shops.some(s=>s.id===id);
     const clerk=[...KoreaCommercants.resources(KoreaCommercants.de(id)),...(boutique?ShopInteriors.jours(id):Venues.nuits(id)),...KoreaSodam.ressources(id),...(id==='club'?KoreaClub.resources():id==='gym'?KoreaCoach.resources():[])];
-    if(id==='fashion')return [...clerk,...festivalCostumes.map(c=>art('festival/'+c.image.replace('.webp','')))];
     return clerk;
   }
   function roomIndex(){return shops.indexOf(currentShop);}
@@ -1070,11 +1071,19 @@
     KoreaInterieurs.situe('Hana',px,foot,V.taille(foot));
     const a=KoreaInterieurs.commercant(),sx=ou(s.x,s.z),haut=V.taille(s.foot);
     if(a){KoreaInterieurs.situe('commercant',sx,s.foot,haut);gens.push([s.z,v=>V.P.repose(v,'commercant-'+clerkOf(),sx,s.foot,haut,g=>KoreaCommercants.dessine(g,clerkOf(),sx,s.foot,haut,a.dir,V.lumiere(s.X,s.z,v),a.corps,a.pose),{large:1.1,haut:1.12,sous:.05})]);}
-    gens.push([1.25,v=>V.guide(v,x,foot)]);
+    if(V.guide)gens.push([1.25,v=>V.guide(v,x,foot)]);
     if(pose?.kind==='coffee')gens.push([2.86,v=>V.coffeeEffect(v,pose.time)]);
-    gens.push([z,v=>window.KoreaStreetLife.drawPerson(ctx,KoreaStreetLife.people[portraitIndex()],px,foot,V.taille(foot),player.dir,player.walk,player.anim!=='idle',V.lumiere(x/V.P.METRE,z,v),v.t,avatar,false,player.anim==='run',null,
-      pose?{...movement,weight:0,turn:0,depth:0,pivot:0,cafeAction:pose}:movement)]);
-    if(!V.peint(ctx,{time:lastFrame/1000,camera,view:viewW,gens,seul:decorSeul,calme}))return;
+    // Les clients de passage. dehors : celui qui est encore de l'autre côté de la porte. doubles : ceux qu'un miroir peut montrer, [X, z, dessin].
+    const dehors=[],doubles=[];
+    for(const c of KoreaInterieurs.clients){
+      const q=V.fondDe(c.foot),cx=ou(c.x,q),T=V.taille(c.foot);KoreaInterieurs.situe(c.id,cx,c.foot,T*c.taille,{key:c.key});
+      const dessine=(v,g=ctx)=>KoreaInterieurs.dessineClient(g,c,cx,T,V.lumiere(c.x/V.P.METRE,q,v)),peint=v=>c.vitesse?dessine(v):V.P.repose(v,'client-'+c.id,cx,c.foot,T,g=>dessine(v,g),{large:.9,haut:1.12,sous:.06});
+      (c.x<.09*V.P.METRE?dehors:gens).push([q,peint]);doubles.push([c.x/V.P.METRE,q,v=>dessine(v)]);
+    }
+    const hana=v=>window.KoreaStreetLife.drawPerson(ctx,KoreaStreetLife.people[portraitIndex()],px,foot,V.taille(foot),player.dir,player.walk,player.anim!=='idle',V.lumiere(x/V.P.METRE,z,v),v.t,avatar,false,player.anim==='run',null,
+      pose?{...movement,weight:0,turn:0,depth:0,pivot:0,cafeAction:pose}:movement);
+    gens.push([z,hana]);doubles.push([x/V.P.METRE,z,hana]);
+    if(!V.peint(ctx,{time:lastFrame/1000,camera,view:viewW,gens,dehors,doubles,seul:decorSeul,calme}))return;
     if(rythme<.024){const l=HongdaeWeather.evening(lastFrame/1000);KoreaLumiere.eclat(ctx,.05+.25*l.night+.08*l.gold+.05*l.over);}
     reperes=[];if(decorSeul||scenette||cafeSequence)return;
     const orateur=KoreaInterieurs.parole()?.qui,choisi=nearestInteriorTarget();
@@ -1382,7 +1391,7 @@
   }
   // Au café, tout se compte en mètres : X depuis la façade, z la profondeur (cafe.js).
   const playerXZ=()=>({X:(player.x+player.w/2)/KoreaCafe.P.METRE,z:KoreaCafe.fondDe(player.y+player.h)});
-  function placeCafe(X,z){player.x=X*KoreaCafe.P.METRE-player.w/2;player.y=KoreaCafe.piedDe(z)-player.h;}
+  function placeCafe(X,z){const V=enVolume();player.x=X*V.P.METRE-player.w/2;player.y=V.piedDe(z)-player.h;}
   // passe : une place assise est hors du chemin libre, elle y va tout droit.
   function beginCafeWalk(points,label,done,{passe=false}={}){
     resetKeys();cafeSequence={phase:'walk',points:points.slice(),label,done,passe,pose:null};
@@ -1956,7 +1965,7 @@
   function startTransition(destination, apply, crossing=null) {
     if (transition) return;
     // La porte automatique du café s'entend quand elle s'ouvre : voir suitPorte.
-    const porte=!crossing&&!destination.bus&&(destination.shop?.id||currentShop?.id);if(porte&&porte!=='cafe')audio.door(porte);
+    const porte=!crossing&&!destination.bus&&(destination.shop?.id||currentShop?.id);if(porte&&!KoreaPieces[porte])audio.door(porte);
     audio.prepareMusic(destination.district?destination.district.musique||'residential':destination.shop?.id);
     const loading=loader.travel(destination,()=>{
       if(destination.bus){HongdaeBus.cancel();player.y=ground-player.h;player.anim='idle';poseNeuve();movement.turn=0;movement.back=false}
@@ -2334,7 +2343,7 @@
   ];
   function fashionObjective(){return fittingIntroduced?'Essayer les costumes et choisir sa tenue de scène.':'Retrouver Minji chez Seoul Style.';}
   function interactFestivalCostumes(target){
-    if(target.type!=='npc'&&!['rack','counter'].includes(target.prop?.type))return false;
+    if(target.type!=='npc'&&!['rack','counter','cabine'].includes(target.prop?.type))return false;
     if(!fittingAvailable()){
       studioTalk('Minji','Bienvenue ! Reviens me voir après ta rencontre avec Seo-jin au studio. On choisira ton costume ensemble.',closeSheet,'À bientôt');
       return true;

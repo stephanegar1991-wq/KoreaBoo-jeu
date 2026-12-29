@@ -60,12 +60,12 @@
       if(devant)pose(v,...devant,X,h,z,l,{t,part});else if(flanc)face(v,X,h,l,t,z,teinte(v,flanc));
       if(filet&&h+t<OEIL)barre(v,[[X,h+t,z],[X+l,h+t,z]],teinte(v,filet),.012);
     }
-    // Un plateau rond : un vrai cercle vu à sa hauteur, son épaisseur, son bord de laiton.
-    function rond(v,X,h,z,r,{e=.032,encre=[176,116,74],bord=[214,166,88],clair=[214,152,102]}={}){
+    // Un plateau rond : un vrai cercle vu à sa hauteur, son épaisseur, son bord de laiton. droit : le dessus d'un objet dont le corps est dessiné de face (un pouf), sans le biais de la perspective, pour rester posé dessus.
+    function rond(v,X,h,z,r,{e=.032,encre=[176,116,74],bord=[214,166,88],clair=[214,152,102],droit=false}={}){
       const {c}=v,x=vu(X,z,v.eye),R=r*METRE*k(z);if(T.loin(v,x-R,x+R))return;
-      const cercle=H=>{c.beginPath();for(let i=0;i<=28;i++){const a=i/28*2*PI;c.lineTo(vu(X+r*cos(a),z+r*sin(a),v.eye),pied(H,z+r*sin(a)));}c.closePath();};
+      const large=a=>droit?x+R*cos(a):vu(X+r*cos(a),z+r*sin(a),v.eye),cercle=H=>{c.beginPath();for(let i=0;i<=28;i++){const a=i/28*2*PI;c.lineTo(large(a),pied(H,z+r*sin(a)));}c.closePath();};
       c.save();cercle(h-e);c.fillStyle=teinte(v,encre,.55);c.fill();
-      c.strokeStyle=teinte(v,bord,.8);c.lineWidth=max(1,e*METRE*k(z));c.beginPath();for(let i=0;i<=16;i++){const a=PI+i/16*PI;c.lineTo(vu(X+r*cos(a),z+r*sin(a),v.eye),pied(h-e/2,z+r*sin(a)));}c.stroke();
+      c.strokeStyle=teinte(v,bord,.8);c.lineWidth=max(1,e*METRE*k(z));c.beginPath();for(let i=0;i<=16;i++){const a=PI+i/16*PI;c.lineTo(large(a),pied(h-e/2,z+r*sin(a)));}c.stroke();
       cercle(h);const g=c.createLinearGradient(x-R,0,x+R,0);g.addColorStop(0,teinte(v,clair));g.addColorStop(.55,teinte(v,encre));g.addColorStop(1,teinte(v,encre,.9));c.fillStyle=g;c.fill();
       c.strokeStyle=teinte(v,bord);c.lineWidth=max(1,.008*METRE*k(z));c.stroke();c.restore();
     }
@@ -125,7 +125,33 @@
       if(l.flash>.002)voile('screen',[206,226,255],.42*l.flash,.1*l.flash,L);
       c.restore();
     }
-    return {...T,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,fuite,taille,bornes,regard,teinte,etendue,boite,rond,reflet,miroite,battant,suspension,lueurAuSol,hypot};
+    // --- Ce qui sert à toutes les pièces ---------------------------------------------------------------------------
+    // La lumière reçue par quelqu'un : les lampes proches et le jour qui entre par la façade. LAMPES : [X, z, hauteur, force].
+    const eclairage=LAMPES=>(X,z,v)=>{
+      let total=0,place=0;const rvb=[0,0,0],ajoute=(ou,r,force,encre)=>{const d=(ou-X)/r,f=force/(1+d*d)**2;total+=f;place+=ou*f;encre.forEach((c,i)=>rvb[i]+=c*f);},l=v.l;
+      for(const [x,q,,f] of LAMPES)ajoute(x,1.05,f*(.62+.5*v.h.ombre)*(1-.5*v.jour)/(1+(q-z)**2*.12),[255,190,122]);
+      ajoute(-.4,3.2,1.5*l.direct*(1-.4*l.over),soleil(l));ajoute(-.2,4.2,.85*v.jour+.1,ciel(l));
+      const hex='#'+rvb.map(c=>round(c/total).toString(16).padStart(2,'0')).join('');
+      return {origin:vu(place/total,z,v.eye),alpha:.034+.079*total/(1+total),force:total/(1+total),sombre:1,jour:v.jour,color:hex,room:{a:{polish:.15,sill:140},w:large,h:1080,cam:v.eye}};
+    };
+    // Hana avance pas à pas, jamais à travers un meuble. libre(X, z) : peut-on marcher ici ? pres et loin() : les deux bords de l'allée.
+    const marche=(libre,pres,loin)=>(x,foot,nx,nfoot)=>{
+      let X=x/METRE,z=fondDe(foot);const X1=nx/METRE,z1=borne(fondDe(nfoot),pres,loin());
+      const va=(a,b,c,d)=>{const n=max(1,Math.ceil(hypot(c-a,d-b)/.03));for(let i=1;i<=n;i++)if(!libre(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;};
+      if(va(X,z,X1,z))X=X1;if(va(X,z,X,z1))z=z1;
+      return {x:X*METRE,foot:piedDe(z)};
+    };
+    // Les choses à cliquer. CIBLES : où marche Hana pour chaque chose (X), sa place [gauche, droite, bas, haut, profondeur] et son signe [X, hauteur, profondeur]. porte : [z du bord proche, z du bord lointain, haut].
+    const reperes=(CIBLES,porte)=>{
+      const type=t=>t.type==='prop'?t.prop.type:t.type;
+      return {type,cible:t=>CIBLES[type(t)].X*METRE,
+        zone(t,eye){
+          if(t.type==='exit'){const a=eye*(1-k(porte[0])),b=eye*(1-k(porte[1]));return [a,max(b,a+90),pied(porte[2],0),pied(0,-.3)];}
+          const q=CIBLES[type(t)].zone;return q?[vu(q[0],q[4],eye),vu(q[1],q[4],eye),pied(q[3],q[4]),pied(q[2],q[4])]:null;
+        },
+        repere(t,eye){const q=CIBLES[type(t)].signe;return {x:vu(q[0],q[2],eye),y:pied(q[1],q[2])};}};
+    };
+    return {...T,planches,eclairage,marche,reperes,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,fuite,taille,bornes,regard,teinte,etendue,boite,rond,reflet,miroite,battant,suspension,lueurAuSol,hypot};
   };
   window.KoreaPiece.REGLE=REGLE;window.KoreaPiece.SOIR=SOIR;window.KoreaPiece.TAILLE=TAILLE;
 })();

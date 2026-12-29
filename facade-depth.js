@@ -21,10 +21,9 @@ window.FacadeDepth=(()=>{
     photo:[322,554,[]],
     respawn:[279,554,[]],
     kverse:[293,554,[]],
-    fashion:[296,561,[]],
     market:[290,558,[]]
   };
-  // Le Sakura Café montre sa vraie salle, meuble par meuble : cafe-rue.js.
+  // Le Sakura Café et Seoul Style montrent leur vraie salle, meuble par meuble : cafe-rue.js, style-rue.js.
   // --- Les boutiques de Hongdae : de vraies pièces, avec un mur au fond -------------------------------
   // Une seule règle, la même que pour la rue. Tout ce qui s'éloigne va vers l'horizon H, en face de l'œil.
   // r : la taille du mur du fond, comparée à la façade (1 = contre la vitre). Plus r est petit, plus la pièce est profonde.
@@ -33,7 +32,6 @@ window.FacadeDepth=(()=>{
   // SOL : le pied des façades. Le sol des boutiques est au niveau du trottoir ; le seuil et les soubassements en cachent le bord.
   const HAUTEUR=660*724/1080,H=HAUTEUR,SOL=565;
   const boites={
-    fashion:{r:.58,oeil:51.5,pied:112.9,de:54,a:539,mur:56,bois:true},
     music:{r:.56,oeil:49.1,pied:121.9,de:52,a:539,mur:54},
     restaurant:{r:.55,oeil:49.9,pied:116.2,de:50,a:536,mur:50,ton:.74},
     market:{r:.60,oeil:46.6,pied:118.6,de:53,a:539,mur:54},

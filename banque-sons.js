@@ -63,7 +63,7 @@
   // metier : ce que le commerçant a dans les mains quand il travaille. service : ce qu'on entend quand il sert. rayon : ce que prend un client.
   const pieces={
     cafe:{sol:'bois',porte:'auto',echo:'salle',lits:[['cafe',.85]],metier:['tasse','the'],service:'tasse'},
-    fashion:{sol:'dalle',porte:'clochette',echo:'boutique',lits:[['clim',0.48]],metier:['cintre'],service:'caisse',rayon:'cintre'},
+    fashion:{sol:'bois',porte:'auto',echo:'boutique',lits:[['clim',0.48]],metier:['cintre'],service:'caisse',rayon:'cintre'},
     music:{sol:'dalle',porte:'clochette',echo:'boutique',lits:[['clim',0.48]],metier:['pinceau-doux','poudrier'],service:'caisse'},
     restaurant:{sol:'bois',porte:'clochette',echo:'salle',lits:[['resto',.8],['mijote',.75,.74,520]],metier:['cuillere','tasse'],service:'tasse'},
     market:{sol:'dalle',porte:'auto',echo:'grande',lits:[['frigo',.85,.6,620],['clim',0.56]],service:'caisse',rayon:'panier'},

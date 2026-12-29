@@ -47,7 +47,7 @@
   // Une question d'un client, une réponse du commerçant. Ils se vouvoient, contrairement à Hana.
   // rayons : les endroits où un client s'arrête, sur la largeur de la pièce. monde : combien de clients le jour, puis le soir.
   const pieces={
-    fashion:{monde:[2,1],rayons:[.2,.335,.435,.535,.61],clients:[['Vous l’avez en plus petit ?','Je regarde derrière. Deux minutes !'],['Cette couleur me va, vous croyez ?','Elle vous attendait.'],['C’est pour un mariage.','Alors, on évite le blanc !']]},
+    fashion:{monde:[2,1],rayons:[.237,.345,.47,.595,.71],clients:[['Vous l’avez en plus petit ?','Je regarde derrière. Deux minutes !'],['Cette couleur me va, vous croyez ?','Elle vous attendait.'],['C’est pour un mariage.','Alors, on évite le blanc !']]},
     music:{monde:[1,1],rayons:[.17,.25,.335,.49,.585],clients:[['Quelque chose de léger, pour le jour ?','Celui-ci. On l’oublie en une minute.'],['C’est pour offrir.','Je vous fais un joli ruban.'],['Ce rouge, il tient longtemps ?','Plus longtemps que le café.']]},
     restaurant:{monde:[1,2],rayons:[.2,.33,.445,.68,.8],clients:[['Deux kimchi jjigae à emporter !','Bien chauds, les voilà !'],['C’est très piquant ?','Un peu. Enfin… oui.'],['C’était délicieux !','Revenez avec vos amis !']]},
     market:{monde:[2,1],rayons:[.16,.26,.38,.5,.6],clients:[['Il reste du gimbap ?','Tout en bas. Il est de ce matin.'],['Je vous dois combien ?','Quatre mille deux cents wons.'],['Il me manque cent wons…','C’est bon pour cette fois !']]},
@@ -138,11 +138,12 @@
     if(nuitTombe(m)&&hasard()<.35)return pioche(communs.soir);
     return amie?hasard()<.7?proche:habituee:habituee;
   }
+  // porte, seuil : dans une pièce en volume, d'où viennent les clients (dehors, juste derrière la porte) et sur quelle ligne ils la passent. Ailleurs, ils arrivent par la sortie.
   // Hana entre. staff : où se tient le commerçant. voie(x) : jusqu'où on peut marcher au fond. stature(pied) : la taille d'un adulte.
   function entre(o){
     hasard=o.hasard||Math.random;
     const lieu=o.lieu,troupeIci=lieu==='arcade';
-    ici={...o,moment:o.moment||{},t:0,parole:null,file:[],places:new Map(),pas:new Map(),clients:[],service:null,suivant:entre2(3,9),accueil:null,regard:{fin:0,dir:1,tete:0,penche:0}};
+    ici={...o,porte:o.porte??o.sortie,seuil:o.seuil??o.fond,moment:o.moment||{},t:0,parole:null,file:[],places:new Map(),pas:new Map(),clients:[],service:null,suivant:entre2(3,9),accueil:null,regard:{fin:0,dir:1,tete:0,penche:0}};
     // Dans sa chambre, Hana est seule.
     if(!troupeIci&&!o.qui)return;
     const versPorte=o.sortie<o.staff?-1:1;
@@ -199,13 +200,13 @@
   const visages=['lilac','denim','olive','rose','coat','tan','sage','coal'],tailles={lilac:.97,rose:.97,coat:.98,sage:.97,denim:1.02,olive:1.02,tan:1.01,coal:1.03};
   const comptoir=cote=>ici.staff+cote*ici.haut*(ici.comptoir?.25:.29);
   // Le fond de la pièce, puis son couloir à lui, en contournant le commerçant comme Hana.
-  const piste=(c,x)=>{const fond=ici.voie(x),y=max(fond+ici.haut*.006,ici.fond+c.couloir);return mix(ici.fond,min(y,ici.haut*.925),doux(abs(x-ici.sortie)/(ici.haut*.17)));};
+  const piste=(c,x)=>{const fond=ici.voie(x),y=max(fond+ici.haut*.006,ici.fond+c.couloir);return ici.seuil===ici.fond?mix(ici.fond,min(y,ici.haut*.925),doux(abs(x-ici.sortie)/(ici.haut*.17))):mix(ici.seuil,min(y,ici.haut*.925),doux((x-ici.sortie)/(ici.haut*.3)));};
   function creeClient(deja=false){
     const pris=[ici.joueur,...ici.clients.map(c=>c.key),...derniers],libres=visages.filter(k=>!pris.includes(k)),key=pioche(libres);
     derniers=[...derniers,key].slice(-3);
     const p=pieces[ici.lieu],loin=p.rayons.filter(u=>abs(u*ici.largeur-ici.staff)>ici.haut*.36),choix=[...loin].sort(()=>hasard()-.5).slice(0,hasard()<.5?2:1).sort((a,b)=>a-b);
     const voisin=ici.clients[0],slot=voisin&&voisin.couloir<ici.haut*.03?1:0;
-    const c={id:'client'+(++nombre),key,taille:tailles[key],couloir:ici.haut*(slot?.05:.016),decal:0,dir:ici.sortie<ici.staff?1:-1,x:ici.sortie,foot:ici.fond,vitesse:0,montee:0,chemin:0,pivot:0,alpha:0,
+    const c={id:'client'+(++nombre),key,taille:tailles[key],couloir:ici.haut*(slot?.05:.016),decal:0,dir:ici.sortie<ici.staff?1:-1,x:ici.porte,foot:ici.seuil,vitesse:0,montee:0,chemin:0,pivot:0,alpha:0,
       etapes:[...choix.map(u=>({type:'rayon',x:u*ici.largeur,duree:entre2(3.5,7)})),...(hasard()<.75?[{type:'comptoir'}]:[]),{type:'porte'}],i:0,attente:0,sert:null,echange:pioche(p.clients)};
     if(deja){
       // Il était là avant Hana, assez loin de la porte.
@@ -244,7 +245,7 @@
       }
     }
     if(e.type==='rayon'&&!e.vu){e.vu=true;if(abs(e.x-c.x)>ici.haut*.05&&pris(c,e.x)){c.etapes.splice(c.i,1);if(c.etapes[c.i].type==='porte')flane(c);return;}}
-    const but=e.type==='porte'?ici.sortie:e.x??c.x,dx=but-c.x,reste=abs(dx);
+    const but=e.type==='porte'?ici.porte:e.x??c.x,dx=but-c.x,reste=abs(dx);
     c.pivot=max(0,c.pivot-dt);
     if(reste>.8){
       const sens=sign(dx);
@@ -267,7 +268,7 @@
       c.montee=suit(c.montee,borne((cible-c.foot)*4.5,-biais,biais),12,dt);
       const df=borne(c.montee,-biais,biais)*dt,pas=min(reste,sqrt((c.vitesse*dt)**2-(df/.43)**2));
       c.x+=sens*pas;c.foot=borne(c.foot+df,ici.fond,ici.haut*.925);c.chemin+=hypot(pas,df/.43)*c.dir;
-      c.alpha=borne(abs(c.x-ici.sortie)/(ici.haut*.045),0,1);
+      c.alpha=borne(abs(c.x-ici.porte)/(ici.haut*.045),0,1);
       return;
     }
     c.vitesse=c.montee=0;

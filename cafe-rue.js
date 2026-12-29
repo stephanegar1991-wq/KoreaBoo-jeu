@@ -1,30 +1,14 @@
 // Le Sakura Café vu de la rue : exactement la salle de cafe.js, avec les mêmes meubles aux mêmes places, regardée par ses vitrines et sa porte.
-// Dans la salle, X est la distance depuis la façade et z la profondeur. Vue de la rue, la salle tourne d'un quart de tour : X devient la profondeur, z la place le long de la façade.
-//   place(z) : où se trouve ce point dans la rue. recule(X) : sa distance derrière la façade, mur compris.
-// Tout suit la règle de la grande rue (grande-rue.js) : rien n'est peint à plat, chaque chose est à sa vraie distance.
+// Ce qui est commun à toutes les boutiques vues de la rue est dans vitrine-volume.js : la place de chaque chose, la porte automatique, le dessin gardé.
 // Les dessins sont dans assets/rooms/cafe/vitrine.webp, préparés par Tests/decors-cafe.cjs.
 (() => {
   'use strict';
-  const {min,max,abs,round,ceil,sin,cos,PI}=Math,A='cafe-salle';
+  const {min,max,sin,cos,PI}=Math;
   const BOIS=[126,66,48],SOMBRE=[74,44,42],MIEL=[196,140,92],LAITON=[222,164,100],CUIR=[132,50,66],VELOURS=[196,112,124],PARQUET=[150,96,84],ENDUIT=[176,126,131];
   // Le côté de la salle qui n'est pas montré à l'intérieur : le mur de droite, la table de la vitrine et l'escalier de la terrasse, en mètres depuis le bord gauche de la façade.
   const DROITE=7.1,TABLE=[5.66,1.45],ESCALIER={u:5.95,X:2.3,marches:20,haut:.175,long:.27};
-  let G,C,P,B;
-  function relie(){
-    if(G)return true;if(!window.KoreaGrandeRue||!window.KoreaCafe)return false;
-    G=KoreaGrandeRue.moteur;C=KoreaCafe;P=C.PLAN;B=KoreaGrandeRue.BATIMENTS.find(b=>b.id==='cafe');return true;
-  }
-  const place=z=>B.X+P.AXE-z,recule=X=>X+P.FACADE.mur;
-  const teinte=(v,rvb,f=1)=>{const n=v.h.ombre,o=v.h.or*.36,S=KoreaPiece.SOIR;return 'rgb('+rvb.map((c,i)=>round(min(255,c*f*(1-n*(1-S[i]))*(1-o*[0,.31,.45][i])))).join()+')';};
-  // Un dessin posé face à la rue, son milieu à la place z.
-  const sur=(v,nom,X,z,h,l,o)=>G.pose(v,A,nom,place(z)-l/2,h,recule(X),l,o);
-  // Un dessin sur un pan qui s'enfonce, tourné vers la porte (les murs et les meubles de gauche).
-  const flanc=(v,nom,z,X0,X1,h,t,o)=>G.pan(v,A,nom,[place(z),place(z)],h,recule(X0),recule(X1),t,{ombre:.06,...o});
-  function rond(v,X,z,h,r,encre=[190,124,80]){
-    const {c}=v,q=recule(X),x=G.vu(place(z),q,v.eye),R=r*G.k(q)*G.METRE,y=G.pied(h,q),e=abs(G.pied(h,q-r)-G.pied(h,q+r))/2;if(G.loin(v,x-R,x+R))return;
-    c.fillStyle=teinte(v,encre,.5);c.beginPath();c.ellipse(x,y+max(1,.032*G.k(q)*G.METRE),R,max(.6,e),0,0,7);c.fill();
-    c.fillStyle=teinte(v,encre,1.08);c.beginPath();c.ellipse(x,y,R,max(.6,e),0,0,7);c.fill();c.strokeStyle=teinte(v,LAITON);c.lineWidth=1;c.stroke();
-  }
+  let G,C,P,B,A,place,recule,teinte,sur,flanc,rond,lampe,met,G_BOITES;
+  const prend=t=>{({G,C,P,B,A,place,recule,teinte,sur,flanc,rond,lampe,met,boites:G_BOITES}=t);};
   // Une chaise en bois courbé vue de face ou de dos : quatre pieds, l'assise ronde et l'arceau du dossier. dos : le dossier est de notre côté.
   function chaise(v,X,z,dos){
     const p=place(z),n=teinte(v,[138,82,52]),arceau=X0=>{const q=recule(X0),l=[];for(let i=0;i<=10;i++){const a=PI*i/10;l.push([p-.19*cos(a),.62+.28*sin(a),q]);}G.barre(v,[[p-.19,0,q],...l,[p+.19,0,q]],n,.032);G.barre(v,l.map(([a,h,b])=>[p+(a-p)*.62,.58+(h-.62)*.72,b]),n,.022);};
@@ -32,11 +16,10 @@
     rond(v,X,z,.47,.2,CUIR);if(dos)arceau(X-.2);
   }
   const table=(v,X,z,r=.34)=>{G.ombre(v,place(z),recule(X),.3,.3);sur(v,'pied',X,z,0,.46,{t:.72});rond(v,X,z,.75,r);};
-  const lampe=(v,nom,X,z,h,l)=>{const q=recule(X),n=v.h.ombre;G.barre(v,[[place(z),P.C,q],[place(z),h+l*.7,q]],teinte(v,[52,36,38]),.012);sur(v,nom,X,z,h,l);G.eclaire(v,place(z),h+.02,q,l>.3?1:.6,'#ffc98a',.5+.16*n);G.eclaire(v,place(z),h+.03,q,.22,'#fff0d2',.7+.1*n);};
 
   // --- La salle vide : le sol, le plafond et les murs --------------------------------------------------------
-  function coque(v){
-    const {c}=v,a=place(P.Z),b=B.X+DROITE,z0=P.FACADE.mur,z1=recule(P.L),n=v.h.ombre;
+  function coque(v,t){
+    prend(t);const {c}=v,a=place(P.Z),b=B.X+DROITE,z0=P.FACADE.mur,z1=recule(P.L),n=v.h.ombre;
     const sol=c.createLinearGradient(0,G.pied(0,z1),0,G.pied(0,z0));sol.addColorStop(0,teinte(v,PARQUET,.78));sol.addColorStop(1,teinte(v,PARQUET,1.08));G.plat(v,a,b-a,0,z0,z1,sol);
     // Les lames du parquet s'enfoncent dans la salle, comme à l'intérieur.
     c.strokeStyle='rgba(44,20,28,.3)';c.lineWidth=.8;c.beginPath();for(let X=a+.12;X<b;X+=.23){c.moveTo(G.vu(X,z0,v.eye),G.pied(0,z0));c.lineTo(G.vu(X,z1,v.eye),G.pied(0,z1));}c.stroke();
@@ -53,9 +36,8 @@
     for(const [X,z,h,f] of P.LAMPES)G.eclaire(v,place(z),-h*.5,recule(X),1,'#ffc58c',f*(.16+.24*n));c.restore();
   }
   // --- Les meubles, chacun avec sa distance -------------------------------------------------------------------
-  const MEUBLES=[],met=(X,f)=>MEUBLES.push([X,f]);
-  function meuble(){
-    if(MEUBLES.length)return;
+  function meuble(t){
+    prend(t);
     const [b0,b1,cz,cp]=P.comptoir,vitrine=b0+1.15;
     // Le bar : le meuble du fond, les étagères, la machine, puis le comptoir et la vitrine à gâteaux, dont on voit le bout.
     met(10.4,v=>{for(const h of [1.98,1.56]){const X=place(3.16);G.plat(v,place(3.44),.28,h,recule(8.88),recule(10.6),teinte(v,[112,68,52]));G.trace(v,[[X,h,recule(8.88)],[X,h,recule(10.6)],[X,h+.034,recule(10.6)],[X,h+.034,recule(8.88)]],teinte(v,SOMBRE,1.2));flanc(v,h>1.8?'bocaux':'tasses',3.28,8.96,9.98,h+.034,h>1.8?.2:.14,{face:1,ombre:0});G.face(v,place(3.44),h,.28,.034,recule(8.88),teinte(v,SOMBRE));}
@@ -114,47 +96,7 @@
     const [u,X]=TABLE,z=P.AXE-u;
     met(X+.02,v=>{for(const s of [-1,1]){G.ombre(v,place(z)+s*.56,recule(X),.26,.3);G.pose(v,A,'chaise',place(z)+s*.56-.24,0,recule(X),.48,{t:.9,miroir:s>0});rond(v,X,z-s*.55,.47,.2,CUIR);}});
     met(X,v=>{table(v,X,z);sur(v,'fleurs',X,z,.755,.15);});met(X-.01,v=>lampe(v,'dome',X,z,2.4,.44));
-    MEUBLES.sort((a,b)=>b[0]-a[0]);
-  }
-  const G_BOITES=()=>KoreaGrandeRue.planches[A];
-
-  // --- La porte automatique, vue de la rue ----------------------------------------------------------------------
-  // Les battants glissent derrière le mur : ouverts, on les voit à travers les vitrines, comme dans la vraie vie.
-  function porte(v){
-    const {haut:H,rail:R,battant:l,coffre:[b,t]}=P.PORTE,q=C.course(),z=recule(R),e=G.k(z)*G.METRE,{c}=v;
-    for(const [z0,z1,sens] of [[q,q+l,0],[-l-q,-q,1]]){
-      const X=place(z1);G.pose(v,A,'battant',X,.02,z,l,{t:H-.02,miroir:!!sens});
-      G.pose(v,A,'branche',X+.075,.98,z-.002,l-.15,{t:.26,miroir:!sens});
-      G.pose(v,A,'plaque',(sens?X+.2:X+l-.2)-.085,1.42,z-.002,.17,{t:.17});
-      // Le reflet de la rue sur le verre : il glisse avec le battant.
-      const x=G.vu(X+.07,z,v.eye),y=G.pied(2.5,z),w=(l-.14)*e,h=2.33*e,g=c.createLinearGradient(x-w*.2,y,x+w*1.3,y+h*.55),j=1-v.h.ombre;
-      for(const [at,f] of [[0,.05+.05*j],[.36,.02],[.42,.10+.10*j],[.5,.04+.05*j],[.52,0],[1,.03]])g.addColorStop(at,`rgba(214,232,244,${f.toFixed(3)})`);c.fillStyle=g;c.fillRect(x,y,w,h);
-    }
-    G.pose(v,A,'coffre',place(b),H,P.FACADE.mur,2*b,{t});G.eclaire(v,place(0),H+.13,P.FACADE.mur-.01,.07,C.porte.tient>0?'#8dffb0':'#ff7a5c',.9);
-    // Le rail de laiton dans le seuil.
-    const [u0,u1]=P.FACADE.porte;G.plat(v,B.X+u0,u1-u0,.004,0,P.FACADE.mur+.12,teinte(v,[150,120,96]));
   }
 
-  // --- Tout ce que l'on voit par les ouvertures --------------------------------------------------------------------
-  // La salle garde son dessin tant que l'œil et la lumière ne changent pas.
-  const garde={eye:NaN,cle:''};
-  function peint(v){
-    if(!relie()||!KoreaGrandeRue.planches[A])return;meuble();
-    const [,d]=P.FACADE.pres,g=P.FACADE.loin[0],x0=G.vu(B.X+g-.04,0,v.eye)-1,x1=G.vu(B.X+d+.04,0,v.eye)+1,y0=G.pied(3.03,0),y1=G.pied(0,0);if(G.loin(v,x0,x1))return;
-    const {c}=v,S=c.getTransform().a,w=ceil((x1-x0)*S),h=ceil((y1-y0)*S),cle=[w,h,v.h.ombre,v.h.or].map(a=>round(a*40)).join();
-    const p=garde.c??=document.createElement('canvas').getContext('2d');
-    if(garde.cle!==cle||!(abs(garde.eye-v.eye)<.35)){
-      if(p.canvas.width!==w||p.canvas.height!==h){p.canvas.width=w;p.canvas.height=h;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,h);}
-      p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(S,0,0,S,-x0*S,-y0*S);const r={...v,c:p};
-      coque(r);for(const [,f] of MEUBLES)f(r);
-      // Le jour, une salle vue de dehors paraît plus sombre que la rue.
-      const j=1-v.h.ombre,o=p.createLinearGradient(0,y0,0,y1);o.addColorStop(0,`rgba(44,16,30,${(.12+.26*j).toFixed(3)})`);o.addColorStop(.5,`rgba(44,16,30,${(.02+.2*j).toFixed(3)})`);o.addColorStop(1,`rgba(44,16,30,${(.06+.2*j).toFixed(3)})`);p.fillStyle=o;p.fillRect(x0,y0,x1-x0,y1-y0);
-      garde.cle=cle;garde.eye=v.eye;garde.x=x0;
-    }
-    c.drawImage(p.canvas,x0,y0,w/S,h/S);porte(v);
-  }
-  // Où est la porte dans la rue, et le capteur : il voit Hana à un mètre de part et d'autre.
-  const milieu=()=>relie()?G.monde(place(0)):0;
-  window.KoreaCafeRue={peint,place:z=>relie()?place(z):0,recule:X=>relie()?recule(X):0,milieu,MEUBLES,DROITE,TABLE,ESCALIER,
-    devant:x=>relie()&&abs(x-milieu())<G.METRE*1.05,relie,meuble};
+  window.KoreaCafeRue=Object.assign(KoreaVitrine({id:'cafe',atlas:'cafe-salle',piece:()=>window.KoreaCafe,haut:2.99,encres:{laiton:LAITON,cadre:BOIS,sombre:SOMBRE},colle:{nom:'branche',h:.98,t:.26,marge:.075},coque,meuble}),{DROITE,TABLE,ESCALIER});
 })();

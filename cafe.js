@@ -31,65 +31,12 @@
   function resources(){for(const i of gens)if(!i.src)i.src=i.chemin;return [...gens,...DESSINS.map(P.image)];}
   const pret=()=>DESSINS.every(n=>P.images[n]?.naturalWidth);
 
-  // --- Dehors, à travers les vitres ----------------------------------------------------------------------
-  // La vraie rue vue de la salle : le trottoir, la chaussée, les cerisiers et les immeubles d'en face, chacun à sa distance. Un peu flous, derrière le verre.
-  const EN_FACE=[['ville-2','d-retrait',14],['ville-1','g-brique',15.5],['ville-2','d-mince',19],['ville-1','g-villa',11],['ville-2','d-hotel',18],['ville-1','g-dessin',13.5],['ville-2','d-art',10.6],['ville-1','g-rond',18.5],['ville-2','d-barre',16.5]];
-  const CIEL={jour:[[142,196,236],[226,239,244]],or:[[186,150,190],[255,205,160]],soir:[[30,32,72],[92,74,122]]};
-  const LAMPADAIRES=[[-3.5,34],[-12.2,31],[-3.5,24],[-12.2,21],[-3.5,14],[-3.5,6.5]];
-  let toileRue=null;
-  const ouverture=(v,[u0,u1,b,h],X=0)=>[[X,b,zDe(u1)],[X,h,zDe(u1)],[X,h,zDe(u0)],[X,b,zDe(u0)]].map(([x,y,z])=>[vu(x,z,v.eye),pied(y,z)]);
-  const chemin=(c,points)=>{points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();};
-  function dehors(v){
-    const trous=[FACADE.loin,FACADE.porte,FACADE.pres].map(o=>ouverture(v,o)),vus=trous.filter(p=>max(...p.map(q=>q[0]))>v.gauche);if(!vus.length)return;
-    const g=max(v.gauche,min(...vus.flat().map(q=>q[0])))-2,d=max(...vus.flat().map(q=>q[0]))+2,y=0,H=1000,s=.5,w=Math.ceil((d-g)*s),h=Math.ceil(H*s);if(w<2)return;
-    const q=(toileRue??=document.createElement('canvas').getContext('2d'));if(q.canvas.width<w||q.canvas.height<h){q.canvas.width=max(q.canvas.width,w);q.canvas.height=max(q.canvas.height,h);}
-    q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.globalCompositeOperation='source-over';q.clearRect(0,0,w+2,h+2);q.setTransform(s,0,0,s,-g*s,-y*s);q.imageSmoothingQuality='medium';
-    const l=v.l,hd={ombre:1-v.jour,or:l.gold,gris:l.over},r={...v,c:q,h:hd,gauche:g,droite:d,garde:true,planche:n=>P.moment(n,hd),lueur:P.allumage(l)};
-    const [a,b]=[0,1].map(i=>CIEL.jour[i].map((c,j)=>round(mix(mix(mix(c,CIEL.or[i][j],l.gold),CIEL.soir[i][j],hd.ombre),150-60*hd.ombre,.45*l.over*(1-hd.ombre))))),ciel=q.createLinearGradient(0,0,0,390);
-    ciel.addColorStop(0,`rgb(${a})`);ciel.addColorStop(1,`rgb(${b})`);q.fillStyle=ciel;q.fillRect(g,0,d-g,H);
-    const pierre=P.ton(r,[196,190,186]),route=P.ton(r,[104,106,116]);
-    plat(r,-16,16,0,-2,70,pierre);plat(r,-11,6.4,0,-2,70,route);plat(r,-4.72,.16,0,-2,70,P.ton(r,[150,148,150]));plat(r,-7.9,.14,0,-2,70,P.ton(r,[222,186,110]),.7);
-    // Mouillé, le sol fonce comme dans la rue, et renvoie le ciel au loin.
-    if(l.damp>.02){const eau=q.createLinearGradient(0,pied(0,60),0,pied(0,2));eau.addColorStop(0,P.encre(P.ciel(l),.42*l.damp));eau.addColorStop(1,P.encre(P.ciel(l),.06*l.damp));plat(r,-16,32,0,-2,70,`rgba(20,32,64,${(.42*l.damp).toFixed(3)})`);plat(r,-16,32,0,-2,70,eau);}
-    let z=2;const rangee=[];for(const [,nom,t] of EN_FACE){const [,,w,h]=planches.rue[nom],lz=t*w/h;rangee.push([nom,t,z,z+lz]);z+=lz+.5;}
-    for(const [nom,t,z0,z1] of rangee.reverse())pan(r,'rue',nom,[-15.4,-15.4],0,z0,z1,t,{ombre:.06});
-    for(const [i,[X,q2,t]] of [[-12.6,40,6.4],[-12.6,27,6],[-3.9,30,5.4],[-12.6,17,6.2],[-3.9,20,5.6],[-3.9,11.5,5.4]].entries()){const l=t*1.1;pose(r,'rue','cerisier'+i%2,X-l/2,0,q2,l,{t});}
-    if(r.lueur>.02)for(const [X,q2] of LAMPADAIRES){barre(r,[[X,0,q2],[X,4.3,q2]],P.ton(r,[60,48,72]),.09);eclaire(r,X,4.3,q2,1.7,'#ffd2a0',.8*r.lueur);}
-    // Les mêmes voiles que dans la rue (streetLight dans weather.js) : la nuit bleue, le soleil doré, le sol mouillé plus sombre.
-    const couvre=(mode,encre,a,haut=0)=>{if(a<.006)return;q.globalCompositeOperation=mode;q.globalAlpha=a;q.fillStyle=encre;q.fillRect(g,haut,d-g,H);};
-    couvre('multiply','#252a62',l.night*.5+l.over*.085);couvre('soft-light',l.day>.5&&l.gold<.5?'#fff2dc':'#ffb765',l.direct*(.16+.3*l.gold));
-    q.globalCompositeOperation='source-over';q.globalAlpha=1;
-    if(l.damp>.02){
-      // Chaque réverbère s'étire sur la chaussée mouillée en une longue traînée.
-      q.globalCompositeOperation='screen';for(const [X,q2] of LAMPADAIRES){const x=vu(X,q2,v.eye),y=pied(0,q2),e=k(q2)*METRE;q.globalAlpha=min(1,.75*l.damp*r.lueur);q.drawImage(P.perle('#ffd2a0'),x-.35*e,y-.3*e,.7*e,4.6*e);}
-      q.globalCompositeOperation='source-over';q.globalAlpha=1;
-    }
-    // La pluie tombe dehors, penchée par le vent ; par beau temps, quelques pétales passent.
-    if(!P.calme.matches){
-      if(l.wet>.02){q.strokeStyle='rgba(206,224,248,.5)';q.lineWidth=1.6;q.beginPath();const n=round(90*l.wet),pente=.07+.3*l.wind;for(let i=0;i<n;i++){const u=(i*.618034)%1,a=g+(d-g)*((u+v.t*.03*(1+i%3))%1),b=((v.t*(1.5+i%4*.2)+i*.377)%1)*1100-80,t=26+i%5*9;q.moveTo(a,b);q.lineTo(a-t*pente,b+t);}q.stroke();}
-      else for(let i=0;i<9;i++){const p=(v.t*(.05+.012*(i%4))*(1+l.wind)+i*.37)%1,a=d-(d-g)*((i*.618+p*(.4+l.wind))%1),b=p*900;q.globalAlpha=.75*Math.sin(p*PI);q.fillStyle=P.ton(r,i%2?[255,196,222]:[255,232,242]);q.beginPath();q.ellipse(a,b,5+i%3,2.6,v.t*1.4+i,0,7);q.fill();}
-      q.globalAlpha=1;
-    }
-    if(l.flash>.002){q.globalAlpha=.55*l.flash;q.fillStyle='#d6e6ff';q.fillRect(g,0,d-g,H);q.globalAlpha=1;}
-    const {c}=v;c.save();c.beginPath();for(const p of vus)chemin(c,p);c.clip();c.drawImage(q.canvas,0,0,w,h,g,y,w/s,h/s);c.restore();
-  }
-  // Le verre : un voile clair le jour, un peu de la salle qui s'y reflète le soir, les gouttes quand il pleut.
-  function vitre(v,o,graine,X=-.07){
-    const p=ouverture(v,o,X),{c,l}=v;if(max(...p.map(q=>q[0]))<v.gauche)return;
-    c.save();c.beginPath();chemin(c,p);c.clip();const [A,B,,D]=p,w=D[0]-A[0],h=A[1]-B[1],t=p[2],g=c.createLinearGradient(A[0],B[1],D[0],A[1]);
-    g.addColorStop(0,`rgba(255,250,240,${(.16*v.jour+.03).toFixed(3)})`);g.addColorStop(.42,'rgba(255,250,240,0)');g.addColorStop(.55,`rgba(255,214,170,${(.05+.10*v.h.ombre).toFixed(3)})`);g.addColorStop(1,'rgba(255,240,224,0)');c.fillStyle=g;c.fillRect(A[0],min(B[1],t[1]),w,h+80);
-    if(l.wet>.01&&window.HongdaeWeather?.windowRain&&w>8){c.transform(w/140,(t[1]-B[1])/140,0,(h+D[1]-t[1])/2/170,B[0],B[1]);HongdaeWeather.windowRain(c,140,170,v.t,l,graine,.4);}
-    c.restore();
-  }
+  // --- La devanture ----------------------------------------------------------------------------------------
+  // La rue vue par les vitres, le verre, l'épaisseur du mur et la porte automatique : devanture.js, commun à toutes les boutiques.
+  const D=KoreaDevanture(P,{id:'cafe',AXE,FACADE,PORTE,colle:{nom:'branche',h:.98,t:.26,marge:.075}}),{dehors,vitre,embrasure,porte,course,coulisse,coulissante}=D;
 
   // --- Les murs ------------------------------------------------------------------------------------------
   const BOIS=[126,66,48],SOMBRE=[74,44,42],MIEL=[196,140,92],LAITON=[222,164,100],CUIR=[132,50,66],VELOURS=[196,112,124];
-  // L'épaisseur du mur dans une ouverture : le montant du fond, l'appui et le dessous du linteau.
-  function embrasure(v,[u0,u1,b,h]){
-    const e=FACADE.mur,z0=zDe(u1),z1=zDe(u0);if(vu(0,z1,v.eye)<v.gauche)return;
-    // Le montant prend la lumière du dehors : clair au bord de la rue, sombre au bord de la salle.
-    const c=v.c.createLinearGradient(vu(-e,z1,v.eye),0,vu(0,z1,v.eye),0);c.addColorStop(0,teinte(v,[214,150,112],1.02));c.addColorStop(.16,teinte(v,[176,108,80]));c.addColorStop(1,teinte(v,BOIS,.9));face(v,-e,b,e,h-b,z1,c);plat(v,-e,e,b,z0,z1,b?teinte(v,BOIS,1.12):teinte(v,[222,206,184]));if(h>P.OEIL)plat(v,-e,e,h,z0,z1,teinte(v,BOIS,.6));
-  }
   const MUR_U=[5.3,.25],enPart=z=>(MUR_U[0]-(AXE-z))/(MUR_U[0]-MUR_U[1]);
   const mur=(v,z0,z1)=>pan(v,'facade','dedans',[0,0],0,z0,z1,C,{part:[enPart(z0),enPart(z1)],ombre:.03});
   // seuil : ceux qui sont encore dehors ou dans l'épaisseur du mur. On les voit par la porte, derrière les battants.
@@ -123,15 +70,7 @@
     socle(v,0,L,Z,.34,.5);
   }
   const MURS=[['fresque',0,5.5],['salon',5.5,2],['bar',7.5,4]];
-  // Le soleil entre par la porte et les vitrines : chaque carreau se pose sur le parquet, à sa vraie place.
-  function soleil(v){
-    const {l,c}=v,f=l.strength*(1-.8*l.over)*v.jour*(1+1.1*l.gold);if(f<.03)return;const a=l.angle||0,r=P.rasant(l),encre=P.encre(P.soleil(l));
-    const tache=(z0,z1,h0,h1)=>{for(const [m,q] of [[.05,.05],[.02,.09],[0,.10]])trace(v,[[h0*r-m,0,z0-m+h0*.3*a],[h1*r+m,0,z0-m+h1*.3*a],[h1*r+m,0,z1+m+h1*.3*a],[h0*r-m,0,z1+m+h0*.3*a]],encre,q*f);};
-    c.save();c.globalCompositeOperation='screen';tache(zDe(2.9),zDe(.52),1.26,2.94);tache(zDe(6.9),zDe(4.47),.84,2.94);
-    // Par la porte, le soleil passe par les deux battants de verre ; ouverte, il entre d'un seul tenant.
-    const q=course();if(q>.5)tache(-.6,.6,.02,2.56);else{tache(-.57-q,-.07-q,.17,2.5);tache(.07+q,.57+q,.17,2.5);if(q>.03)tache(-q,q,.02,2.56);}
-    c.restore();
-  }
+  const soleil=v=>D.soleil(v,[[zDe(2.9),zDe(.52),1.26,2.94],[zDe(6.9),zDe(4.47),.84,2.94]]);
 
   // --- Les meubles ---------------------------------------------------------------------------------------
   // Un meuble : [sa profondeur, ce qui le dessine]. Les personnes se glissent entre eux selon leur propre profondeur.
@@ -233,40 +172,10 @@
   MEUBLES.sort((a,b)=>b[0]-a[0]);
 
   // --- La porte -------------------------------------------------------------------------------------------
-  // Une porte automatique, comme à l'entrée des petits cafés de Séoul : un capteur voit qui approche, les deux battants glissent, puis se referment tout seuls.
-  // C'est la même porte dans la rue et dans la salle : ouverte quand Hana entre, elle se referme derrière elle. Rien ne tourne, elle ne touche donc jamais personne.
-  const porte={ouvert:0,tient:0},portillon={ouvert:0};
-  const course=()=>PORTE.course*ease(porte.ouvert);
-  // present : quelqu'un est devant le capteur, d'un côté ou de l'autre. x : où entendre la porte.
-  function coulisse(dt,present,x,calme){
-    porte.tient=present?.7:max(0,porte.tient-dt);const va=porte.tient>0;
-    if(va&&porte.ouvert<=0)window.HongdaeAudio?.door?.('cafe',x);
-    porte.ouvert=calme?+va:borne(porte.ouvert+(va?dt/.62:-dt/1.05));
-  }
+  const portillon={ouvert:0};
   function paillasson(v){
     if(monde(1.4)<v.gauche)return;
     plat(v,.14,.92,.006,-.52,.52,teinte(v,[96,42,56]));plat(v,.2,.8,.008,-.46,.46,teinte(v,[128,62,76]));
-  }
-  // Deux bandes claires en biais sur le verre de chaque battant : on voit que la porte est fermée, et elles glissent avec lui.
-  function eclatVerre(v,z0,z1){
-    const p=(a,h)=>[vu(PORTE.rail,z0+(z1-z0)*a,v.eye),pied(h,z0+(z1-z0)*a)],{c}=v,f=.10+.12*v.jour;if(p(1,1)[0]<v.gauche)return;
-    for(const [h,t,j] of [[1.32,.5,1],[1.02,.16,.8]]){c.fillStyle=`rgba(240,244,248,${(f*j).toFixed(3)})`;c.beginPath();chemin(c,[p(0,h),p(0,h+t),p(1,h+t+.52),p(1,h+.52)]);c.fill();}
-  }
-  function coulissante(v){
-    if(monde(1.4)<v.gauche)return;
-    const {haut:H,rail:R,battant:l,coffre:[b,t,p]}=PORTE,q=course(),w={...v,garde:false};
-    barre(v,[[R,.004,-b],[R,.004,b]],teinte(v,LAITON,.86),.016);
-    for(const [z0,z1,g] of [[q,q+l,59],[-l-q,-q,67]]){
-      pan(w,'porte','battant',[R,R],.02,z0,z1,H-.02,{ombre:.03});
-      // La tranche du battant, puis ce qui est collé sur son verre.
-      face(v,R-.045,.02,.045,H-.02,z0,teinte(v,BOIS,.82));
-      pan(w,'porte','branche',[R,R],.98,z0+.075,z1-.075,.26,{ombre:0,part:g>60?[0,1]:[1,0]});
-      const m=g>60?z1-.2:z0+.2;pan(w,'porte','plaque',[R,R],1.42,m-.085,m+.085,.17,{ombre:0});
-      vitre(v,[AXE-z1+.07,AXE-z0-.07,.17,2.5],g,R);eclatVerre(v,z0+.07,z1-.07);
-    }
-    // Le coffre du moteur et son œil : vert quand la porte s'ouvre.
-    plat(v,0,p,H,-b,b,teinte(v,BOIS,.5));pan(v,'porte','coffre',[p,p],H,-b,b,t,{ombre:.03});face(v,0,H,p,t,-b,teinte(v,BOIS,.8));
-    eclaire(v,p,H+.13,0,.07,porte.tient>0?'#8dffb0':'#ff7a5c',.9);
   }
 
   // --- Où l'on marche --------------------------------------------------------------------------------------
@@ -281,12 +190,7 @@
     if(X>=10.66&&X<=11.2)return z<=2.68;
     return X>=7.85&&X<10.66&&z>=2.12&&z<=2.68;
   }
-  function move(x,foot,nx,nfoot){
-    let X=x/METRE,z=fondDe(foot);const X1=nx/METRE,z1=borne(fondDe(nfoot),PRES,training?2.68:DEVANT);
-    const va=(a,b,c,d)=>{const n=max(1,Math.ceil(hypot(c-a,d-b)/.03));for(let i=1;i<=n;i++)if(!libre(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;};
-    if(va(X,z,X1,z))X=X1;if(va(X,z,X,z1))z=z1;
-    return {x:X*METRE,foot:piedDe(z)};
-  }
+  const move=P.marche(libre,PRES,()=>training?2.68:DEVANT);
 
   // --- Le client de passage --------------------------------------------------------------------------------
   // Il passe par la vraie porte, choisit une pâtisserie, commande, attend, puis repart par où il est venu. Tout est en mètres : son pas suit la distance parcourue.
@@ -298,7 +202,7 @@
   let clock=0,s;
   const neuf=()=>{s={index:0,X:-1.1,z:0,distance:0,dir:1,ecart:0,mode:'walk',opacity:0};};
   // entre : Hana arrive de la rue. La porte est encore ouverte, elle se referme derrière elle.
-  function reset(entre=false){clock=0;porte.ouvert=entre?1:0;porte.tient=entre?.3:0;portillon.ouvert=0;neuf();
+  function reset(entre=false){clock=0;D.remet(entre);portillon.ouvert=0;neuf();
     // Un client est déjà là, devant les gâteaux : personne n'entre dans le dos de Hana.
     if(entre)Object.assign(s,{index:1,X:ROUTE[2].X,z:ROUTE[2].z,opacity:1,timer:1.5,mode:'browse'});}
   reset();
@@ -380,14 +284,7 @@
     }
     cadres.set(img,out);return out;
   }
-  // La lumière reçue à cet endroit de la salle : les lampes proches et le jour qui entre par la façade.
-  function lumiere(X,z,v){
-    let total=0,place=0;const rvb=[0,0,0],ajoute=(ou,r,force,encre)=>{const d=(ou-X)/r,f=force/(1+d*d)**2;total+=f;place+=ou*f;encre.forEach((c,i)=>rvb[i]+=c*f);},l=v.l;
-    for(const [x,q,,f] of LAMPES)ajoute(x,1.05,f*(.62+.5*v.h.ombre)*(1-.5*v.jour)/(1+(q-z)**2*.12),[255,190,122]);
-    ajoute(-.4,3.2,1.5*l.direct*(1-.4*l.over),P.soleil(l));ajoute(-.2,4.2,.85*v.jour+.1,P.ciel(l));
-    const hex='#'+rvb.map(c=>round(c/total).toString(16).padStart(2,'0')).join('');
-    return {origin:vu(place/total,z,v.eye),alpha:.034+.079*total/(1+total),force:total/(1+total),sombre:1,jour:v.jour,color:hex,room:{a:{polish:.15,sill:140},w:large,h:1080,cam:v.eye}};
-  }
+  const lumiere=P.eclairage(LAMPES);
   function buee(c,x,y,h){
     c.save();c.strokeStyle='#fff0db';c.lineWidth=max(.6,h*.0035);
     for(let i=0;i<2;i++){const p=(clock*.5+i*.5)%1,a=x+h*.009*Math.sin(p*7+i),b=y-h*.067*p;c.globalAlpha=.22*Math.sin(p*PI);c.beginPath();c.moveTo(a,b);c.bezierCurveTo(a+h*.012,b-h*.012,a-h*.009,b-h*.022,a,b-h*.032);c.stroke();}
@@ -443,12 +340,7 @@
   const CIBLES={
     exit:{X:.62},npc:{X:STAFF[0],signe:[STAFF[0],1.83,STAFF[1]]},counter:{X:8.95,zone:[7.6,10.5,0,1.3,1.3],signe:[STAFF[0],1.83,STAFF[1]]},table:{X:2.36,zone:[1.34,2.78,0,1.05,2.2],signe:[TABLE[0],1.24,TABLE[1]]},
     'bar-passage':{X:passage.X,zone:[10.62,11.48,0,2.1,1.5],signe:[10.98,1.42,1.5]},lounge:{X:6.72,zone:[5.3,7.52,0,1.05,2.2],signe:[SALON[0],1.2,SALON[1]]},'window-seat':{X:1.3,zone:[.02,1.08,0,1.3,1.6],signe:[.72,1.5,1.7]},practice:{X:poste.X,zone:[9.6,10.6,.9,1.5,2.86],signe:[10.3,1.72,2.86]}};
-  const type=t=>t.type==='prop'?t.prop.type:t.type,cible=t=>CIBLES[type(t)].X*METRE;
-  function zone(t,eye){
-    if(t.type==='exit'){const a=eye*(1-k(zDe(FACADE.porte[1]))),b=eye*(1-k(zDe(FACADE.porte[0])));return [a,Math.max(b,a+90),pied(2.87,0),pied(0,-.3)];}
-    const q=CIBLES[type(t)].zone;return q?[vu(q[0],q[4],eye),vu(q[1],q[4],eye),pied(q[3],q[4]),pied(q[2],q[4])]:null;
-  }
-  const repere=(t,eye)=>{const q=CIBLES[type(t)].signe;return {x:vu(q[0],q[2],eye),y:pied(q[1],q[2])};};
+  const {type,cible,zone,repere}=P.reperes(CIBLES,[zDe(FACADE.porte[1]),zDe(FACADE.porte[0]),2.87]);
   function atteint(t,x,foot){const q=type(t),der=behind(x,foot)||inPassage(x,foot);return der?q==='npc'||q==='bar-passage'||q==='practice'&&behind(x,foot):q!=='practice';}
   const ecart=(t,x,foot)=>abs(x-cible(t))+(t.type==='exit'?0:abs(fondDe(foot)-(type(t)==='practice'?poste.z:.7))*METRE*.1);
   // Deux flèches peintes au sol montrent l'entrée du personnel.
