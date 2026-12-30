@@ -8,6 +8,8 @@
   const surfaces=[800,944].map(height=>Object.assign(document.createElement('canvas'),{width:920,height}));
   let surface=surfaces[0],p=surface.getContext('2d');
   const box=[0,0,920,800,460],boxMonture=[0,0,920,944,460],tau=Math.PI*2;
+  // Face or back view: the foot stepping towards us lands lower than the ground line. The last number is the room kept under it.
+  const SOUS=28,boxFace=[0,0,920,800+2*SOUS,460,SOUS];
   const {sin,cos,PI}=Math;
   let tinted,signature;
   function material(look,dyes,skins){
@@ -511,7 +513,7 @@
       p.drawImage(parts[side<0?1:2],-sx,-164);p.restore();
     }
     p.restore();
-    return {image:surface,hip:190+bob*.54,lean:0};
+    return {image:surface,hip:190+bob*.54,lean:0,face:boxFace};
   }
   // What the hands hold, and the light of the phone on her face. See gestes.js.
   function tient(g,near,x,y){
@@ -560,42 +562,38 @@
   function monturePose(m){
     const T=window.KoreaTrottinette,G=window.KoreaGestes,{hip,shift,lean,tete}=m,c=cos(lean),s=sin(lean),back=spine(0,tete);
     const inside=([x,y])=>[(x-shift)*c+(y-hip)*s,188-(x-shift)*s+(y-hip)*c],outside=(x,y)=>[shift+x*c-(y-188)*s,hip+x*s+(y-188)*c];
-    // The helmet goes from the handlebar to her head. The nearer hand carries it by its rim.
-    const [hx,hy,hr]=attach(back,0,30),head=outside(hx,hy),k=m.casque,hook=T.CROCHET;
-    const helmet=[mix(hook[0],head[0],k)+20*sin(PI*k)*(1-.4*k),mix(hook[1],head[1],k),mix(hook[2],lean+hr,k)];
-    const rim=[helmet[0]+15*cos(helmet[2])-9*sin(helmet[2]),helmet[1]+15*sin(helmet[2])+9*cos(helmet[2])];
-    function limb(side,[x,y,weight],rest,carry=0){
-      const [sx,sy]=side==='pres'?[-11,88]:[7,88],goal=inside([mix(x,rim[0],carry),mix(y,rim[1],carry)]);let aim=[...goal],angles;
+    // Her helmet sits on her head, and both hands hold the handlebar.
+    const [hx,hy,hr]=attach(back,0,30),helmet=[...outside(hx,hy),lean+hr];
+    function limb(side){
+      const [sx,sy]=side==='pres'?[-11,88]:[7,88],goal=inside(m.mains);let aim=[...goal],angles;
       for(let i=0;i<4;i++){
         angles=G.vers(aim[0],aim[1],59,side);const g=grip(...angles,sx,sy);
         aim=aim.map((n,j)=>n+Math.max(-9,Math.min(9,goal[j]-g[j])));
       }
-      angles=angles.map((n,i)=>mix(rest[i],n,weight));const [X,Y]=attach(back,sx,sy);
-      if(weight>.35)runningArm(...angles,X,Y);else arm(...angles,X,Y,weight);
+      runningArm(...angles,...attach(back,sx,sy));
     }
     const upper=()=>{p.save();p.translate(shift,hip);p.rotate(lean);p.translate(0,-188);};
     leg(m.loin,hip,-2,lean,shift);
-    upper();limb('loin',m.mains.loin,[.036,.1]);p.restore();
+    upper();limb('loin');p.restore();
     shade(shift,hip-30);
-    // She gets on and off from the pavement: her foot passes over the deck, then the deck hides it.
-    if(m.dessous)leg(m.pres,hip,2,lean,shift);
     T.profil(p,m);
-    if(!m.dessous)leg(m.pres,hip,2,lean,shift);
+    leg(m.pres,hip,2,lean,shift);
     upper();torso(back,m.meche,m.souleve);p.restore();
     T.casque(p,...helmet);
-    upper();limb('pres',m.mains.pres,[.074,.1],m.tient);p.restore();
+    upper();limb('pres');p.restore();
     return {image:surface,hip,lean,shift,flight:0,box:boxMonture};
   }
   function pose({look,dyes,skins,phase,moving,run,jump,rain,time,vertical,movement,action}){
     source=material(look,dyes,skins);
-    const monture=movement?.monture;surface=surfaces[monture?1:0];p=surface.getContext('2d');
+    const monture=movement?.monture,face=!monture&&!action&&movement?.turn>.5&&angles.naturalWidth;
+    surface=surfaces[monture||face?1:0];p=surface.getContext('2d');
     p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,surface.width,surface.height);
     p.setTransform(2,0,0,2,460,monture?144:0);
     if(monture)return monturePose(monture);
     // A gesture only plays on the ground, in profile. It fades as soon as she does something else.
     const g=movement?.geste&&!(movement.air>.01)?movement.geste:null;
     if(action)return cafePose(action,g);
-    if(movement?.turn>.5&&angles.naturalWidth)return depthPose(movement,phase,rain,look,dyes,skins);
+    if(face)return depthPose(movement,phase,rain,look,dyes,skins);
     const weight=movement?.weight??Number(moving);
     const pace=movement?.pace??Number(run);
     const air=movement?.air??Number(jump);
@@ -692,5 +690,5 @@
     const sole=([,y,r,,bend=0])=>383+appui(r,bend)[1]-y;
     return {image:surface,hip,lean,shift,flight:Math.max(0,Math.min(1,Math.min(sole(near),sole(far))/13))};
   }
-  window.HanaMoon={sheet,angles,pose,box,gaits,stride,ankle,souplesse,appui,pliure,fabricBand};
+  window.HanaMoon={sheet,angles,pose,box,boxFace,gaits,stride,ankle,souplesse,appui,pliure,fabricBand};
 })();

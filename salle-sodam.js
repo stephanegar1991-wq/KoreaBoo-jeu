@@ -96,5 +96,5 @@
   if(!salle)return;
   // Le parc vu par la fenêtre se charge avec le couloir.
   const siens=salle.resources;salle.resources=()=>[...siens(),...KoreaSodam.dehors()];
-  salle.chambre=[PORTES[104],.9];
+  salle.chambre=PORTES[104];
 })();

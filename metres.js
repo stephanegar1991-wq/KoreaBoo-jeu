@@ -8,6 +8,7 @@
 //   regle : une autre règle que celle du parc. Dans la grande rue, z=0 est le mur des façades : tout y est compté depuis lui (grande-rue.js).
 //   ailleurs : { planche: chemin }, les planches partagées avec une autre rue.
 //   penombre : combien il fait nuit, de 0 à 1, quand le lieu ne suit pas la lumière du parc.
+//   cage : dit ce que le sol cache d'un passant qui descend un escalier (vrai : il faut rendre le pinceau ensuite).
 //   sous : la couleur sous le sol, pour les écrans très hauts. place : où un passant pose les pieds (il contourne une trottinette, il descend un escalier).
 (() => {
   'use strict';
@@ -46,7 +47,7 @@
     let q=lueursGardees.get(couleur);if(q)return q;const n=lueursGardees.size,c=n%64?[...lueursGardees.values()].at(-1)[0]:Object.assign(document.createElement('canvas'),{width:528,height:528}),p=c.getContext('2d'),x=n%8*66,y=(n>>3)%8*66,g=p.createRadialGradient(x+32,y+32,0,x+32,y+32,32);
     for(const [at,a] of [[0,'ff'],[.12,'d8'],[.3,'58'],[1,'00']])g.addColorStop(at,couleur+a);p.fillStyle=g;p.fillRect(x,y,64,64);lueursGardees.set(couleur,q=[c,x,y]);return q;
   }
-  window.KoreaMetres=({large:LARGE,dossier:DOSSIER,planches,noms,encres={},lueurs={},sous={},lampe=LAMPE,place=(o,x,X,y)=>y,abri=0,neons=0,mur=0,regle,ailleurs={},penombre=l=>KoreaParc.penombre(l)})=>{
+  window.KoreaMetres=({large:LARGE,dossier:DOSSIER,planches,noms,encres={},lueurs={},sous={},lampe=LAMPE,place=(o,x,X,y)=>y,cage=()=>false,abri=0,neons=0,mur=0,regle,ailleurs={},penombre=l=>KoreaParc.penombre(l)})=>{
   const {horizon:HORIZON,ligne:LIGNE,recul:RECUL,oeil:OEIL,metre:METRE}={...REGLE,...regle};
   const k=z=>RECUL/(RECUL+z),pied=(h,z)=>HORIZON+k(z)*METRE*(OEIL-h);
   const MILIEU=LARGE/2,monde=X=>MILIEU+X*METRE;
@@ -395,7 +396,8 @@
     const x=vu(X,o.z,v.eye),e=k(o.z),H=METRE*o.taille*e;
     if(loin(v,x-90*e,x+90*e)||!KoreaStreetLife.present(o.id,o.quand(v.l)))return;
     const y=ground+pied(0,o.z)-LIGNE;
-    KoreaStreetLife.marcheur(v.c,o.id,o.qui,x,place(o,x,X,y),H,dir,{rain:v.l.umbrellaWet>.02?{id:o.n,amount:1}:null,alpha:max(.13*v.l.night,.4*abri),color:'#383c69'},{sol:monde(X)*e});
+    const cache=cage(v,ground,o,X);
+    KoreaStreetLife.marcheur(v.c,o.id,o.qui,x,place(o,x,X,y),H,dir,{rain:v.l.umbrellaWet>.02?{id:o.n,amount:1}:null,alpha:max(.13*v.l.night,.4*abri),color:'#383c69'},{sol:monde(X)*e});if(cache)v.c.restore();
   }
   const derriere=(v,ground,gens)=>{for(const o of gens)if(o.z>=hana)passant(v,ground,o);};
   const debout=(v,ground,id,qui,X,z,h,taille,dir,quand)=>{

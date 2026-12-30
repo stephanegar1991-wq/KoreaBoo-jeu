@@ -189,7 +189,7 @@
       sans:{2:'J’ai retrouvé ma belle casquette au fond de l’armoire. Elle n’est pas sortie depuis des années.',3:'Allez, file ! Tu me raconteras.',4:'On m’a raconté votre danse trois fois. J’en ai demandé une quatrième.'},
       question:['À mon âge, on collectionne les regrets ou les histoires. Et toi, tu gardes quoi ?','pensive'],reponses:[
         {id:'deux',texte:'Les deux. Ils vont ensemble.',reaction:['Bien répondu. Les meilleures histoires commencent souvent par un regret.','douce'],rappel:'J’ai retrouvé une histoire qui va avec tes regrets. Elle finit bien.'},
-        {id:'histoires',texte:'J’aimerais garder les histoires.',reaction:['Alors commence maintenant. Assieds-toi, je t’en prête une pour démarrer.','sourire'],rappel:'Je t’ai prêté une histoire. Tu me la rendras avec une des tiennes.'}]},
+        {id:'histoires',texte:'J’aimerais garder les histoires.',reaction:['Alors commence maintenant. Tiens, je t’en prête une pour démarrer.','sourire'],rappel:'Je t’ai prêté une histoire. Tu me la rendras avec une des tiennes.'}]},
     haeun:{nom:'Haeun',jours:[
       'Ma grand-tante disait qu’une maison écoute. Alors je lui parle doucement, la semaine des fêtes.',
       'J’ai changé le papier des panneaux. La lumière avait l’air fatiguée.',
@@ -197,8 +197,8 @@
       'J’ai allumé la lampe de l’entrée. Quand on rentre tard, il faut que la maison nous reconnaisse.',
       'Je fredonne votre musique depuis le festival. La maison aussi, je crois.'],
       sans:{3:'J’ouvrirai les panneaux ce soir. D’ici, on entend bien la musique.',4:'On vous entendait jusqu’ici. J’ai laissé les panneaux ouverts jusqu’à la fin.'},
-      question:['Tu restes toujours un moment sur le seuil avant d’entrer. Pourquoi ?','pensive'],reponses:[
-        {id:'invite',texte:'J’attends qu’on m’invite.',reaction:['Alors je le dis une fois pour toutes : entre, Hana.','douce'],rappel:'Tu es déjà invitée, tu te souviens ?'},
+      question:['Tu restes toujours un moment devant le portail avant de sonner. Pourquoi ?','pensive'],reponses:[
+        {id:'invite',texte:'J’ai peur de déranger.',reaction:['Alors je le dis une fois pour toutes : sonne quand tu veux, Hana.','douce'],rappel:'Tu ne déranges jamais, tu te souviens ?'},
         {id:'ecoute',texte:'J’écoute la maison.',reaction:['Elle dit du bien de toi. Elle ne le fait pas avec tout le monde.','sourire'],rappel:'La maison a craqué deux fois quand tu es arrivée. C’est bon signe.'}]}
   };
   const noms=Object.keys(gens);

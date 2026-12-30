@@ -95,11 +95,34 @@
   }
   // Chemin qui reste pour que le corps finisse au-dessus du pied d'appui.
   // Si l'autre pied est déjà passé devant, il se pose où il allait et le corps vient au-dessus : il ne recule jamais.
-  function distanceArret(etat){
-    const c=cycle(etat.phase/tau)%.5,devant=MARCHE.x-400*stride(0)*c,nom=noms.find(n=>etat[n].a===null);
-    etat.depose=null;
-    if(etat.mode==='marche'&&nom&&etat[nom].x>-20){etat.depose=nom;return Math.max(26,devant-6,etat[nom].x+8-repos[nom]);}
-    return Math.max(26,devant-6);
+  function enRoute(etat){return etat.mode==='marche'?noms.find(n=>etat[n].a===null&&etat[n].x>-20):undefined;}
+  function cheminArret(etat){
+    const c=cycle(etat.phase/tau)%.5,devant=MARCHE.x-400*stride(0)*c,nom=enRoute(etat);
+    return Math.max(26,devant-6,nom?etat[nom].x+8-repos[nom]:0);
+  }
+  function distanceArret(etat){etat.depose=enRoute(etat)||null;return cheminArret(etat);}
+
+  // Marcher jusqu'à un point précis, du même pas du début à la fin : dès le départ, ses pas sont un peu plus longs ou plus courts
+  // pour que le dernier pied se pose au bon endroit, puis elle s'arrête comme quand on lâche la touche.
+  // reste : le chemin qui reste, en pixels. Renvoie sa vitesse et la taille de ses pas ; v vaut 0 quand elle est arrivée.
+  function approche(etat,{v,reste,marche,k,dt}){
+    // Une fois arrêtée, elle est arrivée : elle ne refait jamais un petit pas pour finir.
+    const suite=etat.vise!==undefined&&Math.abs(etat.vise-reste)<12*k,ici=etat.mesure||1;
+    if(!v&&(reste<20*k||suite&&reste<80*k)){etat.vise=undefined;etat.mesure=1;return {v:0,mesure:1};}
+    etat.vise=reste;
+    const freine=()=>({v:pilote(etat,{x:v,y:0},{x:0,y:0},{marche,course:marche*2,k,dt}).x,mesure:ici});
+    if(etat.arret&&v)return freine();
+    const plein=200*stride(0)*k,appui=MARCHE.x*k,c=cycle(etat.phase/tau)%.5,but=reste+6*k;
+    // S'arrêter sur le pied déjà posé, ou faire encore n pas : le choix qui tombe le plus juste, avec les pas les plus naturels.
+    const court=(1-2*c)*plein+appui,n=Math.max(0,Math.floor((but-court)/plein));let mesure=1,rate=Infinity;
+    for(const pas of [n,n+1]){
+      const long=court+pas*plein,m=borne(but/long,.78,1.16),e=Math.abs(but-m*long)+Math.abs(m-1)*20*k;
+      if(e<rate){rate=e;mesure=m;}
+    }
+    // Le pied en l'air peut se poser dès maintenant et l'amener juste au but : c'est là qu'elle freine.
+    if(v>marche*.35&&reste<=cheminArret(etat)*k){const a=freine();if(etat.arret)etat.arret=borne(v*v/(2*Math.max(k,reste)),v/.68,v/.13);return a;}
+    etat.mesure=ici+(mesure-ici)*(1-Math.exp(-dt*18));
+    return {v:v>marche?Math.max(marche,v-(marche*1.2)*dt/.3):Math.min(marche,v+marche/.23*dt),mesure:etat.mesure};
   }
 
   // --- Pieds -----------------------------------------------------------------
@@ -316,6 +339,12 @@
     return {envie,ampleur:lance?borne(vitesse/(course*.96),.6,1):1};
   }
 
+  // Le repère du sol change (d'une ligne droite à un chemin guidé, et retour) : les pieds posés suivent, rien ne bouge à l'écran.
+  function decale(etat,d,k){
+    if(etat.x===undefined||!d)return;etat.x+=d;
+    for(const nom of noms){const f=etat[nom];if(f.a!==null)f.a+=d;if(f.vol){f.vol.de+=d;f.vol.vers+=d;}if(f.vu!==null)f.vu+=d/k;}
+    for(const e of etat.frein?.appuis||[])e.sol+=d;
+  }
   const pieds=(etat,part=1)=>({near:vu(etat.pres,part),far:vu(etat.loin,part)});
   const posee=etat=>etat.mode!=='marche'&&noms.every(n=>!etat[n].vol&&Math.abs(etat[n].x-repos[n])<9.5);
 
@@ -360,5 +389,5 @@
     m.t=t;m.sol=sol;m.phase=m.etat.phase;m.pieds=pieds(m.etat);return m;
   }
 
-  window.KoreaDemarche={creer,escale,suit,pilote,avance,corps,pieds,posee,distanceArret,ampleur,vitesseMarche,repos,SOL};
+  window.KoreaDemarche={creer,escale,suit,pilote,approche,avance,corps,pieds,posee,decale,distanceArret,ampleur,vitesseMarche,repos,SOL};
 })();

@@ -9,8 +9,8 @@ window.Venues=(()=>{
     gosiwon:['Sodam Residence','Minseo','Responsable du goshiwon','Le couloir dessert les chambres. La petite cuisine est commune.'],
     pets:['Paw Prints','Jiho','Soigneur','Tu as vu le chat près du jardin ? Je lui laisse toujours de l’eau dehors.'],
     restaurant:['Jeongdam Table','Eunji','Restauratrice','Installe-toi. Le bouillon mijote depuis ce matin.'],
-    villa:['Villa en briques','M. Baek','Habitant','Bienvenue dans notre maison. La lumière est très douce ici, en fin de journée.'],
-    house:['Hanok','Haeun','Habitante','Les panneaux de papier laissent entrer la lumière en douceur.'],
+    villa:['Villa en briques','M. Baek','Habitant','Une visite ? Attends, j’arrive à mon pas. La rue est belle, en fin de journée.'],
+    house:['Hanok','Haeun','Habitante','J’ai entendu la sonnette. Les panneaux de papier laissent passer tous les bruits de la rue.'],
     club:['Moon After Dark','Minho','Barman','La piste est à toi. Le DJ règle son prochain set.'],
     kverse:['K-VERSE','Yeri','Disquaire','Les nouveautés sont arrivées ce matin. Les fans échangent leurs cartes le week-end.'],
     respawn:['RESPAWN','Hyun','Gérant du PC Bang','Les habitués se retrouvent ici pour jouer en équipe après les cours.']

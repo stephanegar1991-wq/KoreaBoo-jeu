@@ -55,12 +55,14 @@ window.HongdaeBus=(()=>{
     const title=delayed&&!ready?'Bus 01 · '+stops[scene].label+' · En attente':(ready?'Monter · ':'Bus 01 · ')+stops[scene].label+(ready?'':' · '+seconds+' s');
     if(label.textContent!==title)label.textContent=title;
   };
+  // Peut-on monter ici, maintenant ?
+  state.pret=(scene,p)=>!!nearby(scene,p)&&!ride&&elapsed>=5.83&&elapsed<=13.1;
   state.board=(scene,p)=>{
-    if(!nearby(scene,p)||ride||elapsed<5.83||elapsed>13.1)return false;
+    if(!state.pret(scene,p))return false;
     const gap=Math.abs(stops[scene].x-p.x-p.w/2);
-    // At most a normal walking pace up to the door.
-    const align=Math.max(.35,gap/108),wait=manifest.guest&&!returning?Math.max(0,6.65-elapsed):0;
-    ride={t:0,start:p.x,to:stops[scene].to,pan:0,align,wait,first:elapsed,aboard:0,shade:1};
+    // Elle marche jusqu'à la porte à son pas, en gardant son élan. align : le moment où elle y est, connu quand elle arrive.
+    const sens=Math.sign(stops[scene].x-p.x-p.w/2),wait=manifest.guest&&!returning?Math.max(0,6.65-elapsed):0;
+    ride={t:0,start:p.x,to:stops[scene].to,pan:0,align:Infinity,v:gap>1&&p.vx*sens>0?Math.abs(p.vx):0,wait,first:elapsed,aboard:0,shade:1};
     if(ride.to==='residential'){
       const d=HongdaeStreets.scenes.residential;
       if(!d.image.src)d.image.src=d.src;
@@ -195,24 +197,30 @@ window.HongdaeBus=(()=>{
         elapsed=3.55+r.t;
         // The bus is stopped by 1.45 s. Finish opening before she
         // leaves her place. Walk from the threshold to clear pavement.
-        const u=ease((r.t-2.31)/.85),walk=ease((r.t-3.02)/1.75);
+        const u=ease((r.t-2.31)/.85),but=x-186;
         r.aboard=1-u;r.shade=ease((r.t-3.12)/.5);
-        p.x=x-186*walk;p.dir=-1;
+        p.dir=-1;
+        if(r.t<3.1)p.x=x;
+        else if(motion.approche){r.v=motion.approche(dt,Math.max(0,p.x-but),r.v||0);p.x-=r.v*dt;r.fini=!r.v;}
+        else{p.x=Math.max(but,p.x-150*dt);r.fini=p.x===but;}
         p.y=ground-p.h+30*(1-u)-6*Math.sin(Math.PI*u)**2;
-        motion.turn=ease((r.t-2.55)/.34)*(1-ease((r.t-3.04)/.32));
-        motion.back=false;
-        if(r.t>=4.8){
-          ride=null;p.y=ground-p.h;motion.weight=motion.turn=motion.pace=0;p.anim='idle';
-        }
+        // De face sur la marche, puis de profil d'un coup dès qu'elle est sur le trottoir.
+        motion.turn=r.t>2.6&&r.t<3.1?1:0;motion.back=false;
+        if(r.fini){ride=null;p.y=ground-p.h;motion.turn=motion.pace=0;p.anim='idle';}
       }else{
-        const a=r.t-r.wait,enter=a-r.align,u=ease(enter/.83);
-        const closed=r.wait+r.align+1.85;
+        // Quelqu'un descend : elle attend, puis elle marche jusqu'à la porte. Arrivée, elle se tourne vers le bus et monte.
+        const a=r.t-r.wait;
+        if(a>0&&r.align===Infinity){
+          const reste=x-p.x,v=r.v=motion.approche?motion.approche(dt,Math.abs(reste),r.v):Math.abs(reste)>.5?108:0;
+          p.x+=Math.sign(reste)*Math.min(Math.abs(reste),v*dt);if(!v)r.align=a+.12;
+        }else if(a<=0)r.v=0;
+        const enter=a-r.align,u=ease(enter/.83),closed=r.wait+r.align+1.85;
         if(hold)r.t=Math.min(r.t,closed);
-        r.aboard=u;r.shade=1-ease((enter+.34)/.44);
-        p.x=r.start+(x-r.start)*ease(a/r.align);
-        p.dir=r.start>x?-1:1;
+        r.aboard=u;r.shade=1-ease((enter+.12)/.3);
+        if(enter>0)p.x+=(x-p.x)*ease(enter/.35);
+        if(enter<=0)p.dir=r.start>x?-1:1;
         p.y=ground-p.h+30*u-6*Math.sin(Math.PI*u)**2;
-        motion.turn=ease((enter+.19)/.38);motion.back=true;
+        motion.turn=enter>0?1:0;motion.back=true;
         // Keep the dwell continuous even if a player boards in its
         // final frame. The lights and traffic can hold a closed bus.
         const shut=r.t-closed;

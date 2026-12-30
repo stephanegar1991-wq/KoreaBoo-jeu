@@ -826,11 +826,12 @@
   }
   // Body, bent arm and umbrella share one pivot through the entire gait,
   // including direction changes, depth scaling and reflections.
-  const dressed=canvas(560,560),pen=dressed.getContext('2d');
+  // Le corps mesure 400 et commence à 160. En dessous, il reste de quoi peindre un pied qui avance vers nous (sous).
+  const dressed=canvas(560,600),pen=dressed.getContext('2d');
   function maskedBody(pen,source,box,key,frame,mirror,arm,rain){
-    const [sx,sy,sw,sh,pivot]=box,k=400/sh;
+    const [sx,sy,sw,sh,pivot,sous=0]=box,k=(400+sous)/sh;
     pen.clearRect(0,0,dressed.width,dressed.height);pen.save();pen.translate(dressed.width/2,160);
-    pen.drawImage(source,sx,sy,sw,sh,-pivot*k,0,sw*k,400);
+    pen.drawImage(source,sx,sy,sw,sh,-pivot*k,0,sw*k,400+sous);
     if(rain.articulated){pen.restore();return;}
     pen.scale(mirror,1);
     // Some original poses retain a second fist at the satchel strap.

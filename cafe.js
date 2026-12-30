@@ -23,7 +23,7 @@
   const {min,max,abs,sign,floor,round,exp,sqrt,hypot,PI}=Math,borne=(v,a=0,b=1)=>min(b,max(a,v)),ease=v=>{v=borne(v);return v*v*(3-2*v);},mix=(a,b,t)=>a+(b-a)*t;
   const SALLE=['murs','facade','porte','sieges','bar','objets','deco','rue'],DESSINS=[...SALLE,'sol','plafond'].flatMap(n=>[n,n+'-soir']),planches={...window.CafePlanches?.boites};
   const P=KoreaPiece({large:L,fond:Z,plafond:C,dossier:'assets/rooms/cafe/',planches,noms:DESSINS});
-  const {METRE,HORIZON,k,pied,vu,monde,pose,pan,trace,plat,face,barre,ombre,socle,eclaire,teinte,boite,rond,reflet,miroite,battant,suspension,lueurAuSol,etendue,fondDe,piedDe,fuite,taille,large}=P;
+  const {METRE,HORIZON,k,pied,vu,monde,pose,pan,trace,plat,face,barre,ombre,socle,eclaire,teinte,boite,rond,reflet,miroite,battant,suspension,lueurAuSol,etendue,fondDe,piedDe,taille,large}=P;
 
   // --- Les images ---------------------------------------------------------------------------------------
   const dessin=nom=>Object.assign(new Image(),{chemin:'assets/rooms/'+nom+'.webp'});
@@ -166,13 +166,13 @@
     sur(v,'objets','plateau',8.98,1.095,z+.16,.44);sur(v,'objets','pailles',9.26,1.095,z+.36,.12);sur(v,'objets','caisse',9.5,1.095,z+.34,.36);sur(v,'objets','vase',10.31,1.095,z+.34,.28);
     sur(v,'objets','bougie',10.42,1.095,z+.1,.11);eclaire(v,10.42,1.17,z+.1,.42,'#ffb86c',.5*v.lampes);
   });
-  // Le portillon du personnel : il s'ouvre quand Hana passe derrière le comptoir.
+  // Le portillon du personnel : Hana vient de le passer, il se referme derrière elle.
   met(1.5,v=>{const [a,b,z]=PLAN.portillon,q=ease(portillon.ouvert)*1.5;battant(v,'bar','portillon',[b,z],b-a,.1,.88,[-Math.cos(q),Math.sin(q)],{tranche:[92,54,42]});barre(v,[[b+.03,.05,z],[b+.03,1.04,z]],teinte(v,LAITON),.03);});
   for(const [X,z,h] of LAMPES)met(z,v=>suspension(v,'deco',z<2?'globe':'dome',{X,h,z,l:z<2?.22:.44,rayon:z<2?.7:1.05,balance:.006}));
   MEUBLES.sort((a,b)=>b[0]-a[0]);
 
   // --- La porte -------------------------------------------------------------------------------------------
-  const portillon={ouvert:0};
+  const portillon={ouvert:0},franchit=()=>{portillon.ouvert=1;};
   function paillasson(v){
     if(monde(1.4)<v.gauche)return;
     plat(v,.14,.92,.006,-.52,.52,teinte(v,[96,42,56]));plat(v,.2,.8,.008,-.46,.46,teinte(v,[128,62,76]));
@@ -180,17 +180,17 @@
 
   // --- Où l'on marche --------------------------------------------------------------------------------------
   const DEVANT=1.12,PRES=-.95;
-  const behind=(x,foot)=>{const X=x/METRE,z=fondDe(foot);return z>1.98&&X>7.6&&X<10.55;},inPassage=(x,foot)=>{const X=x/METRE,z=fondDe(foot);return X>=10.55&&z>DEVANT+.02;};
+  // Derrière le comptoir : Hana y marche aussi sur une seule ligne, de l'évier au portillon.
+  const behind=(x,foot)=>fondDe(foot)>1.98&&x/METRE>7.6;
   // De l'air autour des meubles : rien ne se traverse, et rien n'arrête Hana d'un coup.
   function libre(X,z){
     if(z<PRES-.001||X>11.2)return false;
     if(X<.3)return false;
     if(z<=DEVANT)return true;
     if(!training)return false;
-    if(X>=10.66&&X<=11.2)return z<=2.68;
-    return X>=7.85&&X<10.66&&z>=2.12&&z<=2.68;
+    return X>=7.85&&X<=10.7&&z>=2.12&&z<=2.68;
   }
-  const move=P.marche(libre,PRES,()=>training?2.68:DEVANT);
+  const move=P.marche(libre);
 
   // --- Le client de passage --------------------------------------------------------------------------------
   // Il passe par la vraie porte, choisit une pâtisserie, commande, attend, puis repart par où il est venu. Tout est en mètres : son pas suit la distance parcourue.
@@ -208,21 +208,13 @@
   reset();
   const gene=(X,z,hX,hZ)=>hZ<DEVANT+.1&&abs(hZ-z)<1.2&&abs(X-hX)<.72;
   function placeLibre(voulu,X,hX){const cote=X<hX?-1:1,tient=p=>p>6.4&&p<10.9;for(const c of [cote,-cote])if(tient(hX+c*1.06))return hX+c*1.06;return voulu;}
-  // Hana le contourne d'elle-même, d'un léger pas de côté, sans que rien ne bloque jamais son chemin. Rend une vitesse sur l'image, vers le bas si elle est positive.
-  function contourne(x,foot,vx){
-    const z=fondDe(foot),dx=s.X-x/METRE,dz=z-(s.z+s.ecart);
-    if(!vx||s.opacity<.5||dx*vx<=0||abs(dx)>1.25||abs(dz)>.42)return 0;
-    // Devant lui s'il y a la place, derrière lui sinon.
-    const vers=dz<0&&z>PRES+.12?-1:dz>=0&&z<DEVANT-.06?1:z>0?-1:1;
-    return -vers*.95*METRE*fuite(foot);
-  }
   function tick(dt,x,foot,calme){
     if(dt<=0)return;
     const hX=x/METRE,hZ=fondDe(foot),son=window.HongdaeAudio;
     // Le capteur voit Hana ou le client, à un bon mètre de la porte. barre : Hana est dans l'ouverture, il lui laisse la place.
     const barre=hX<1.2&&abs(hZ)<.55;
     coulisse(dt,hX<1.3&&abs(hZ)<1||!calme&&s.X>-1.09&&s.X<1.36,.2*METRE,calme);
-    portillon.ouvert=borne(portillon.ouvert+(hX>10.3&&hZ>.75&&hZ<2.5&&training?dt/.32:-dt/.5));
+    portillon.ouvert=borne(portillon.ouvert-dt/.7);
     if(calme)return;
     // L'étudiante tape par à-coups, comme ses mains le montrent.
     if(clock%16<10&&floor(clock/1.35)!==floor((clock+dt)/1.35))son?.joue?.('portable',{x:ETUDIANTE.X*METRE});
@@ -330,22 +322,22 @@
   }
 
   // --- Ce que l'on peut faire ------------------------------------------------------------------------------------
-  // Où Hana s'assoit, X et z. approche : le point devant le siège, puis celui où elle quitte l'allée. assise : la hauteur de ses hanches, calculée depuis celle du siège. pieds : posés sur la barre du tabouret.
+  // Où Hana s'assoit, X et z. debout : où elle se retrouve en se levant, sur sa ligne de marche. assise : la hauteur de ses hanches, calculée depuis celle du siège. pieds : posés sur la barre du tabouret.
   const hanches=h=>400-(h+.09)*400/P.TAILLE,seats={
-    table:{X:TABLE[0]+.55,z:TABLE[1],dir:-1,assise:hanches(.47),approche:[[TABLE[0]+.6,1.98],[TABLE[0]+.7,1.05]]},
-    lounge:{X:SALON[0]+.7,z:SALON[1],dir:-1,assise:hanches(.41),approche:[[SALON[0]+.4,SALON[1]-.02],[SALON[0]+.34,1.05]]},
-    'window-seat':{X:.86,z:1.56,dir:-1,monte:.17,assise:hanches(.73),pieds:.28*400/P.TAILLE,approche:[[1.2,1.56],[1.3,1.05]]}};
-  const passage={X:10.94,devant:.95,derriere:2.4,dedans:10.2},poste={X:9.94,z:2.4};
+    table:{X:TABLE[0]+.55,z:TABLE[1],dir:-1,assise:hanches(.47),debout:TABLE[0]+.7},
+    lounge:{X:SALON[0]+.7,z:SALON[1],dir:-1,assise:hanches(.41),debout:SALON[0]+.34},
+    'window-seat':{X:.86,z:1.56,dir:-1,monte:.17,assise:hanches(.73),pieds:.28*400/P.TAILLE,debout:1.3}};
+  const passage={X:10.94,derriere:2.4,dedans:10.2},poste={X:9.94,z:2.4};
   // Où marche Hana pour chaque chose (X), et la place de la chose : [gauche, droite, bas, haut, profondeur].
   const CIBLES={
     exit:{X:.62},npc:{X:STAFF[0],signe:[STAFF[0],1.83,STAFF[1]]},counter:{X:8.95,zone:[7.6,10.5,0,1.3,1.3],signe:[STAFF[0],1.83,STAFF[1]]},table:{X:2.36,zone:[1.34,2.78,0,1.05,2.2],signe:[TABLE[0],1.24,TABLE[1]]},
     'bar-passage':{X:passage.X,zone:[10.62,11.48,0,2.1,1.5],signe:[10.98,1.42,1.5]},lounge:{X:6.72,zone:[5.3,7.52,0,1.05,2.2],signe:[SALON[0],1.2,SALON[1]]},'window-seat':{X:1.3,zone:[.02,1.08,0,1.3,1.6],signe:[.72,1.5,1.7]},practice:{X:poste.X,zone:[9.6,10.6,.9,1.5,2.86],signe:[10.3,1.72,2.86]}};
   const {type,cible,zone,repere}=P.reperes(CIBLES,[zDe(FACADE.porte[1]),zDe(FACADE.porte[0]),2.87]);
-  function atteint(t,x,foot){const q=type(t),der=behind(x,foot)||inPassage(x,foot);return der?q==='npc'||q==='bar-passage'||q==='practice'&&behind(x,foot):q!=='practice';}
+  function atteint(t,x,foot){const q=type(t);return behind(x,foot)?q==='npc'||q==='bar-passage'||q==='practice':q!=='practice';}
   const ecart=(t,x,foot)=>abs(x-cible(t))+(t.type==='exit'?0:abs(fondDe(foot)-(type(t)==='practice'?poste.z:.7))*METRE*.1);
   // Deux flèches peintes au sol montrent l'entrée du personnel.
   function guide(v,x,foot){
-    const X=x/METRE;if(abs(X-passage.X)>2.4)return;const der=behind(x,foot)||inPassage(x,foot),{c}=v;
+    const X=x/METRE;if(abs(X-passage.X)>2.4)return;const der=behind(x,foot),{c}=v;
     c.save();c.globalAlpha=training?.8:.45;for(let i=0;i<2;i++){const z=.98+i*.17,d=der?-.06:.06;barre(v,[[passage.X-.13,.004,z-d],[passage.X,.004,z+d],[passage.X+.13,.004,z-d]],'#ecd2ff',.022);}c.restore();
   }
   function coffeeEffect(v,t){
@@ -357,7 +349,7 @@
     if(t>=3)buee(c,0,-13,110);c.restore();
   }
 
-  window.KoreaCafe=window.KoreaPieces.cafe={id:'cafe',PLAN,LAMPES,FACADE,ROUTE,MEUBLES,P,large,resources,pret,bornes:view=>P.bornes(view,zDe(FACADE.porte[1])),fondDe,piedDe,fuite,taille,TAILLE:P.TAILLE*METRE,
+  window.KoreaCafe=window.KoreaPieces.cafe={id:'cafe',PLAN,LAMPES,FACADE,ROUTE,MEUBLES,P,large,resources,pret,bornes:view=>P.bornes(view,zDe(FACADE.porte[1])),fondDe,piedDe,taille,TAILLE:P.TAILLE*METRE,
     haut:()=>piedDe(training?2.68:DEVANT),COUPLE,ETUDIANTE,bas:piedDe(PRES),sortie:CIBLES.exit.X*METRE,entree:[1.5,0],staff:{x:STAFF[0]*METRE,X:STAFF[0],z:STAFF[1],foot:piedDe(STAFF[1])},
-    seats,passage,poste,porte,portillon,course,coulisse,authorize,hasAccess,behind,inPassage,libre,move,contourne,tick,reset,actors,staffAttention,lumiere,peint,guide,coffeeEffect,cible,zone,repere,atteint,ecart};
+    seats,passage,poste,porte,portillon,franchit,course,coulisse,authorize,hasAccess,behind,libre,move,tick,reset,actors,staffAttention,lumiere,peint,guide,coffeeEffect,cible,zone,repere,atteint,ecart};
 })();

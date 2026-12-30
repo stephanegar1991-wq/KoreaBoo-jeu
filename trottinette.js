@@ -31,9 +31,9 @@
   const ANCRE=157.5,PONT=338.5,TROTTOIR=369,GUIDON=[(210-ANCRE)*CORPS,399-310*CORPS],PRES=22,LOIN=-36,DEBOUT=-11,CROCHET=[47,172,2.35];
   // Les places de chaque borne : 1, une trottinette attend. 0, la place est libre.
   const garnie=()=>[1,1,0];
-  const creer=()=>({rangees:Object.fromEntries(Object.keys(bornes).map(lieu=>[lieu,garnie()])),but:null,mode:'pied',t:0,v:0,acc:0,roue:0,ecart:0,devie:0,vue:0,parapluie:1,arret:null,sortie:null,pied:{etape:'sol',appui:null,t:0,pos:[DEBOUT,TROTTOIR,0]}});
+  const creer=()=>({rangees:Object.fromEntries(Object.keys(bornes).map(lieu=>[lieu,garnie()])),mode:'pied',t:0,v:0,acc:0,roue:0,ecart:0,devie:0,vue:0,parapluie:1,paye:0,arret:false,pied:{etape:'sol',appui:null,t:0,pos:[DEBOUT,TROTTOIR,0]}});
   // attache : Hana et sa trottinette ne font qu'un seul dessin.
-  const attache=e=>e.mode==='monte'||e.mode==='roule'||e.mode==='descend';
+  const attache=e=>e.mode==='roule';
   // Une image de conduite. x : le milieu de Hana. sens : son côté. entree : -1, 0 ou 1. Rend la nouvelle vitesse, et le côté où se tourner.
   function conduit(e,{dt,entree,x,sens,pivote,debut=-Infinity,fin=Infinity}){
     if(e.arret)entree=0;
@@ -80,25 +80,14 @@
   }
 
   // --- La posture ------------------------------------------------------------------------------------------------------------
-  const MONTE=1.05,DESCEND=.78;
   // Le bassin descend juste assez pour que la jambe la plus basse touche le sol sans se tendre.
   const portee=(p,shift)=>p[1]-sqrt(max(0,191.5**2-(p[0]-shift)**2)),haut=(a,b,k=7)=>{const h=borne(.5+(a-b)/(2*k));return mix(b,a,h)+k*h*(1-h);};
+  // pres et loin : ses deux pieds. mains : le guidon, qu'elle tient des deux mains.
   function corps(e,time=0){
-    const v=abs(e.v)/VITESSE,souffle=sin(time*1.9),prise=[...GUIDON];
-    if(e.mode==='roule'){
-      const loin=e.pied.pos,pres=[PRES,PONT,0],pousse=borne((loin[1]-PONT)/(TROTTOIR-PONT)),shift=mix(1.5,-5,pousse)+5*borne(e.acc,-1,1);
-      const lean=mix(.085+.05*v,.05,pousse)+.075*borne(e.acc,-.9,1),hip=haut(155+.45*souffle*(1-v)+.7*v*sin(e.roue*.9),portee(loin,shift));
-      return {pres,loin,shift,lean,hip,tete:-.78*lean+.012*souffle*(1-v),dessous:false,mains:{pres:[...prise,1],loin:[...prise,1]},casque:1,tient:0,
-        meche:1+9*v+2.4*v*sin(time*9.1)+.8*sin(time*1.3),souleve:3.5*v+1.2*v*sin(time*7.3),roue:e.roue,vitesse:v};
-    }
-    // Monter, puis la même suite à l'envers pour descendre : le casque, le guidon, le pied.
-    const u=e.mode==='descend'?1-borne(e.t/DESCEND):borne(e.t/MONTE),pas=borne((u-.54)/.3),q=doux(pas),sol=e.pied.pos[0];
-    const pres=[mix(12,PRES,q)-9*sin(PI*pas),mix(TROTTOIR,PONT,q)-27*sin(PI*pas),.34*sin(PI*pas)*(1-pas)],loin=[mix(DEBOUT,sol,doux(u)),TROTTOIR,0];
-    const shift=mix(0,-5,doux((u-.4)/.5)),lean=mix(.006*souffle,.05,doux((u-.3)/.6))+.05*sin(PI*borne(u/.3))*(u<.3);
-    const pose=doux(u/.16),leve=doux((u-.16)/.3),guide=doux((u-.6)/.2);
-    return {pres,loin,shift,lean,hip:mix(174.6,haut(155,portee(loin,shift)),doux((u-.35)/.5))+.5*souffle,tete:mix(.1*sin(PI*borne(u/.34)),-.039,doux((u-.3)/.5)),dessous:pas<.5,
-      // La main la plus proche porte le casque, l'autre tient déjà le guidon.
-      mains:{pres:[...prise,max(pose*(1-guide),guide)],loin:[...prise,doux(u/.28)]},casque:leve,tient:1-guide,meche:.6*sin(time*1.3),souleve:0,roue:e.roue,vitesse:0};
+    const v=abs(e.v)/VITESSE,souffle=sin(time*1.9),loin=e.pied.pos,pres=[PRES,PONT,0],pousse=borne((loin[1]-PONT)/(TROTTOIR-PONT)),shift=mix(1.5,-5,pousse)+5*borne(e.acc,-1,1);
+    const lean=mix(.085+.05*v,.05,pousse)+.075*borne(e.acc,-.9,1),hip=haut(155+.45*souffle*(1-v)+.7*v*sin(e.roue*.9),portee(loin,shift));
+    return {pres,loin,shift,lean,hip,tete:-.78*lean+.012*souffle*(1-v),mains:[...GUIDON],
+      meche:1+9*v+2.4*v*sin(time*9.1)+.8*sin(time*1.3),souleve:3.5*v+1.2*v*sin(time*7.3),roue:e.roue,vitesse:v};
   }
 
   // --- Les dessins -----------------------------------------------------------------------------------------------------------
@@ -155,17 +144,10 @@
   }
   // Ce qui touche le sol : le milieu et la demi-largeur, pour l'ombre.
   const assise=(nom,y)=>({profil:[19*CORPS/.8384*.5,60],face:[2,24],borne:[0,29],potelet:[0,10]}[nom]).map(n=>n*taille(y));
-  function objet(c,nom,x,y,sens=1,large=1){
+  // De trois quarts à la borne, de profil au bord du trottoir.
+  function objet(c,nom,x,y,sens=1){
     const t=toile(nom);if(!t)return;
-    window.KoreaStreetLife.figure(c,'hana',0,x,y,t.height*PX*taille(y),sens*large,0,0,{portrait:t,poseBox:[0,0,t.width,t.height,t.pied],assise:assise(nom,y)});
-  }
-  // De trois quarts à la borne, de profil au bord du trottoir. tour : 0, elle est rangée. 1, elle est prête à rouler.
-  function tournante(c,x,y,sens,tour){
-    const u=borne(tour);if(u<=0)return objet(c,'face',x,y,-sens);if(u>=1)return objet(c,'profil',x,y,sens);
-    const f=doux((u-.45)/.1);c.save();
-    if(f<1){c.globalAlpha=1-f*f;objet(c,'face',x,y,-sens,1+.35*u);}
-    if(f>0){c.globalAlpha=1-(1-f)**2;objet(c,'profil',x,y,sens,mix(.42,1,doux(u)));}
-    c.restore();
+    window.KoreaStreetLife.figure(c,'hana',0,x,y,t.height*PX*taille(y),sens,0,0,{portrait:t,poseBox:[0,0,t.width,t.height,t.pied],assise:assise(nom,y)});
   }
 
   // --- La borne --------------------------------------------------------------------------------------------------------------
@@ -179,7 +161,7 @@
     c.globalAlpha=.86;c.fillStyle=ton(236,240,234);for(const x of bords)pan(x-1.6,x+1.6,loin,pres);pan(min(...bords)-1.6,max(...bords)+1.6,loin,loin+1.1);
     c.restore();
   }
-  // L'écran n'a que des images : une trottinette qui roule, les ondes du paiement, puis la coche.
+  // L'écran n'a que des images : une trottinette qui roule, puis la coche quand la journée est payée.
   function ecran(c,b,t,l,etat){
     const e=taille(KIOSQUE)*PX,nuit=borne(l.night+.4*l.over);
     c.save();c.translate(b.kiosque,KIOSQUE);c.scale(e,e);c.translate(-63,-465);
@@ -190,9 +172,6 @@
     c.lineCap=c.lineJoin='round';c.strokeStyle='#8ff3e4';c.fillStyle='#8ff3e4';
     if(etat==='ok'){
       c.fillStyle='#2fbf8f';c.beginPath();c.arc(63,202,25,0,tau);c.fill();c.strokeStyle='#f3fffb';c.lineWidth=6.5;c.beginPath();c.moveTo(51,203);c.lineTo(60,212);c.lineTo(76,192);c.stroke();
-    }else if(etat==='lit'){
-      for(let i=0;i<3;i++){c.globalAlpha=.25+.75*doux(1-abs(((t*2.2-i*.33)%1+1)%1-.5)*2);c.lineWidth=5;c.beginPath();c.arc(63,222,13+i*12,-PI*.78,-PI*.22);c.stroke();}
-      c.globalAlpha=1;c.beginPath();c.arc(63,222,4.5,0,tau);c.fill();
     }else{
       const x=calme.matches?63:28+((t*.27)%1)*130-30,cahot=calme.matches?0:sin(t*17)*.5;
       c.lineWidth=2;c.globalAlpha=.35;c.beginPath();c.moveTo(28,216);c.lineTo(98,216);c.stroke();
@@ -224,13 +203,13 @@
     const e=taille(y),a=(.35+.65*l.night)*(calme.matches?.8:.62+.38*sin(l.time*1.7+i*2));c.save();c.globalAlpha=a;c.fillStyle='#8dffc0';c.beginPath();c.arc(x-2*e,y-124*e,1.7*e,0,tau);c.fill();c.restore();
     if(l.night>.1)window.HongdaeWeather.halo(c,x-2*e,y-124*e,11,11,'#7dffb4',.45*a*l.night);
   }
-  // Celle que Hana a laissée, ou celle qui sort de la borne. Toujours au bord du trottoir, donc devant elle.
+  // Celle que Hana a laissée. Toujours au bord du trottoir, donc devant elle.
   // devant : seulement si elle est plus près de nous que Hana, ou seulement si elle est derrière.
   function peintGaree(c,lieu,cam,view,devant){
     const g=courant.garee;if(!g||g.scene!==lieu||!visible(g.x,120,cam,view)||devant!==undefined&&garee(lieu)>courant.pied!==devant)return;
-    tournante(c,g.x,g.y??VOIES[lieu],g.sens,g.tour??1);
+    objet(c,'profil',g.x,VOIES[lieu],g.sens);
   }
-  const garee=lieu=>courant.garee?.scene===lieu?courant.garee.y??VOIES[lieu]:null;
+  const garee=lieu=>courant.garee?.scene===lieu?VOIES[lieu]:null;
   // Le phare et le feu arrière, quand la nuit tombe.
   function phares(c,x,y,sens,l,v){
     const n=borne(l.night+.5*l.over);if(n<.05)return;
@@ -247,12 +226,12 @@
       const devant=(x-courant.x)*(sign(courant.v)||1),v=abs(courant.v),pres=devant>0?1-doux((devant-90-.28*v)/(130+.5*v)):1-doux((-devant-80)/170);
       f=mix(f,min(f,voie-26),pres*courant.voie);
     }
-    const g=courant.garee;if(g&&g.scene===lieu&&(g.tour??1)>=1)f=mix(f,min(f,voie-24),1-doux((abs(x-g.x)-85)/110));
+    const g=courant.garee;if(g&&g.scene===lieu)f=mix(f,min(f,voie-24),1-doux((abs(x-g.x)-85)/110));
     // Devant la borne, on s'arrête un pas plus loin que les roues.
     const b=bornes[lieu];if(b)f=mix(f,max(f,RANG+20),1-doux((abs(x-b.x)-125)/90));
     return f;
   }
-  window.KoreaTrottinette={VOIES,RANG,KIOSQUE,PLACE,bornes,garnie,pres,limites,permis,VITESSE,FREIN,LACHE,MONTE,DESCEND,SOL,METRE,PX,CORPS,ANCRE,GUIDON,PONT,TROTTOIR,CROCHET,planche,taille,
+  window.KoreaTrottinette={VOIES,RANG,KIOSQUE,PLACE,bornes,garnie,pres,limites,permis,VITESSE,FREIN,LACHE,SOL,METRE,PX,CORPS,ANCRE,GUIDON,PONT,TROTTOIR,CROCHET,planche,taille,
     creer,attache,conduit,file,corps,image,pret,assise,profil,casque,peintSol,peintBorne,peintGaree,garee,phares,ecarte,
     // game.js dit à chaque image où en est Hana : les rues, les passants et la borne suivent.
     get courant(){return courant;},set courant(n){courant=n;},set ecran(n){ecranDe=n;}};

@@ -419,6 +419,13 @@
     // La porte laisse entrer la rue un instant.
     ouverte=ctx.currentTime+(type==='auto'?2.1:1.15);
   }
+  // La porte d'une maison que l'on voit de la rue : elle s'ouvre, et elle ne se referme qu'à la fin de la conversation (palier.js).
+  function porte(ouvre,x){joue(ouvre?'porte-bois-ouvre':'porte-bois-ferme',{x,vol:.9});}
+  // L'interphone : deux notes de carillon, comme à la porte d'un immeuble de Séoul.
+  function sonnette(x=oreille){
+    if(!actif())return;const pan=cote(x-oreille);
+    for(const [hz,d,force] of [[784,0,.055],[622.3,.36,.05]]){partial(hz,hz,force,1.1,d,pan);partial(hz*2.01,hz*2,force*.34,.7,d,pan);partial(hz*3.02,hz*3,force*.12,.35,d,pan);}
+  }
   // Un geste de Hana : le bruit tombe avec la main, ou avec le pied qui bat la mesure.
   function geste(nom,vol=1){if(nom==='pied')pas(.3*vol);else joue(nom,{vol});}
   function landing(){pas(1.5);joue('tissu',{vol:1.2});}
@@ -626,5 +633,5 @@
     if(active)gain.setValueAtTime(0,now);
     else gain.setTargetAtTime(levels.music,now,.08);
   }
-  window.HongdaeAudio={rehearsal,position,prepareChanson,chanson,get enabled(){return enabled},joue,touche,lettre,marcheur,animal,metier,geste,bus,prepareMusic,door,crossing,landing,cafe,note,titleAudio,toggleAudio,updateAudio,levels,volume};
+  window.HongdaeAudio={rehearsal,position,prepareChanson,chanson,get enabled(){return enabled},joue,touche,lettre,marcheur,animal,metier,geste,bus,prepareMusic,door,porte,sonnette,crossing,landing,cafe,note,titleAudio,toggleAudio,updateAudio,levels,volume};
 })();

@@ -19,8 +19,7 @@
     // Du point de l'image où sont les pieds à la profondeur, et l'inverse.
     const fondDe=foot=>RECUL*(METRE*OEIL/max(1,foot-HORIZON)-1),piedDe=z=>pied(0,z);
     // Un mètre vers le fond fait monter les pieds sur l'image : de moins en moins, plus on s'éloigne.
-    const fuite=foot=>OEIL*k(fondDe(foot))**2/RECUL;
-    const taille=foot=>TAILLE*METRE*k(fondDe(foot));
+      const taille=foot=>TAILLE*METRE*k(fondDe(foot));
     const large=L*METRE;
     // La caméra s'arrête quand toute la porte est à l'écran, et à la même distance du mur du bout. pres : le bord proche de la porte.
     function bornes(view,pres=-.61){
@@ -182,22 +181,11 @@
       const hex='#'+rvb.map(c=>round(c/total).toString(16).padStart(2,'0')).join('');
       return {origin:vu(place/total,z,v.eye),alpha:.034+.079*total/(1+total),force:total/(1+total),sombre:1,jour:v.jour,color:hex,room:{a:{polish:.15,sill:140},w:large,h:1080,cam:v.eye}};
     };
-    // Hana avance pas à pas, jamais à travers un meuble. libre(X, z) : peut-on marcher ici ? pres et loin() : les deux bords de l'allée.
-    const marche=(libre,pres,loin)=>(x,foot,nx,nfoot)=>{
-      let X=x/METRE,z=fondDe(foot);const X1=nx/METRE,z1=borne(fondDe(nfoot),pres,loin());
-      const va=(a,b,c,d)=>{const n=max(1,Math.ceil(hypot(c-a,d-b)/.03));for(let i=1;i<=n;i++)if(!libre(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;};
-      // L'allée se resserre devant elle (l'étalage d'une vitrine) : elle s'écarte à temps, sans perdre son élan ni buter.
-      const d=abs(X1-X),sens=X1>X?1:-1;
-      if(d>1e-5)for(let a=d;a<.7;a+=.1){
-        if(libre(X+sens*a,z))continue;
-        let q=.03;while(q<=.63&&!libre(X+sens*a,z-q))q+=.03;if(q>.63)break;
-        const ecart=min(q,max(d,.006)*max(.4,q/max(a-.06,.06)));
-        if(va(X,z,X1,z-ecart))return {x:X1*METRE,foot:piedDe(z-ecart)};
-        if(va(X,z,X,z-ecart))return {x:X*METRE,foot:piedDe(z-ecart)};break;
-      }
-      if(va(X,z,X1,z))X=X1;
-      if(va(X,z,X,z1))z=z1;
-      return {x:X*METRE,foot:piedDe(z)};
+    // Hana avance sur sa ligne, jamais à travers un meuble ni un mur. libre(X, z) : peut-on marcher ici ?
+    const marche=libre=>(x,foot,nx)=>{
+      const z=fondDe(foot),fin=nx/METRE,sens=nx<x?-1:1;let X=x/METRE;
+      while((fin-X)*sens>1e-6){const a=X+sens*min(.03,abs(fin-X));if(!libre(a,z))break;X=a;}
+      return {x:X*METRE,foot};
     };
     // Les choses à cliquer. CIBLES : où marche Hana pour chaque chose (X), sa place [gauche, droite, bas, haut, profondeur] et son signe [X, hauteur, profondeur]. porte : [z du bord proche, z du bord lointain, haut, X] ; X, quand la porte est en retrait.
     const reperes=(CIBLES,porte)=>{
@@ -210,7 +198,7 @@
         },
         repere(t,eye){const q=CIBLES[type(t)].signe;return {x:vu(q[0],q[2],eye),y:pied(q[1],q[2])};}};
     };
-    return {...T,planches,eclairage,marche,reperes,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,fuite,taille,bornes,regard,teinte,etendue,etale,boite,rond,reflet,miroite,battant,suspension,encastre,tablette,glace,lueurAuSol,hypot};
+    return {...T,planches,eclairage,marche,reperes,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,taille,bornes,regard,teinte,etendue,etale,boite,rond,reflet,miroite,battant,suspension,encastre,tablette,glace,lueurAuSol,hypot};
   };
   // --- Une personne au sol d'une pièce : son reflet dans le parquet, puis son ombre ---
   function halo(c,x,y,rx,ry,col,power){

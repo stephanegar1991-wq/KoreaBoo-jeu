@@ -25,7 +25,7 @@
     const {boites={},mesures={}}=dessins||{},SALLE=Object.keys(boites).filter(n=>n!=='vitrine'),OU={};for(const a of SALLE)for(const n of Object.keys(boites[a]))OU[n]=a;
     const {MUR1}=PLAN,VUE=quartier==='calme'?[window.PlanchesCalme,'assets/rooms/calme/']:[window.CafePlanches,'assets/rooms/cafe/'],RUE=['rue','rue-soir'],DESSINS=[...[...SALLE,'sol','plafond'].flatMap(n=>[n,n+'-soir']),...RUE];
     const P=KoreaPiece({large:L,fond:Z,plafond:C,dossier:`assets/rooms/${dossier}/`,planches:{...boites,rue:VUE[0]?.boites.rue},noms:DESSINS,ailleurs:Object.fromEntries(RUE.map(n=>[n,VUE[1]+n]))});
-    const {METRE,OEIL,k,pied,vu,monde,pose,pan,trace,plat,face,ombre:tache,socle,barre,eclaire,teinte,boite,rond,reflet,suspension,encastre,lueurAuSol,etendue,fondDe,piedDe,fuite,taille,large}=P;
+    const {METRE,OEIL,k,pied,vu,monde,pose,pan,trace,plat,face,ombre:tache,socle,barre,eclaire,teinte,boite,rond,reflet,suspension,encastre,lueurAuSol,etendue,fondDe,piedDe,taille,large}=P;
     const dim=n=>mesures[n]||[1,1],haute=(n,l)=>l*dim(n)[1]/dim(n)[0],large2=(n,t)=>t*dim(n)[0]/dim(n)[1];
     const resources=()=>DESSINS.map(P.image),pret=()=>DESSINS.every(n=>P.images[n]?.naturalWidth);
     // Un dessin de face, son milieu à X.
@@ -177,7 +177,7 @@
 
     // --- Où l'on marche ------------------------------------------------------------------------------------------------
     // Une grande allée devant les meubles. Près de la porte, l'étalage de la vitrine la resserre.
-    const DEVANT=1.1,PRES=-.95,loinA=allee||(X=>vitrine&&X<1.56?.56:DEVANT),libreA=(X,z)=>z>=PRES-.001&&X>=.3&&X<=L-.4&&z<=loinA(X)+.001,LOIN=allee?max(...Array.from({length:57},(_,i)=>allee(i/5))):DEVANT,move=P.marche(libreA,PRES,()=>LOIN);
+    const DEVANT=1.1,PRES=-.95,loinA=allee||(X=>vitrine&&X<1.56?.56:DEVANT),libreA=(X,z)=>z>=PRES-.001&&X>=.3&&X<=L-.4&&z<=loinA(X)+.001,LOIN=allee?max(...Array.from({length:57},(_,i)=>allee(i/5))):DEVANT,move=P.marche(libreA);
     // Un client passe la porte : le capteur le voit, comme il voit Hana.
     function tick(dt,x,foot,calme){
       if(dt<=0)return;const X=x/METRE,z=fondDe(foot);
@@ -206,13 +206,13 @@
     const CIBLES={exit:{X:.62},...(staff&&{npc:{X:staff[0]-.6,signe:[staff[0],1.83,staff[1]]}}),...cibles};
     const {cible,zone,repere}=P.reperes(CIBLES,PORTE.fixe?[...PORTE.fixe,PORTE.haut,PORTE.rail]:[zDe(FACADE.porte[1]),zDe(FACADE.porte[0]),2.7]);
     const ecart=(t,x,foot)=>abs(x-cible(t))+(t.type==='exit'?0:abs(fondDe(foot)-.7)*METRE*.1);
-    const salle=window[nom]=window.KoreaPieces[id]={id,sombre,PLAN,LAMPES,FACADE,MEUBLES,CIBLES,P,large,resources,pret,bornes:view=>P.bornes(view,bord??zDe(FACADE.porte[1])),fondDe,piedDe,fuite,taille,TAILLE:P.TAILLE*METRE,
+    const salle=window[nom]=window.KoreaPieces[id]={id,sombre,PLAN,LAMPES,FACADE,MEUBLES,CIBLES,P,large,resources,pret,bornes:view=>P.bornes(view,bord??zDe(FACADE.porte[1])),fondDe,piedDe,taille,TAILLE:P.TAILLE*METRE,
       haut:()=>piedDe(LOIN),voie:x=>piedDe(loinA(x/METRE)),bas:piedDe(PRES),sortie:CIBLES.exit.X*METRE,porteX:-1.06*METRE,entree,fixe:!!PORTE.fixe,staff:staff&&{x:staff[0]*METRE,X:staff[0],z:staff[1],foot:piedDe(staff[1])},
-      porte:D.porte,course:D.course,coulisse:D.coulisse,libre:libreA,move,contourne:()=>0,tick,reset,staffAttention:()=>null,lumiere,peint,cible,zone,repere,atteint:()=>true,ecart,outils:K,...extra.salle};
+      porte:D.porte,course:D.course,coulisse:D.coulisse,libre:libreA,move,tick,reset,staffAttention:()=>null,lumiere,peint,cible,zone,repere,atteint:()=>true,ecart,outils:K,...extra.salle};
 
     // --- La même boutique, vue de la rue ---------------------------------------------------------------------------------------
     // Le commerçant est là tant qu'il n'est pas parti au festival. Les clients s'en vont à la fermeture. gens : [dessin, X, z].
-    const la=()=>!vendeur||!window.KoreaFete?.parti?.(vendeur),ouvert=v=>o.nuit?true:v.l.night<.3;
+    const la=()=>!vendeur||!window.KoreaFete?.parti?.(vendeur)&&!window.KoreaPalier?.dehors(vendeur),ouvert=v=>o.nuit?true:v.l.night<.3;
     function coque(v,r){
       const {G}=r;r.enveloppe(v,{sol:E.sol,plafond:E.plafond,pas,dalle,joint:E.joint,droite:DROITE,long:5.7,bout:(a,b,z1)=>{
         if(!boutNu)G.pose(v,r.A,'bout',a,0,z1,BOUT,{t:C});for(let x=boutNu?a:a+BOUT-.01,n=0;x<b;x+=1.89,n++){const w=min(1.9,b-x),f=w/BOUT;G.pose(v,r.A,'bout',x,0,z1,w,{t:C,part:n%2?[SUITE,SUITE+f]:[1-f,1],miroir:!(n%2)});}

@@ -276,8 +276,8 @@ window.KoreaRueCalme=(() => {
       pot('seau-tulipes',2.35,-.5,1),pot('caisse-rose',3.05,-.46,1),pot('seau-blanc',.9,-.44,.9),pot('seau-blanc',5.6,-.44,1),pot('panier',7.86,-.44,.95)],
     pets:[lierre('lierre2',.5,6.3,1.02),lierre('meche',.1,4.5,1),lierre('lierre1',.55,2.9,.72),lierre('touffe',2,7.8,1),lierre('guirlande',4.4,7.65,.8),['rue','lanterne',6.42,1.75,-.2,1],pot('hortensia',.22,-.44,1),['rue','gamelles',3.35,0,-.55,1],pot('bac-herbes',6.62,-.44,.95)],
     'local-restaurant':[lierre('lierre1',.75,4.1,.85),lierre('touffe',6.3,4.4,.95),lierre('meche',6.5,2.9,.75),...[1.45,3.33,5.2].map(u=>['rue','cone',u,4.02,-.36,1]),pot('hortensia',3.98,-.44,.6),['rue','jarres',5.1,0,-.45,.9],pot('azalee',6.2,-.42,1.05),pot('bac-hortensia',.72,-.42,.8)],
-    villa:[lierre('rosier',.75,3.98,.62),lierre('touffe',1.7,4.12,.95,0,-.78),['complements','jardiniere-fleurs',4.09,2.12,-.14,.98],pot('azalee',3.35,-.4,.92),pot('tulipes',4.05,-.4,.8),['rue','interphone',2.72,1.95,-.05,1],pot('hortensia',.06,-.4,.72)],
-    house:[['rue','lampe-hanok',3.72,1.52,-.12,1],['rue','lampe-hanok',6.28,1.52,-.12,1],['rue','velo',1.75,0,-.5,1],pot('azalee',7.4,-.44,1),lierre('touffe',1.4,1.62,1),lierre('touffe',7.7,1.7,.9)]
+    villa:[lierre('rosier',.75,3.98,.62),lierre('touffe',1.7,4.12,.95,0,-.78),['complements','jardiniere-fleurs',4.09,2.12,-.14,.98],pot('azalee',4,-.4,.92),pot('tulipes',4.66,-.4,.8),['rue','interphone',2.72,1.05,-.05,1],pot('hortensia',.06,-.4,.72)],
+    house:[['rue','lampe-hanok',3.72,1.52,-.12,1],['rue','lampe-hanok',6.28,1.52,-.12,1],['rue','velo',.85,0,-.5,1],['rue','interphone',6.84,1.05,-.05,1],pot('azalee',7.86,-.44,1),lierre('touffe',1.4,1.62,1),lierre('touffe',7.7,1.7,.9)]
   };
   // À l'étage du Core Fit, derrière la vitre : deux tapis de course. Même façon d'écrire.
   const VITRINES={gym:[['vitrines-c','tapis',3,3.7,2,1.04],['vitrines-c','tapis',5.2,3.7,2,1.04]]};
@@ -317,15 +317,59 @@ window.KoreaRueCalme=(() => {
 
   // --- Ce qui n'appartient qu'à une maison ----------------------------------------------------------------------------------
   const PERRON={X:.72,l:1.58,h:1.02,fond:1.1,haut:3.8};
+  // Les deux portes où l'on sonne (palier.js). VANTAIL : le battant dans le dessin de la porte de la villa, gauche, droite et haut, en part du dessin.
+  // PORTAIL : les deux battants du hanok, leur place dans le mur et leur dessin dans la planche « murs-c » ; anneaux : ceux que l'on tire.
+  const VANTAIL=[.215,.806,.158];
+  const PORTAIL={u:[3.945,6.054],h:2.455,z:.16,bois:[1092,1520,202,236],anneaux:[[105,2190,15,27],[126,2190,16,27]]};
+  // Un battant qui tourne vers l'intérieur, colonne par colonne. X, z : ses gonds. sens : 1 s'il part vers la droite. ouvert : de 0 à 1. colle : ce qui est fixé dessus, [boîte, distance aux gonds, h, largeur, hauteur].
+  function battant(v,atlas,[x,y,w,q],X,z,l,h,t,sens,ouvert,colle=[]){
+    const {c}=v,img=v.planche(atlas),a=ouvert*1.45,ou=s=>{const p=z+s*sin(a);return [vu(X+sens*s*Math.cos(a),p,v.eye),p];},n=max(3,min(26,ceil(abs(ou(l)[0]-ou(0)[0])/5)));
+    const bande=(boite,s0,s1,b,T,i,m)=>{const [g,p]=ou(s0+(s1-s0)*i/m),[d,r]=ou(s0+(s1-s0)*(i+1)/m),Z=(p+r)/2,[bx,by,bw,bh]=boite,u=sens>0?i/m:1-(i+1)/m,haut=pied(b+T,Z);if(abs(d-g)>.05)c.drawImage(img,bx+bw*u,by,bw/m,bh,min(g,d)-.3,haut,abs(d-g)+.6,pied(b,Z)-haut);};
+    for(let i=n-1;i>=0;i--)bande([x,y,w,q],0,l,h,t,i,n);
+    for(const [boite,s,b,L,T] of colle)for(let i=0;i<3;i++)bande(boite,s,s+L,b,T,i,3);
+    // Le battant se détourne du jour : il s'assombrit en s'ouvrant.
+    const [g,p]=ou(0),[d,r]=ou(l);c.save();c.globalAlpha*=.34*ouvert;c.fillStyle='#1c1428';c.beginPath();c.moveTo(g,pied(h+t,p));c.lineTo(d,pied(h+t,r));c.lineTo(d,pied(h,r));c.lineTo(g,pied(h,p));c.closePath();c.fill();c.restore();
+  }
+  // Le portail du hanok, grand ouvert : la cour de sable et ses pas de pierre, la maison derrière, et les deux battants. Le mur se peint ensuite autour du passage.
+  function trouee(v,b){
+    const [a,d]=PORTAIL.u.map(u=>b.X+u),g=max(vu(a,0,v.eye),vu(a-.03,-.16,v.eye)),D=min(vu(d,0,v.eye),vu(d+.03,-.16,v.eye)),haut=max(pied(PORTAIL.h,0),pied(PORTAIL.h,-.12));
+    return D>g?[g,haut,D-g,pied(0,0)-haut]:null;
+  }
+  function cour(v,b,ouvert){
+    const r=trouee(v,b);if(!r)return;const {c}=v,{u,h,z,bois:[x,y,w,q],anneaux}=PORTAIL,[a,d]=u.map(n=>b.X+n),l=(d-a)/2;
+    c.save();c.beginPath();c.rect(...r);c.clip();
+    plat(v,a-3,d-a+6,0,0,MAISON.z,ton(v,[206,190,160],.94));plat(v,a-3,d-a+6,0,0,.5,'#1c1428',.16);plat(v,a-3,d-a+6,0,MAISON.z-.35,MAISON.z,'#1c1428',.2);
+    for(const [i,p] of [.42,1.02,1.62,2.14].entries()){const X=(a+d)/2+(i%2?.09:-.07),px=vu(X,p,v.eye),e=k(p)*M,py=pied(0,p);c.fillStyle=ton(v,PIERRE,.72);c.beginPath();c.ellipse(px,py+1.4,.3*e,.052*e,0,0,7);c.fill();c.fillStyle=ton(v,PIERRE,.98);c.beginPath();c.ellipse(px,py,.3*e,.05*e,0,0,7);c.fill();}
+    if(v.lueur>.04)eclaire(v,(a+d)/2,.9,1.6,1.5,'#ffd294',.36*v.lueur);
+    battant(v,'murs-c',[x,y,w/2,q],a,z,l,0,h,1,ouvert,[[anneaux[0],.864,1.045,.155,.282]]);battant(v,'murs-c',[x+w/2,y,w/2,q],d,z,l,0,h,-1,ouvert,[[anneaux[1],.872,1.045,.164,.282]]);
+    window.KoreaPalier.habitant(v,b,moteur);
+    c.restore();
+  }
+  // Le mur du hanok sans son portail : tout le mur, sauf le passage.
+  function autour(v,b,peint){
+    const r=trouee(v,b),{c}=v;if(!r){peint();return;}
+    c.save();c.beginPath();c.rect(v.gauche-60,-400,v.droite-v.gauche+120,1800);c.rect(...r);c.clip('evenodd');peint();c.restore();
+  }
   const SEUIL={
     // La villa : un porche creusé dans le mur, sa porte au fond et sa lampe.
     villa(v,b){
-      const {X:u,l,h,fond,haut}=PERRON,X=b.X+u-.02,Y=X+l+.04,{c}=v,brique=[142,72,58];
+      const {X:u,l,h,fond,haut}=PERRON,X=b.X+u-.02,Y=X+l+.04,{c}=v,brique=[142,72,58],ouvert=window.KoreaPalier?.ouverture('villa')||0;
       relief.quad(v,[[X,h,0],[Y,h,0],[Y,h,fond],[X,h,fond]],ton(v,PIERRE,.92),0);
       relief.quad(v,[[X,haut,0],[Y,haut,0],[Y,haut,fond],[X,haut,fond]],ton(v,[206,190,170],.66),0);
       for(const [Z,s] of [[X,1],[Y,-1]])if(relief.voit(v,[Z,.5],2,s,0,0))pan(v,'cotes','c-villa',[Z,Z],h,0,fond,haut-h,{face:s,part:s>0?[.02,.13]:[.98,.87],rang:[.1,.41],ombre:.3});
-      face(v,X,h,Y-X,haut-h,fond,ton(v,brique,.8));
-      if(planches.complements?.['porte-villa'])pose(v,'complements','porte-villa',X+.02,h,fond-.02,Y-X-.04,{t:haut-h-.02});
+      if(!ouvert)face(v,X,h,Y-X,haut-h,fond,ton(v,brique,.8));
+      if(planches.complements?.['porte-villa']){
+        const x0=X+.02,z=fond-.02,L=Y-X-.04,T=haut-h-.02,[g,d,s]=VANTAIL;
+        if(!ouvert)pose(v,'complements','porte-villa',x0,h,z,L,{t:T});
+        else{
+          // Monsieur Baek a ouvert : le battant tourne vers l'intérieur, son cadre et ses vitres de côté restent en place, et l'on voit son vrai salon.
+          const [bx,by,bw,bh]=planches.complements['porte-villa'];
+          battant(v,'complements',[bx+bw*g,by+bh*s,bw*(d-g),bh*(1-s)],x0+L*d,z,L*(d-g),h,T*(1-s),-1,ouvert);
+          pose(v,'complements','porte-villa',x0,h,z,L*g,{t:T,part:[0,g]});pose(v,'complements','porte-villa',x0+L*d,h,z,L*(1-d),{t:T,part:[d,1]});
+          pose(v,'complements','porte-villa',x0+L*g,h+T*(1-s),z,L*(d-g),{t:T*s,part:[g,d],rang:[0,s]});
+          eclaire(v,X+l/2,h+.9,.5,1.1,'#ffcf8e',.34*ouvert*(.35+v.lueur));
+        }
+      }
       const x=vu(X+l/2,.6,v.eye),y=pied(haut-.05,.6);c.fillStyle=v.lueur>.3?'#fff2cc':ton(v,[238,230,214]);c.beginPath();c.ellipse(x,y,.16*k(.6)*M,.07*M,0,0,7);c.fill();
       eclaire(v,X+l/2,haut-.35,.7,1.2,'#ffcf8e',.12+.62*v.lueur);
     }
@@ -354,9 +398,10 @@ window.KoreaRueCalme=(() => {
     v.dedans?.(b);rideaux(v,b);
     pose1(v,b,'v-'+b.id,VITRINES[b.id]);v.vitrine?.(b);SEUIL[b.id]?.(v,b);
     enArt(v,c=>StreetGlass.calme.vitres(c,b.id,reflet(),v.gauche/ART,(v.droite-v.gauche)/ART,v.l));
-    for(const [atlas,id,u,l] of b.murs)mur(v,atlas,id,b.X+u,0,0,l,9);
+    const murs=()=>{for(const [atlas,id,u,l] of b.murs)mur(v,atlas,id,b.X+u,0,0,l,9);},portail=b.id==='house'&&!v.anonyme&&window.KoreaPalier?.ouverture('house')||0;
+    if(portail){cour(v,b,portail);autour(v,b,murs);}else murs();
     if(!v.anonyme){nom(v,b);plaquettes(v,b);}climatiseurs(v,b);
-    if(b.id==='house')tuiles(v,b);else if(b.id==='villa'){DEVANT.villa(v,b);DEVANT.villaDais(v,b);}else DEVANT[b.id]?.(v,b);
+    if(b.id==='house')tuiles(v,b);else if(b.id==='villa'){DEVANT.villa(v,b);if(!v.anonyme)window.KoreaPalier?.habitant(v,b,moteur);DEVANT.villaDais(v,b);}else DEVANT[b.id]?.(v,b);
     for(const q of BALCONS[b.id]||[])balcon(v,b,q,()=>{pose1(v,b,'b-'+q[0]+q[2],q[2]>8?[]:SUR_BALCON[q[0]]);v.balcon?.(b,q);});
     for(const q of BALCONS[b.id]||[])if(q[2]<8)pose1(v,b,'d-'+q[0],DEBORDE[q[0]]);
     store(v,b);rives(v,b);pose1(v,b,'h-'+b.id,HABITS[b.id]);

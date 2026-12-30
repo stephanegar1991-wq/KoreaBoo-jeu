@@ -25,14 +25,14 @@
 
   // --- Les dessins ------------------------------------------------------------------------------------------------------------------
   const DOSSIER='assets/industrielle/',FACADES=['facades-1','facades-2','facades-3','facades-4','facades-5','facades-6'];
-  const DOUBLES=[...FACADES,'murs','tente','ruelle','etage','ville-1','ville-2','ville-loin','cotes','toits','tours'],SIMPLES=['salles','salles-ville','meubles-ville','meubles','mobilier','trottoir','lapin','gens','roule','choses','grill','tables','convives','noctambules','arbres'];
+  const DOUBLES=[...FACADES,'murs','ruelle','etage','ville-1','ville-2','ville-loin','cotes','toits','tours'],SIMPLES=['bamcham','salles','salles-ville','meubles-ville','meubles','mobilier','trottoir','lapin','gens','roule','choses','grill','tables','convives','noctambules','arbres'];
   const NOMS=[...DOUBLES,...DOUBLES.map(n=>n+'-soir'),...SIMPLES,'sol','sol-soir'];
   const moteur=KoreaMetres({large:round(LONG*1080*.186/1.65),dossier:DOSSIER,planches,noms:NOMS,
-    encres:{salles:'#ffffff','salles-ville':'#ffffff','meubles-ville':'#ffffff',grill:'#ffffff',tables:'#ffffff',choses:'#b4aec6',mobilier:'#565f8c',trottoir:'#565f8c',arbres:'#5a6494',roule:'#9a9cc4',meubles:'#a8928c',lapin:'#7a7496'},sous:{sol:[118,106,116]},abri:.24,neons:.55,mur:ZF,
+    encres:{bamcham:'#ffffff',salles:'#ffffff','salles-ville':'#ffffff','meubles-ville':'#ffffff',grill:'#ffffff',tables:'#ffffff',choses:'#b4aec6',mobilier:'#565f8c',trottoir:'#565f8c',arbres:'#5a6494',roule:'#9a9cc4',meubles:'#a8928c',lapin:'#7a7496'},sous:{sol:[118,106,116]},abri:.24,neons:.55,mur:ZF,
     lampe:{haut:4.2,mat:.5,tete:0,tetes:[-.42,.42],ampoule:3.46,verre:[.5,.168,.5,.045]},
     place:(o,x,X,y)=>KoreaTrottinette.ecarte('industrielle',x,y)});
   const {HORIZON,LIGNE,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,vu,images,image,feuillage,pret,ton,regard,loin,pose,pan,perle,trace,plat,face,barre,ombre,socle,ombrage,
-    eclaire,nappe,lampadaire,seoul,brume,sol,mouille,passant,derriere,lumieres,soleil,premierPlan,repose}=moteur;
+    eclaire,nappe,lampadaire,seoul,brume,sol,mouille,passant,derriere,lumieres,soleil,premierPlan,repose,casier,dansSaCase,refait,etat,plan}=moteur;
   // Tout ce qui est accroché aux murs est en relief : relief.js, mesuré dans Tests/relief-rue-industrielle.cjs.
   const relief=KoreaRelief(moteur,window.IndustriellePlanches?.reliefs||{},window.IndustriellePlanches?.boites||{}),{cadre,mur:enRelief}=relief;
   // Le moteur compte depuis le milieu du lieu, le plan depuis le bout gauche.
@@ -394,24 +394,158 @@
       range(v,'poubelle',o.x+.25,ZF+1.6,.64,{atlas:'trottoir'});range(v,'banc',o.x+1.25,ZF+.75,1.5);
     }
   }
-  // La tente orange : le fond, la cuisinière derrière son comptoir, les clients de dos, puis la toile devant.
-  function tente(v,ground){
-    const o=lieu.tente;if(!visible(v,o.x,o.l,ZF,7))return;
-    const b=mesures.tente,x=o.x+.75,l=b?b[0]*1.02:5.7,z=ZF-.15,H=b?b[1]*1.02:3;
+  // --- BAMCHAM (밤참) ----------------------------------------------------------------------------------------------------------------------------------
+  // La tente de l'image validée de Nadia (01_References_Validees/11_BAMCHAM.png) : mêmes objets, mêmes places. Devant et à droite, elle est ouverte : rien ne la ferme.
+  // x : depuis le bord gauche du lieu. d : la distance derrière les poteaux de devant, qui sont à z. h : la hauteur. Tout est en mètres.
+  // Le toit descend vers le fond : c'est pour cela que l'on voit le dessous de la toile, comme sur l'image.
+  const BAMCHAM={z:3.6,de:.35,a:6.85,p:2.9,avant:2.6,arriere:2.1,faite:3.28,milieu:1.45,
+    comptoir:{x:1.8,l:3.4,h:.82,tablette:.35,devant:.55,inox:.85,fond:1.35},caisse:{x:5.22,h:.85,d:.7,p:.5},table:{x:.55,l:1,h:.72,d:.55,p:.6},frigo:{x:1.62,d:2.08,h:1.62,p:.65,tourne:.54},
+    etageres:{x:2.02,l:2.3,d:2.52,p:.32,h:[1.2,1.62]},
+    // Un tabouret sous chaque prix, puis les deux de la petite table.
+    tabourets:[[2.34,-.12],[3.12,-.12],[3.89,-.12],[4.66,-.12],[.86,.16],[1.26,1.42]],
+    // [dessin, x du milieu, d, h du pied]
+    objets:[['bc-cuilleres',2,1.08,.82],['bc-tteokbokki',2.5,1.12,.82],['bc-odeng',3.18,1.12,.82],['bc-marmite',3.82,1.33,.82],['bc-sundae',3.84,1.1,.82],['bc-bouilloire',4.28,1.34,.82],['bc-pots',4.74,1.33,.82],['bc-pajeon',4.52,1.08,.82],['bc-piques',4.95,1,.82],
+      ['bc-bol',2.24,.9,.82],['bc-sauces',3.04,.9,.82],['bc-bolet',4.1,.9,.82],['bc-pot',5.33,.95,.85],['bc-coffret',5.56,1,.85],['bc-terminal',5.79,.92,.85],
+      ['bc-baguettes',.88,.82,.72],['bc-mouchoirs',1.07,.86,.72],['bc-tasse',1.27,.82,.72],['bc-panier',1.24,2.5,1.62],['bc-faitout',1.6,2.52,1.62]],
+    nourriture:['bc-tteokbokki','bc-odeng','bc-sundae','bc-pajeon','bc-sauces'],
+    // Ce qui pend au mur du fond : [dessin, x du milieu, h du bas]
+    mur:[['bc-torchon',4.54,1.37],['bc-louches',4.82,1.39],['bc-photo',5.23,1.36],['bc-calendrier',5.72,1.12],['bc-herbes',6.14,1.38]],
+    // Les grosses ampoules : [x, d, h de la douille]. Les petites pendent à un fil qui suit les barres du toit : [x, d].
+    petites:[[[1.42,.75],[1.1,1.45],[.82,2.1],[.62,2.65]],[[5.4,.75],[5.78,1.45],[6.12,2.1],[6.42,2.65]],[[4.4,2.78],[5.36,2.78]]],
+    ampoules:[[2.3,.06,2.56],[2.6,.5,2.46],[4.88,.06,2.56],[1.7,1.1,2.4]],
+    // Quatre barres soutiennent la toile, du milieu vers les coins : [x devant, x derrière, d derrière]
+    barres:[[1.4,.41,1.45],[2.05,.41,2.9],[4.95,6.79,2.9],[5.75,6.79,1.45]],
+    cuisiniere:[5.14,1.8],clients:[['cliente',0],['client',3]]};
+  const BZ=d=>BAMCHAM.z+d,bcToit=d=>BAMCHAM.avant+(BAMCHAM.arriere-BAMCHAM.avant)*d/BAMCHAM.p,TUBE=[118,116,124];
+  // Une surface large, en pente ou couchée : le toit, le dessous de la toile, le dessus du comptoir. Sur un tel plan, la hauteur à l'image suit exactement la distance :
+  // il est donc peint une seule fois, vu bien en face, puis penché autour de l'œil. La perspective est exacte, et le jeu reste fluide.
+  // [h0, z0] : le bord proche. [h1, z1] : le bord lointain. rang : le morceau du dessin, du haut (le bord lointain) vers le bas.
+  const inclines=new Map();
+  function incline(v,id,cle,X,l,[h0,z0],[h1,z1],{rang=[0,1],part=[0,1]}={}){
+    const box=planches.bamcham?.[id];if(!box)return;
+    const k0=k(z0),k1=k(z1),y0=pied(h0,z0),y1=pied(h1,z1),A=vu(X,z0,v.eye),B=vu(X,z1,v.eye),haut=min(y0,y1),T=abs(y1-y0),W=max(k0,k1)*l*METRE;if(T<.5||loin(v,min(A,B),max(A+k0*l*METRE,B+k1*l*METRE)))return;
+    const {c}=v,E=MILIEU+(X+l/2)*METRE,S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+S+' '+etat();let q=inclines.get(cle);if(!q)inclines.set(cle,q={jour:''});
+    const tourne=refait(q,q.jour!==jour,'dessin',2),w=tourne||!q.w?Math.ceil((W+2)*S):q.w,n=tourne||!q.h?Math.ceil((T+2)*S):q.h;
+    if(casier(q,w,n)||tourne){
+      q.jour=jour;const [x,y,L,H]=box,img=v.planche('bamcham'),N=max(8,Math.ceil(T/2)),sx=x+L*part[0],sw=L*(part[1]-part[0]);
+      dansSaCase(q,[w/(W+2),0,0,n/(T+2),-(E-W/2-1)*w/(W+2),-(haut-1)*n/(T+2)],c.imageSmoothingQuality,p=>{
+        for(let i=0;i<N;i++){const t=i/N,u=(i+.5)/N,g=1/N,r=rang[0]+(rang[1]-rang[0])*(rang[1]<rang[0]?t+g:t),de=pied(h1+(h0-h1)*t,z1+(z0-z1)*t),a=pied(h1+(h0-h1)*(t+g),z1+(z0-z1)*(t+g)),q=k(z1+(z0-z1)*u)*l*METRE;p.drawImage(img,sx,y+H*r,sw,H*abs(rang[1]-rang[0])/N,E-q/2,min(de,a)-.3,q,abs(a-de)+.6);}
+      });
+    }
+    const s=-(v.eye-E)*(k1-k0)/(y1-y0),e=(v.eye-E)*(1-k0)-s*y0;c.save();c.transform(1,0,s,1,e,0);c.drawImage(q.c.canvas,q.x,q.y,q.w,q.h,E-W/2-1,haut-1,W+2,T+2);c.restore();
+  }
+  // Un tube d'acier, avec son reflet.
+  const tube=(v,points,epais=.05)=>{barre(v,points,ton(v,[52,48,58]),epais);barre(v,points.map(([X,h,z])=>[X,h+epais*.16,z]),ton(v,TUBE),epais*.42);};
+  const bc=(v,id,x,h,z,plus)=>{const m=mesures[id];if(m)pose(v,'bamcham',id,M(x)-m[0]/2,h,z,m[0],plus);};
+  const force=v=>v.fermee?.42:1;
+  // Une ampoule pend à sa douille ; h est le haut du câble.
+  function ampoule(v,id,x,h,z,rayon,eclat){const m=mesures[id];if(!m)return;bc(v,id,x,h-m[1],z);eclaire(v,M(x),h-m[1]*.76,z,rayon,'#ffbf6c',eclat*v.neon*force(v)*(.95+.05*sin(v.t*1.9+x*5)));}
+  // La paroi de gauche : la bâche, ses deux fenêtres souples, ses tubes. De l'autre côté, on en voit l'envers.
+  function paroi(v,cote){
+    const B=BAMCHAM,X=M(lieu.tente.x+B.de+.06),z0=BZ(.05),z1=BZ(B.p);
+    plan(v,'bc-paroi'+cote,X,[0,B.avant],[z0,z1],cote,r=>{
+      const {c}=r;c.save();c.beginPath();for(const [h,z] of [[0,z0],[B.avant,z0],[B.arriere,z1],[0,z1]])c.lineTo(vu(X,z,r.eye),pied(h,z));c.closePath();c.clip();
+      pan(r,'bamcham','bc-paroi',[X,X],0,z0,z1,B.avant,{face:cote,part:[0,1],ombre:cote>0?0:.3});c.restore();
+      if(cote>0)for(const d of [B.milieu,B.p-.04])tube(r,[[X,0,BZ(d)],[X,bcToit(d),BZ(d)]],.055);
+    });
+  }
+  // Le fond, le toit vu de dessous et tout ce qui est derrière les poteaux, du plus loin au plus proche.
+  function tente(v){
+    const o=lieu.tente;if(!visible(v,o.x,o.l,ZF,.6))return;
+    const B=BAMCHAM,{c}=v,x=u=>o.x+u,F=BZ(B.p),l=B.a-B.de,file=[],met=(d,peint)=>file.push([BZ(d),peint]),ouverte=KoreaStreetLife.present('ind-bamcham-ouvert',!v.fermee),dedans=vu(M(x(B.de)),F,v.eye)>vu(M(x(B.de)),BZ(0),v.eye);
     mur(v,o,'brique',0,2.8,{part:[.02,.98],nu:true});chaperon(v,o.x,2.72,o.l,ZF+o.r-.02);socle(v,M(o.x),o.l,ZF+o.r,.5,.8);
-    plat(v,M(x+.3),l-.6,.015,z+.1,z+2.1,melange(v,[150,120,104],[168,116,80]));
-    pose(v,'salles','fond-tente',M(x+.42),0,z+2,l-.84,{t:2.45,part:[0,1]});
-    // Sous la toile, la lumière est orange.
-    trace(v,[[M(x+.42),2.45,z],[M(x+l-.42),2.45,z],[M(x+l-.42),2.45,z+2],[M(x+.42),2.45,z+2]],melange(v,[196,98,40],[226,118,48]));
-    eclaire(v,M(x+l/2),1.6,z+1.4,2.6,'#ffab58',.4*v.neon);nappe(v,M(x+l/2),z-.5,3.4,'#ffad62',.7*v.neon);
-    if(v.lueur<=.02||!v.fermee)personne(v,'cuisiniere',x+l*.52,z+1.35,{h:0});
-    const c=mesures.comptoir;if(c){const L=c[0]*1.02;pose(v,'tente','comptoir',M(x+l/2)-L/2,0,z+.75,L);vapeur(v,x+l*.3,1.3,z+.8,1);vapeur(v,x+l*.62,1.25,z+.8,.8);}
-    if(v.monde){personne(v,'cliente',x+l*.3,z+.2);personne(v,'client',x+l*.5,z+.2);}else for(const u of [.3,.5])objet(v,'tabouret',x+l*u-.22,z+.2,.44,{atlas:'tente'});
-    objet(v,'tabouret',x+l*.72-.22,z+.2,.44,{atlas:'tente'});
-    pose(v,'tente','tente',M(x),0,z-.05,l,{t:H});socle(v,M(x),.5,z-.05,.4,.4);socle(v,M(x+l-.5),.5,z-.05,.4,.4);
-    for(const u of [.16,.24,.76,.84])eclaire(v,M(x+l*u),2.02,z-.05,.75,'#ffd9a0',.7*v.neon*(.94+.06*sin(v.t*2+u*9)));
+    // Le sol est celui de la rue. Sous la toile, il est à l'ombre, puis les ampoules le réchauffent.
+    plat(v,M(x(B.de)),l,0,BZ(0),F,'#1d1830',.3);nappe(v,M(x(3.6)),BZ(1.2),3.4,'#ffa956',.5*v.neon*force(v));
+    pose(v,'bamcham','bc-mur',M(x(B.de)),0,F,l,{t:B.arriere+.02});face(v,M(x(B.de)),0,l,.5,F,'#140c18',.3);
+    incline(v,'bc-dessous','bc-dessous',M(x(B.de)),l,[B.avant,BZ(0)],[B.arriere,F],{rang:[1,0]});
+    for(const [a,b,d] of B.barres)tube(v,[[M(x(a)),B.avant-.03,BZ(.02)],[M(x(b)),bcToit(d)-.02,BZ(d)]],.04);tube(v,[[M(x(B.de)),B.arriere-.02,F-.02],[M(x(B.a)),B.arriere-.02,F-.02]],.045);
+    for(const u of [B.a-.06])tube(v,[[M(x(u)),0,F-.04],[M(x(u)),B.arriere,F-.04]],.055);
+    if(dedans)paroi(v,1);
+    // Les étagères : deux vraies planches entre leurs montants.
+    const E=B.etageres;
+    met(E.d+E.p,()=>{for(const h of E.h){plat(v,M(x(E.x)),E.l,h,BZ(E.d),BZ(E.d+E.p),ton(v,[112,72,46]));face(v,M(x(E.x)),h-.2,E.l,.16,BZ(E.d+E.p)-.01,'#120a14',.34);}});
+    met(E.d+.13,()=>{for(const [i,id] of ['bc-bas','bc-haut'].entries())bc(v,id,x(E.x+E.l/2),E.h[i],BZ(E.d+.13));});
+    met(E.d,()=>{for(const h of E.h)pose(v,'bamcham','bc-planche',M(x(E.x)),h-.055,BZ(E.d),E.l,{t:.06});for(const u of [E.x,E.x+E.l-.05])face(v,M(x(u)),.6,.05,B.arriere-.62,BZ(E.d),ton(v,[84,54,38]));});
+    met(B.p-.05,()=>{tube(v,[[M(x(4.36)),1.82,F-.06],[M(x(5.02)),1.82,F-.06]],.022);for(const [id,u,h] of B.mur)bc(v,id,x(u),h,F-.05);});
+    // Le vieux réfrigérateur est une vraie boîte : le menu est collé sur son côté droit, comme sur l'image. Il est tourné de trente degrés vers la table.
+    const R=B.frigo,rm=mesures['bc-frigo'],co=Math.cos(R.tourne),si=sin(R.tourne);
+    if(rm)met(R.d+.3,()=>{
+      const P=(a,b)=>[M(x(R.x))-a*rm[0]*co+b*R.p*si,BZ(R.d)+a*rm[0]*si+b*R.p*co],[A,B1,C1,D1]=[P(1,0),P(0,0),P(0,1),P(1,1)];
+      ombre(v,B1[0]-.1,B1[1]+.12,.46,.5);trace(v,[A,B1,C1,D1].map(([X,z])=>[X,.03,z]),'#120c18',.75);
+      {const p=P(.12,0),q=P(0,.12),F=[p,B1,q];trace(v,[...F.map(([X,z])=>[X,.06,z]),...F.reverse().map(([X,z])=>[X,R.h-.012,z])],ton(v,[150,112,84]));}
+      pan(v,'bamcham','bc-frigo-cote',[B1[0],C1[0]],0,B1[1],C1[1],R.h,{ombre:.05});pan(v,'bamcham','bc-frigo',[A[0],B1[0]],0,A[1],B1[1],R.h,{ombre:0});
+      trace(v,[A,B1,C1,D1].map(([X,z])=>[X,R.h-.01,z]),ton(v,[206,184,150]));
+    });
+    // La cuisinière est derrière ses plats, là où elle ne cache ni les étagères ni le calendrier.
+    if(ouverte)met(B.cuisiniere[1],()=>personne(v,'cuisiniere',x(B.cuisiniere[0]),BZ(B.cuisiniere[1]),{sombre:false}));
+    // Le comptoir : l'inox au fond, la tablette de bois devant, et les planches en retrait pour les genoux.
+    const C=B.comptoir,cm=mesures['bc-comptoir'],CX=M(x(C.x)),tranche=.12;
+    met(C.fond,()=>{
+      if(!cm)return;const t=C.h/(1-0)*1;
+      ombre(v,CX+C.l/2,BZ(C.devant),C.l*.5,.4);
+      for(const [X,cote] of [[CX+.058,-1],[CX+C.l-.058,1]])pan(v,'bamcham','bc-comptoir',[X,X],0,BZ(C.devant),BZ(C.fond),C.h*(1-tranche),{face:cote,part:[.2,.45],rang:[.46,1],ombre:.26});
+      incline(v,'bc-inox','bc-inox',CX+.03,C.l-.06,[C.h,BZ(C.inox)],[C.h,BZ(C.fond)]);
+      face(v,CX+.05,0,C.l-.1,C.h*(1-tranche),BZ(C.devant)+.01,'#1a1016');
+      pose(v,'bamcham','bc-comptoir',CX,0,BZ(C.devant),C.l,{t:t*(1-tranche),rang:[tranche,1]});
+      // L'ombre de la tablette sur les planches.
+      {const y0=pied(C.h*(1-tranche),BZ(C.devant)),y1=pied(C.h*(1-tranche)-.2,BZ(C.devant)),g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'rgba(16,8,16,.5)');g.addColorStop(1,'rgba(16,8,16,0)');trace(v,[[CX+.05,C.h*(1-tranche),BZ(C.devant)],[CX+C.l-.05,C.h*(1-tranche),BZ(C.devant)],[CX+C.l-.05,C.h*(1-tranche)-.2,BZ(C.devant)],[CX+.05,C.h*(1-tranche)-.2,BZ(C.devant)]],g);}
+    });
+    met(C.inox-.02,()=>{
+      incline(v,'bc-plateau','bc-plateau',CX,C.l,[C.h,BZ(C.tablette)],[C.h,BZ(C.inox)]);
+      for(const [X,cote] of [[CX,-1],[CX+C.l,1]])pan(v,'bamcham','bc-comptoir',[X,X],C.h*(1-tranche),BZ(C.tablette),BZ(C.inox),C.h*tranche,{face:cote,part:[0,.12],rang:[0,tranche],ombre:.2});
+      pose(v,'bamcham','bc-comptoir',CX,C.h*(1-tranche),BZ(C.tablette),C.l,{t:C.h*tranche,rang:[0,tranche]});
+    });
+    // La caisse vert olive, à droite du comptoir.
+    const Q=B.caisse,qm=mesures['bc-caisse'];
+    if(qm)met(Q.d+Q.p,()=>{const X=M(x(Q.x)),D=X+qm[0];ombre(v,X+qm[0]/2,BZ(Q.d)+.04,.38,.42);pan(v,'bamcham','bc-caisse-cote',[D-.01,D-.01],0,BZ(Q.d),BZ(Q.d+Q.p),Q.h,{face:1,ombre:.14});incline(v,'bc-plateau','bc-dessus-caisse',X,qm[0],[Q.h,BZ(Q.d)],[Q.h,BZ(Q.d+Q.p)],{part:[.1,.3]});pose(v,'bamcham','bc-caisse',X,0,BZ(Q.d),qm[0],{t:Q.h});});
+    // Quand la tente est fermée, la nourriture est rangée ; la vaisselle reste.
+    for(const [id,u,d,h] of B.objets)if(ouverte||!B.nourriture.includes(id))met(d,()=>bc(v,id,x(u),h,BZ(d)));
+    if(ouverte)for(const [u,h,f] of [[2.6,1,1],[3.32,1.02,.9],[3.94,1.05,.82]])met(1.04,()=>vapeur(v,x(u),h,BZ(1.04),f));
+    // La petite table rouge : deux croix de tubes, et son plateau par-dessus.
+    const T=B.table,TX=M(x(T.x));
+    met(T.d+T.p,()=>{ombre(v,TX+T.l/2,BZ(T.d+T.p/2),.62,.36);pose(v,'bamcham','bc-pieds',TX,0,BZ(T.d+T.p),T.l,{t:T.h});});
+    met(T.d+T.p/2+.02,()=>{incline(v,'bc-table','bc-table',TX,T.l,[T.h,BZ(T.d)],[T.h,BZ(T.d+T.p)]);});
+    met(T.d,()=>pose(v,'bamcham','bc-pieds',TX,0,BZ(T.d),T.l,{t:T.h}));
+    for(const [u,d] of B.tabourets.slice(4))met(d,()=>{ombre(v,M(x(u)),BZ(d),.24,.34);bc(v,'bc-tabouret',x(u),0,BZ(d));});
+    // Le rideau du fond, noué à son poteau : le côté droit reste ouvert sur la rue.
+    met(B.p-.12,()=>bc(v,'bc-rideau-f',x(B.a-.36),0,BZ(B.p-.12),{t:bcToit(B.p-.12)}));
+    for(const [,peint] of file.sort((a,b)=>b[0]-a[0]))peint();
+    if(!dedans)paroi(v,-1);
+    // Les barres de côté, la retombée de toile à droite et leurs petites ampoules.
+    const D=M(x(B.a-.04)),G=M(x(B.de+.06));
+    for(const f of [1,-1])pan(v,'bamcham','bc-dessous',[D,D],[B.avant-.27,B.arriere-.24],BZ(0),F,.26,{face:f,part:[.02,.46],rang:[.5,.82],ombre:.06});tube(v,[[D,B.avant-.02,BZ(0)],[D,B.arriere-.02,F]]);if(dedans)tube(v,[[G,B.avant-.02,BZ(0)],[G,B.arriere-.02,F]]);
+    for(const fil of B.petites){
+      barre(v,fil.slice(1).flatMap(([b,d],i)=>{const [a,c]=fil[i];return [0,.25,.5,.75,1].map(t=>[M(x(a+(b-a)*t)),bcToit(c+(d-c)*t)-.05-.2*t*(1-t),BZ(c+(d-c)*t)]);}),ton(v,[44,38,46]),.012);
+      for(const [u,d] of fil)ampoule(v,'bc-lampion',x(u),bcToit(d)-.04,BZ(d),.34,.55);
+    }
+    for(const [u,d,h] of B.ampoules)if(d>.1)ampoule(v,'bc-ampoule',x(u),h,BZ(d),.8,.6);
+    // Toute la tente baigne dans la même lumière chaude. Très tard, une seule lampe veille.
+    eclaire(v,M(x(3.4)),1.5,BZ(1.6),3.1,'#ff9a48',.2*v.neon*force(v));if(v.fermee)trace(v,[[M(x(B.de)),0,BZ(0)],[M(x(B.de)),B.avant,BZ(0)],[M(x(B.a)),B.avant,BZ(0)],[M(x(B.a)),0,BZ(0)]],'#120f24',.42);
     guirlande(v,[o.x,4.4,ZF],[o.x+o.l,4.5,ZF+.3],16,.24);
   }
+  // Ce qui est au bord du trottoir : le toit, la bannière, les poteaux et leurs rideaux noués, les quatre tabourets et ceux qui y sont assis.
+  function tenteDevant(v){
+    const o=lieu.tente;if(!visible(v,o.x,o.l,ZF,.6))return;
+    const B=BAMCHAM,x=u=>o.x+u,tm=mesures['bc-toit'],z=BZ(0),clients=KoreaStreetLife.present('ind-bamcham',soir(v.l));
+    if(tm){
+      const l=6.9,X=M(x(3.6)-l/2),bas=B.avant-.1,h=.2,u=1-60/290;
+      // La retombée des deux côtés, puis la pente du toit jusqu'aux trois pointes, puis la retombée, tout devant.
+      for(const [Y,f] of [[X,-1],[X+l,1]])pan(v,'bamcham','bc-toit',[Y,Y],[bas,bas-.45],z-.05,BZ(B.p),h,{face:f,part:[.3,.72],rang:[u,1],ombre:.18});
+      incline(v,'bc-toit','bc-toit',X,l,[bas+h,z-.05],[B.faite,BZ(B.milieu)],{rang:[0,u]});
+      pose(v,'bamcham','bc-toit',X,bas,z-.05,l,{t:h+.004,rang:[u,1]});
+    }
+    tube(v,[[M(x(B.de)),B.avant-.13,z],[M(x(B.a)),B.avant-.13,z]],.055);
+    for(const [u,d,h] of B.ampoules)if(d<.1)ampoule(v,'bc-ampoule',x(u),h-.08,BZ(d)-.06,.85,.7);
+    // La bannière de tissu bouge à peine : elle pend à ses passants.
+    {const m=mesures['bc-banniere'],box=planches.bamcham?.['bc-banniere'];if(m&&box){const {c}=v,Z=z-.1,e=k(Z)*METRE,X=vu(M(x(3.86)),Z,v.eye),y=pied(B.avant+.03,Z),g=calme.matches?0:(.006+.016*v.l.wind)*sin(v.t*1.15)+.004*sin(v.t*2.3);c.save();c.transform(1,0,g,1,-g*y,0);c.drawImage(v.planche('bamcham'),...box,X-m[0]*e/2,y,m[0]*e,m[1]*e);c.restore();}}
+    const P=[['bc-rideau-g',B.de,BAMCHAM_POTEAU[0]],['bc-rideau-d',B.a,BAMCHAM_POTEAU[1]]];
+    for(const [id,u,p] of P){const m=mesures[id];if(!m)continue;ombre(v,M(x(u)),z,.32,.4);pose(v,'bamcham',id,M(x(u))-m[0]*p,0,z,m[0],{t:B.avant-.06});}
+    for(const [i,[u,d]] of B.tabourets.slice(0,4).entries()){
+      const qui=clients&&B.clients.find(q=>q[1]===i);if(qui)personne(v,qui[0],x(u),BZ(d),{sombre:false});else{ombre(v,M(x(u)),BZ(d),.25,.36);bc(v,'bc-tabouret',x(u),0,BZ(d));}
+    }
+  }
+  // Où est le poteau dans le dessin de chaque rideau, de gauche à droite.
+  const BAMCHAM_POTEAU=[.32,.71];
   // Un peu de vapeur au-dessus des marmites. Le vent la penche.
   function vapeur(v,x,h,z,f){
     if(calme.matches)return;const {c}=v,e=k(z)*METRE,nuage=perle('#fff0e2');c.save();
@@ -451,7 +585,7 @@
   }
 
   // --- Devant les façades ----------------------------------------------------------------------------------------------------------------------
-  const LAMPES=[[125.5,3.5],[108.9,3.5],[94.42,3.5],[78.05,3.5],[59.5,3.5],[47.6,3.5],[31,3.5],[21.6,3.5],[8.7,3.5]];
+  const LAMPES=[[125.5,3.5],[108.9,3.5],[94.42,3.5],[78.05,3.5],[59.5,3.5],[47.6,3.5],[31.66,3.5],[21.6,3.5],[8.7,3.5]];
   const POTEAUX=[[121.15,3.85],[101.95,3.85],[86.4,3.85],[71.8,3.85],[51.6,3.85],[39.3,3.85],[24.2,3.85]];
   // [objet, x, z, largeur] : tout ce qui est posé sur le trottoir reste contre les façades. Devant, on marche.
   const OBJETS=[['livraison',121.85,3,1.78],['compteurs',119.85,3.85,.85],['ardoise1',110.1,3.2,.58],['tonneau',113.1,3.65,.68],['portant',99.4,3.4,1.45],['ardoise2',96.75,3.1,.58],['poubelle',93.85,3.7,.62],
@@ -628,6 +762,7 @@
     cotes(false);for(const [,peint] of v.cours.sort((a,b)=>b[0]-a[0]))peint();
     tente(v);
     for(const o of LIEUX)if(o.H)batiment(v,o);
+    tenteDevant(v);
     devantLumiere(v);reflets(v);
     KoreaTrottinette.peintSol(ctx,'industrielle',camera,view,l);
     devantures(v);KoreaTrottinette.peintBorne(ctx,'industrielle',camera,view,l);
@@ -654,5 +789,5 @@
   ];
   Object.assign(window.HongdaeStreets.scenes,{industrielle});
   window.HongdaeStreets.routes.push(...routes);
-  window.KoreaIndustrielle={LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,BAIE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,COMPTOIR,LIGNES,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
+  window.KoreaIndustrielle={BAMCHAM,LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,BAIE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,COMPTOIR,LIGNES,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
 })();

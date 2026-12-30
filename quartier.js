@@ -12,7 +12,7 @@
         {texte:'Mettez des bouchons d’oreille.',reaction:['J’en ai déjà. Alors les gens frappent plus fort.','taquine']},
         {texte:'Et si vous invitiez ceux qui se plaignent ?',juste:true,reaction:['Eux ? Ha ! Au moins, ils sauront à qui se plaindre. Donne, je l’affiche dans l’ascenseur.','rire']},
         {texte:'On jouera tout doucement.',reaction:['Avec Na-ri dans la troupe ? Ne me fais pas rire.','rire']}]},
-    'M. Baek':{id:'baek',lieu:'M. Baek, dans la villa en briques',accueil:['Pour moi ? Attends, je m’assieds. On ne m’écrit plus si souvent.','surprise'],
+    'M. Baek':{id:'baek',lieu:'M. Baek, dans la villa en briques',accueil:['Pour moi ? Attends, je cherche mes lunettes. On ne m’écrit plus si souvent.','surprise'],
       excuse:['C’est gentil. Mais je resterai deux heures debout, au fond, à regarder des dos. Ces fêtes ne sont plus de mon âge.','pensive'],
       choix:[
         {texte:'Vous nous entendrez de votre fenêtre.',reaction:['De ma fenêtre, je ne vois que des arbres. Ils dansent très mal.','taquine']},

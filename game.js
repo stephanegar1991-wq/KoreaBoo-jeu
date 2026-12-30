@@ -165,7 +165,7 @@
 
   const player = { x: 469, y: 0, vx: 0, vy: 0, w: 40, h: 90, onGround: true, dir: 1, walk: 0, idle: 0, anim: 'idle' };
   const keys = { left: false, right: false, up: false, down: false, jump: false, run: false };
-  // La trottinette de Hana : à pied, en train de monter, en train de rouler. Voir trottinette.js.
+  // La trottinette de Hana : à pied, ou en train de rouler. Voir trottinette.js.
   const T=window.KoreaTrottinette,trott=T.creer();
   const REF_WIDTH = 1920, REF_HEIGHT = 1080;
   let viewW = REF_WIDTH, viewH = REF_HEIGHT, dpr = 1, camera = 0, segmentW = REF_HEIGHT * 3, worldW = REF_HEIGHT * 9;
@@ -268,11 +268,15 @@
   venues.push(Venues.create('club',10316,'street','문 애프터 다크'),
     Venues.create('respawn',6480+.203*3240,'street','리스폰 PC방'),
     Venues.create('kverse',6480+.8462*3240,'street','케이벌스'));
+  // Les deux maisons du bout de la rue résidentielle : on n'y entre pas, on sonne (palier.js).
+  const palier=window.KoreaPalier;
+  for(const v of venues)v.sonne=palier.connait(v.id);
   for(const shop of [...venues,null]){
     const button=$('#doorTemplate').content.firstElementChild.cloneNode(true);
     button.hidden=true;button.disabled=true;
     button.dataset.door=shop?.id||'exit';
-    button.setAttribute('aria-label',shop?'Entrer · '+shop.name:'Sortir');
+    button.setAttribute('aria-label',shop?(shop.sonne?'Sonner · ':'Entrer · ')+shop.name:'Sortir');
+    if(shop?.sonne){button.querySelector('.door-word').textContent='Sonner';button.querySelector('.door-picture').innerHTML='<path d="M16 5a8 8 0 0 1 8 8v5l3 5H5l3-5v-5a8 8 0 0 1 8-8Z" fill="#b575e6" stroke="#f8e9ff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.500 25.500a3.600 3.600 0 0 0 7 0M16 5V2.500" fill="none" stroke="#fff5c3" stroke-width="2.200" stroke-linecap="round"/>';}
     if(!shop){
       button.classList.add('exit');
       button.querySelector('.door-word').textContent='Sortir';
@@ -301,7 +305,7 @@
       if(button.hidden!==hidden)button.hidden=hidden;
       if(hidden)continue;
       if(button.disabled===!!active)button.disabled=!active;
-      if(shop){const mot=button.querySelector('.door-word'),dit=porteClose(shop)?'Fermé':'Entrer';if(mot.textContent!==dit){mot.textContent=dit;button.setAttribute('aria-label',dit+' · '+shop.name);}}
+      if(shop){const mot=button.querySelector('.door-word'),dit=motDePorte(shop);if(mot.textContent!==dit){mot.textContent=dit;button.setAttribute('aria-label',dit+' · '+shop.name);}}
       const y=shop?((shop.street==='residential'?635:entrances[shop.id][1])+34-streetTop)*stageHeight/streetSpan:stageHeight*.286;
       const bob=reducedMotion.matches?0:Math.sin(t*2.35+(shop?(shop.x||0):0)*4)*(active?1.25:1.9);
       const margin=active?Math.min(78,stageWidth/2):18;
@@ -346,8 +350,7 @@
     const type=t.prop?.type,commande=currentShop.id==='cafe'&&cafePending();
     if(t.type==='exit')return 'Sortir';
     if(type==='bar-passage'){
-      const x=player.x+player.w/2,foot=player.y+player.h;
-      return KoreaCafe.behind(x,foot)||KoreaCafe.inPassage(x,foot)?'Sortir du bar':KoreaCafe.hasAccess()?'Entrer au bar':'Accès';
+      return enBar()?'Sortir du bar':KoreaCafe.hasAccess()?'Entrer au bar':'Accès';
     }
     if(commande&&type==='table'&&cafeTutorial.order)return 'S’installer';
     if(commande&&(t.type==='npc'||type==='counter')&&cafeTutorial.stage!=='dialogue')return 'Commander';
@@ -386,9 +389,9 @@
     if(loin>pres){
       versBloque=Math.abs(player.vx)<4?versBloque+dt:0;
       if(versBloque>.9){vers=null;return null;}
-      return {ix:Math.sign(d),iy:0,vite:loin>viewH*.52};
+      return {ix:Math.sign(d),vite:loin>viewH*.52};
     }
-    if(Math.hypot(player.vx,player.vy)>viewH*.02)return {ix:0,iy:0,vite:false};
+    if(Math.abs(player.vx)>viewH*.02)return {ix:0,vite:false};
     const t=vers;vers=null;
     if(libreDeCliquer()){regarde(t);utilise(t);}
     return null;
@@ -458,7 +461,7 @@
   }
   function placeRepere(street,zoom){
     let x=null;
-    if(cible&&street&&!transition&&!HongdaeBus.busy)x=cible.scene===scene?cible.shop?shopWorldX(cible.shop):cible.x:cheminVers(scene,cible.scene)?.x;
+    if(cible&&street&&!transition&&!HongdaeBus.busy&&!palier.etat.lieu)x=cible.scene===scene?cible.shop?shopWorldX(cible.shop):cible.x:cheminVers(scene,cible.scene)?.x;
     const ecran=x==null?0:(x-camera)*zoom/viewW*stageWidth,bord=24,cote=ecran<bord?-1:ecran>stageWidth-bord?1:0;
     // Le panneau « Entrer » prend la place du losange quand Hana est devant la porte.
     const cache=x==null||(!cote&&panneaux.some(q=>Math.abs(q.x-ecran)<90))||(!cote&&!streetLink.hidden&&Math.abs(x-player.x-player.w/2)<240);
@@ -495,7 +498,7 @@
     }
     KoreaPassants.suit({t:lastFrame/1000,rue:scene,x:player.x+player.w/2,largeur:stageWidth,hauteur:stageHeight,evite:[...panneaux,...coinsHud()],contexte:contextePassants,
       hana:{x:player.x+player.w/2,pied:player.y+player.h,hauteur:viewH*window.KoreaStreetLife.adultHeight},
-      libre:street&&!transition&&!HongdaeBus.busy&&!menu.open&&!sheet.classList.contains('open')&&welcome.hidden&&$('#conseil').hidden,
+      libre:street&&!transition&&!HongdaeBus.busy&&!surPalier()&&!menu.open&&!sheet.classList.contains('open')&&welcome.hidden&&$('#conseil').hidden,
       ecran:(x,y)=>[(x-camera)*zoom/viewW*stageWidth,(y-streetTop)*stageHeight/streetSpan]});
   }
 
@@ -522,7 +525,7 @@
   // --- La vie des pièces (interieurs.js) ---
   // Le commerçant connaît Hana quand elle lui a déjà parlé. C'est gardé avec la partie.
   const visagesConnus=new Set([].concat(loadJson('koreaboo-hana-visages',[])));
-  function faitConnaissance(){const qui=clerkOf();if(qui&&!visagesConnus.has(qui)){visagesConnus.add(qui);saveJson('koreaboo-hana-visages',[...visagesConnus]);}}
+  function faitConnaissance(shop){const qui=clerkOf(shop);if(qui&&!visagesConnus.has(qui)){visagesConnus.add(qui);saveJson('koreaboo-hana-visages',[...visagesConnus]);}}
   const momentIci=()=>{const c=contextePassants();return {jour:c.jour,fini:chapitre.fini,fete:c.fete,danse:!!chapitre.carnet.soir,matin:c.matin,couchant:c.couchant,nuit:c.nuit,pluie:c.pluie};};
   let momentVu=-1;
   function entreDans(shop){
@@ -693,7 +696,7 @@
       routeProgressNode.textContent = `홍대  ·  ${Math.round(player.x / Math.max(1, worldW - player.w) * 100)} %`;
     } else {
       title.textContent = currentShop.name;
-      hint.textContent = 'Intérieur · flèches ↑ ↓ pour circuler';
+      hint.textContent = 'Intérieur';
       routeProgressNode.textContent = 'Intérieur';
     }
     $('#questProgress').textContent = 'Journal';
@@ -920,7 +923,7 @@
   const adoucit=(d,s=170)=>d>=s?d:d<=-s?0:(d+s)**2/(4*s);
   const borde=(vise,fond)=>fond<700?clamp(vise,0,fond):vise<fond/2?adoucit(vise):fond-adoucit(fond-vise);
   function draw() {
-    KoreaLumiere.debut();
+    KoreaLumiere.debut();palier.etat.cache=decorSeul;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, viewW, viewH);
     const width = activeWorldWidth();
@@ -987,9 +990,12 @@
           life.drawPerson(ctx,portrait,oeil+montee.k*(x-oeil),ground+montee.pied,viewH*life.adultHeight*montee.k,player.dir,player.walk,player.anim!=='idle',{crossing:true},time,avatar,false,false,cover,movement);
           return;
         }
+        // En haut du grand escalier, le sol de la place cache ce qui est déjà plus bas que lui.
+        const coupe=scene==='place'&&KoreaPlayground.coupe(ctx,ground,time,camera,visibleWidth,x);
         if (!portrait || !life.drawPerson(ctx,portrait,x,foot,grandeur,player.dir,player.walk,player.anim !== 'idle',null,time,avatar,!player.onGround,player.anim==='run',cover,movement)) {
         drawAvatar();
         }
+        if(coupe)ctx.restore();
         if(roule)T.phares(ctx,x,foot,player.dir*(movement.pivot>movement.moitie?-1:1),HongdaeWeather.evening(time),trott.acc<-.2?-1:1);
       };
       if(district)T.peintGaree(ctx,scene,camera,visibleWidth,false);
@@ -1008,7 +1014,7 @@
     } else drawInteriorScene();
     ctx.restore();
     updateHud();
-    const velo=street?cibleTrottinette():null,occupee=trott.mode!=='pied'&&trott.mode!=='roule'||!!trott.arret;
+    const velo=street?cibleTrottinette():null,occupee=trott.arret||!!palier.etat.lieu;
     const route=velo||occupee?null:crossingHere();
     const target = transition||route||velo||occupee||HongdaeBus.busy?null:street?nearestStreetShop():nearestInteriorTarget();
     const x=player.x+player.w/2;
@@ -1037,8 +1043,7 @@
     const cafeCounter=!street&&currentShop?.id==='cafe'&&cafePending()&&(target?.type==='npc'||target?.prop?.type==='counter')&&cafeTutorial.stage!=='dialogue';
     const cafeAction=!street&&currentShop?.id==='cafe'?cafeSequence:null;
     const passage=!street&&currentShop?.id==='cafe'&&target?.prop?.type==='bar-passage';
-    const inBack=passage&&(KoreaCafe.behind(x,player.y+player.h)||KoreaCafe.inPassage(x,player.y+player.h));
-    const passageText=inBack?'Sortir du comptoir':KoreaCafe.hasAccess()?'Passer derrière le comptoir':'Accès réservé · demander à Yuna';
+    const passageText=passage&&enBar()?'Sortir du comptoir':KoreaCafe.hasAccess()?'Passer derrière le comptoir':'Accès réservé · demander à Yuna';
     const prompt=scenette?hint+'Continuer':cafeAction?(cafeAction.phase==='seated'?hint+'Se lever':cafeAction.label):!target?'':hint+(passage?passageText:cafeTable?'S’installer à table':cafeCounter?'Commander auprès de Yuna':street?target.name:target.type==='exit'?(currentShop.parent?'Retour dans le couloir':'Retour dans la rue'):target.type==='npc'?target.npc.name:target.prop.name);
     // À la souris, l'étiquette dit déjà tout : il ne reste en bas que ce que Hana est en train de faire au café.
     nearbyNode.hidden=street||(touch?!cafeAction&&target?.type==='exit':!cafeAction||cafeAction.phase==='seated'||!!scenette);
@@ -1048,7 +1053,7 @@
     floatButton.hidden=!selle&&!cafeAction&&!scenette&&(!target||(!touch&&(street||target.type==='exit')));
     const actionDisabled=scenette||selle?false:cafeAction?cafeAction.phase!=='seated':!target;
     if(floatButton.disabled!==actionDisabled)floatButton.disabled=actionDisabled;
-    const actionLabel = selle?selle:scenette?'Continuer':cafeAction?(cafeAction.phase==='seated'?'Se lever':'Patiente…'):street?target&&porteClose(target)?'Fermé':'Entrer':target?libelle(target):'';
+    const actionLabel = selle?selle:scenette?'Continuer':cafeAction?(cafeAction.phase==='seated'?'Se lever':'Patiente…'):street?target?motDePorte(target):'Entrer':target?libelle(target):'';
     if(floatButton.textContent!==actionLabel)floatButton.textContent=actionLabel;
     if (transition) {
       const duration=transitionLength();
@@ -1092,12 +1097,16 @@
     movement.chemin+=distance*dir;
     const {envie,ampleur}=KoreaDemarche.corps(movement,allure,{dt,dir,vitesse:speed,marche:walkSpeed,course:runSpeed,envie:running,sol:player.onGround});
     KoreaDemarche.avance(allure,{dt,distance,vitesse:speed,marche:walkSpeed,pace:movement.pace,air:movement.air,
-      x:cote?movement.chemin:player.x+player.w/2,dir,k:height/400,tourne:movement.turn>.5,envie,glisse:movement.glisse||0,ampleur:ampleur*(cote?1-.2*movement.pace:1)});
+      x:cote?movement.chemin:player.x+player.w/2,dir,k:height/400,tourne:movement.turn>.5,envie,glisse:movement.glisse||0,ampleur:ampleur*(movement.mesure||1)*(cote?1-.2*movement.pace:1)});
     // Going up or down a room she keeps the same flat profile, with a narrower step.
     const part=Math.hypot(movement.lat,.62*Math.sqrt(1-movement.lat**2));
     player.walk=allure.phase;movement.pieds=KoreaDemarche.pieds(allure,part);movement.foulee=allure.ampleur*part;
   }
   movement.pas=(dt,distance)=>{const height=viewH*KoreaStreetLife.adultHeight;advancePose(dt,distance,height,walkingSpeed(height),370);};
+  // Marcher jusqu'à un point précis (la sonnette, le bus, le passage piéton) : la vitesse à l'image suivante, 0 quand elle est arrivée.
+  movement.approche=(dt,reste,v,height=viewH*KoreaStreetLife.adultHeight)=>{
+    const a=KoreaDemarche.approche(allure,{v,reste,marche:walkingSpeed(height),k:height/400,dt});movement.mesure=a.mesure;return a.v;
+  };
   // Un menu ou une conversation s'ouvre : Hana finit son pas au lieu de rester un pied en l'air.
   function finitSonPas(dt){
     if(!player.onGround)return;
@@ -1105,104 +1114,49 @@
     movement.drive*=Math.exp(-dt*13);
     advancePose(dt,0,height,walkSpeed,scene==='interior'?walkSpeed*1.72:370);
   }
-  // Au café, tout se compte en mètres : X depuis la façade, z la profondeur (cafe.js).
-  const playerXZ=()=>({X:(player.x+player.w/2)/KoreaCafe.P.METRE,z:KoreaCafe.fondDe(player.y+player.h)});
-  function placeCafe(X,z){const V=enVolume();player.x=X*V.P.METRE-player.w/2;player.y=V.piedDe(z)-player.h;}
-  // passe : une place assise est hors du chemin libre, elle y va tout droit.
-  function beginCafeWalk(points,label,done,{passe=false}={}){
-    resetKeys();cafeSequence={phase:'walk',points:points.slice(),label,done,passe,pose:null};
-  }
-  function finishCafeWalk(seq){
-    if(cafeSequence!==seq)return;
-    cafeSequence=null;player.anim='idle';
-    seq.done?.();
-  }
+  // Dans une pièce, tout se compte en mètres : X depuis la façade, z la profondeur.
+  function placeDedans(X,z){const V=enVolume();player.x=X*V.P.METRE-player.w/2;player.y=V.piedDe(z)-player.h;}
+  // Changer de place sans montrer le chemin : s'asseoir, se lever, passer derrière le bar. dir : le côté où elle regarde.
+  function vaDirect(X,z,dir=player.dir){resetKeys();placeDedans(X,z);player.dir=dir;player.vx=player.vy=0;player.anim='idle';poseNeuve();}
+  const enBar=()=>currentShop?.id==='cafe'&&KoreaCafe.behind(player.x+player.w/2,player.y+player.h);
   function startPassage(){
     if(!KoreaCafe.hasAccess()){
       openSheet('Accès personnel','SAKURA CAFÉ','<p>Le portillon au bout du comptoir mène au poste barista. Parle d’abord avec Yuna, puis propose de lui préparer un café.</p>',[['Compris',{}]]);
       return;
     }
-    const {X}=playerXZ(),g=KoreaCafe.passage,x=player.x+player.w/2,foot=player.y+player.h;
-    if(KoreaCafe.behind(x,foot)||KoreaCafe.inPassage(x,foot))beginCafeWalk([[X,g.derriere],[g.X,g.derriere],[g.X,g.devant]],'Retour vers la salle',()=>toast('Tu es de retour dans la salle.'));
-    else beginCafeWalk([[X,g.devant],[g.X,g.devant],[g.X,g.derriere],[g.dedans,g.derriere]],'Accès au comptoir',()=>toast('La machine à espresso est juste là · sortie par le portillon, à droite.'));
+    // Elle est aussitôt de l'autre côté, et le portillon se referme derrière elle.
+    const {passage}=KoreaCafe,sort=enBar();
+    if(sort)vaDirect(passage.X,KoreaCafe.entree[1],-1);else vaDirect(passage.dedans,passage.derriere,-1);
+    KoreaCafe.franchit();toast(sort?'Tu es de retour dans la salle.':'La machine à espresso est juste là · sortie par le portillon, à droite.');
   }
   function startCoffee(){
-    if(!KoreaCafe.hasAccess()||!KoreaCafe.behind(player.x+player.w/2,player.y+player.h))return;
+    if(!KoreaCafe.hasAccess()||!enBar())return;
     if(portraitIndex()!==4){audio.cafe();if(!chapitre.espresso())toast('Un espresso prêt à servir !');return;}
-    const {X}=playerXZ(),{poste}=KoreaCafe;
-    beginCafeWalk([[X,poste.z],[poste.X,poste.z]],'Hana rejoint la machine',()=>{
-      player.dir=1;cafeSequence={phase:'coffee',label:'Préparation de l’espresso',time:0,pose:{kind:'coffee',time:0}};
-      audio.cafe();
-    });
+    const {poste}=KoreaCafe;vaDirect(poste.X,poste.z,1);audio.cafe();
+    cafeSequence={phase:'coffee',label:'Préparation de l’espresso',pose:{kind:'coffee',time:0}};
   }
+  // Elle est assise tout de suite, et debout tout de suite. Seul le trajet en bus montre ses gestes.
   function startSeat(key,done){
     if(portraitIndex()!==4){if(done)done();else toast('Tu profites de l’ambiance du café.');return;}
     const seat=KoreaCafe.seats[key];if(!seat)return;
-    const {X}=playerXZ(),[a,b]=seat.approche;
-    beginCafeWalk([[X,b[1]],b,a],'Hana rejoint sa place',()=>{
-      player.dir=seat.dir;cafeSequence={phase:'sitting',label:'Hana s’installe',seatKey:key,seat,time:0,done,pose:{kind:'sit',amount:0,time:0,assise:seat.assise,pieds:seat.pieds}};
-    },{passe:true});
+    vaDirect(seat.X,seat.z,seat.dir);audio.joue('assise');
+    cafeSequence={phase:'seated',label:'Se lever',seatKey:key,seat,pose:{kind:'sit',amount:1,time:0,assise:seat.assise,pieds:seat.pieds}};
+    done?.();
   }
   function standCafe(){
     if(cafeSequence?.phase!=='seated')return;
-    cafeSequence.phase='standing';cafeSequence.label='Hana se lève';cafeSequence.time=0;
+    const {gauche,droite}={gauche:keys.left,droite:keys.right},{debout}=cafeSequence.seat;
+    cafeSequence=null;vaDirect(debout,KoreaCafe.entree[1]);audio.joue('debout');
+    // La flèche qui l'a fait lever la fait partir.
+    keys.left=gauche;keys.right=droite;
   }
   function stepCafe(dt){
     const seq=cafeSequence;if(!seq||currentShop?.id!=='cafe')return false;
-    player.vx=player.vy=0;player.onGround=true;
-    if(seq.phase==='walk'){
-      const point=seq.points[0];
-      if(!point){finishCafeWalk(seq);return true;}
-      // Lengths on the floor: it recedes faster than it moves up the screen.
-      const C=KoreaCafe,m=C.P.METRE,{X,z}=playerXZ(),[tX,tz]=point,d=Math.hypot(tX-X,tz-z)*m,marche=walkingSpeed(C.TAILLE);
-      if(d<.6){placeCafe(tX,tz);seq.points.shift();return true;}
-      // She sets off and slows down over one step at each end of the way.
-      let reste=d;for(let i=1;i<seq.points.length;i++)reste+=Math.hypot(seq.points[i][0]-seq.points[i-1][0],seq.points[i][1]-seq.points[i-1][1])*m;
-      seq.vitesse=Math.min(marche,(seq.vitesse||0)+marche/.23*dt,marche*.16+Math.sqrt(2*marche/.32*reste));
-      const step=Math.min(d,seq.vitesse*dt);
-      const nX=X+(tX-X)*m/d*step/m,nz=z+(tz-z)*m/d*step/m,moved=seq.passe?{x:nX*m,foot:C.piedDe(nz)}:C.move(X*m,C.piedDe(z),nX*m,C.piedDe(nz));
-      const walkX=moved.x-X*m,walkY=(z-C.fondDe(moved.foot))*m,distance=Math.hypot(walkX,walkY);
-      if(distance<.01&&step>.01){
-        seq.blocked=(seq.blocked||0)+dt;
-        finitSonPas(dt);
-        if(seq.blocked>.5){cafeSequence=null;player.anim='idle';toast('Approche-toi du passage ou de la place.');}
-        return true;
-      }
-      steer(dt,Math.abs(walkX)>.01?walkX:0,walkY,0,0);
-      seq.blocked=0;player.x=moved.x-player.w/2;player.y=moved.foot-player.h;player.anim='walk';
-      advancePose(dt,distance,C.TAILLE,marche,730);
-      return true;
-    }
-    player.anim='idle';
-    // Both feet come back under her before she reaches for the machine or sits down.
-    if((seq.phase==='coffee'||seq.phase==='sitting')&&!seq.pret){
-      finitSonPas(dt);seq.pause=(seq.pause||0)+dt;
-      const pose=seq.pose;seq.pose=null;
-      if(!KoreaDemarche.posee(allure)&&seq.pause<.6&&!reducedMotion.matches){seq.attente??=pose;return true;}
-      seq.pret=true;seq.pose=seq.attente??pose;
-    }
-    movement.weight=0;
-    if(seq.phase==='coffee'){
-      seq.time+=dt;seq.pose.time=seq.time;
-      seq.label=seq.time<1.6?'Hana prépare la machine':seq.time<5?'Extraction de l’espresso':'Hana récupère la tasse';
-      if(seq.time>=6.5){cafeSequence=null;if(!chapitre.espresso())toast('Un espresso prêt à servir !');}
-      return true;
-    }
-    if(seq.phase==='seated'){
-      seq.pose.time+=dt;
-      if(keys.left||keys.right||keys.up||keys.down)standCafe();
-      return true;
-    }
-    const sitting=seq.phase==='sitting',duration=reducedMotion.matches?.2:.85;
-    if(!seq.time)audio.joue(sitting?'assise':'debout');
-    seq.time+=dt;const q=clamp(seq.time/duration,0,1),e=q*q*(3-2*q),amount=sitting?e:1-e;
-    const {seat}=seq,[a,b]=seat.approche;placeCafe(a[0]+(seat.X-a[0])*amount,a[1]+(seat.z-a[1])*amount);
-    seq.pose={kind:'sit',amount,time:seq.time,assise:seat.assise,pieds:seat.pieds};
-    if(q>=1){
-      if(sitting){seq.phase='seated';seq.label='Se lever';const cb=seq.done;seq.done=null;cb?.();}
-      // Debout, elle ressort d'entre les meubles avant de rendre la main.
-      else beginCafeWalk([b],'Hana se lève',null,{passe:true});
-    }
+    player.vx=player.vy=0;player.onGround=true;player.anim='idle';movement.weight=0;
+    const t=seq.pose.time+=dt;
+    if(seq.phase==='seated'){if(keys.left||keys.right)standCafe();return true;}
+    seq.label=t<1.6?'Hana prépare la machine':t<5?'Extraction de l’espresso':'Hana récupère la tasse';
+    if(t>=6.5){cafeSequence=null;if(!chapitre.espresso())toast('Un espresso prêt à servir !');}
     return true;
   }
   // --- Les gestes de Hana (gestes.js) ---
@@ -1231,9 +1185,8 @@
   }
   function animeGestes(dt){
     const occupe=menu.open||sheet.classList.contains('open');
-    // À la borne et en trottinette, ses mains sont déjà prises.
-    if(trott.mode!=='pied'&&trott.mode!=='paie'){KoreaGestes.oublie(geste);movement.geste=trott.main||null;return;}
-    if(trott.mode==='paie'){movement.geste=geste.nom?KoreaGestes.avance(geste,dt,{immobile:true}):null;if(movement.geste)movement.geste.nuit=clamp(HongdaeWeather.evening(lastFrame/1000).night,0,1);return;}
+    // En trottinette, ses mains sont déjà prises.
+    if(trott.mode!=='pied'){KoreaGestes.oublie(geste);movement.geste=null;return;}
     if(!enGestes()||transition||HongdaeBus.busy||movement.turn>.01||cafeSequence&&cafeSequence.phase!=='seated'){
       KoreaGestes.oublie(geste);movement.geste=null;scenette=null;
       if(transition)visite=null;return;
@@ -1246,7 +1199,7 @@
       else if(p?.connue&&d<.62&&p.ecart*player.dir>0&&player.anim!=='run'){visite=currentShop;KoreaGestes.joue(geste,p.amie?'salue':'hoche');KoreaInterieurs.repond(p.nom);}
     }
     const immobile=!!cafeSequence||player.anim==='idle'&&player.onGround&&movement.weight<.03&&KoreaDemarche.posee(allure);
-    movement.geste=KoreaGestes.avance(geste,dt,{immobile,court:player.anim==='run',choix:scenette?null:gestesPossibles});
+    movement.geste=KoreaGestes.avance(geste,dt,{immobile,court:player.anim==='run',choix:scenette||palier.etat.lieu?null:gestesPossibles});
     if(movement.geste)movement.geste.nuit=scene==='interior'?.25:clamp(HongdaeWeather.evening(lastFrame/1000).night,0,1);
   }
   // En partant, elle s'incline devant un commerçant et fait signe à une amie. Trop près d'elle, un signe de tête suffit.
@@ -1286,129 +1239,133 @@
     }else if(!geste.nom&&(s.attente+=dt)>.12&&(KoreaDemarche.posee(allure)||s.attente>.7))KoreaGestes.joue(geste,s.nom,{article:s.article,fin:finScene});
     finitSonPas(dt);movement.glisse=0;
   }
-  // --- La trottinette en location : trottinette.js dit comment elle roule, ici on enchaîne les gestes -------------------------
-  // Dans l'ordre : aller à la borne, payer, sortir la trottinette, monter, rouler, descendre. Tout se fait avec E ou un doigt.
+  // --- Les deux maisons où l'on sonne : palier.js décide de la porte et de l'habitant, ici Hana marche, sonne et parle -------------
+  let chezQui=null,portraitsAttendus=0;
+  // Tant que la personne n'est pas en train de rentrer, Hana reste devant la porte.
+  const surPalier=()=>!!palier.etat.lieu&&palier.etat.phase!=='rentre';
+  function sonne(shop){
+    const m=palier.MAISONS[shop.id],R=KoreaRueCalme.moteur,elan=Math.abs(player.vx);
+    if(palier.etat.lieu)return;
+    chezQui=shop;portraitsAttendus=0;resetKeys();KoreaGestes.oublie(geste);
+    palier.commence(shop.id,!!porteClose(shop));palier.but={x:R.monde(KoreaRueCalme.lieu[shop.id].X+m.hana[0]),ecart:R.pied(0,m.hana[1])-907};
+    if(!palier.etat.absent){KoreaDialogue.prepare([shop.room.npc.name],clerkOf(shop));palier.resources(shop.id);}
+    guideSes(true);trott.allure=elan;
+  }
+  function avancePalier(dt){
+    const e=palier.etat,height=viewH*KoreaStreetLife.adultHeight;
+    vers=null;player.vx=0;
+    if(e.phase==='va'){if(guideHana(dt,palier.but,height,walkingSpeed(height))){face(-1);palier.phase('sonne');if(enGestes())KoreaGestes.joue(geste,'sonne',{fin:()=>{}});}return;}
+    player.anim='idle';finitSonPas(dt);
+    // La conversation est finie : elle s'incline, la personne rentre chez elle et referme sa porte.
+    if(e.phase==='parle'){palier.phase('salue');if(enGestes())KoreaGestes.joue(geste,'incline',{fin:()=>{}});return;}
+    // La porte ne s'ouvre que si le dessin de la personne est arrivé.
+    if(e.phase==='attend'&&!e.absent&&palier.resources(e.lieu).some(i=>!i.complete)&&(portraitsAttendus+=dt)<6)return;
+    vitPalier(dt,true);
+  }
+  function vitPalier(dt,devant=false){
+    const e=palier.etat;if(!e.lieu||surPalier()!==devant)return;
+    const x=shopWorldX(chezQui);
+    palier.suit(dt,quoi=>{
+      if(quoi==='sonnette')audio.sonnette(x);
+      else if(quoi==='ouvre'||quoi==='ferme')audio.porte(quoi==='ouvre',x);
+      else if(quoi==='parle'){faitConnaissance(chezQui);chapitre.bavarde(chezQui);}
+      else if(quoi==='absent'){guideSes(false);toast(porteClose(chezQui)||'Personne ne répond.');}
+    });
+    if(devant&&e.phase==='rentre')guideSes(false);
+  }
+  // guide : Hana suit un chemin en longueur et en profondeur. Ses pieds restent où ils sont quand cela commence et quand cela finit.
+  function guideSes(oui){
+    if(!!movement.guide===oui)return;const x=player.x+player.w/2;
+    if(oui)movement.chemin=x;else KoreaDemarche.decale(allure,x-movement.chemin,viewH*KoreaStreetLife.adultHeight/400);
+    movement.guide=oui;
+  }
+  // --- La trottinette en location : trottinette.js dit comment elle roule --------------------------------------------------
+  // On va droit au but, avec E ou un doigt : Hana loue et roule aussitôt, elle descend et marche aussitôt. Aucun geste à attendre.
   const DEBOUT=()=>T.VOIES[scene]-7-ground;
   function suisTrottinette(x,foot,voie){
-    const place=chapitre.trottinette.place,dessus=T.attache(trott);
-    const l=HongdaeWeather.evening(lastFrame/1000);T.courant={nuit:l.night,gris:l.over,ecart:voie,voie:trott.voie||0,x,v:trott.v,pied:foot,mode:trott.mode,rangees:trott.rangees,garee:trott.sortie||(dessus?null:place)};
+    const l=HongdaeWeather.evening(lastFrame/1000);T.courant={nuit:l.night,gris:l.over,ecart:voie,voie:trott.voie||0,x,v:trott.v,pied:foot,mode:trott.mode,rangees:trott.rangees,garee:T.attache(trott)?null:chapitre.trottinette.place};
   }
   // Ce que Hana peut faire ici : reprendre la sienne, en louer une, ou rendre celle qu'elle conduit.
   function cibleTrottinette(){
-    if(portraitIndex()!==4||!T.VOIES[scene]||transition||HongdaeBus.busy||!player.onGround||trott.mode!=='pied'&&trott.mode!=='roule'||trott.arret)return null;
+    if(portraitIndex()!==4||!T.VOIES[scene]||transition||HongdaeBus.busy||!player.onGround||trott.arret)return null;
     const x=player.x+player.w/2,ici=chapitre.trottinette,place=ici.place,b=T.bornes[scene];
     if(trott.mode==='roule')return b&&T.pres(b,x)&&trott.rangees[scene].includes(0)?{x:b.x,borne:b,label:'Rendre la trottinette',muet:!trott.partie}:null;
-    if(place?.scene===scene&&Math.abs(place.x-x)<60)return {x:place.x,place,label:'Reprendre'};
+    if(place?.scene===scene&&Math.abs(place.x-x)<60)return {x:place.x,label:'Reprendre'};
     if(b&&T.pres(b,x))return {x:b.x,borne:b,label:ici.louee?'Prendre une trottinette':KoreaCarnet.typo('Louer · '+(ici.due?KoreaCarnet.wons(ici.due):'gratuit'))};
     return null;
   }
-  function vaTrottinette(mode,but=null){Object.assign(trott,{mode,t:0,but,allure:0});player.vx=0;if(!movement.guide){movement.guide=true;movement.chemin=player.x+player.w/2;}}
-  function loueTrottinette({borne}){
-    const ici=chapitre.trottinette,place=ici.place;
+  function loueTrottinette(){
+    const ici=chapitre.trottinette,place=ici.place,rangee=trott.rangees[scene];
     if(ici.due>chapitre.bourse()){toast(KoreaCarnet.typo('Il te manque '+KoreaCarnet.wons(ici.due-chapitre.bourse())+' pour louer une trottinette aujourd’hui.'));return;}
     if(place?.scene===scene&&place.x>camera-60&&place.x<camera+viewW/Math.max(viewH/streetSpan,.01)+60){toast('Ta trottinette est garée juste à côté.');return;}
-    if(place)ici.gare(null);
-    trott.borne=borne;conseils.acquis('trottinette');
-    if(ici.louee)sortTrottinette();else vaTrottinette('va',{x:borne.kiosque-borne.cote*30,ecart:-20,apres:()=>{face(borne.cote);vaTrottinette('paie');T.ecran={lieu:scene,etat:'lit'};if(enGestes())KoreaGestes.joue(geste,'paie',{fin:()=>{}});}});
-  }
-  function sortTrottinette(){
-    // Elle prend la plus proche du kiosque.
-    const b=trott.borne,i=Math.max(0,trott.rangees[scene].indexOf(1)),x=b.places[i];
-    trott.rangees[scene][i]=0;trott.sortie={scene,x,y:T.RANG,sens:b.sens,tour:0};
-    vaTrottinette('sort',{x:x+b.sens*26,ecart:DEBOUT(),de:x});audio.touche('declic',{vol:.7});
-  }
-  function monteTrottinette(sens){
-    trott.sortie=null;if(chapitre.trottinette.place)chapitre.trottinette.gare(null);
-    if(player.dir!==sens)face(sens);
-    Object.assign(trott,{mode:'monte',t:0,v:0,acc:0,arret:null,but:null,main:null,partie:false});Object.assign(trott.pied,{etape:'sol',appui:null,pos:[-11,T.TROTTOIR,0]});
-    movement.pivot=0;movement.weight=0;movement.guide=false;audio.geste('tissu',.7);
-  }
-  // suite : après être descendue, elle fait ce que montrait l'étiquette (entrer, traverser, monter l'escalier).
-  function arreteTrottinette(suite=true){
-    const cible=suite?cibleTrottinette():null,route=suite&&!cible?crossingHere():null,porte=suite&&!cible&&!route?nearestStreetShop():null;
-    trott.arret={suite,borne:cible?.borne||null,but:route&&!route.bout?{x:route.x,r:route.radius}:porte?{x:shopWorldX(porte),r:viewH*.15}:null};
-  }
-  function quitteTrottinette(){
-    const {suite,borne,but}=trott.arret||{},x=player.x+player.w/2;
-    trott.ecart=DEBOUT();movement.monture=null;poseNeuve();trott.arret=null;trott.v=0;
-    // La place libre la plus proche.
-    const libre=borne?trott.rangees[scene].reduce((k,pris,i)=>pris||k>=0&&Math.abs(borne.places[k]-x)<Math.abs(borne.places[i]-x)?k:i,-1):-1;
-    if(libre>=0&&Math.abs(borne.places[libre]-x)<330){
-      trott.borne=borne;trott.rang=libre;trott.sortie={scene,x,y:T.VOIES[scene],sens:player.dir,tour:1};vaTrottinette('range',{x:borne.places[libre]+borne.cote*36,ecart:-16,de:x});return;
+    if(!ici.louee){
+      const prix=ici.loue();T.ecran={lieu:scene,etat:'ok'};trott.paye=1.8;
+      if(prix){audio.touche('pieces',{vol:.6});toast(KoreaCarnet.typo('Trottinette à toi pour la journée · '+KoreaCarnet.wons(prix)));}else audio.touche('conseil',{vol:.7});
     }
-    chapitre.trottinette.gare({scene,x,sens:player.dir});trott.mode='pied';audio.touche('declic',{vol:.6});
-    if(!suite||borne)return;
-    const agit=()=>{trott.mode='pied';movement.guide=false;trott.sans=true;interact();trott.sans=false;};
-    if(but){
-      // Elle roulait vite et s'est arrêtée plus loin : elle revient à pied jusqu'à la porte.
-      const loin=x-but.x;
-      if(Math.abs(loin)<but.r*.85)agit();else if(Math.abs(loin)<but.r+330)vaTrottinette('va',{x:but.x+Math.sign(loin)*but.r*.6,ecart:0,apres:agit});
-    }else if(HongdaeBus.board(scene,player))resetKeys();
+    conseils.acquis('trottinette');
+    // La plus proche du kiosque quitte sa place.
+    rangee[Math.max(0,rangee.indexOf(1))]=0;monteTrottinette();
+  }
+  // Elle est dessus, prête à partir du côté où elle regarde.
+  function monteTrottinette(){
+    if(chapitre.trottinette.place)chapitre.trottinette.gare(null);
+    Object.assign(trott,{mode:'roule',t:0,v:0,acc:0,elan:0,arret:false,partie:false,parapluie:0});Object.assign(trott.pied,{etape:'sol',appui:null,pos:[-11,T.TROTTOIR,0]});
+    player.vx=0;movement.pivot=movement.weight=0;audio.geste('tissu',.7);audio.touche('declic',{vol:.7});
+  }
+  // Elle est à pied, juste à côté. borne : la trottinette y reprend la place libre la plus proche. Sinon, elle reste garée ici.
+  function descendTrottinette(borne){
+    const x=player.x+player.w/2;
+    Object.assign(trott,{mode:'pied',v:0,acc:0,arret:false,ecart:DEBOUT()});player.vx=0;movement.monture=null;poseNeuve();
+    audio.geste('tissu',.6);audio.touche('declic',{vol:.6});
+    if(!borne){chapitre.trottinette.gare({scene,x,sens:player.dir});return;}
+    const rangee=trott.rangees[scene];
+    rangee[rangee.reduce((k,pris,i)=>pris||k>=0&&Math.abs(borne.places[k]-x)<=Math.abs(borne.places[i]-x)?k:i,-1)]=1;
   }
   function agitTrottinette(){
     if(trott.sans||scene==='interior')return false;
-    if(trott.mode==='roule'){if(!trott.arret)arreteTrottinette();return true;}
-    if(trott.mode!=='pied')return true;
-    const c=cibleTrottinette();if(!c)return false;
-    if(c.borne)loueTrottinette(c);
-    else vaTrottinette('va',{x:c.place.x,ecart:DEBOUT(),plie:true,apres:()=>monteTrottinette(c.place.sens)});
+    const c=cibleTrottinette();
+    if(trott.mode==='roule'){
+      if(trott.arret)return true;
+      const route=crossingHere();
+      if(c)descendTrottinette(c.borne);
+      // Elle fait ce que montrait l'étiquette : entrer, sonner, traverser, prendre le bus.
+      else if(route&&!route.bout||nearestStreetShop()||HongdaeBus.pret(scene,player)){descendTrottinette();trott.sans=true;interact();trott.sans=false;}
+      else trott.arret=true;
+      return true;
+    }
+    if(!c)return false;
+    if(c.borne)loueTrottinette();else monteTrottinette();
     return true;
   }
   // Elle va jusqu'à un point du trottoir, en longueur et en profondeur, à son pas.
   function guideHana(dt,{x,ecart},height,marche){
     const dx=x-player.x-player.w/2,dy=ecart-trott.ecart,reste=Math.hypot(dx,dy*4.6);
-    const v=trott.allure=Math.min(marche*1.3,Math.sqrt(2*420*reste)+5,(trott.allure||0)+760*dt),pas=Math.min(reste,v*dt),part=reste>.01?pas/reste:1;
+    const v=trott.allure=movement.approche(dt,reste,trott.allure||0,height),pas=v*dt,part=reste>.01?Math.min(1,pas/reste):1;
     if(Math.abs(dx)>5)face(Math.sign(dx));
-    player.x+=dx*part;trott.ecart+=dy*part;player.anim=reste>1?'walk':'idle';
+    player.x+=dx*part;trott.ecart+=dy*part;player.anim=v?'walk':'idle';
     movement.lat+=((reste?Math.max(.35,Math.abs(dx)/reste):1)-movement.lat)*(1-Math.exp(-dt*12));movement.drive*=Math.exp(-dt*13);
-    advancePose(dt,pas,height,marche,370);return reste<.7;
-  }
-  // La main la plus proche tient le guidon pendant qu'elle sort ou range la trottinette.
-  function tientGuidon(){
-    const s=trott.sortie,k=viewH*KoreaStreetLife.adultHeight*T.taille(ground+trott.ecart)/400,dir=movement.pivot>movement.moitie?-player.dir:player.dir;
-    const x=((s.x+s.sens*22*s.tour)-player.x-player.w/2)*dir/k,y=T.GUIDON[1]+(s.y-ground-trott.ecart)/k,force=smooth(1-(Math.abs(x-48)-14)/42);
-    trott.main=force>.01&&enGestes()?{poids:1,main:'poing',tient:{pres:force,loin:0},pres:KoreaGestes.vers(x,y),loin:[0,0],tete:.05*force,buste:.03*force,bassin:0,haut:0,talon:0,talonLoin:0}:null;
+    advancePose(dt,pas,height,marche,370);return !v;
   }
   function bougeTrottinette(dt){
-    const height=viewH*KoreaStreetLife.adultHeight,marche=walkingSpeed(height),{mode,but}=trott,x=player.x+player.w/2,s=trott.sortie;
+    const x=player.x+player.w/2;
     trott.t+=dt;trott.sol=T.VOIES[scene];keys.jump=false;
-    // Avant de monter, elle finit de replier son parapluie.
-    if(mode==='va'){if(guideHana(dt,but,height,marche)&&(!but.plie||trott.parapluie<.01))but.apres();return;}
-    if(mode==='paie'){
-      const avant=trott.t-dt;finitSonPas(dt);player.anim='idle';
-      // Le lecteur a reconnu le téléphone : la journée est payée.
-      if(avant<.95&&trott.t>=.95){const prix=chapitre.trottinette.loue();T.ecran={lieu:scene,etat:'ok'};if(prix){audio.touche('pieces',{vol:.6});toast(KoreaCarnet.typo('Trottinette à toi pour la journée · '+KoreaCarnet.wons(prix)));}else audio.touche('conseil',{vol:.7});}
-      if(trott.t>=1.5){T.ecran=null;sortTrottinette();}
-      return;
-    }
-    if(mode==='sort'||mode==='range'){
-      // La trottinette quitte sa place, roule jusqu'au bord et se tourne. Pour la ranger, la même chose à l'envers.
-      const sort=mode==='sort',duree=sort?1.2:Math.max(1.15,Math.abs(but.de-trott.borne.places[trott.rang])/170),u=clamp(trott.t/duree,0,1),q=smooth(u),b=trott.borne;
-      s.tour=sort?u:1-u;s.y=T.RANG+(T.VOIES[scene]-T.RANG)*(sort?q:1-q);s.x=sort?but.de+(but.x-but.de)*q:but.de+(b.places[trott.rang]-but.de)*q;if(!sort&&u>.5)s.sens=b.sens;
-      const la=guideHana(dt,but,height,marche);tientGuidon();
-      if(!la||u<1)return;
-      if(sort){monteTrottinette(b.sens);return;}
-      audio.touche('declic',{vol:.7});trott.rangees[scene][trott.rang]=1;Object.assign(trott,{mode:'pied',sortie:null,main:null});movement.guide=false;poseNeuve();return;
-    }
     player.anim='idle';movement.weight=movement.pace=movement.drive=0;
     movement.pivot=Math.max(0,movement.pivot-dt);
-    if(mode==='monte'){if(trott.t>=T.MONTE){trott.mode='roule';trott.pied.appui=null;}return;}
-    if(mode==='descend'){if(trott.t>=T.DESCEND)quitteTrottinette();return;}
     const entree=(keys.right?1:0)-(keys.left?1:0),suite=boutDeRue(Math.abs(trott.v)>20?Math.sign(trott.v):entree);
     // Au bout de la rue, si elle a encore de l'élan, elle passe : elle ne s'arrête jamais net.
-    if(suite?.passage){trott.arret=null;player.vx=trott.v;changeStreet(suite,true);return;}
+    if(suite?.passage){trott.arret=false;player.vx=trott.v;changeStreet(suite,true);return;}
     const {debut=0,fin}=T.limites[scene],large=activeWorldWidth();
     const {v,tourne}=T.conduit(trott,{dt,entree,x,sens:player.dir,pivote:movement.pivot>0,debut:debut||-1e9,fin:fin?large+fin:1e9});
     if(tourne)face(tourne);
     // Elle vient de monter : l'étiquette attend qu'elle ait roulé un peu, ou deux secondes.
-    if(Math.abs(v)>80||trott.t>T.MONTE+2)trott.partie=true;
+    if(Math.abs(v)>80||trott.t>2)trott.partie=true;
     const avant=player.x;player.x=clamp(player.x+v*dt,streets[scene]?.walkStart??0,large-player.w);player.vx=player.x===avant?0:v;if(v&&!player.vx)trott.v=0;
     // Le livreur traverse le trottoir : elle passe derrière lui, ou devant, sans à-coup.
     const loin=scene==='street'?[0,.18,.36].map(t=>KoreaCourier.playerLane(x+v*t,trott.sol)-trott.sol).reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a):0,vise=Math.min(4,loin);
     trott.devie+=clamp(vise-trott.devie,-150*dt,150*dt);
     // Au bout de la rue résidentielle, elle descend avant le panneau et continue à pied.
-    if(debut&&entree<0&&!trott.v&&x<=debut+4&&scene==='residential'&&!trott.arret)arreteTrottinette(false);
-    if(trott.arret&&Math.abs(trott.v)<1&&trott.pied.etape==='sol'){trott.mode='descend';trott.t=0;trott.v=0;audio.geste('tissu',.6);}
+    if(debut&&entree<0&&!trott.v&&x<=debut+4&&scene==='residential')trott.arret=true;
+    if(trott.arret&&Math.abs(trott.v)<1&&trott.pied.etape==='sol')descendTrottinette();
   }
   // Ce qui change doucement, même quand elle ne conduit pas : la vue, le parapluie, la place qu'on lui laisse.
   function suitTrottinette(dt){
@@ -1417,13 +1374,15 @@
     else if(transition&&!T.attache(trott))trott.ecart*=Math.exp(-dt*3.5);
     const dessus=T.attache(trott),glisse=(v,cible,rythme)=>v+(cible-v)*(1-Math.exp(-dt*rythme));
     trott.vue=glisse(trott.vue,trott.mode==='roule'?Math.sign(trott.v)*smooth(Math.abs(trott.v)/520):0,1.5);if(Math.abs(trott.vue)<.0005)trott.vue=0;
-    trott.voie=clamp((trott.voie||0)+(dessus||trott.mode==='sort'?2.4:-2.4)*dt,0,1);
-    trott.parapluie=clamp(trott.parapluie+(dessus||trott.sortie||trott.but?.plie?-3.4:2.2)*dt,0,1);
+    trott.voie=clamp((trott.voie||0)+(dessus?2.4:-2.4)*dt,0,1);
+    trott.parapluie=clamp(trott.parapluie+(dessus?-3.4:2.2)*dt,0,1);
     movement.monture=dessus?T.corps(trott,lastFrame/1000):null;
+    // La borne montre la coche un instant.
+    if(trott.paye&&(trott.paye=Math.max(0,trott.paye-dt))===0)T.ecran=null;
     // La borne se regarnit quand personne ne la regarde : une place libre, deux trottinettes.
     for(const [lieu,b] of Object.entries(T.bornes))if(lieu!==scene||Math.abs(b.x-player.x)>viewW)trott.rangees[lieu]=T.garnie();
     // Une autre silhouette choisie dans les réglages : elle continue à pied.
-    if(trott.mode!=='pied'&&portraitIndex()!==4){Object.assign(trott,T.creer());T.ecran=null;movement.guide=false;movement.monture=null;poseNeuve();}
+    if(trott.mode!=='pied'&&portraitIndex()!==4){Object.assign(trott,T.creer());T.ecran=null;movement.monture=null;poseNeuve();}
     // Mal garée, elle retourne à la borne dès qu'on ne la voit plus.
     const place=chapitre.trottinette.place;
     if(place&&!dessus&&!T.permis(place.scene,place.x)&&(place.scene!==scene||Math.abs(place.x-player.x)>viewW))chapitre.trottinette.gare(null);
@@ -1431,7 +1390,7 @@
   function update(dt) {
     suitTrottinette(dt);
     player.idle += dt;
-    animeGestes(dt);vitDedans(dt);suitPorte(dt);
+    animeGestes(dt);vitDedans(dt);suitPorte(dt);if(!menu.open)vitPalier(dt);
     if(!menu.open&&!sheet.classList.contains('open')&&!transition?.bus){
       HongdaeBus.advance(dt,scene,player,movement,(to,arrive)=>{
         resetKeys();
@@ -1447,6 +1406,7 @@
       updateTransition(dt); return;
     }
     if(scenette){avanceScene(dt);updateTransition(dt);return;}
+    if(surPalier()){avancePalier(dt);updateTransition(dt);return;}
     // Keep acceleration, jump height and foot contacts stable on slower screens.
     if(scene==='interior'&&currentShop?.id==='cafe'&&stepCafe(dt)){updateTransition(dt);return;}
     const steps=Math.ceil(dt*120);
@@ -1505,39 +1465,39 @@
       if(airborne&&player.onGround)audio.landing(HongdaeWeather.evening(lastFrame/1000).damp);
       advancePose(dt,traveled,height,walkSpeed,370,airborne&&player.onGround,running&&!!input);
     } else {
-      let ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0),iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+      // Dans une pièce comme dans la rue, Hana marche sur une seule ligne : celle de l'entrée, ou celle du bar au café.
+      let ix=(keys.right?1:0)-(keys.left?1:0);
       // Une flèche rend aussitôt la main au joueur.
-      if(ix||iy)vers=null;
-      else if(vers){const va=guide(dt);if(!va)return;({ix,iy,vite:running}=va);}
-      const magnitude = Math.hypot(ix, iy) || 1;
-      const V=enVolume(),stature=pasSelon(player.y+player.h),walkSpeed=walkingSpeed(stature);
-      const runSpeed=walkSpeed*1.72,speed=running?runSpeed:walkSpeed;
-      const oldSpeed=Math.abs(player.vx);
-      // The ground recedes faster than it moves vertically on the screen.
-      const foreshortening=V.fuite(player.y+player.h);
-      const elan=KoreaDemarche.pilote(allure,{x:player.vx,y:player.vy/foreshortening},{x:ix/magnitude*speed,y:iy/magnitude*speed},
-        {marche:walkSpeed,course:runSpeed,k:stature/400,dt,pivote:movement.pivot>0});
-      player.vx=elan.x;player.vy=elan.y*foreshortening;
-      const oldFoot=player.y+player.h,oldX=player.x+player.w/2;
-      const nextFoot=oldFoot+(player.vy+(iy?0:V.contourne(oldX,oldFoot,player.vx)))*dt;
-      const movedTo=V.move(oldX,oldFoot,oldX+player.vx*dt,nextFoot);
-      player.x=movedTo.x-player.w/2;player.y=movedTo.foot-player.h;
-      const dx=movedTo.x-oldX,dy=movedTo.foot-oldFoot;
-      if(!dx)player.vx=0;if(!dy)player.vy=0;
-      const depth=dy/foreshortening,moved=Math.hypot(dx,depth);
-      steer(dt,dx,depth,oldSpeed,Math.abs(player.vx));player.onGround=true;
+      if(ix)vers=null;
+      else if(vers){const va=guide(dt);if(!va)return;({ix,vite:running}=va);}
+      const stature=pasSelon(),walkSpeed=walkingSpeed(stature),runSpeed=walkSpeed*1.72,oldSpeed=Math.abs(player.vx);
+      player.vx=KoreaDemarche.pilote(allure,{x:player.vx,y:0},{x:ix*(running?runSpeed:walkSpeed),y:0},
+        {marche:walkSpeed,course:runSpeed,k:stature/400,dt,pivote:movement.pivot>0}).x;
+      const x=player.x+player.w/2,foot=player.y+player.h,dx=enVolume().move(x,foot,x+player.vx*dt,foot).x-x,moved=Math.abs(dx);
+      player.x+=dx;player.vy=0;if(!dx)player.vx=0;
+      steer(dt,dx,0,oldSpeed,Math.abs(player.vx));player.onGround=true;
       player.anim=moved>.02?(moved/dt>walkSpeed*1.35?'run':'walk'):'idle';
-      advancePose(dt,moved,stature,walkSpeed,runSpeed,false,running&&!!(ix||iy));
+      advancePose(dt,moved,stature,walkSpeed,runSpeed,false,running&&!!ix);
     }
   }
   const trafficNow=()=>HongdaeWeather.trafficTime(lastFrame/1000);
   const smooth=a=>{a=clamp(a,0,1);return a*a*(3-2*a)};
+  // Ce passage finit-il par une vue de face ou de dos : la route de Hongdae, le grand escalier ?
+  const deFace=walk=>walk.passage?!!walk.passage.entre.escalier:!streets[scene];
+  // De côté, elle arrive en marchant : on lui rend la main sans l'arrêter, et elle finit son pas comme d'habitude.
+  function vitesseArrivee(walk){
+    if(reducedMotion.matches||deFace(walk))return 0;
+    if(!walk.passage)return walkingSpeed(viewH*KoreaStreetLife.adultHeight);
+    const sens=Math.sign(walk.pavement-walk.passage.entre.bord+player.w/2);
+    if(walk.elan&&(walk.tenu||T.attache(trott)))return walk.elan*sens;
+    return T.attache(trott)?0:walkingSpeed(viewH*KoreaStreetLife.adultHeight)*sens;
+  }
   function endCrossing(){
     if(!transition?.crossing?.passage)KoreaCrossing.release(trafficNow());
     stage.classList.remove('crossing');
     movement.turn=movement.depth=0;movement.back=false;
-    if(!streets[scene])poseNeuve();
-    player.anim='idle';
+    if(!transition?.crossing||deFace(transition.crossing))poseNeuve();
+    player.anim='idle';movement.mesure=1;
   }
   function waitForRoad(dt){
     const tr=transition,walk=tr.crossing;
@@ -1545,17 +1505,18 @@
     HongdaeWeather.advance(time);
     const safe=!!walk.passage||KoreaCrossing.ready(time,trafficNow(),worldW,streets.residential);
     walk.elapsed+=dt;
-    const last=player.x;
-    const p=smooth(walk.elapsed/walk.align);
-    player.x=walk.start+(walk.center-walk.start)*p;
-    const distance=Math.abs(player.x-last);
-    if(distance>.001){
-      face(Math.sign(player.x-last));
-      player.anim='walk';
+    const height=viewH*KoreaStreetLife.adultHeight,marche=walkingSpeed(height),reste=walk.center-player.x;
+    // La voie est libre et elle part de côté : elle continue du même pas.
+    if(walk.file&&safe){tr.phase='out';tr.time=0;walk.phase=player.walk;return;}
+    if(walk.file)walk.v=Math.abs(KoreaDemarche.pilote(allure,{x:walk.v,y:0},{x:0,y:0},{marche,course:370,k:height/400,dt}).x);
+    else{
+      walk.v=movement.approche(dt,Math.abs(reste),walk.v,height);
+      if(Math.abs(reste)>5&&walk.v)face(Math.sign(reste));
     }
-    const height=viewH*KoreaStreetLife.adultHeight;
-    advancePose(dt,distance,height,walkingSpeed(height),370);
-    if(!safe||p<1)return;
+    const distance=walk.v*dt;player.x+=distance*(walk.file?-1:Math.sign(reste)||1);
+    player.anim=walk.v?'walk':'idle';
+    advancePose(dt,distance,height,marche,370);
+    if(!safe||walk.v)return;
     tr.phase='out';tr.time=0;walk.phase=player.walk;
     if(!walk.passage&&!streets[scene])audio.crossing();
   }
@@ -1566,21 +1527,24 @@
     const back=tr.phase==='in';
     const u=clamp(tr.time/transitionLength(),0,1),p=back?1-u:u;
     const progress=(p<.24?p*p/.48:p-.12)/.88;
+    movement.mesure=1;
     // The residential side is a lateral walk beneath the wooden arrow.
     // Keep both feet at pavement level and drive the gait by stride length.
     if(streets[scene]){
-      const dx=walk.edge-walk.pavement,last=player.x,height=viewH*KoreaStreetLife.adultHeight;
-      player.x=walk.pavement+dx*progress;
-      if(back){player.dir=1;movement.pivot=0}else face(-1);
+      const last=player.x,height=viewH*KoreaStreetLife.adultHeight,marche=walkingSpeed(height);
+      if(back){player.x=walk.edge+(walk.pavement-walk.edge)*u;player.dir=1;movement.pivot=0}
+      else{walk.v=Math.min(Math.max(marche,walk.v),walk.v+marche/.23*dt);player.x=Math.max(walk.edge,player.x-walk.v*dt);face(-1);}
       movement.depth=movement.turn=0;
       movement.back=false;
-      player.anim=smooth(p/.24)>.08?'walk':'idle';
+      player.anim='walk';
       const distance=Math.abs(player.x-last);
-      if(distance<height)advancePose(dt,distance,height,walkingSpeed(height),370);
+      if(distance<height)advancePose(dt,distance,height,marche,370,false,walk.v>marche*1.35);
       return;
     }
     movement.depth=149*progress;movement.pivot=0;
-    movement.back=back;movement.turn=smooth(p/.26);
+    // Elle s'est arrêtée à deux pas du milieu du passage : elle s'y remet en traversant.
+    if(!back)player.x+=(walk.center-player.x)*smooth(u/.4);
+    movement.back=back;movement.turn=p>.004?1:0;
     movement.weight=smooth(p/.21);
     player.anim=movement.weight>.08?'walk':'idle';
     player.walk=walk.phase+(back?walk.sideCycles+(1-progress)*1.35:progress*1.35)*Math.PI*2;
@@ -1590,11 +1554,13 @@
   const ESCALIER={duree:4.2,part:.66,foulee:1.72};
   function pasDePassage(tr,walk,dt){
     const entree=tr.phase==='in',voie=entree?walk.passage.entre:walk.passage.sort,height=viewH*KoreaStreetLife.adultHeight;
-    const u=clamp(tr.time/transitionLength(),0,1),p=entree?1-u:u,elan=!entree&&walk.elan||entree&&(walk.tenu||T.attache(trott)&&walk.elan),avance=elan?p:(p<.24?p*p/.48:p-.12)/.88;
-    movement.depth=movement.pivot=0;
+    const u=clamp(tr.time/transitionLength(),0,1),p=entree?1-u:u,elan=!entree&&walk.elan||entree&&(walk.tenu||T.attache(trott)&&walk.elan);
+    // De côté, elle arrive sans ralentir : c'est le jeu normal qui finit son pas. Dans l'escalier, elle ralentit en haut et en bas.
+    const avance=elan||entree&&!voie.escalier?p:(p<.24?p*p/.48:p-.12)/.88;
+    movement.depth=movement.pivot=0;movement.mesure=1;
     if(voie.escalier){
       const loin=ESCALIER.part*avance;walk.montee=KoreaPlayground.chemin(loin);
-      movement.turn=smooth(p/.12);movement.back=!entree;movement.weight=smooth(p/.12);
+      movement.turn=p>.004?1:0;movement.back=!entree;movement.weight=smooth(p/.12);
       player.anim=movement.weight>.08?'walk':'idle';
       // Deux marches par pas : le pied tombe à chaque demi-tour de la foulée.
       const metres=KoreaPlayground.escalier.fond*(entree?ESCALIER.part-loin:loin);
@@ -1607,7 +1573,7 @@
     const sens=Math.sign(entree?la-bord:bord-la);if(entree)player.dir=sens;else face(sens);
     if(T.attache(trott)){player.anim='idle';trott.sol=T.VOIES[scene]||trott.sol;T.file(trott,{dt,distance:Math.min(60,Math.abs(player.x-last)),sens,vitesse:walk.elan||0});return;}
     const marche=walkingSpeed(height),court=elan&&walk.elan>marche*1.35;
-    player.anim=court?'run':elan||smooth(p/.24)>.08?'walk':'idle';
+    player.anim=court?'run':elan||entree||smooth(p/.24)>.08?'walk':'idle';
     const distance=Math.abs(player.x-last);
     if(distance<height)advancePose(dt,distance,height,marche,370,false,court);
   }
@@ -1617,7 +1583,13 @@
     const loin=Math.abs(voie.bord-player.w/2-(entree?walk.pavement:walk.center)),marche=walkingSpeed(viewH*KoreaStreetLife.adultHeight);
     // Dans l'élan, elle garde sa vitesse. Si la touche est relâchée en route, elle finit d'entrer en marchant.
     if(walk.elan&&(!entree||walk.tenu||T.attache(trott)))return Math.max(.12,loin/Math.max(marche,walk.elan));
-    return clamp(loin/(.88*marche),.7,3.2);
+    return entree?loin/marche:clamp(loin/(.88*marche),.7,3.2);
+  }
+  // Le trottoir du quartier résidentiel, jusqu'à la flèche ou depuis elle : le temps de le parcourir à son pas.
+  function dureeTrottoir(){
+    const walk=transition.crossing,marche=walkingSpeed(viewH*KoreaStreetLife.adultHeight);
+    if(transition.phase==='in')return Math.abs(walk.pavement-walk.edge)/marche;
+    return walk.file?Math.abs(walk.edge-walk.pavement)/Math.max(marche,walk.elan)+.12:1.47;
   }
   // Les touches ou les doigts encore posés, dans le sens où elle avance.
   const encoreTenue=sens=>[...heldKeys.values(),...heldPointers.values()].some(h=>h.action===(sens<0?'left':'right'));
@@ -1625,7 +1597,7 @@
     const elan=seule?Math.abs(player.vx):0;
     const next=streets[route.to],vitesse=walkingSpeed(viewH*KoreaStreetLife.adultHeight),large=KoreaPlayground.escalier.bas-1.6;
     const center=route.sort.escalier?clamp(player.x,KoreaPlayground.monde(-large)-player.w/2,KoreaPlayground.monde(large)-player.w/2):player.x;
-    const walk={passage:route,elapsed:0,align:Math.max(.001,Math.abs(center-player.x)*1.5/vitesse),center,start:player.x,phase:player.walk,pavement:route.arrival-player.w/2,elan:elan&&Math.max(elan,vitesse),seule};
+    const walk={passage:route,elapsed:0,v:0,center,start:player.x,phase:player.walk,pavement:route.arrival-player.w/2,elan:elan&&Math.max(elan,vitesse),seule};
     resetKeys(seule);stage.classList.add('crossing');
     startTransition({district:next},()=>{
       scene=route.to;player.x=walk.pavement;player.y=ground-player.h;player.vy=0;player.onGround=true;
@@ -1637,7 +1609,7 @@
   }
   function transitionLength(){
     if(!reducedMotion.matches&&transition?.crossing?.passage)return dureePassage();
-    return reducedMotion.matches ? .15 : transition?.crossing ? 1.47 : scene==='street' ? .46 : .25;
+    return reducedMotion.matches ? .15 : transition?.crossing ? streets[scene]?dureeTrottoir():1.47 : scene==='street' ? .46 : .25;
   }
   function updateTransition(dt) {
     if (!transition) return;
@@ -1653,11 +1625,11 @@
       transition.apply(); transition.phase = 'in'; transition.time = 0;
       if(transition.crossing)depthStep();
     } else if (transition.phase === 'in' && transition.time >= transitionLength()) {
-      const walk=transition.crossing;
+      const walk=transition.crossing,vitesse=walk?vitesseArrivee(walk):0;
       if(walk)endCrossing();
       transition.loading.close();
       transition = null;
-      if(walk?.seule)reprend(walk.tenu||T.attache(trott)&&walk.elan?walk.elan*walk.passage.bout:0);
+      if(walk)reprend(vitesse);
     }
   }
 
@@ -1671,6 +1643,7 @@
       if(crossing){player.x=crossing.start;endCrossing()}
       transition=null;resetKeys();
     });
+    if(palier.etat.lieu){palier.oublie();guideSes(false);}
     transition = { loading, apply, crossing, vers:destination.shop?.id, phase: crossing?'wait':'out', time: 0 };
   }
   // Arrivée de l'autre côté, elle continue si la touche est toujours enfoncée.
@@ -1684,8 +1657,8 @@
     // Si sa trottinette est garée là, elle traverse juste à côté.
     const garee=chapitre.trottinette.place,gene=next&&garee?.scene===scene&&Math.abs(garee.x-route.x)<105;
     const center=next?(gene?garee.x+(garee.x>route.x?-105:105):route.x)-player.w/2:player.x;
-    const align=Math.abs(center-player.x);
-    const walk={elapsed:0,align:Math.max(.12,align*1.5/walkingSpeed(viewH*KoreaStreetLife.adultHeight)),center,start:player.x,seule};
+    // file : elle s'en va de côté, sous la flèche. Sinon elle marche jusqu'au passage piéton, puis se tourne vers la route.
+    const elan=Math.abs(player.vx),walk={elapsed:0,center,start:player.x,seule,file:!next,elan,v:next&&player.vx*(center-player.x)<0?0:elan};
     walk.pavement=next?route.arrival-player.w/2:player.x;
     walk.edge=(next||streets[scene]).entryX-player.w/2;
     walk.sideCycles=Math.abs(walk.pavement-walk.edge)/(viewH*KoreaStreetLife.adultHeight*HanaMoon.stride(0));
@@ -1706,7 +1679,7 @@
   const heldPointers=new Map(), heldKeys=new Map();
   let lastTap=null,sprintHold=null;
   function pressDirection(action,source,event){
-    const direction=action==='left'||action==='right'||(scene==='interior'&&(action==='up'||action==='down'));
+    const direction=action==='left'||action==='right';
     const start=event.timeStamp;
     const hold={action,source,start,direction};
     if(direction){
@@ -1746,7 +1719,8 @@
 
   // Après la danse, ceux qui sont devant la scène ne sont plus chez eux. Voir fete.js.
   const porteClose=shop=>shop.id==='arcade'?KoreaFete.parti('troupe')&&'Le studio est fermé : toute la troupe est au Playground.'
-    :KoreaFete.parti(clerkOf(shop))&&'C’est fermé : '+shop.room.npc.name+' est au Playground.';
+    :KoreaFete.parti(clerkOf(shop))&&(shop.sonne?'Personne ne répond : ':'C’est fermé : ')+shop.room.npc.name+' est au Playground.';
+  const motDePorte=shop=>shop.sonne?'Sonner':porteClose(shop)?'Fermé':'Entrer';
   function enterShop(shop) {
     if(shop.id==='arcade')for(const d of DreamStudio.dancers)KoreaTetes.danseuse(d.name);
     KoreaDialogue.prepare(shop.id==='arcade'?DreamStudio.dancers.map(d=>d.name):[shop.room.npc.name],clerkOf(shop));
@@ -1755,7 +1729,7 @@
       cafeSequence=null; currentShop = shop; scene = 'interior'; if(shop.id==='cafe')stage.classList.add('sakura-room'); refreshTrackedQuest();
       player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.add('inside'); resetKeys();poseNeuve();
       // Elle est tout de suite à l'intérieur, et le joueur la dirige aussitôt. La porte se referme derrière elle.
-      const V=enVolume();V.reset(true);placeCafe(...V.entree);player.dir=1;
+      const V=enVolume();V.reset(true);placeDedans(...V.entree);player.dir=1;
       entreDans(shop);
     });
   }
@@ -1767,7 +1741,7 @@
     startTransition({shop,room:V.P.image('murs'),extra:roomAssets(shop.id)},()=>{
       KoreaInterieurs.sort(lastFrame/1000);currentShop=shop;refreshTrackedQuest();
       player.dir=sens;player.vx=player.vy=0;player.onGround=true;
-      V.reset(false);placeCafe(...(V.chambre||V.entree));
+      V.reset(false);placeDedans(V.chambre||V.entree[0],V.entree[1]);
       resetKeys();poseNeuve();entreDans(shop);
     });
   }
@@ -1825,6 +1799,7 @@
     vers=null;
     if(cafeSequence){if(cafeSequence.phase==='seated')standCafe();return;}
     if(scenette){finScene();return;}
+    if(palier.etat.lieu){palier.etat.presse=true;return;}
     if(HongdaeBus.busy)return;
     if(agitTrottinette())return;
     if(HongdaeBus.board(scene,player)){resetKeys();return}
@@ -1834,7 +1809,8 @@
     if(route)return changeStreet(route);
     if (scene !== 'interior') {
       const shop = nearestStreetShop();
-      if (shop) {const absent=porteClose(shop);if(absent)toast(absent);else enterShop(shop);} else toast('Approche-toi de l’un des commerces pour entrer.');
+      if(shop?.sonne)sonne(shop);
+      else if (shop) {const absent=porteClose(shop);if(absent)toast(absent);else enterShop(shop);} else toast('Approche-toi de l’un des commerces pour entrer.');
       return;
     }
     const target = nearestInteriorTarget();
@@ -1975,8 +1951,8 @@
   }
   KoreaDialogue.installe({sheet,decor:photoDecor,
     avatar:playerLook,
-    interlocuteur:()=>scene==='interior'&&currentShop.room.npc?{role:currentShop.room.npc.role,couleur:currentShop.room.accent,qui:clerkOf()}:{},
-    lieu:()=>(scene==='interior'?currentShop.name:streets[scene]?.nom||(streets[scene]?.parc?'Playground':'Hongdae'))+(festival.day<=festivalDays?' · J-'+daysBeforeFestival():chapitre.fini?'':' · Le grand soir')});
+    interlocuteur:()=>{const shop=scene==='interior'?currentShop:surPalier()?chezQui:null;return shop?.room.npc?{role:shop.room.npc.role,couleur:shop.room.accent,qui:clerkOf(shop)}:{};},
+    lieu:()=>(scene==='interior'?currentShop.name:surPalier()?chezQui.name:streets[scene]?.nom||(streets[scene]?.parc?'Playground':'Hongdae'))+(festival.day<=festivalDays?' · J-'+daysBeforeFestival():chapitre.fini?'':' · Le grand soir')});
   function interactStudio(npc){
     if(!story.completed.includes('cafe')){studioTalk(npc.name,'Salut ! On prépare le festival. Passe d’abord voir Yuna au Sakura Café.',closeSheet,'À bientôt');return;}
     if(!story.completed.includes('arcade')){
@@ -2295,7 +2271,7 @@
   const conseils=KoreaConseils({loadJson,saveJson,
     libre:()=>welcome.hidden&&!transition&&!menu.open&&!sheet.classList.contains('open')&&!scenette&&!cafeSequence&&!HongdaeBus.busy&&!KoreaRecit.actif&&!$('#accomplie.show')&&!$('#nuit').getAnimations().some(a=>a.playState==='running'),
     situation:()=>({fait:past,dehors:scene!=='interior',jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,eclairs:chapitre.eclairs(),repos:festivalRestReady(),suivie:!!trackedMission(),missions:availableJournalMissions().length,
-      services:chapitre.annexes().length,lieu:scene,borne:!!T.bornes[scene]&&portraitIndex()===4&&Math.abs(T.bornes[scene].x-player.x)<700,roule:trott.mode!=='pied',fleche:scene!=='interior'&&routes.filter(r=>r.from===scene&&r.bout&&Math.abs(player.x-r.x)<620).map(r=>r.bout===player.dir?'vers':'pres')[0],...chapitre.amities()})});
+      services:chapitre.annexes().length,lieu:scene,borne:!!T.bornes[scene]&&portraitIndex()===4&&Math.abs(T.bornes[scene].x-player.x)<700,roule:trott.mode!=='pied',sonnette:scene!=='interior'&&!palier.etat.lieu&&!!nearestStreetShop()?.sonne,fleche:scene!=='interior'&&routes.filter(r=>r.from===scene&&r.bout&&Math.abs(player.x-r.x)<620).map(r=>r.bout===player.dir?'vers':'pres')[0],...chapitre.amities()})});
   // Deux doigts grossissent le décor dans la rue et les pièces, ou toute la fiche pendant une conversation.
   zoomDoigts=KoreaZoom({
     quoi:()=>!welcome.hidden||menu.open||transition||document.getElementById('streetLoading')?null:sheet.classList.contains('open')?{id:'fiche',noeuds:[sheet]}:
@@ -2445,7 +2421,7 @@
     if(key==='jump'&&on&&(scene==='interior'||!player.onGround))return;
     keys[key] = on;
     // Un appui bref sur ↓ suffit pour descendre de la trottinette.
-    if(key==='down'&&on&&trott.mode==='roule'&&!trott.arret)arreteTrottinette(false);
+    if(key==='down'&&on&&trott.mode==='roule')trott.arret=true;
     const button = document.querySelector(`[data-hold="${key}"]`);
     if (button) button.classList.toggle('down', on);
   }

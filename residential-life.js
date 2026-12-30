@@ -397,13 +397,13 @@
         const stop=1-ease((Math.abs(a.pos-shelterX)-95)/149);
         a.foot=a.y+stop*5+Math.tanh(avoid)*(9.8+wet*3)-space*(4+wet*1.6);
         const devant=Math.max(...debout.map(x=>ease((150-Math.abs(a.pos-x))/90)));
-        a.foot+=devant*(Math.max(a.foot,601)-a.foot);
+        a.foot+=devant*(601+Math.max(0,a.foot-586)*.62-a.foot);
         a.size=a.h*(1+.0028*(a.foot-a.y));
       }
       return actors.sort((a,b)=>a.foot-b.foot);
     }
     // Le lecteur, la cliente de Mira, la grand-mère et sa petite-fille restent sur le trottoir : on passe devant eux.
-    const debout=[passage.origine+254,passage.origine+1368,6070,6162];
+    const debout=[passage.origine+254,passage.origine+1368,5863,5896];
     const nearWalkers=[],laisse=new Map();
     function pedestrians(c,t,l,ground,left,right,hana){
       const life=KoreaStreetLife;
@@ -482,32 +482,32 @@
       }
       c.restore();
     }
-    // Une grand-mère balaie les pétales devant le hanok pendant que sa petite-fille souffle des bulles.
+    // Une grand-mère balaie les pétales le long du mur du hanok pendant que sa petite-fille souffle des bulles. Le portail et la sonnette restent libres.
     function famille(c,t,l,see){
-      const sec=l.wet<.16,x=6096,y=591,tone=unit(l.night*.5+l.over*.14);
+      const sec=l.wet<.16,x=5896,y=591,tone=unit(l.night*.5+l.over*.14);
       if(!see(x+20,190))return;
       if(present('balayeuse',sec&&l.night<.6)){
         const u=phase(t,2.3)/2.3,pousse=u<.55,elan=pousse?ease(u/.5):1-ease((u-.55)/.42);
-        shade(c,x,y,22);shade(c,x-62,y,17);
+        shade(c,x,y,22);shade(c,x+62,y,17);
         for(let i=0;i<22;i++){
-          const a=i*2.39,r=2+(i*7%13),px=x-73-4*elan+r*1.35*cos(a),py=y-.6-Math.abs(sin(a))*r*.34;
+          const a=i*2.39,r=2+(i*7%13),px=x+73+4*elan+r*1.35*cos(a),py=y-.6-Math.abs(sin(a))*r*.34;
           oval(c,px,py,2.7,1.35,i%3?'#f3adc6':'#ffdbe7');
         }
-        HongdaeWeather.litPose(c,x,y,190,130,q=>voisin(q,pousse?0:1,x+1.4*(elan-.5),y,1,tone,.012*sin(t*2.7)),x*scale);
+        HongdaeWeather.litPose(c,x,y,190,130,q=>voisin(q,pousse?0:1,x-1.4*(elan-.5),y,-1,tone,.012*sin(t*2.7)),x*scale);
         for(let i=0;i<4;i++){
           const a=phase(t/2.3+i*.05),h=sin(PI*unit(a*1.7));
-          if(a<.58)oval(c,x-82-a*26-i*4,y-3-h*(6+3*i),2.3,1.2,'#ffcfdf');
+          if(a<.58)oval(c,x+82+a*26+i*4,y-3-h*(6+3*i),2.3,1.2,'#ffcfdf');
         }
       }
       if(present('bulles',sec&&l.night<.34)){
-        const g=x+66,souffle=ease(phase(t,13)/.8)*(1-ease((phase(t,13)-8.4)/.8));
+        const g=x-34,souffle=ease(phase(t,13)/.8)*(1-ease((phase(t,13)-8.4)/.8));
         shade(c,g,y+1,11);
-        HongdaeWeather.litPose(c,g,y+1,90,100,q=>voisin(q,2,g,y+1,1,tone,-.018*souffle+.008*sin(t*1.9)),g*scale);
+        HongdaeWeather.litPose(c,g,y+1,90,100,q=>voisin(q,2,g,y+1,-1,tone,.018*souffle+.008*sin(t*1.9)),g*scale);
         for(let i=0;i<11;i++){
           // Chaque bulle part de l'anneau, grossit, dérive avec le vent puis éclate.
           const a=phase(t*.15+i/11),ne=t-a/.15,vit=ease(phase(ne,13)/.8)*(1-ease((phase(ne,13)-8.4)/.8));
           if(vit<.3)continue;
-          const r=(1.5+(i*5%7)*.42)*min(1,.35+a*4),bx=g+22+a*(74+i*5%31)+5*sin(t*1.1+i*2),by=y-68-a*(28+i*11%43)+4*sin(t*1.7+i);
+          const r=(1.5+(i*5%7)*.42)*min(1,.35+a*4),bx=g-22-a*(74+i*5%31)+5*sin(t*1.1+i*2),by=y-68-a*(28+i*11%43)+4*sin(t*1.7+i);
           c.save();c.globalAlpha=.86*(1-ease((a-.86)/.14));
           c.strokeStyle=['#ffffffd9','#dff3ffd9','#ffe3f2d9'][i%3];c.lineWidth=.75;c.fillStyle='#e9f7ff2e';
           c.beginPath();c.ellipse(bx,by,r,r*(1+.05*sin(t*5+i)),0,0,tau);c.fill();c.stroke();

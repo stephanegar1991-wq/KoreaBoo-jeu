@@ -23,8 +23,6 @@
     minseo:['Bonjour ! N’oublie pas ta clé.','Te revoilà, Hana !','Hana ! La cuisine est libre.'],
     jiho:['Bienvenue ! Doucement, il y en a qui dorment.','Hana ! La perruche t’a reconnue.','Hana ! Tout le monde t’attendait.'],
     eunji:['Entre, entre ! Le bouillon est chaud.','Hana ! Tu as mangé ?','Ta place est libre, Hana.'],
-    baek:['Tiens, une visite !','Ah, Hana. Le feu est allumé.','Hana ! J’ai une histoire pour toi.'],
-    haeun:['Bienvenue. Prends ton temps.','Entre, Hana.','Hana. La maison t’a entendue venir.'],
     minho:['Bienvenue au Moon After Dark.','Hana ! La piste est à toi.','Hana ! Je t’ai gardé un tabouret.'],
     yeri:['Bienvenue ! Les vinyles sont près de la porte.','Hana ! Tu tombes bien, il y a du nouveau.','Hana ! J’ai un morceau pour toi.'],
     hyun:['Salut ! Il reste des postes.','Hana ! Prête à rejouer ?','Hana ! Le poste sept est libre.']

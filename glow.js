@@ -29,7 +29,7 @@
   // La rue vue par les vitres est la même que celle du Sakura Café et de Seoul Style.
   const planches={...window.GlowPlanches?.boites,rue:window.CafePlanches?.boites.rue};
   const P=KoreaPiece({large:L,fond:Z,plafond:C,dossier:'assets/rooms/glow/',planches,noms:DESSINS,ailleurs:Object.fromEntries(RUE.map(n=>[n,'assets/rooms/cafe/'+n]))});
-  const {METRE,OEIL,k,pied,vu,monde,pose,pan,trace,plat,face,ombre,socle,barre,eclaire,teinte,boite,rond,reflet,suspension,encastre,lueurAuSol,etendue,fondDe,piedDe,fuite,taille,large}=P;
+  const {METRE,OEIL,k,pied,vu,monde,pose,pan,trace,plat,face,ombre,socle,barre,eclaire,teinte,boite,rond,reflet,suspension,encastre,lueurAuSol,etendue,fondDe,piedDe,taille,large}=P;
   const resources=()=>DESSINS.map(P.image),pret=()=>DESSINS.every(n=>P.images[n]?.naturalWidth);
   const LAITON=[222,176,104],BRONZE=[126,88,60],PIERRE=[230,216,196],MARBRE=[238,210,204],PLATEAU=[248,238,228],CREME=[240,226,208],VELOURS=[214,146,152],OMBRE=[132,88,86],NICHE=[240,206,190];
   const box=(atlas,nom)=>planches[atlas]?.[nom]||[0,0,1,1],haute=(atlas,nom,l)=>{const b=box(atlas,nom);return l*b[3]/b[2];};
@@ -172,7 +172,7 @@
   // --- Où l'on marche --------------------------------------------------------------------------------------
   // Une grande allée devant les meubles. Près de la porte, l'estrade de la vitrine la resserre.
   const DEVANT=1.1,PRES=-.95,loinA=X=>X<1.56?.56:DEVANT;
-  const libre=(X,z)=>z>=PRES-.001&&X>=.3&&X<=11&&z<=loinA(X)+.001,move=P.marche(libre,PRES,()=>DEVANT);
+  const libre=(X,z)=>z>=PRES-.001&&X>=.3&&X<=11&&z<=loinA(X)+.001,move=P.marche(libre);
   // Un client passe la porte : le capteur le voit, comme il voit Hana.
   function tick(dt,x,foot,calme){
     if(dt<=0)return;const X=x/METRE,z=fondDe(foot);
@@ -203,7 +203,7 @@
   const {cible,zone,repere}=P.reperes(CIBLES,[zDe(FACADE.porte[1]),zDe(FACADE.porte[0]),2.7]);
   const ecart=(t,x,foot)=>abs(x-cible(t))+(t.type==='exit'?0:abs(fondDe(foot)-.7)*METRE*.1);
 
-  window.KoreaGlow=window.KoreaPieces.music={id:'music',PLAN,LAMPES,FACADE,MEUBLES,CIBLES,P,large,resources,pret,bornes:view=>P.bornes(view,zDe(FACADE.porte[1])),fondDe,piedDe,fuite,taille,TAILLE:P.TAILLE*METRE,
+  window.KoreaGlow=window.KoreaPieces.music={id:'music',PLAN,LAMPES,FACADE,MEUBLES,CIBLES,P,large,resources,pret,bornes:view=>P.bornes(view,zDe(FACADE.porte[1])),fondDe,piedDe,taille,TAILLE:P.TAILLE*METRE,
     haut:()=>piedDe(DEVANT),voie:x=>piedDe(loinA(x/METRE)),bas:piedDe(PRES),sortie:CIBLES.exit.X*METRE,porteX:-1.06*METRE,entree:[1.5,0],staff:{x:STAFF[0]*METRE,X:STAFF[0],z:STAFF[1],foot:piedDe(STAFF[1])},
-    porte:D.porte,course:D.course,coulisse:D.coulisse,libre,move,contourne:()=>0,tick,reset,staffAttention:()=>null,lumiere,peint,cible,zone,repere,atteint:()=>true,ecart};
+    porte:D.porte,course:D.course,coulisse:D.coulisse,libre,move,tick,reset,staffAttention:()=>null,lumiere,peint,cible,zone,repere,atteint:()=>true,ecart};
 })();

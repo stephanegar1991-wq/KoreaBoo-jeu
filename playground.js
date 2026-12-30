@@ -30,7 +30,7 @@
       arbres:{tronc:'#6a6484',prune:'#8a86b0',magnolia:'#94809e',pin:'#4c5e76',ginkgo:'#5d7270'},'arbres-bas':'#6a6484',cerisiers:{rose:'#947a9c',vert:'#5f6c74',tronc:'#6a6484'},massifs:'#6c7086',toits:'#6c7098'},
     lueurs:{toile:[['toile',.1,.5],['dossier',0,.3],['contremarche1',0,.24],['contremarche2',0,.24]]},sous:{'sol-place':[166,84,76]},
     // En haut, ceux qui partent vers la gauche prennent l'escalier : ils descendent avec les marches.
-    place:(o,x,X,y)=>o.haut?y+pente(monde(X))*METRE*k(o.z):KoreaTrottinette.ecarte('playground',x,y)});
+    cage:(v,ground,o,X)=>!!o.haut&&cage(v,ground,X,o.z),place:(o,x,X,y)=>o.haut?y+pente(monde(X))*METRE*k(o.z):KoreaTrottinette.ecarte('playground',x,y)});
   const {HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,image,feuillage,pret,ajoute,vent,ton,loin,pose,bande,trace,plat,face,barre,ombre,socle,
     ombrage,garde,eclaire,nappe,lampadaire,TETE,sol,mouille,petalesAuSol,petales,passant,derriere,debout,lumieres,soleil,premierPlan}=moteur;
   const relief=KoreaRelief(moteur,reliefs,planches,{teinteNuit:[.5,.49,.64]}),{fige}=KoreaVolumes(moteur,relief,{planches,mesures,reliefs});
@@ -160,16 +160,21 @@
     // La bande jaune à picots prévient que l'escalier commence, comme partout à Séoul.
     plat(v,bord+.3,.6,0,de,a,ton(v,[214,170,74]));
     c.save();c.fillStyle=ton(v,[240,204,112]);for(let i=0;i<15;i++)for(let j=0;j<3;j++){const z=de+.16+i*.3,x=vu(bord+.42+j*.18,z,v.eye),r=.036*k(z)*METRE;c.beginPath();c.ellipse(x,pied(0,z),r,r*.4,0,0,7);c.fill();}c.restore();
-    plat(v,bord,.3,0,de,a,ton(v,PIERRE,1.24));
+    plat(v,bord,.3,0,de,a,ton(v,PIERRE,1.24));plat(v,-24,24+bord,0,de-.28,de,ton(v,PIERRE,1.24));
     bande(v,'pierre','couronne',-24,bord,-.1,a+.02,10,.14);garde(v,-24,bord,0,a);
   }
-  // Devant l'ouverture, le sol repasse par-dessus ceux qui sont encore dans l'escalier.
+  // Le sol de la place cache ce qui est plus bas que lui : dans l'escalier, on ne voit les jambes que par l'ouverture.
+  // X, z : où marche la personne, en mètres. Vrai : le pinceau est limité, il faut le rendre (restore) après le dessin.
+  function cage(v,ground,X,z){
+    const {c}=v,{bord,de,a}=tremie,u=(bord-X)/AVANCE;if(u<=0||loin(v,vu(X,z,v.eye)-90,vu(X,z,v.eye)+90))return false;
+    // L'ombre au sol s'en va petit à petit pendant que la personne passe le bord.
+    const h=ground-LIGNE,bas=pied(0,z)+h+2+90*max(0,1-u),x0=v.gauche-600;
+    c.save();c.beginPath();c.rect(x0,h-600,v.view+1200,bas-h+600);
+    c.moveTo(vu(-24,a,v.eye),pied(0,a)+h);for(const [x,y] of [[bord,a],[bord,de],[-24,de]])c.lineTo(vu(x,y,v.eye),pied(0,y)+h);c.closePath();c.clip();return true;
+  }
+  // Devant l'ouverture, la rambarde passe par-dessus ceux qui sont dans l'escalier.
   function rebord(v){
-    const {c}=v,{bord,de}=tremie;if(vu(bord,de,v.eye)<v.gauche)return;
-    const bas=pied(0,-6.3)+420,coin=vu(bord,-6.3,v.eye);
-    c.save();c.beginPath();c.moveTo(v.gauche-400,pied(0,de));c.lineTo(vu(bord,de,v.eye),pied(0,de));c.lineTo(coin,pied(0,-6.3));c.lineTo(coin,bas);c.lineTo(v.gauche-400,bas);c.closePath();c.clip();
-    sol(v,'sol-place',pied(0,14),4.8);mouille(v,pied(0,13.6),flaquesPlace);
-    plat(v,-24,24+bord,0,de-.28,de,ton(v,PIERRE,1.24));c.restore();
+    const {bord,de}=tremie;if(vu(bord,de,v.eye)<v.gauche)return;
     // Un garde-corps de chaque côté : personne ne tombe dans l'escalier.
     garde(v,-24,bord,0,de);
   }
@@ -254,7 +259,9 @@
     return {z,h,k:k(z),pied:pied(h,z)-LIGNE};
   }
   // Au bord de la place, elle finit de monter les dernières marches : ses pieds sont plus bas que le sol. x est une place dans la rue, le résultat est en mètres.
-  const pente=x=>max(0,monde(tremie.bord)-x)/METRE*HAUT/escalier.n/tremie.marche;
+  // Le pied arrière reste sur la place un court instant : elle ne commence à descendre qu'une fois le bord passé.
+  const AVANCE=.3,pente=x=>max(0,(monde(tremie.bord)-x)/METRE-AVANCE)*HAUT/escalier.n/tremie.marche;
+  const coupe=(c,ground,time,camera,view,x)=>cage(moteur.regard(c,ground,time,camera,view),ground,(x-MILIEU)/METRE,0);
 
   const calmeRoute=()=>({cars:[],rider:null,flock:null,playerOffset:0});
   const parc=o=>({local:'홍대 놀이터',width:LARGE,parc:true,vue:'playground',musique:'stroll',road:calmeRoute(),heightAboveWalk:LIGNE,places:[],src:DOSSIER+'cotes.webp',
@@ -272,7 +279,7 @@
   ];
   Object.assign(window.HongdaeStreets.scenes,{playground,place});
   window.HongdaeStreets.routes.push(...routes);
-  window.KoreaPlayground={HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,HAUT,k,pied,vu,monde,escalier,tremie,scene,cubes,lampesRue,lampesPlace,gensRue,gensPlace,chemin,pente,enseigne,ENSEIGNE,resources,pret,routes,
+  window.KoreaPlayground={HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,HAUT,k,pied,vu,monde,escalier,tremie,scene,cubes,lampesRue,lampesPlace,gensRue,gensPlace,chemin,pente,coupe,enseigne,ENSEIGNE,resources,pret,routes,
     // Le milieu de la toile de la scène, vu d'en bas ou d'en haut.
     toileX:lieu=>lieu==='playground'?toileA.x+toileA.l/2:scene.x+scene.l/2,
     set hana(z){moteur.hana=z;},outils:{ton,pose,barre,ombre,socle,eclaire,nappe,trace,loin,vent,ajoute},

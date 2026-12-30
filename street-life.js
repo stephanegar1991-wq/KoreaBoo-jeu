@@ -200,12 +200,13 @@
       }
     }
     const box=light?.poseBox||atlas[key][frame];
-    let [sx,sy,sw,sh,pivot]=box, source=light?.portrait||texture(key);
-    const bodyHeight=height;
+    // sous : la place gardée sous la ligne du sol, pour le pied qui avance vers nous (hana.js). Une personne mesure 400.
+    let [sx,sy,sw,sh,pivot,sous=0]=box, source=light?.portrait||texture(key);
+    const bodyHeight=height;height*=1+sous/400;lift-=bodyHeight*sous/400;
     if(outside&&light?.rain&&climate){
       const combined=weather().carry(source,box,key,frame,light.rain,climate,dir);
       if(combined){
-        source=combined;sx=sy=0;sw=combined.width;sh=combined.height;
+        source=combined;sx=sy=0;sw=combined.width;sh=560+sous;
         pivot=sw/2;height=bodyHeight*sh/400;
       }
     }
@@ -422,15 +423,12 @@
       // vue : l'image en cours. Un miroir montre la même Hana que la pièce : sa pose n'est calculée qu'une fois.
       const pose=light?.vue&&hana.vue===light.vue?hana.derniere:hana.pose({look,dyes,skins,phase,moving,run,jump:airborne,rain,time:t,vertical,movement:motion.matches&&!movement?.monture?null:movement,action:movement?.cafeAction});
       hana.vue=light?.vue;hana.derniere=pose;
-      // To face the road, the profile narrows and the front or back view opens. The satchel keeps its side.
-      if(!motion.matches&&movement?.turn>0){
-        const face=movement.turn>.5&&hana.angles?.naturalWidth;
-        dir=(face&&!rain?1:dir)*(1-.9*(face?1-movement.turn:Math.min(.5,movement.turn)));
-      }
+      // De face ou de dos, elle se retourne d'un coup, comme dans la rue. La sacoche garde son côté.
+      if(!motion.matches&&movement?.turn>.5&&hana.angles?.naturalWidth&&!rain)dir=1;
       if(pose.box)return figure(ctx,key,0,x,foot,height*pose.box[3]/800,dir,0,0,{...light,portrait:pose.image,poseBox:pose.box,assise:window.KoreaTrottinette.assise('profil',foot)});
       if(rain){rain.hip=pose.hip;rain.lean=pose.lean;rain.shift=pose.shift||0;}
       if(rain&&moving)weather()?.splash(ctx,x+dir*height*(run?.25:.17),foot,loop(phase/Math.PI,1),height*.139,wetness);
-      return figure(ctx,key,0,x,foot,height,dir,0,0,{...light,portrait:pose.image,airborne,rain,flight:pose.flight,poseBox:hana.box});
+      return figure(ctx,key,0,x,foot,height,dir,0,0,{...light,portrait:pose.image,airborne,rain,flight:pose.flight,poseBox:pose.face||hana.box});
     }
     const animated=(walking||movement?.weight>.01)&&!airborne&&!motion.matches;
     const sheet=animated&&(running||!window.HongdaeWalkers)&&sheets['move_'+key]?.naturalWidth?'move_'+key:key;
