@@ -26,6 +26,9 @@
     [name,Object.assign(new Image(),{src:'assets/visages/night/'+name+'.webp'})]));
   Object.assign(atlas,window.HongdaeBlock?.atlas);
   Object.assign(sheets,window.HongdaeBlock?.sheets);
+  // Ceux de la Rue industrielle : leur planche n'est demandée que par leur rue.
+  Object.assign(atlas,window.KoreaNoctambules?.atlas);
+  Object.assign(sheets,window.KoreaNoctambules?.sheets);
   const people=avatars.map(key=>sheets[key]);
   const hana=window.HanaMoon;
   if(hana){
@@ -1231,7 +1234,7 @@
   // Le dessin d'un passant de profil, bras le long du corps : tetes.js y découpe son visage.
   // Une tenue du soir n'a que la première pose : le visage vient alors de celle-ci.
   const dessin=(key,image)=>{const poses=atlas[key],debout=poses?.[2];return poses&&ready(sheets[key])?{source:image||texture(key),boite:debout&&!(image&&image.width<debout[0]+debout[2])?debout:poses[0]}:null;};
-  window.KoreaStreetLife={ people, dessin, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)),terrace,photographer],
+  window.KoreaStreetLife={ people, dessin, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)&&sheet!==window.KoreaNoctambules?.feuille),terrace,photographer],
     balcon, vitrine, photoRoute, admission, traffic, rouleurs, vehicles, figure, roadLayout, dimensions, placement,
     beginFrame, present, enqueue, parked, walk, marcheur, manche, contourne, souple, vire, stand, groove, repete, automobile, riders,
     drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook, tenue,

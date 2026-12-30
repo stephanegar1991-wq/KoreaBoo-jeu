@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const {sin,min,max,abs,floor,round,PI}=Math;
-  const planches=window.IndustriellePlanches?.boites||{},mesures=window.IndustriellePlanches?.mesures||{};
+  const planches={...window.IndustriellePlanches?.boites,noctambules:window.NoctambulesPlanches?.boites},mesures={...window.IndustriellePlanches?.mesures,...window.NoctambulesPlanches?.mesures};
 
   // --- Le plan, de droite (Hongdae) à gauche. l : largeur. H : hauteur. r : retrait derrière les façades. -------------------------
   const ZF=4.17;
@@ -25,7 +25,7 @@
 
   // --- Les dessins ------------------------------------------------------------------------------------------------------------------
   const DOSSIER='assets/industrielle/',FACADES=['facades-1','facades-2','facades-3','facades-4','facades-5','facades-6'];
-  const DOUBLES=[...FACADES,'murs','tente','ruelle','etage','ville-1','ville-2','ville-loin','cotes','toits','tours'],SIMPLES=['salles','salles-ville','meubles-ville','meubles','mobilier','trottoir','lapin','gens','roule','choses','grill','tables','convives','arbres'];
+  const DOUBLES=[...FACADES,'murs','tente','ruelle','etage','ville-1','ville-2','ville-loin','cotes','toits','tours'],SIMPLES=['salles','salles-ville','meubles-ville','meubles','mobilier','trottoir','lapin','gens','roule','choses','grill','tables','convives','noctambules','arbres'];
   const NOMS=[...DOUBLES,...DOUBLES.map(n=>n+'-soir'),...SIMPLES,'sol','sol-soir'];
   const moteur=KoreaMetres({large:round(LONG*1080*.186/1.65),dossier:DOSSIER,planches,noms:NOMS,
     encres:{salles:'#ffffff','salles-ville':'#ffffff','meubles-ville':'#ffffff',grill:'#ffffff',tables:'#ffffff',choses:'#b4aec6',mobilier:'#565f8c',trottoir:'#565f8c',arbres:'#5a6494',roule:'#9a9cc4',meubles:'#a8928c',lapin:'#7a7496'},sous:{sol:[118,106,116]},abri:.24,neons:.55,mur:ZF,
@@ -55,7 +55,7 @@
   const arbresLoin=v=>PLANTES.forEach(o=>{if(o.z>ZF+6)foret.dessine(v,o);}),arbresPres=v=>PLANTES.forEach(o=>{if(o.z<ZF+6)plusTard(v,o.z,()=>foret.dessine(v,o));});
   // Un arbre a son carré de terre et l'ombre de ses feuilles.
   const terre=(v,i,l=1.1)=>{const o=ARBRES.filter(o=>o.z<ZF+6)[i];plat(v,M(o.x)-l/2,l,.02,o.z-.48,min(o.z+.48,o.z<ZF?ZF-.03:99),ton(v,[96,72,60]));ombrage(v,M(o.x+.3),max(1.6,o.z-1.4),o.rx+.9);};
-  const resources=()=>[...NOMS.map(image),KoreaTrottinette.image(),feuillage(),KoreaPanneaux.image(),window.ResidentialRoad.velo(),...KoreaParc.resources()];
+  const resources=()=>[...NOMS.map(image),...window.KoreaNoctambules?[KoreaNoctambules.image()]:[],KoreaTrottinette.image(),feuillage(),KoreaPanneaux.image(),window.ResidentialRoad.velo(),...KoreaParc.resources()];
   const melange=(v,jour,soir,f=1)=>{const n=v.h.ombre;return 'rgb('+jour.map((c,i)=>round(borne((c+(soir[i]-c)*n)*f,0,255))).join()+')';};
   // marge : ce qui dépasse d'un lieu, en mètres. Un arbre loin derrière un mur se voit bien avant le mur : sans elle, il apparaîtrait d'un coup.
   const visible=(v,x,l,z=ZF,marge=0)=>!loin(v,vu(M(x)-marge,z,v.eye),vu(M(x+l)+marge,z,v.eye));
@@ -129,11 +129,11 @@
     }
     c.restore();
   }
-  // Au rez-de-chaussée, on discute au bar avant le concert.
+  // Au rez-de-chaussée, la barmaid et un habitué discutent en attendant le concert.
+  const COMPTOIR=[{id:'blond',x:4.5,z:2.1},{id:'barmaid',x:5.35,z:2.3,sens:-1}];
   function bar(v,o){
     if(v.fermee||!v.monde)return;
-    for(const [qui,x,z,sens,taille] of [['denim',3.25,2.3,1,1.75],['lilac',3.85,2.5,-1,1.65],['coal',5.35,1.7,-1,1.78]])if(qui==='coal'||KoreaStreetLife.present('ind-public',soir(v.l))){
-      const e=k(ZF+z)*METRE;ombre(v,M(o.x+x),ZF+z,.3,.3);const X=vu(M(o.x+x),ZF+z,v.eye),y=pied(0,ZF+z);if(!loin(v,X-60,X+60))repose(v,'bar-'+qui,X,y,taille*e,c=>KoreaStreetLife.stand(c,qui,X,y,taille*e,sens,v.t,{alpha:.62,color:'#2c1a34'}),{haut:1.1,decale:x,fin:1.25,rythme:12});}
+    for(const q of [...COMPTOIR].sort((a,b)=>b.z-a.z))personne(v,q.id,o.x+q.x,ZF+q.z,{sens:q.sens||1,atlas:'noctambules',teinte:'#2c1a34',voile:.34});
   }
   // Le reflet de la rue sur une vitre : deux bandes claires penchées, qui glissent un peu quand on passe devant.
   function vitre(v,x,y,w,h,jour){
@@ -486,19 +486,22 @@
   }
 
   // --- Les gens ----------------------------------------------------------------------------------------------------------------------------------
-  // Chacun a son dessin (assets/industrielle/gens.webp). Ils restent à leur place et respirent ; le jeu ajoute la lumière.
+  // Chacun a son dessin (assets/industrielle/gens.webp, et noctambules.webp pour les personnages de Nadia). Ils restent à leur place et respirent ; le jeu ajoute la lumière.
   // sens : -1 retourne le dessin. quand : à quelle heure cette personne est là.
   const sec=l=>l.wet<.25,vivant=l=>!(l.night>.5&&l.sunPath<.2),ouvert=l=>sec(l)&&vivant(l),jour=l=>l.night<.6&&sec(l),soir=l=>l.night+l.gold>.45&&vivant(l);
   const DEBOUT=[
-    {id:'guitariste',x:52.35,z:2.75,quand:ouvert},{id:'rockeur',x:112.75,z:2.8,quand:ouvert},{id:'photographe',x:103.4,z:2.9,quand:jour},{id:'collectionneuse',x:67.9,z:2.8,sens:-1,quand:jour},
+    {id:'guitariste',x:52.35,z:2.75,quand:ouvert},{id:'rockeur',x:89.1,z:2.8,quand:ouvert},{id:'photographe',x:103.4,z:2.9,quand:jour},{id:'collectionneuse',x:67.9,z:2.8,sens:-1,quand:jour},
     {id:'disquaire',x:90.7,z:2.85,quand:ouvert},{id:'voyageur',x:73.5,z:2.85,quand:ouvert},{id:'musicienne',x:58.85,z:2.75,sens:-1,quand:l=>soir(l)&&sec(l)},
+    // Les personnages de Nadia, là où ils ont une raison d'être : le barman devant AKMA BAR, deux tatoués devant INK TIGER, une cliente près du portant
+    // de la friperie, une habituée de la voyante, et un styliste en bas de l'escalier des ateliers. La barmaid et son client sont dans BAM SORI (COMPTOIR).
+    ...[['barman',112.8,2.95,1,ouvert],['tigre',116.35,2.9,1,ouvert],['robeNoire',117.35,2.95,-1,ouvert],['lolita',99.1,2.8,1,ouvert],['gothique',82.75,2.9,-1,ouvert],['asymetrique',63.3,3,1,ouvert]].map(([id,x,z,sens,quand])=>({id,x,z,sens,quand,atlas:'noctambules'})),
     // Le couple de l'image de Nadia s'est arrêté devant la salle ouverte.
     {id:'curieux1',x:31.85,z:3,atlas:'convives',quand:l=>soir(l)&&sec(l)},{id:'curieux2',x:32.5,z:3.12,atlas:'convives',quand:l=>soir(l)&&sec(l)},
     ...[0,1,2,3,4,5].map(i=>({id:'file'+(i+1),x:lieu.club.x+6.75-i*1.02,z:2.95,quand:l=>soir(l)&&sec(l)})),
     {id:'portier',x:lieu.club.x+7.65,z:3.15,quand:soir},{id:'portiere',x:lieu.club.x+11.7,z:3.15,quand:soir}
   ];
   // Une personne posée à x, à la distance z. Elle respire, déplace son poids et tourne à peine la tête : personne n'est figé.
-  function personne(v,id,x,z,{h=0,sens=1,assis=/^(cliente|client|grillade.|musicienne)$/.test(id),sol=null,atlas='gens',large=.36,etire=1,sombre=true}={}){
+  function personne(v,id,x,z,{h=0,sens=1,assis=/^(cliente|client|grillade.|musicienne)$/.test(id),sol=null,atlas='gens',large=.36,etire=1,sombre=true,teinte='#2a305c',voile=0}={}){
     const box=planches[atlas]?.[id],img=images[atlas];if(!box||!img?.naturalWidth)return;
     const [sx,sy,w,q,axe]=box,X=vu(M(x),z,v.eye),e=k(z)*METRE,H=mesures[id][1]*e*etire;if(loin(v,X-H*.6,X+H*.6))return;
     const g=hasard(x,7)*20,t=v.t,y=sol??pied(h,z);
@@ -507,19 +510,21 @@
     repose(v,atlas+id,X,y,H,c=>{
     const forme=KoreaStreetLife.souple(c,img,[sx,sy,w,q,axe],H,{souffle:sin(t*1.7+g),tete:.005*sin(t*.63+g)+.003*sin(t*1.9+g*2),...(assis?{}:{hanche:.006*sin(t*.41+g),epaule:.004*sin(t*.41+g+.8)})});
     const {hauteur,...reste}=forme;
-    KoreaStreetLife.figure(c,'service',0,X,y,hauteur,sens,0,0,{alpha:sombre?.26*v.l.night+.07*v.l.over:0,color:'#2a305c',...reste},false);
+    KoreaStreetLife.figure(c,'service',0,X,y,hauteur,sens,0,0,{alpha:voile||(sombre?.26*v.l.night+.07*v.l.over:0),color:teinte,...reste},false);
     },{large:max(1.2,2.2*w/q),haut:1.08,sous:v.l.damp>.015?.46:.04,decale:g,fin:1.25,rythme:12});
   }
   function presents(v){
     for(const o of [...DEBOUT].sort((a,b)=>b.z-a.z))if(visible(v,o.x-.6,1.2,o.z)&&KoreaStreetLife.present('ind-'+o.id,o.quand(v.l)))personne(v,o.id,o.x,o.z,{sens:o.sens||1,atlas:o.atlas||'gens'});
   }
-  // Les passants suivent quatre lignes libres : rien ni personne n'y est posé.
-  const promeneur=(id,qui,dir,z,vitesse,de,taille,quand)=>({id:'ind-p'+id,n:id,qui,dir,z,v:vitesse,de,pause:9,taille,quand,long:LONG+9});
-  const GENS=[promeneur(1,'coal',1,1.45,1.16,.04,1.77,()=>true),promeneur(2,'lilac',-1,.85,1.1,.16,1.66,ouvert),promeneur(3,'coat',-1,1.5,1.2,.3,1.7,()=>true),promeneur(4,'denim',1,.8,1.22,.27,1.75,ouvert),
-    promeneur(5,'rose',1,1.4,1.08,.5,1.65,vivant),promeneur(6,'olive',-1,1.35,1.18,.58,1.72,()=>true),promeneur(7,'tan',1,.9,1.24,.72,1.76,vivant),promeneur(8,'sage',-1,.8,1.12,.84,1.68,ouvert),
-    promeneur(9,'lilac',1,1.5,1.14,.9,1.66,soir),promeneur(10,'coal',-1,-.8,1.2,.41,1.77,vivant),promeneur(11,'denim',1,-.75,1.17,.64,1.75,ouvert),promeneur(12,'rose',-1,1.45,1.12,.7,1.65,soir),
-    // Le soir, on vient de tout Hongdae pour les clubs.
-    promeneur(13,'olive',1,.85,1.13,.11,1.73,soir),promeneur(14,'sage',-1,1.4,1.1,.2,1.67,soir),promeneur(15,'tan',-1,-.78,1.21,.86,1.76,soir),promeneur(16,'coat',1,1.45,1.15,.56,1.7,soir)];
+  // Les passants sont les personnages de Nadia (noctambules.js) : quatorze personnes, jamais deux fois la même, et dans aucun autre quartier.
+  // Ils suivent quatre lignes libres : rien ni personne n'y est posé. Sur une ligne, tout le monde va du même côté et à la même allure : personne ne traverse personne.
+  const LIGNES=[{dir:1,z:.82,v:1.1},{dir:-1,z:1.32,v:1.15},{dir:1,z:1.84,v:1.17},{dir:-1,z:-.8,v:1.2}],toujours=()=>true;
+  // [qui, ligne, départ, quand]. Deux amis marchent à un mètre et demi l'un de l'autre.
+  const GENS=[['tresses',0,.04,toujours],['grunge',0,.3,ouvert],['techwear',0,.52,toujours],['tartan',0,.78,vivant],
+    ['argent',1,.1,toujours],['carreaux',1,.36,toujours],['metalleux',1,.3703,toujours],['rockabilly',1,.74,ouvert],
+    ['cyberVerte',2,.17,vivant],['cyberOrange',2,.1803,vivant],['bordeaux',2,.63,toujours],
+    ['indie',3,.22,toujours],['perfecto',3,.55,toujours],['fleurie',3,.88,ouvert]]
+    .map(([qui,ligne,de,quand],i)=>({id:'ind-p'+(i+1),n:i+1,qui,...LIGNES[ligne],de,pause:9,taille:window.NoctambulesPlanches?.marche[qui].taille||1.7,quand,long:LONG+9}));
 
   // --- Les lumières -------------------------------------------------------------------------------------------------------------------------------
   // [x, couleur, force, rayon] : chaque enseigne éclaire le trottoir, les passants et la route mouillée.
@@ -649,5 +654,5 @@
   ];
   Object.assign(window.HongdaeStreets.scenes,{industrielle});
   window.HongdaeStreets.routes.push(...routes);
-  window.KoreaIndustrielle={LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,BAIE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
+  window.KoreaIndustrielle={LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,BAIE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,COMPTOIR,LIGNES,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
 })();

@@ -689,7 +689,8 @@
     lilac:['#b68ca7','#775470','#443348'],rose:['#da8185','#ac5261','#673442'],
     denim:['#565976','#373850','#222238'],olive:['#706653','#484437','#25232a'],
     tan:['#be885c','#925a39','#583724'],coal:['#454043','#272429','#16151d'],
-    coat:['#433938','#302a30','#1f1b22'],sage:['#777245','#555332','#302d23']
+    coat:['#433938','#302a30','#1f1b22'],sage:['#777245','#555332','#302d23'],
+    ...window.KoreaNoctambules?.manches
   };
   // In the running drawings the torso leans forward and the far hand
   // is already raised. Follow the jacket down to just above the knee.
@@ -756,7 +757,7 @@
     // Draw the sleeve behind the torso. Thumb and curled fingers occlude
     // the same handle that carries the ferrule and all eight fabric panels.
     const [lit,mid,shade]=rain.dye?sleeveColors[arm].map(hex=>wardrobeInk(hex,rain.dye)):sleeveColors[arm];
-    const bare=arm==='rose',skin=hex=>wardrobeInk(hex,rain.skin,true);
+    const bare=arm==='rose'||!!sleeveColors[arm].nu,skin=hex=>wardrobeInk(hex,rain.skin||sleeveColors[arm].peau,true);
     let x=arm==='tan'?68:arm==='sage'?73:arm==='rose'?62:65;
     let y=arm==='tan'?127:arm==='sage'?137:131;
     let angle=-.119+.028*face*l.wind+.012*sin(l.time*2.35+id);

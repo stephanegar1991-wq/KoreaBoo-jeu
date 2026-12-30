@@ -211,6 +211,8 @@
     p.restore();
   }
   function pose(src,box,name,phase,pace=0,rain=false,amount=1,bag=false,feet=null){
+    // Les personnages de Nadia ont leur propre découpe.
+    if(window.KoreaNoctambules?.gens[name])return window.KoreaNoctambules.pose(name,phase,rain,amount,feet);
     const cfg=profiles[name],art=layers(src,box,name);
     const bob=amount*mix(2+2*cos(phase*2-.42),7+7*cos(phase*2-1.86),pace);
     p.setTransform(1,0,0,1,origin,0);p.clearRect(-origin,0,width,400);

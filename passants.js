@@ -192,7 +192,7 @@
   // et ne couvre ni un autre visage, ni un panneau, ni un bouton.
   const vus=new Map(),dites=new Set(),repos=new Map();
   const famille=id=>/^(laisse|photographe|modele|peintre)$/.exec(id)?.[0]||(/^(file|public|foule)\d/.exec(id)?.[1]||'passant');
-  const parlant=/^(rue\d|maison\d|parc\d|file\d|public\d|foule\d|laisse$|photographe$|modele$|cliente-photo$|peintre$)/;
+  const parlant=/^(rue\d|maison\d|parc\d|ind-p\d|file\d|public\d|foule\d|laisse$|photographe$|modele$|cliente-photo$|peintre$)/;
   let bulle=null,parle=null,prochaine=5,rueAvant=null,avantT=0;
   // habit : {key, image}, le dessin que porte cette personne, pour montrer le même visage.
   function vu(id,x,pied,hauteur,habit){vus.set(id,{x,pied,hauteur,habit});}
