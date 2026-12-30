@@ -531,6 +531,7 @@
     momentVu=lastFrame;
     // Pendant que Hana traverse le couloir, sa chambre se prépare.
     if(id===KoreaSodam.chambre.parent)roomAssets('chambre');
+    if(id===KoreaSodam.chambre.id)bureau.prepare();
     if(id==='club')KoreaClub.entre({moment:momentIci(),calme:reducedMotion.matches});else KoreaClub.sort();
     KoreaInterieurs.entre({lieu:id,qui,largeur,haut:viewH,staff,sortie:exitX(),fond:V.haut(),voie:()=>V.haut(),stature:roomHeight,porte:V.porteX,seuil:V.piedDe(0),
       danseuses:DreamStudio.dancers,joueur:playerLook(),calme:reducedMotion.matches,moment:momentIci(),maintenant:lastFrame/1000,

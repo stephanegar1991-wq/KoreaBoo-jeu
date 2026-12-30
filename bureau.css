@@ -10,6 +10,10 @@
 .bureau button{font:inherit;color:inherit;cursor:pointer}
 .bureau-cadre{position:absolute;isolation:isolate;overflow:hidden}
 .bureau-cadre>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* L'image n'est pas encore là : on attend sans rien montrer d'autre. */
+.bureau.attend>*{visibility:hidden}
+.bureau.attend:after{content:"Un instant…";position:absolute;inset:0;display:grid;place-items:center;font-weight:750;font-size:17px;color:#ffe9cf}
+.bureau.charge,.bureau.charge .bureau-point{cursor:progress!important}
 
 /* La lumière du jeu : --soir (la nuit qui tombe), --gris (le ciel couvert), --or (le couchant), --lampe (allumée ou non). */
 .bureau-lumiere,.bureau-chaud,.bureau-ampoule,.bureau-lueur{position:absolute;pointer-events:none}

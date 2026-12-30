@@ -27,12 +27,12 @@
       {nom:'Le plateau',place:[560,740,420,130],texte:'Trouvé chez un brocanteur, un peu cabossé dessous. Personne n’en voulait. Moi, si.'}]},
     {id:'ordinateur',nom:'L’ordinateur',place:[530,312,444,452],bruit:'declic',centre:400,lampe:[120,120],ordinateur:true},
     {id:'photo',nom:'Mes parents et moi',place:[984,218,236,176],bruit:'feuille',centre:470,lampe:[200,60],
-      texte:'Papa, maman et moi, au bord de la rivière. C’est la seule photo que j’ai gardée.',details:[
+      texte:'Papa, maman et moi, à Busan, devant la mer. C’est la seule photo que j’ai gardée.',details:[
       {nom:'Maman',place:[450,250,220,310],texte:'Maman adorait les fêtes. Elle connaissait toutes les danses, et elle finissait toujours par entraîner tout le monde.'},
       {nom:'L’éventail',place:[330,486,210,310],texte:'Son éventail de danse. Mes premiers pas, je les ai appris avec lui. Il était trop grand pour mes mains.'},
       {nom:'Moi, à seize ans',place:[690,290,210,330],texte:'J’avais seize ans. Papa venait de dire une bêtise, et j’ai ri juste au mauvais moment. Ou au bon.'},
       {nom:'Papa',place:[850,205,250,360],texte:'Il avait réglé le retardateur, puis il a couru. On ne dirait pas, mais il est tout essoufflé.'},
-      {nom:'Les cerisiers',place:[1080,190,420,220],texte:'On y allait chaque printemps, dès que les fleurs s’ouvraient. Je reconnaîtrais cette allée les yeux fermés.'}]},
+      {nom:'Le pont de Gwangan',place:[1080,190,420,220],texte:'La plage de Gwangalli. Le soir, le pont s’allumait, et papa comptait les lumières à voix haute.'}]},
     {id:'carnet',nom:'Le carnet de danse',place:[1036,604,378,182],bruit:'page',centre:515,lampe:[120,40],journal:true,
       texte:'Mes notes de danse. Personne d’autre ne peut les relire, et c’est très bien comme ça.',details:[
       {nom:'Les cinq pas',place:[272,176,500,470],texte:'Un seul pas, dessiné cinq fois. Au troisième, le poids passe sur l’autre jambe. C’est là que je me trompe.'},
@@ -93,8 +93,9 @@
   // situation() : où en est l'histoire. lumiere() : le ciel du jeu, à cette seconde. ouvre(titre, étiquette, corps) : la fiche du jeu. journal() : le journal de Hana.
   function creer({sheet,ouvre,ferme,situation,lumiere,journal}){
     let racine=null,vue=null,occupe=false,allumee=null,app='messages',minuteur=0;const vus=new Set(),images=new Map(),$=s=>racine.querySelector(s);
-    const image=n=>{if(!images.has(n)){const i=new Image();i.decoding='async';i.src=DOSSIER+n+'.webp';images.set(n,i);}return images.get(n);};
-    const prete=n=>Promise.race([image(n).decode().catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
+    const image=n=>{if(!images.has(n)){const i=new Image();i.decoding='async';i.alt='';i.draggable=false;i.onerror=()=>images.delete(n);i.src=DOSSIER+n+'.webp';images.set(n,i);}return images.get(n);};
+    const vues=()=>{for(const o of OBJETS)if(!o.interrupteur)image(o.id);};
+    const prete=n=>Promise.race([image(n).decode().catch(()=>{}),new Promise(r=>setTimeout(r,9000))]);
     const actif=()=>!!racine&&sheet.classList.contains('bureau-ouvert');
     // Où poser l'image : elle remplit l'écran sur un ordinateur ; sur un téléphone, on la voit entière et le texte se met à côté ou dessous.
     function range(){
@@ -119,9 +120,9 @@
     function peint(){
       const s=situation(),o=vue&&objet(vue),points=o?(o.details||[]).map((d,i)=>[o.id+'-'+i,d.nom,d.place,'data-detail="'+i+'"',d.point]):OBJETS.map(q=>[q.id,q.nom,q.place,'data-objet="'+q.id+'"',q.point]);
       racine.dataset.vue=vue||'table';
-      $('.bureau-cadre').innerHTML=`<img src="${image(o?o.id:TABLE.image).src}" alt="" draggable="false"><div class="bureau-jour" aria-hidden="true"></div><div class="bureau-soleil" aria-hidden="true"></div><div class="bureau-lumiere" aria-hidden="true"></div><div class="bureau-chaud" aria-hidden="true"></div>${o?'':`<div class="bureau-ampoule" aria-hidden="true" style="${place([TABLE.ampoule[0]-TABLE.ampoule[2]*2.4,TABLE.ampoule[1]-TABLE.ampoule[2]*2.4,TABLE.ampoule[2]*4.8,TABLE.ampoule[2]*4.8])}"></div><div class="bureau-lueur" aria-hidden="true" style="${place([TABLE.ecran[0]-160,TABLE.ecran[1]-120,TABLE.ecran[2]+320,TABLE.ecran[3]+330])}"></div>`}${o?.ordinateur?`<div class="pc" style="${place(ECRAN)}"></div>`:''}`
+      $('.bureau-cadre').innerHTML=`<div class="bureau-jour" aria-hidden="true"></div><div class="bureau-soleil" aria-hidden="true"></div><div class="bureau-lumiere" aria-hidden="true"></div><div class="bureau-chaud" aria-hidden="true"></div>${o?'':`<div class="bureau-ampoule" aria-hidden="true" style="${place([TABLE.ampoule[0]-TABLE.ampoule[2]*2.4,TABLE.ampoule[1]-TABLE.ampoule[2]*2.4,TABLE.ampoule[2]*4.8,TABLE.ampoule[2]*4.8])}"></div><div class="bureau-lueur" aria-hidden="true" style="${place([TABLE.ecran[0]-160,TABLE.ecran[1]-120,TABLE.ecran[2]+320,TABLE.ecran[3]+330])}"></div>`}${o?.ordinateur?`<div class="pc" style="${place(ECRAN)}"></div>`:''}`
         +points.map(([id,nom,p,attr,pt])=>`<button type="button" class="bureau-point${vus.has(id)?' vu':''}${p[1]<170?' dessous':''}" ${attr} style="${place(p,pt)}"><i aria-hidden="true"></i><span>${typo(nom)}</span></button>`).join('');
-      $('.bureau-retour').hidden=!o;
+      $('.bureau-cadre').prepend(image(o?o.id:TABLE.image));$('.bureau-retour').hidden=!o;
       $('.bureau-texte').innerHTML=o?.ordinateur?'':o?`<h3>${typo(o.nom)}</h3><p aria-live="polite">${typo(o.texte)}</p>${o.journal?'<button type="button" class="bureau-journal">Ouvrir le journal</button>':''}`:`<p>${matchMedia('(pointer:coarse)').matches?'Touche un objet pour le regarder de près.':'Clique sur un objet pour le regarder de près.'}</p>`;
       // Sur un téléphone tenu droit, la table est petite : les mêmes objets sont aussi en boutons, dessous.
       $('.bureau-liste').innerHTML=o?(o.details||[]).map((d,i)=>`<button type="button" data-detail="${i}">${typo(d.nom)}</button>`).join(''):OBJETS.map(q=>`<button type="button" data-objet="${q.id}">${typo(q.nom)}</button>`).join('');
@@ -136,7 +137,8 @@
     async function va(id,depuis){
       if(occupe)return;occupe=true;const cadre=$('.bureau-cadre'),o=id&&objet(id),moi=racine;
       try{
-        const charge=prete(o?o.id:TABLE.image);
+        // Si l'image n'est pas encore arrivée, on garde sous les yeux ce que l'on regardait.
+        const nom=o?o.id:TABLE.image,charge=prete(nom);if(!image(nom).complete){moi.classList.add('charge');await charge;moi.classList.remove('charge');if(racine!==moi||!actif())return;}
         if(!calme.matches){
           const [x,y,w,h]=(o||objet(vue)).place,vise=o?`scale(1.9)`:'scale(.86)';cadre.style.transformOrigin=o?`${(x+w/2)/L*100}% ${(y+h/2)/H*100}%`:'50% 50%';
           await Promise.race([cadre.animate([{transform:'none',opacity:1},{transform:vise,opacity:0}],{duration:o?330:230,easing:'ease-in',fill:'forwards'}).finished,new Promise(r=>setTimeout(r,600))]);
@@ -174,14 +176,16 @@
     }
     return {
       OBJETS,TABLE,ECRAN,get vue(){return actif()?vue||'table':null;},recule,actif,
-      prepare(){image(TABLE.image);},
+      // Dès que Hana entre dans sa chambre : la table d'abord, les objets ensuite.
+      prepare(){prete(TABLE.image).then(vues);},
       ouvre(){
         ouvre('Le bureau de Hana','CHAMBRE 104','<div class="bureau"><div class="bureau-cadre"></div><button type="button" class="bureau-retour" hidden>Revenir au bureau</button><div class="bureau-texte"></div><div class="bureau-liste"></div></div>');
         sheet.classList.add('bureau-ouvert');racine=sheet.querySelector('.bureau');vue=null;occupe=false;app='messages';allumee=null;
         racine.addEventListener('click',clic);racine.addEventListener('keydown',clavier);addEventListener('resize',range);
         peint();clearInterval(minuteur);minuteur=setInterval(eclaire,500);
-        if(!calme.matches)$('.bureau-cadre').animate([{transform:'scale(.82)',opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.7,.3,1)'});
-        for(const o of OBJETS)if(!o.interrupteur)image(o.id);
+        // Rien ne se montre avant l'image : ni points ni lumière sur un fond vide.
+        const moi=racine,montre=()=>{if(racine!==moi)return;occupe=false;moi.classList.remove('attend');if(!calme.matches)$('.bureau-cadre').animate([{transform:'scale(.82)',opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.7,.3,1)'});vues();};
+        if(image(TABLE.image).complete)montre();else{occupe=true;moi.classList.add('attend');prete(TABLE.image).then(montre);}
       },
       ferme(){if(!racine)return;clearInterval(minuteur);removeEventListener('resize',range);racine=null;vue=null;occupe=false;}
     };
