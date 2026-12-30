@@ -576,6 +576,15 @@ select option{background:#251835;color:#fff}
  .sheet.style-fitting .card-actions button{min-height:36px}
 }
 
+/* L'armoire de la chambre 104 : le même menu, avec six tenues en deux rangées. */
+.armoire .costume-preview canvas{height:100%;width:100%;min-width:0;min-height:0;object-fit:contain;display:block}
+.armoire.festival-fitting{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr)}
+.armoire .costume-option-art{aspect-ratio:4/3}
+.armoire .costume-option-art canvas{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
+#sheetBody .armoire .costume-description p{min-height:0}
+@media(max-width:600px) and (orientation:portrait){.armoire.festival-fitting{grid-template-columns:1fr}.armoire .costume-preview{height:min(32dvh,250px)}.armoire .costume-option-art{max-height:80px}.armoire .costume-option-art canvas{object-fit:contain}}
+@media(max-height:520px) and (orientation:landscape){.armoire .costume-preview{height:min(60dvh,300px)}.armoire .costume-option-art{max-height:62px}.armoire .costume-option-art canvas{object-fit:contain}.armoire .festival-costume-option{gap:3px;padding-bottom:5px}}
+
 /* Keep the active mission, but stop the free-exploration notice covering Sakura's art. */
 .stage.sakura-room #missionTracker[data-mode="free"] #trackerObjective{display:none}
 .stage.sakura-room #missionTracker[data-mode="free"]{min-height:32px;padding:5px 9px;opacity:.87}

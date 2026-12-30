@@ -1850,7 +1850,7 @@
     if(currentShop.id==='arcade'&&target.type==='npc'){interactStudio(target.npc);return;}
     if(currentShop.id==='fashion'&&interactFestivalCostumes(target))return;
     // Sodam Residence : la porte 104, puis la chambre de Hana.
-    const usage={porte:()=>changePiece(KoreaSodam.chambre,1),lit:openFestivalRest,armoire:()=>openCustomize(),bureau:showJournal}[target.prop?.type];
+    const usage={porte:()=>changePiece(KoreaSodam.chambre,1),lit:openFestivalRest,armoire:ouvreArmoire,bureau:showJournal}[target.prop?.type];
     if(usage&&(currentShop.parent||currentShop.id===KoreaSodam.chambre.parent)){usage();return;}
     if(chapitre.rencontre(target))return;
     if(target.prop?.questId&&!story.completed.includes(target.prop.questId)&&!availableJournalMissions().some(m=>m.id===target.prop.questId)){openSheet(target.prop.name,'EXPLORATION','<p>Tu pourras retrouver cette activité lorsque les préparatifs auront avancé.</p>');return;}
@@ -2358,6 +2358,33 @@
     }));
   }
 
+  // L'armoire de la chambre 104 : seulement les vêtements. Le nom, le teint et les cheveux restent dans « Personnaliser mon personnage ».
+  // [nom, couleur du cadre], dans l'ordre des teintes de street-life.js. Chez Hana, seule la veste change de couleur.
+  const teintesTenue=[['Originale','#c9b8d8'],['Rose prune','#d790b4'],['Vert d’eau','#8fcdb8'],['Corail','#f0a08c'],['Bleu denim','#93aede'],['Jaune safran','#e8c268']];
+  function ouvreArmoire(){
+    const portee=avatar.dye||0,hana=portraitIndex()===4;let choix=portee;
+    const phrase=i=>i?(hana?'La même veste, en ':'La même tenue, en ')+teintesTenue[i][0].toLowerCase()+'.':hana?'Ta veste de cuir noire de tous les jours.':'Ta tenue de tous les jours.';
+    // Hana de la tête à la taille dans les vignettes, en pied dans la grande vue.
+    const peint=(toile,dye,taille,pied)=>{const pen=toile.getContext('2d');pen.imageSmoothingQuality='medium';pen.clearRect(0,0,toile.width,toile.height);KoreaStreetLife.drawPerson(pen,KoreaStreetLife.people[portraitIndex()],toile.width/2,pied,taille,1,0,false,null,0,{...avatar,dye});};
+    const cartes=teintesTenue.map(([nom,couleur],i)=>`<button type="button" class="festival-costume-option" data-tenue="${i}" aria-pressed="${i===choix}" style="--costume-accent:${couleur}"><span class="costume-option-art"><canvas width="240" height="180" aria-hidden="true"></canvas></span><strong>${nom}</strong>${i===portee?'<span class="costume-saved">Portée</span>':''}</button>`).join('');
+    openSheet('Mes vêtements','CHAMBRE 104 · L’ARMOIRE',`<div class="festival-fitting armoire"><div class="costume-preview"><canvas id="tenueVue" width="560" height="1040" role="img" aria-label="Hana avec cette tenue"></canvas></div><div class="festival-fitting-details"><div class="costume-description" aria-live="polite"><h3 id="tenueNom"></h3><p id="tenueTexte"></p></div><div class="costume-options" role="group" aria-label="Tenues de l’armoire">${cartes}</div></div></div>`,[],'cintre');
+    sheet.classList.add('style-fitting');
+    const porte=studioButton('',()=>{
+      if(choix!==portee){audio.touche('tissu',{vol:1.6});avatar.dye=choix;saveJson('koreaboo-avatar',avatar);updateHud();}
+      closeSheet();if(choix!==portee)toast('Nouvelle tenue : '+teintesTenue[choix][0]+'.');
+    });
+    studioButton('Fermer',closeSheet,false);
+    const boutons=[...$('#sheetBody').querySelectorAll('[data-tenue]')],montre=()=>{
+      peint($('#tenueVue'),choix,990,1022);$('#tenueNom').textContent=teintesTenue[choix][0];$('#tenueTexte').textContent=phrase(choix);
+      boutons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===choix)));porte.textContent=choix===portee?'Garder cette tenue':'Porter cette tenue';
+    };
+    boutons.forEach((b,i)=>{
+      peint(b.querySelector('canvas'),i,430,442);b.addEventListener('click',()=>{audio.touche('cintre');choix=i;montre();});
+      b.addEventListener('keydown',e=>{const pas={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3}[e.key];if(!pas)return;e.preventDefault();const suivant=boutons[(i+pas+boutons.length)%boutons.length];suivant.focus();suivant.click();});
+    });
+    montre();
+  }
+
   function openCustomize(fromBoutique = false) {
     const select = (id, label, values, value) => `<label class="field">${label}<select id="${id}">${values.map((item, index) => `<option value="${index}" ${Number(value) === index ? 'selected' : ''}>${item}</option>`).join('')}</select></label>`;
     $('#sheetTitle').textContent = 'Personnaliser mon personnage';
@@ -2368,7 +2395,7 @@
     ${select('look','Silhouette',['Manteau long','Veste et sac à dos','Robe à fleurs','Pardessus','Hana Moon'],portraitIndex())}
     ${select('skinColor','Teint',['Original','Pêche','Doré','Ébène'],avatar.skin)}
     ${select('hairColor','Reflets de cheveux',['Naturels','Châtain','Blond miel','Lavande','Rose'],avatar.hair)}
-    ${select('outfitColor','Teinte de la tenue',['Originale','Rose prune','Vert d’eau','Corail','Bleu denim','Jaune safran'],avatar.dye||0)}
+    ${select('outfitColor','Teinte de la tenue',teintesTenue.map(t=>t[0]),avatar.dye||0)}
     </div></div>`;
     $('#avatarName').value=avatar.name;
     const choice=()=>({look:+$('#look').value,skin:+$('#skinColor').value,hair:+$('#hairColor').value,dye:+$('#outfitColor').value});

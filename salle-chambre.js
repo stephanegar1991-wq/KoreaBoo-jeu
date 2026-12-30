@@ -1,6 +1,6 @@
 // La chambre 104 de Hana en volume, d'après le décor de Nadia, bâtie par boutique-volume.js. Les dessins viennent de Tests/planches-quartier.cjs ; ses murs et son parquet sont ceux du couloir (salle-sodam.js).
 // On ne la voit pas de la rue (sansRue) : on y entre par la porte 104 du couloir, et sa fenêtre donne sur le parc.
-// Le long du mur, depuis la porte : les patères, la penderie, le bureau, le lit sous la fenêtre, le chevet, puis la petite salle d'eau.
+// Le long du mur, depuis la porte : les patères, l'armoire, le bureau, le lit sous la fenêtre, le chevet, puis la petite salle d'eau.
 (() => {
   'use strict';
   const Z=2.2,C=2.55,L=6.9,AXE=2;
@@ -55,13 +55,13 @@
 
       // --- Les patères et les baskets de l'entrée ---
       mural('pateres',{X:.3,h:.86,ep:.07,contour:false,l:.4});objet('baskets',{X:.34,z:1.42,ombre:.26});
-      // --- La penderie : des tiroirs, les bottines, les vestes de Hana, la mallette d'osier tout en haut ---
+      // --- L'armoire : trois tiroirs et deux portes toujours fermées. Les vêtements se choisissent dans son menu (ouvreArmoire dans game.js). La mallette d'osier est dans la niche du haut ---
       bloc('tiroirs',{X:.56,l:.9,z:1.7,p:.5,plateau:null});
       libre(1.72,1.01,v=>{
-        const a=.56,b=1.46,z=1.7;face(v,a,.78,b-a,1.58,Z-.01,teinte(v,E.fond,.84));for(const [x,s] of [[a+.03,1],[b-.03,-1]])if((v.eye-P.monde(x))*s>0)trace(v,[[x,.78,z],[x,.78,Z],[x,2.36,Z],[x,2.36,z]],teinte(v,E.fond,.7));
-        plat(v,a,b-a,.785,z,Z,teinte(v,CLAIR,.9));boite(v,{X:a,l:b-a,h:2.06,t:.03,z:z+.02,p:.46,flanc:ACAJOU,dessous:E.sombre});
-        ici(v,'malle',a+.4,2.09,1.94,.5);ici(v,'penderie',(a+b)/2,1.07,1.96,.8);ici(v,'bottes',(a+b)/2,.785,1.9,.76);eclaire(v,(a+b)/2,1.7,1.7,.7,'#ffdcaa',.24*v.lampes);
-        for(const x of [a,b-.04])face(v,x,.78,.04,1.58,z,teinte(v,ACAJOU,1.1));boite(v,{X:a-.02,l:b-a+.04,h:2.36,t:.05,z:z-.02,p:.52,flanc:ACAJOU});
+        const a=.56,b=1.46,z=1.7,n=2.06;face(v,a,n,b-a,2.36-n,Z-.01,teinte(v,E.fond,.84));for(const [x,s] of [[a+.03,1],[b-.03,-1]])if((v.eye-P.monde(x))*s>0)trace(v,[[x,n,z],[x,n,Z],[x,2.36,Z],[x,2.36,z]],teinte(v,E.fond,.7));
+        boite(v,{X:a,l:b-a,h:n,t:.03,z:z+.02,p:.46,flanc:ACAJOU,dessous:E.sombre});
+        ici(v,'malle',a+.4,n+.03,1.94,.5);
+        for(const x of [a,b-.04])face(v,x,n,.04,2.36-n,z,teinte(v,ACAJOU,1.1));ici(v,'portes',(a+b)/2,.78,z,b-a);boite(v,{X:a-.02,l:b-a+.04,h:2.36,t:.05,z:z-.02,p:.52,flanc:ACAJOU});
         for(const [x,s] of [[a,-1],[b,1]])pan(v,OU['penderie-cote'],'penderie-cote',[x,x],0,z,Z,2.36,{face:s,part:s<0?[1,0]:[0,1],ombre:.08});
       });
       pend('lierre',{X:1.34,z:1.66,haut:2.44,l:.5});
