@@ -1,180 +1,25 @@
-// New interiors share movement, interaction, depth and exit controls with Hongdae.
+// Qui habite ou travaille dans chaque pièce, et ce que cette personne dit à Hana. Les salles sont dans salle-*.js.
 window.Venues=(()=>{
   const data={
-    furniture:['Ongi Furniture','Jin','Ébéniste','Chaque meuble est fabriqué en petite série. Tu peux regarder les finitions près du canapé.',.63],
-    apartments:['Résidence Hongdae','Sora','Gardienne','Tu trouveras les boîtes aux lettres à gauche et les ascenseurs au fond du hall.',.37],
-    realty:['Daon Realty','Jiyoon','Agente immobilière','Les studios près de la résidence se libèrent souvent à la rentrée.',.71],
-    market:['Haru Mart','Jisoo','Caissière','On vient de recevoir des boissons au yuzu.',.87],
-    gym:['Core Fit','Taeho','Coach','Pense à bien t’échauffer avant de monter sur les tapis.',.279],
-    gosiwon:['Sodam Residence','Minseo','Responsable du goshiwon','Le couloir dessert les chambres. La petite cuisine est commune.',134/796,418/796],
-    pets:['Paw Prints','Jiho','Soigneur','Tu as vu le chat près du jardin ? Je lui laisse toujours de l’eau dehors.',.72],
-    restaurant:['Jeongdam Table','Eunji','Restauratrice','Installe-toi. Le bouillon mijote depuis ce matin.',.34],
-    villa:['Villa en briques','M. Baek','Habitant','Bienvenue dans notre maison. La lumière est très douce ici, en fin de journée.',.65],
-    house:['Hanok','Haeun','Habitante','Les panneaux de papier laissent entrer la lumière en douceur.',.34],
-    club:['Moon After Dark','Minho','Barman','La piste est à toi. Le DJ règle son prochain set.',.29],
-    kverse:['K-VERSE','Yeri','Disquaire','Les nouveautés sont arrivées ce matin. Les fans échangent leurs cartes le week-end.',.63],
-    respawn:['RESPAWN','Hyun','Gérant du PC Bang','Les habitués se retrouvent ici pour jouer en équipe après les cours.',.31]
+    furniture:['Ongi Furniture','Jin','Ébéniste','Chaque meuble est fabriqué en petite série. Tu peux regarder les finitions près du canapé.'],
+    apartments:['Résidence Hongdae','Sora','Gardienne','Tu trouveras les boîtes aux lettres à gauche et les ascenseurs au fond du hall.'],
+    realty:['Daon Realty','Jiyoon','Agente immobilière','Les studios près de la résidence se libèrent souvent à la rentrée.'],
+    market:['Haru Mart','Jisoo','Caissière','On vient de recevoir des boissons au yuzu.'],
+    gym:['Core Fit','Taeho','Coach','Pense à bien t’échauffer avant de monter sur les tapis.'],
+    gosiwon:['Sodam Residence','Minseo','Responsable du goshiwon','Le couloir dessert les chambres. La petite cuisine est commune.'],
+    pets:['Paw Prints','Jiho','Soigneur','Tu as vu le chat près du jardin ? Je lui laisse toujours de l’eau dehors.'],
+    restaurant:['Jeongdam Table','Eunji','Restauratrice','Installe-toi. Le bouillon mijote depuis ce matin.'],
+    villa:['Villa en briques','M. Baek','Habitant','Bienvenue dans notre maison. La lumière est très douce ici, en fin de journée.'],
+    house:['Hanok','Haeun','Habitante','Les panneaux de papier laissent entrer la lumière en douceur.'],
+    club:['Moon After Dark','Minho','Barman','La piste est à toi. Le DJ règle son prochain set.'],
+    kverse:['K-VERSE','Yeri','Disquaire','Les nouveautés sont arrivées ce matin. Les fans échangent leurs cartes le week-end.'],
+    respawn:['RESPAWN','Hyun','Gérant du PC Bang','Les habitués se retrouvent ici pour jouer en équipe après les cours.']
   };
+  // La porte de la chambre de Hana est dans le couloir de Sodam.
+  const props={gosiwon:[{name:'Chambre 104',verbe:'Entrer',type:'porte'}]};
   function create(id,x,street,ko){
-    // n : où se tient l'habitant. porte : celle de la chambre de Hana, dans le couloir de Sodam.
-    const [name,person,role,line,n,porte]=data[id];
-    return {id,name,ko,street,world:x,custom:true,spots:[porte,0,0,n],
-      room:{npc:{name:person,role,line},props:porte?[{name:'Chambre 104',verbe:'Entrer',type:'porte',zone:[.494,.556,.17,.76],marker:.4}]:[]}};
+    const [name,person,role,line]=data[id];
+    return {id,name,ko,street,world:x,room:{npc:{name:person,role,line},props:props[id]||[]}};
   }
-  // Ces pièces ont leur propre dessin de nuit : la rue se voit par de grandes vitres, ou le soleil est peint sur leurs murs.
-  const nocturnes=['villa','house','apartments','realty'],soirs=new Map();
-  function nuit(id){
-    if(!soirs.has(id))soirs.set(id,Object.assign(new Image(),{src:'assets/rooms/'+id+'-nuit.webp'}));
-    return soirs.get(id);
-  }
-  function load(shop){
-    if(nocturnes.includes(shop.id))shop.nuit??=nuit(shop.id);
-    if(!shop.image)shop.image=Object.assign(new Image(),{src:'assets/rooms/'+(shop.art||shop.id)+'.webp'});
-    return shop.image;
-  }
-  const nuits=id=>nocturnes.includes(id)?[nuit(id)]:[];
-  const quiet=matchMedia('(prefers-reduced-motion: reduce)');
-  let fondu;
-  function piece(shop,nuit){
-    const part=Math.round(nuit*60)/60;
-    if(!part)return shop.image;
-    if(part===1)return shop.nuit;
-    if(fondu?.shop!==shop||fondu.part!==part){
-      const toile=fondu?.toile||document.createElement('canvas'),c=toile.getContext('2d');
-      toile.width=shop.image.naturalWidth;toile.height=shop.image.naturalHeight;
-      c.drawImage(shop.image,0,0);c.globalAlpha=part;c.drawImage(shop.nuit,0,0,toile.width,toile.height);
-      fondu={shop,part,toile};
-    }
-    return fondu.toile;
-  }
-  // La pièce vue depuis la rue, à la même heure. Le dessin de nuit n'est pris que s'il est déjà là.
-  const vue=(shop,l)=>shop.nuit?.naturalWidth&&l.night>.01?piece(shop,l.night):shop.image;
-  // Painted rooms use a 384 x 128 grid. Store the emitting point and
-  // spread of each fixture and just the recesses with a view outside.
-  // The last list holds small panes, a door or a round mirror (centre and
-  // radius), that go dark at night without lighting the room.
-  function rig(hue,polish,lights,glass=[],small=[]){
-    return {grid:384,hue,sky:'#afdcff',polish,lights,glass,small};
-  }
-  // Sodam est plus long que les autres pièces, la chambre plus courte : même échelle, sources prises dans sodam.js.
-  function sodam(id,hue,polish){
-    const {large,lampes,fonds,vitre}=window.KoreaSodam.lieux[id],k=384/540,cadre=([x,y,X,Y])=>[x*k,y*k,X*k,Y*k];
-    return {...rig(hue,polish,lampes.map(([x,y,,couleur])=>[x*k,y*k,14,couleur]),[vitre,...fonds.map(f=>f.vitre)].filter(Boolean).map(cadre)),grid:large*k};
-  }
-  const rigs={
-    furniture:rig('#ffc784',.087,[[86,54,13],[154,40,13],[164,27,19],[291,52,14],[339,74,10],[375,35,13]],[],[[264,20,296,55,280,37,14.2]]),
-    apartments:rig('#ffe1ac',.146,[[21,6,16],[76,6,19],[136,25,11],[150,32,12],[324,6,15],[363,6,14]],[[183,5,265,89]]),
-    realty:rig('#fff2cd',.126,[[205,15,34],[315,15,32]],[[39,4,152,93]]),
-    'local-market':rig('#ebfaff',.16,[[27,4,27],[136,4,27],[235,4,27],[327,30,15,'#ffb078'],[370,30,15,'#ffb078']]),
-    gym:rig('#ffe0b4',.061,[[93,19,17],[132,19,15],[172,19,14],[233,7,15],[274,11,14],[303,7,15],[346,8,15]]),
-    gosiwon:sodam('gosiwon','#ffe0af',.103),chambre:sodam('chambre','#ffd9a0',.075),
-    pets:rig('#ffe6ae',.095,[[162,6,16],[241,6,16],[290,19,14],[324,17,14]],[],[[10,22,33,56]]),
-    'local-restaurant':rig('#ff9a54',.126,[[65,10,19],[143,10,19],[224,10,19],[316,8,13,'#ffdb93'],[350,8,13,'#ffdb93'],[372,8,12,'#ffdb93']],[[11,22,36,62]]),
-    villa:rig('#ffc17a',.106,[[240,76,21,'#ff8b38'],[93,56,12]],[[78,0,184,91],[11,22,34,61]]),
-    house:rig('#ffcb7a',.129,[[56,74,14],[342,36,13]],[[138,22,269,75],[111,22,128,75]])
-  };
-  // One reusable transmission map for the current interior. Dark ironwork,
-  // warm foreground objects and plants screen the windows behind them.
-  let transmission;
-  function glazing(shop,a){
-    if(transmission?.shop===shop)return transmission.tile;
-    const id=shop.id,tile=document.createElement('canvas');
-    const scale=3;
-    tile.width=384*scale;tile.height=128*scale;
-    const p=tile.getContext('2d'),unit=v=>Math.max(0,Math.min(1,v));
-    if(location.protocol==='file:')return null;
-    p.drawImage(shop.image,0,0,tile.width,tile.height);
-    const im=p.getImageData(0,0,tile.width,tile.height),d=im.data;
-    const softBox=(x,y,x0,y0,x1,y1,r)=>unit(.5+Math.min(x-x0,y-y0,x1-x,y1-y)/r);
-    const villa=id==='villa',realty=id==='realty';
-    for(let i=0;i<d.length;i+=4){
-      const x=(i/4%tile.width)/scale,y=Math.floor(i/4/tile.width)/scale;
-      const r=d[i],g=d[i+1],b=d[i+2],lum=.25*r+.62*g+.13*b;
-      let cover=0;
-      for(const rect of [...a.glass,...a.small]){
-        let pane=softBox(x,y,...rect,villa&&rect[0]===78?11:3);
-        if(rect.length>4)pane*=unit(.5+(rect[6]-Math.hypot(x-rect[4],y-rect[5]))/1.4);
-        if(!pane)continue;
-        if(realty){
-          for(const sx of [71,95,120])for(const sy of [28,48])
-            pane*=1-softBox(x,y,sx,sy,sx+20,sy+17,1.3);
-        }else if(villa&&rect[0]===78){
-          const sheer=unit(Math.max(111-x,x-155)/7);
-          pane*=1-.56*sheer;
-          pane*=1-softBox(x,y,86,48,103,67,5);
-          pane*=1-softBox(x,y,89,67,166,96,6);
-        }
-        cover=Math.max(cover,pane);
-      }
-      const green=unit((g-b-12)/32)*unit((g-r+18)/30);
-      const visible=cover*(.09+.91*unit((lum-27)/78))*(1-.64*green);
-      // Compress the painted sun streaks in addition to the ambient layer.
-      let stripe=0;
-      if(villa){
-        if(y>94){
-          stripe=unit((lum-171)/91)*unit((y-94)/3)*unit((128-y)/14);
-        }else if((x>46&&x<77)||(x>187&&x<222)||x>361){
-          stripe=unit((lum-128)/100)*unit((r-g)/41)*(1-green);
-        }
-      }
-      if(id==='house'&&y>95)stripe=.66*unit((lum-146)/100);
-      // The blue transmission of glass does not apply to reddish brick.
-      const brick=villa&&y<94&&stripe>0;
-      d[i]=brick?69:26;d[i+1]=brick?23:39;d[i+2]=brick?8:77;
-      d[i+3]=255*Math.max(visible,(brick?.84:.62)*stripe);
-    }
-    p.putImageData(im,0,0);
-    transmission={shop,tile};
-    return tile;
-  }
-  function lighting(id,...args){return ShopInteriors.field(rigs[id],...args);}
-  function paint(c,shop,w,h,t,l,cam,view,lens){
-    if(KoreaSodam.est(shop.id)){KoreaSodam.peint(c,shop,w,h,t,l,cam,view,lens);return;}
-    const id=shop.id,a=rigs[id];
-    const {shaft,halo}=HongdaeWeather;
-    const night=shop.nuit?.naturalWidth?0:l.night,cover=l.over*(shop.nuit?.naturalWidth?1-l.night:1);
-    RoomDepth.plate(c,night===l.night?shop.image:piece(shop,l.night),w,h,lens);
-    c.save();c.scale(w/384,h/128);
-    // Windowless rooms receive only a small change near the entrance.
-    const shade=night*(1-.38*l.flash)+.34*cover;
-    const reach=a.glass.length?348:94;
-    const ambient=c.createLinearGradient(0,0,reach,0);
-    ambient.addColorStop(0,'#1a2149');ambient.addColorStop(1,a.glass.length?'#26264788':'#26264700');
-    c.save();c.globalCompositeOperation='multiply';
-    c.globalAlpha=shade*(a.glass.length?.31:.14);c.fillStyle=ambient;c.fillRect(0,0,384,128);
-    c.restore();
-    halo(c,18,57,51,82,a.sky,.055*l.direct+.072*l.flash);
-    if(a.glass.length||a.small.length){
-      const mask=glazing(shop,a);
-      if(mask){
-        c.save();c.globalCompositeOperation='multiply';
-        c.globalAlpha=Math.min(.91,.78*night+.29*cover)*(1-.42*l.flash);
-        c.drawImage(mask,0,0,384,128);c.restore();
-      }
-    }
-    for(const [x,y,r,b] of a.glass){
-      const center=(x+r)/2,span=r-x;
-      halo(c,center,(y+b)/2,span*.86,76,'#b4d7ff',.32*l.flash+.063*l.day);
-      halo(c,center,60,span,88,'#ffb862',.23*l.gold);
-      shaft(c,center,y,42*l.angle,139,span*1.38,'#ffe3ab',.198*l.direct+.085*l.flash);
-      halo(c,center+33*l.angle,103,span*.85,14,'#ffe5ac',.166*l.direct);
-      if(id==='villa'&&x===78){
-        // Attenuate the bands of painted sunlight on wood and masonry.
-        c.save();c.globalCompositeOperation='multiply';c.globalAlpha=.52*shade;
-        const g=c.createLinearGradient(0,86,0,128);
-        g.addColorStop(0,'#1d224800');g.addColorStop(.31,'#292849');g.addColorStop(1,'#24203c91');
-        c.fillStyle=g;c.fillRect(0,86,384,42);c.restore();
-      }
-    }
-    for(const [x,y,r,col=a.hue] of a.lights){
-      const flux=(.134+.071*l.night+.028*l.over)*(KoreaSigns.isSoft()?.79:1),radius=r*2.7;
-      if(x+radius+35<cam*384/w||x-radius-35>(cam+view)*384/w)continue;
-      if(y<70)shaft(c,x,y,0,119-y,radius,col,flux);
-      halo(c,x,y,r*1.55,r*1.4,col,flux*.92);
-      halo(c,x,101,radius*.61,9,col,flux*.55);
-    }
-    c.restore();
-    if(id==='gym')KoreaCoach.peint(c,w,h,t,quiet.matches);
-  }
-  return {create,load,nuits,vue,paint,lighting};
+  return {create};
 })();

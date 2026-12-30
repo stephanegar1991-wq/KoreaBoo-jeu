@@ -18,6 +18,34 @@
   const calme=matchMedia('(prefers-reduced-motion: reduce)');
   // Le lampadaire du parc : sa hauteur, où est le mât et la tête dans le dessin, et le verre [milieu, haut, demi-largeur, demi-hauteur] qui garde sa lumière.
   const LAMPE={haut:4.8,mat:.13,tete:.79,ampoule:4.45,verre:[.69,.065,.3,.022]};
+  // Des centaines de petites toiles ralentissent le navigateur, même celles que personne ne regarde. Les petits dessins gardés sont donc rangés sur quelques grandes feuilles communes à tous les lieux.
+  // casier(q, w, h) : la place de q, w × h points, à [q.x, q.y] sur la toile q.c. Vrai : la place est neuve, il faut peindre. Un grand dessin garde sa toile à lui.
+  // Une feuille que l'on n'a pas regardée depuis deux secondes est effacée d'un coup et resservie : les dessins d'un même endroit sont voisins, ils partent ensemble.
+  const COTE_FEUILLE=(window.innerWidth||0)*(window.devicePixelRatio||1)>1700?2048:1024,GRAND=COTE_FEUILLE/2,FEUILLES=6,feuilles=[];
+  const tour=()=>window.KoreaLumiere?.tour||0;
+  function vierge(){
+    let f=feuilles.length>=FEUILLES&&feuilles.filter(f=>tour()-f.vu>120).sort((a,b)=>a.vu-b.vu)[0];
+    if(!f){const a=document.createElement('canvas');a.width=a.height=COTE_FEUILLE;feuilles.push(f={c:a.getContext('2d'),age:0});}
+    f.age++;f.bas=0;f.rangs=[];f.vu=tour();return f;
+  }
+  function casier(q,w,h){
+    if(q.w===w&&q.h===h&&(!q.f||q.f.age===q.age)){if(q.f)q.f.vu=tour();return false;}
+    q.w=w;q.h=h;
+    if(w>GRAND||h>GRAND){if(q.f||!q.c)q.c=document.createElement('canvas').getContext('2d');q.f=null;q.x=q.y=0;q.c.canvas.width=w;q.c.canvas.height=h;return true;}
+    const t=Math.ceil(h/8)*8,cherche=f=>f.rangs.filter(r=>r.h>=h&&r.h<=h*1.35+8&&r.x+w<=COTE_FEUILLE).sort((a,b)=>a.h-b.h)[0]||(f.bas+t<=COTE_FEUILLE?(f.rangs.push({y:f.bas,h:t,x:0}),f.bas+=t+2,f.rangs.at(-1)):null);
+    let f,r;for(f of feuilles)if(tour()-f.vu<=120&&(r=cherche(f)))break;if(!r)r=cherche(f=vierge());
+    q.f=f;q.age=f.age;q.c=f.c;q.x=r.x;q.y=r.y;r.x+=w+2;f.vu=tour();return true;
+  }
+  // Peint q dans sa place, sans jamais déborder sur ses voisins. [a, b, c, d, e, f] : l'échelle et la place du dessin, comptées depuis le coin de sa place.
+  function dansSaCase(q,[a,b,c,d,e,f],qualite,peint){
+    const p=q.c;p.save();p.setTransform(1,0,0,1,0,0);p.clearRect(q.x,q.y,q.w,q.h);p.beginPath();p.rect(q.x,q.y,q.w,q.h);p.clip();p.imageSmoothingQuality=qualite;p.setTransform(a,b,c,d,e+q.x,f+q.y);peint(p);p.restore();
+  }
+  // Les lueurs de toutes les couleurs, sur une seule toile.
+  const lueursGardees=new Map();
+  function lueur(couleur){
+    let q=lueursGardees.get(couleur);if(q)return q;const n=lueursGardees.size,c=n%64?[...lueursGardees.values()].at(-1)[0]:Object.assign(document.createElement('canvas'),{width:528,height:528}),p=c.getContext('2d'),x=n%8*66,y=(n>>3)%8*66,g=p.createRadialGradient(x+32,y+32,0,x+32,y+32,32);
+    for(const [at,a] of [[0,'ff'],[.12,'d8'],[.3,'58'],[1,'00']])g.addColorStop(at,couleur+a);p.fillStyle=g;p.fillRect(x,y,64,64);lueursGardees.set(couleur,q=[c,x,y]);return q;
+  }
   window.KoreaMetres=({large:LARGE,dossier:DOSSIER,planches,noms,encres={},lueurs={},sous={},lampe=LAMPE,place=(o,x,X,y)=>y,abri=0,neons=0,mur=0,regle,ailleurs={},penombre=l=>KoreaParc.penombre(l)})=>{
   const {horizon:HORIZON,ligne:LIGNE,recul:RECUL,oeil:OEIL,metre:METRE}={...REGLE,...regle};
   const k=z=>RECUL/(RECUL+z),pied=(h,z)=>HORIZON+k(z)*METRE*(OEIL-h);
@@ -151,17 +179,18 @@
   // Un mur qui s'enfonce droit devant nous ne change jamais de forme : quand l'œil avance, il s'élargit ou se resserre autour de l'œil, et rien d'autre.
   // Il est donc peint une seule fois, vu de très côté, puis étiré à sa largeur exacte. La grande rue s'en sert (v.garde) : elle a des dizaines de ces murs.
   const pans=new Map(),COTE=960;
-  function panGarde(v,atlas,nom,X,h,z0,z1,t,o){
-    const m=monde(X),a=v.eye+k(z0)*(m-v.eye),b=v.eye+k(z1)*(m-v.eye);if((b-a)*o.face<.5)return;
-    const g=max(a<b?a:b,v.gauche,o.entre[0]),d=min(a<b?b:a,v.droite,o.entre[1]);if(d<=g)return;
-    const {c}=v,S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,cle=[atlas,nom,h,z0,z1,t,o.face,o.part,o.rang,o.ombre].join(),jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+S+' '+etat();
-    let q=pans.get(cle);pans.delete(cle);if(!q)q={c:document.createElement('canvas').getContext('2d'),jour:''};pans.set(cle,q);if(pans.size>90)pans.delete(pans.keys().next().value);
-    const de=o.cote||COTE,eye=m+o.face*de,A=eye-o.face*k(z0)*de,B=eye-o.face*k(z1)*de,x=min(A,B),L=abs(B-A),y=min(pied(h+t,z0),pied(h+t,z1))-1,T=max(pied(h,z0),pied(h,z1))+1-y;
-    if(refait(q,q.jour!==jour,'dessin',2)){
-      const w=max(1,Math.ceil(L*S)),n=max(1,Math.ceil(T*S)),p=q.c;if(p.canvas.width!==w||p.canvas.height!==n){p.canvas.width=w;p.canvas.height=n;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,n);}
-      p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(w/L,0,0,n/T,-x*w/L,-y*n/T);q.jour=jour;pan({...v,c:p,eye,gauche:-1e9,droite:1e9,garde:false,fine:1.6,joint:1.6*L/w},atlas,nom,[X,X],h,z0,z1,t,{part:o.part,face:o.face,ombre:o.ombre,rang:o.rang});
-    }
-    const i=q.c.canvas,G=min(a,b),W=abs(b-a);c.drawImage(i,(g-G)/W*i.width,0,(d-g)/W*i.width,i.height,g,y,d-g,T);
+  const panGarde=(v,atlas,nom,X,h,z0,z1,t,o)=>plan(v,[atlas,nom,h,z0,z1,t,o.face,o.part,o.rang,o.ombre].join(),X,[h,h+t],[z0,z1],o.face,r=>pan(r,atlas,nom,[X,X],h,z0,z1,t,{part:o.part,face:o.face,ombre:o.ombre,rang:o.rang}),o);
+  // La même chose pour tout ce qui tient sur un tel mur : une étagère entière et ses livres deviennent un seul dessin. cle : son nom. [h0, h1] et [z0, z1] : la place qu'il prend. peint(r) : le dessine, vu de très côté.
+  function plan(v,cle,X,[h0,h1],[z0,z1],face,peint,{entre=[-1e9,1e9],cote}={}){
+    const m=monde(X),a=v.eye+k(z0)*(m-v.eye),b=v.eye+k(z1)*(m-v.eye);if((b-a)*face<.5)return;
+    const g=max(a<b?a:b,v.gauche,entre[0]),d=min(a<b?b:a,v.droite,entre[1]);if(d<=g)return;
+    const {c}=v,S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+S+' '+etat();
+    let q=pans.get(cle);pans.delete(cle);if(!q)q={jour:''};pans.set(cle,q);if(pans.size>400)pans.delete(pans.keys().next().value);
+    const de=cote||COTE,eye=m+face*de,A=eye-face*k(z0)*de,B=eye-face*k(z1)*de,x=min(A,B),L=abs(B-A),y=min(pied(h1,z0),pied(h1,z1))-1,T=max(pied(h0,z0),pied(h0,z1))+1-y;
+    // Tant que ce n'est pas son tour de changer de lumière, il garde son dessin, même si l'écran vient de changer de taille.
+    const tourne=refait(q,q.jour!==jour,'dessin',2),w=tourne||!q.w?max(1,Math.ceil(L*S)):q.w,n=tourne||!q.h?max(1,Math.ceil(T*S)):q.h;
+    if(casier(q,w,n)||tourne){q.jour=jour;dansSaCase(q,[w/L,0,0,n/T,-x*w/L,-y*n/T],c.imageSmoothingQuality,p=>peint({...v,c:p,eye,gauche:-1e9,droite:1e9,garde:false,fine:1.6,joint:1.6*L/w}));}
+    const G=min(a,b),W=abs(b-a);c.drawImage(q.c.canvas,q.x+(g-G)/W*q.w,q.y,(d-g)/W*q.w,q.h,g,y,d-g,T);
   }
   // Une bande qui se répète d'un bout à l'autre. ligne : ce que mesure un dessin entier, en mètres.
   function bande(v,atlas,nom,X0,X1,h,z,ligne,t,part=[0,1]){
@@ -179,6 +208,8 @@
   const plat=(v,X,l,h,z0,z1,encre,alpha)=>trace(v,[[X,h,z0],[X+l,h,z0],[X+l,h,z1],[X,h,z1]],encre,alpha);
   const face=(v,X,h,l,t,z,encre,alpha)=>trace(v,[[X,h,z],[X+l,h,z],[X+l,h+t,z],[X,h+t,z]],encre,alpha);
   const barre=(v,points,encre,epais)=>{const {c}=v,[X,,z]=points[0];c.save();c.strokeStyle=encre;c.lineWidth=max(1,epais*k(z)*METRE);c.lineCap=c.lineJoin='round';c.beginPath();for(const [P,h,q] of points)c.lineTo(vu(P,q,v.eye),pied(h,q));c.stroke();c.restore();};
+  // Beaucoup de barres pareilles, à la même distance : un seul tracé pour toutes.
+  const barres=(v,liste,encre,epais)=>{if(!liste.length)return;const {c}=v;c.save();c.strokeStyle=encre;c.lineWidth=max(1,epais*k(liste[0][0][2])*METRE);c.lineCap=c.lineJoin='round';c.beginPath();for(const points of liste)points.forEach(([P,h,q],i)=>c[i?'lineTo':'moveTo'](vu(P,q,v.eye),pied(h,q)));c.stroke();c.restore();};
   function ombre(v,X,z,rx,force=.3,h=0){
     const {c}=v,x=vu(X,z,v.eye),r=rx*k(z)*METRE;if(loin(v,x-r,x+r))return;
     c.save();c.globalAlpha*=force;c.fillStyle='#1b1e33';c.beginPath();c.ellipse(x,pied(h,z)+1,r,max(2,r*.12),0,0,7);c.fill();c.restore();
@@ -260,7 +291,7 @@
   }
   function eclaire(v,X,h,z,rayon,couleur,force){
     if(force<.01)return;const {c}=v,x=vu(X,z,v.eye),r=rayon*k(z)*METRE;if(loin(v,x-r,x+r))return;
-    c.save();c.globalCompositeOperation='screen';c.globalAlpha*=min(1,force);c.drawImage(perle(couleur),x-r,pied(h,z)-r,2*r,2*r);c.restore();
+    c.save();c.globalCompositeOperation='screen';c.globalAlpha*=min(1,force);c.drawImage(...lueur(couleur),64,64,x-r,pied(h,z)-r,2*r,2*r);c.restore();
   }
   // Une flaque de lumière couchée sur le sol, plus longue quand il est mouillé.
   // mur : derrière, il y a une façade. La lumière du sol s'arrête à son pied au lieu de monter dessus comme une brume.
@@ -428,7 +459,7 @@
     sombres.cle=cle;return m.canvas;
   }
   return {HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,images,image,feuillage,pret,toile,encres,ajoute,moment,allumage,vent,ton,
-    regard,loin,pose,flanc,pan,bande,trace,plat,face,barre,ombre,socle,ombrage,arbre,plantes,cypres,garde,perle,eclaire,nappe,lampadaire,TETE,seoul,brume,verdure,sol,mouille,petalesAuSol,petales,
-    tour,passant,derriere,debout,repose,perime,refait,etat,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
+    regard,loin,pose,flanc,pan,bande,trace,plat,face,barre,barres,ombre,socle,ombrage,arbre,plantes,cypres,garde,perle,eclaire,nappe,lampadaire,TETE,seoul,brume,verdure,sol,mouille,petalesAuSol,petales,
+    tour,passant,derriere,debout,repose,perime,plan,casier,dansSaCase,refait,etat,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
   };
 })();

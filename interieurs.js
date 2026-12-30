@@ -53,15 +53,15 @@
     market:{monde:[2,1],rayons:[.18,.27,.38,.5,.6],clients:[['Il reste du gimbap ?','Tout en bas. Il est de ce matin.'],['Je vous dois combien ?','Quatre mille deux cents wons.'],['Il me manque cent wons…','C’est bon pour cette fois !']]},
     karaoke:{monde:[1,2],rayons:[.17,.3,.43,.75],clients:[['On peut réserver pour ce soir ?','C’est noté. Apportez votre voix !'],['On a chanté faux pendant une heure…','C’est la règle de la maison !'],['Quelqu’un a trouvé mon écharpe ?','Sur la banquette. Comme hier.']]},
     photo:{monde:[1,1],rayons:[.17,.37,.52,.66,.75],clients:[['J’avais les yeux fermés…','On recommence, c’est offert !'],['Mes photos sont prêtes ?','Encore tièdes !'],['On tient à cinq, là-dedans ?','À sept. J’ai vérifié.']]},
-    stationery:{monde:[1,1],rayons:[.17,.29,.41,.56,.64],clients:[['Un livre pour un long trajet ?','Celui-ci. Vous raterez votre arrêt.'],['Vous avez du papier à lettres ?','Toujours. Il ne manque que vous.'],['Je cherche un livre bleu…','C’est un bon début.']]},
-    flowers:{monde:[1,1],rayons:[.17,.265,.34,.58,.68,.8],clients:[['Un bouquet pour me faire pardonner…','Un grand, alors !'],['Elles tiendront longtemps ?','Une semaine, si vous leur parlez.'],['C’est pour ma mère.','Des camélias. Elle comprendra.']]},
-    furniture:{monde:[1,0],rayons:[.17,.27,.38,.48,.76],clients:[['Elle est solide, cette chaise ?','J’ai dansé dessus.'],['Vous livrez au troisième étage ?','Avec mon cousin, oui.']]},
-    apartments:{monde:[1,1],rayons:[.17,.56,.74],clients:[['J’ai du courrier ?','Une carte postale ! Quelle chance.'],['L’ascenseur est réparé ?','Depuis ce matin. Croisons les doigts.']]},
-    realty:{monde:[1,0],rayons:[.2,.29,.36,.5],clients:[['Vous avez quelque chose avec un balcon ?','Petit, mais plein sud.'],['C’est loin du métro ?','Quatre minutes. Trois en courant.']]},
-    'local-market':{monde:[2,1],rayons:[.16,.26,.4,.55,.67],clients:[['Il reste du lait à la banane ?','Un seul ! Dépêchez-vous.'],['Un sachet, s’il vous plaît.','Tout de suite !'],['C’est ouvert toute la nuit ?','Oui. Et moi aussi, hélas.']]},
-    gosiwon:{monde:[1,1],rayons:[.294,.41,.7,.9],clients:[['Il y a encore de l’eau chaude ?','Oui, mais faites vite !'],['Je sors ! Je rentrerai tard.','La lampe du couloir restera allumée.']]},
-    pets:{monde:[1,0],rayons:[.18,.31,.44,.55],clients:[['Mon chat ne mange plus que le bleu…','Il a bon goût.'],['Il mord, le petit gris ?','Seulement les lacets.']]},
-    'local-restaurant':{monde:[1,2],rayons:[.2,.55,.72,.82],clients:[['La même soupe que d’habitude !','Avec un couvercle bien fermé.'],['Je peux en emporter ?','Pour vous, toujours.'],['C’était comme chez ma grand-mère.','Alors revenez dimanche !']]},
+    stationery:{monde:[1,1],rayons:[.15,.24,.36,.47,.6],clients:[['Un livre pour un long trajet ?','Celui-ci. Vous raterez votre arrêt.'],['Vous avez du papier à lettres ?','Toujours. Il ne manque que vous.'],['Je cherche un livre bleu…','C’est un bon début.']]},
+    flowers:{monde:[1,1],rayons:[.14,.22,.36,.5,.65],clients:[['Un bouquet pour me faire pardonner…','Un grand, alors !'],['Elles tiendront longtemps ?','Une semaine, si vous leur parlez.'],['C’est pour ma mère.','Des camélias. Elle comprendra.']]},
+    furniture:{monde:[1,0],rayons:[.13,.24,.34,.5,.68],clients:[['Elle est solide, cette chaise ?','J’ai dansé dessus.'],['Vous livrez au troisième étage ?','Avec mon cousin, oui.']]},
+    apartments:{monde:[1,1],rayons:[.2,.6,.7,.82],clients:[['J’ai du courrier ?','Une carte postale ! Quelle chance.'],['L’ascenseur est réparé ?','Depuis ce matin. Croisons les doigts.']]},
+    realty:{monde:[1,0],rayons:[.16,.25,.36,.52,.7],clients:[['Vous avez quelque chose avec un balcon ?','Petit, mais plein sud.'],['C’est loin du métro ?','Quatre minutes. Trois en courant.']]},
+    'local-market':{monde:[2,1],rayons:[.13,.22,.38,.51,.62],clients:[['Il reste du lait à la banane ?','Un seul ! Dépêchez-vous.'],['Un sachet, s’il vous plaît.','Tout de suite !'],['C’est ouvert toute la nuit ?','Oui. Et moi aussi, hélas.']]},
+    gosiwon:{monde:[1,1],rayons:[.273,.382,.672,.9],clients:[['Il y a encore de l’eau chaude ?','Oui, mais faites vite !'],['Je sors ! Je rentrerai tard.','La lampe du couloir restera allumée.']]},
+    pets:{monde:[1,0],rayons:[.16,.26,.41,.55,.65],clients:[['Mon chat ne mange plus que le bleu…','Il a bon goût.'],['Il mord, le petit gris ?','Seulement les lacets.']]},
+    'local-restaurant':{monde:[1,2],rayons:[.43,.51,.6,.7],clients:[['La même soupe que d’habitude !','Avec un couvercle bien fermé.'],['Je peux en emporter ?','Pour vous, toujours.'],['C’était comme chez ma grand-mère.','Alors revenez dimanche !']]},
     kverse:{monde:[2,1],rayons:[.16,.29,.43,.52,.66],clients:[['L’album est sorti ?','Ce matin. Il en reste trois.'],['Vous auriez la carte de… non, rien.','Deuxième tiroir. Je ne dirai rien.']]},
     respawn:{monde:[1,2],rayons:[.16,.28,.4,.53,.64],clients:[['J’ai perdu contre un enfant…','C’est mon champion. Normal.'],['À demain, même heure ?','Même poste, même chaise.']]}
   };
@@ -200,7 +200,7 @@
 
   // --- Les clients --------------------------------------------------------------------
   const visages=['lilac','denim','olive','rose','coat','tan','sage','coal'],tailles={lilac:.97,rose:.97,coat:.98,sage:.97,denim:1.02,olive:1.02,tan:1.01,coal:1.03};
-  const comptoir=cote=>ici.staff+cote*ici.haut*(ici.comptoir?.25:.29);
+  const comptoir=cote=>ici.staff+cote*ici.haut*.27;
   // Le fond de la pièce, puis son couloir à lui, en contournant le commerçant comme Hana.
   const piste=(c,x)=>{const fond=ici.voie(x),y=max(fond+ici.haut*.006,ici.fond+c.couloir);return ici.seuil===ici.fond?mix(ici.fond,min(y,ici.haut*.925),doux(abs(x-ici.sortie)/(ici.haut*.17))):mix(ici.seuil,min(y,ici.haut*.925),doux((x-ici.sortie)/(ici.haut*.3)));};
   function creeClient(deja=false){

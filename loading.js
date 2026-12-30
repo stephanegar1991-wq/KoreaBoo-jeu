@@ -92,11 +92,11 @@
     return job;
   }
 
-  function create(interiors){
+  function create(){
     const life=window.KoreaStreetLife;
     const characters=life.people;
     const street=[...characters,...life.props,...BusArt.images,...window.KoreaDreamsAtmosphere.images,...KoreaGrandeRue.images,
-      ...window.KoreaSigns.images,KoreaPanneaux.image(),...interiors,...FacadeDepth.resources('street')];
+      ...window.KoreaSigns.images,KoreaPanneaux.image()];
     const home={title:'Hongdae',local:'홍대',images:street},rue=[residential,...street];
     return {
       // Le menu ne demande que son illustration : la rue se télécharge derrière lui.
@@ -117,7 +117,7 @@
           if(!district.image.src)district.image.src=district.src;
           const vue=vueDe(district.vue);if(!vue.src)vue.src=vue.dataset.src;
           target={title:district.title,local:district.local,view:vue,
-            images:[...characters,...BusArt.images,KoreaPanneaux.image(),district.image,...(district.resources||[]),...(district.parc?life.props:FacadeDepth.resources('residential'))]};
+            images:[...characters,...BusArt.images,KoreaPanneaux.image(),district.image,...(district.resources||[]),...(district.parc?life.props:[])]};
         }else if(shop){
           const sign=window.KoreaSigns.byId[shop.id];
           target={title:shop.name,local:shop.ko||sign?.ko||shop.name,images:[room,...extra,...characters,...life.props]};

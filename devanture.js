@@ -1,9 +1,10 @@
 // La devanture d'une boutique en volume, vue de l'intérieur : la vraie rue derrière les vitres, le verre, l'épaisseur du mur, la porte automatique et le soleil qui entre.
-// Commun à toutes les boutiques de la grande rue. Chaque pièce (cafe.js, style.js) donne ses mesures, les mêmes que sa façade dans la rue.
+// Commun à toutes les boutiques des deux rues. Chaque pièce (cafe.js, style.js) donne ses mesures, les mêmes que sa façade dans la rue.
+//   quartier : ce que l'on voit dehors, 'hongdae' ou 'calme' (VUES). sol : la hauteur du plancher au-dessus du trottoir.
 //   P : les outils de la pièce (pieces-volume.js). AXE : la distance entre le bord gauche de la façade et le milieu de la porte ; dans la rue, u compte depuis ce bord : z = AXE − u.
 //   FACADE : les ouvertures [gauche, droite, bas, haut], et mur, son épaisseur. rue : où est le milieu de la porte dans la grande rue, en mètres.
 //   FACADE.loin et FACADE.pres manquent quand la boutique n'a pas de vitrine.
-//   PORTE : haut (le bas du coffre qui cache le moteur), rail (sa distance au mur), battant (sa largeur), course (de combien il glisse), coffre [demi-longueur, hauteur, épaisseur], verre [marge, bas, haut]. seul : un seul battant, qui glisse vers nous.
+//   PORTE : haut (le bas du coffre qui cache le moteur), rail (sa distance au mur), battant (sa largeur), course (de combien il glisse), coffre [demi-longueur, hauteur, épaisseur], verre [marge, bas, haut]. seul : un seul battant, qui glisse vers nous. fixe : [z proche, z lointain] d'une porte de maison, toujours fermée.
 //   encres : les couleurs du cadre. colle : ce qui est collé sur le verre de chaque battant.
 (() => {
   'use strict';
@@ -12,9 +13,17 @@
   const EN_FACE=[['ville-2','d-retrait',14],['ville-1','g-brique',15.5],['ville-2','d-mince',19],['ville-1','g-villa',11],['ville-2','d-hotel',18],['ville-1','g-dessin',13.5],['ville-2','d-art',10.6],['ville-1','g-rond',18.5],['ville-2','d-barre',16.5]];
   const CIEL={jour:[[142,196,236],[226,239,244]],or:[[186,150,190],[255,205,160]],soir:[[30,32,72],[92,74,122]]};
   const LAMPADAIRES=[[-3.5,34],[-12.2,31],[-3.5,24],[-12.2,21],[-3.5,14],[-3.5,6.5]],CERISIERS=[[-12.6,40,6.4],[-12.6,27,6],[-3.9,30,5.4],[-12.6,17,6.2],[-3.9,20,5.6],[-3.9,11.5,5.4]];
+  // Ce que l'on voit de chaque rue par une vitrine. En face des maisons calmes, il y a d'autres maisons calmes (les mêmes que dans le reflet des vitres, rue-calme.js), deux trottoirs et une petite rue.
+  //   route : le bord lointain de la chaussée et sa largeur. mur : où sont les façades d'en face. lampes, arbres : [X, z] et [X, z, hauteur].
+  const VUES={
+    hongdae:{enFace:EN_FACE,route:[-11,6.4],mur:-15.4,lampes:LAMPADAIRES,arbres:CERISIERS,halo:.8},
+    calme:{enFace:[['','stationery',8.7],['','gosiwon',8.5],['','local-restaurant',8.9],['','furniture',7.3],['','flowers',7.6],['','realty',7.6]],route:[-10.4,6],mur:-13.6,
+      lampes:[[-3.4,30],[-11.6,22],[-3.4,13],[-11.6,5]],arbres:[[-11.9,34,5.6],[-11.9,24,5.2],[-3.7,27,4.8],[-11.9,14.5,5.4],[-3.7,17,5],[-11.9,8,5.1]],halo:.5}
+  };
   // La porte du Sakura Café : la suite d'immeubles est comptée depuis elle.
   const REPERE=4.841;
-  window.KoreaDevanture=(P,{id,AXE,FACADE,PORTE,rue=REPERE,encres={},colle})=>{
+  window.KoreaDevanture=(P,{id,AXE,FACADE,PORTE,rue=REPERE,encres={},colle,quartier='hongdae',sol=0})=>{
+    const VUE=VUES[quartier],BAS=-sol,{fixe}=PORTE;
     const {METRE,k,pied,vu,monde,pose,pan,plat,face,barre,eclaire,teinte}=P,zDe=u=>AXE-u,TROUS=[FACADE.loin,FACADE.porte,FACADE.pres].filter(Boolean),battants=q=>window.KoreaDevanture.battants(PORTE,q),axeCoffre=PORTE.seul?-PORTE.course/2:0;
     const {cadre=[126,66,48],montant=[[214,150,112],[176,108,80]],seuil=[222,206,184],laiton=[222,164,100]}=encres,[marge,bas,haut]=PORTE.verre||[.07,.17,2.5];
     let toileRue=null;
@@ -24,8 +33,8 @@
     const ecart=rue-REPERE,glisse=((ecart%10)+10)%10,pas=glisse>5?glisse-10:glisse;
     let rangee=null;
     function enFace(){
-      if(rangee)return rangee;rangee=[];const long=([,nom,t])=>{const [,,w,h]=P.planches.rue[nom];return t*w/h+.5;},tour=EN_FACE.reduce((s,o)=>s+long(o),0);
-      for(let n=ecart>0?-1:0;n<1;n++){let z=2+ecart+n*tour;for(const o of EN_FACE){const l=long(o)-.5;if(z+l>2)rangee.push([o[1],o[2],z,z+l]);z+=l+.5;}}
+      if(rangee)return rangee;rangee=[];const long=([,nom,t])=>{const [,,w,h]=P.planches.rue[nom];return t*w/h+.5;},tour=VUE.enFace.reduce((s,o)=>s+long(o),0);
+      for(let n=ecart>0?-1:0;n<1;n++){let z=2+ecart+n*tour;for(const o of VUE.enFace){const l=long(o)-.5;if(z+l>2)rangee.push([o[1],o[2],z,z+l]);z+=l+.5;}}
       return rangee.reverse();
     }
 
@@ -39,19 +48,19 @@
       const [a,b]=[0,1].map(i=>CIEL.jour[i].map((c,j)=>round(mix(mix(mix(c,CIEL.or[i][j],l.gold),CIEL.soir[i][j],hd.ombre),150-60*hd.ombre,.45*l.over*(1-hd.ombre))))),ciel=q.createLinearGradient(0,0,0,390);
       ciel.addColorStop(0,`rgb(${a})`);ciel.addColorStop(1,`rgb(${b})`);q.fillStyle=ciel;q.fillRect(g,0,d-g,H);
       const pierre=P.ton(r,[196,190,186]),route=P.ton(r,[104,106,116]);
-      plat(r,-16,16,0,-2,70,pierre);plat(r,-11,6.4,0,-2,70,route);plat(r,-4.72,.16,0,-2,70,P.ton(r,[150,148,150]));plat(r,-7.9,.14,0,-2,70,P.ton(r,[222,186,110]),.7);
+      const [bord,voie]=VUE.route;plat(r,-16,16,BAS,-2,70,pierre);plat(r,bord,voie,BAS,-2,70,route);plat(r,bord+voie-.12,.16,BAS,-2,70,P.ton(r,[150,148,150]));plat(r,bord+voie/2-.1,.14,BAS,-2,70,P.ton(r,[222,186,110]),.7);
       // Mouillé, le sol fonce comme dans la rue, et renvoie le ciel au loin.
-      if(l.damp>.02){const eau=q.createLinearGradient(0,pied(0,60),0,pied(0,2));eau.addColorStop(0,P.encre(P.ciel(l),.42*l.damp));eau.addColorStop(1,P.encre(P.ciel(l),.06*l.damp));plat(r,-16,32,0,-2,70,`rgba(20,32,64,${(.42*l.damp).toFixed(3)})`);plat(r,-16,32,0,-2,70,eau);}
-      for(const [nom,t,z0,z1] of enFace())pan(r,'rue',nom,[-15.4,-15.4],0,z0,z1,t,{ombre:.06});
-      for(const [i,[X,q2,t]] of CERISIERS.entries()){const l=t*1.1;pose(r,'rue','cerisier'+i%2,X-l/2,0,q2+pas,l,{t});}
-      if(r.lueur>.02)for(const [X,z] of LAMPADAIRES){const q2=z+pas;barre(r,[[X,0,q2],[X,4.3,q2]],P.ton(r,[60,48,72]),.09);eclaire(r,X,4.3,q2,1.7,'#ffd2a0',.8*r.lueur);}
+      if(l.damp>.02){const eau=q.createLinearGradient(0,pied(BAS,60),0,pied(BAS,2));eau.addColorStop(0,P.encre(P.ciel(l),.42*l.damp));eau.addColorStop(1,P.encre(P.ciel(l),.06*l.damp));plat(r,-16,32,BAS,-2,70,`rgba(20,32,64,${(.42*l.damp).toFixed(3)})`);plat(r,-16,32,BAS,-2,70,eau);}
+      for(const [nom,t,z0,z1] of enFace())pan(r,'rue',nom,[VUE.mur,VUE.mur],BAS,z0,z1,t,{ombre:.06});
+      for(const [i,[X,q2,t]] of VUE.arbres.entries()){const l=t*1.1;pose(r,'rue','cerisier'+i%2,X-l/2,BAS,q2+pas,l,{t});}
+      if(r.lueur>.02)for(const [X,z] of VUE.lampes){const q2=z+pas;barre(r,[[X,BAS,q2],[X,4.3+BAS,q2]],P.ton(r,[60,48,72]),.09);eclaire(r,X,4.3+BAS,q2,1.7,'#ffd2a0',VUE.halo*r.lueur);}
       // Les mêmes voiles que dans la rue (streetLight dans weather.js) : la nuit bleue, le soleil doré, le sol mouillé plus sombre.
       const couvre=(mode,encre,a,haut=0)=>{if(a<.006)return;q.globalCompositeOperation=mode;q.globalAlpha=a;q.fillStyle=encre;q.fillRect(g,haut,d-g,H);};
       couvre('multiply','#252a62',l.night*.5+l.over*.085);couvre('soft-light',l.day>.5&&l.gold<.5?'#fff2dc':'#ffb765',l.direct*(.16+.3*l.gold));
       q.globalCompositeOperation='source-over';q.globalAlpha=1;
       if(l.damp>.02){
         // Chaque réverbère s'étire sur la chaussée mouillée en une longue traînée.
-        q.globalCompositeOperation='screen';for(const [X,z] of LAMPADAIRES){const q2=z+pas,x=vu(X,q2,v.eye),y=pied(0,q2),e=k(q2)*METRE;q.globalAlpha=min(1,.75*l.damp*r.lueur);q.drawImage(P.perle('#ffd2a0'),x-.35*e,y-.3*e,.7*e,4.6*e);}
+        q.globalCompositeOperation='screen';for(const [X,z] of VUE.lampes){const q2=z+pas,x=vu(X,q2,v.eye),y=pied(BAS,q2),e=k(q2)*METRE;q.globalAlpha=min(1,.75*l.damp*r.lueur);q.drawImage(P.perle('#ffd2a0'),x-.35*e,y-.3*e,.7*e,4.6*e);}
         q.globalCompositeOperation='source-over';q.globalAlpha=1;
       }
       // La pluie tombe dehors, penchée par le vent ; par beau temps, quelques pétales passent.
@@ -83,6 +92,7 @@
       const tache=(z0,z1,h0,h1)=>{for(const [m,q] of [[.05,.05],[.02,.09],[0,.10]])P.trace(v,[[h0*r-m,0,z0-m+h0*.3*a],[h1*r+m,0,z0-m+h1*.3*a],[h1*r+m,0,z1+m+h1*.3*a],[h0*r-m,0,z1+m+h0*.3*a]],encre,q*f);};
       c.save();c.globalCompositeOperation='screen';for(const o of vitres)tache(...o);
       // Par la porte, le soleil passe par les deux battants de verre ; ouverte, il entre d'un seul tenant.
+      if(fixe){c.restore();return;}
       const q=course(),b=PORTE.battant-marge,demi=(FACADE.porte[1]-FACADE.porte[0])/2-.01,H=PORTE.haut-.02;if(q>PORTE.course-.1)tache(-demi,demi,.02,H);else{for(const [z0,z1] of battants(q))tache(max(-demi,z0+marge),min(demi,z1-marge),bas,haut);if(q>.03)tache(PORTE.seul?demi-q:-q,PORTE.seul?demi:q,.02,H);}
       c.restore();
     }
@@ -93,6 +103,7 @@
     const porte={ouvert:0,tient:0},course=()=>PORTE.course*ease(porte.ouvert);
     // present : quelqu'un est devant le capteur, d'un côté ou de l'autre. x : où entendre la porte.
     function coulisse(dt,present,x,calme){
+      if(fixe)return;
       porte.tient=present?.7:max(0,porte.tient-dt);const va=porte.tient>0;
       if(va&&porte.ouvert<=0)window.HongdaeAudio?.door?.(id,x);
       porte.ouvert=calme?+va:borne(porte.ouvert+(va?dt/.62:-dt/1.05));
@@ -104,14 +115,17 @@
       for(const [h,t,j] of [[1.32,.5,1],[1.02,.16,.8]]){c.fillStyle=`rgba(240,244,248,${(f*j).toFixed(3)})`;c.beginPath();chemin(c,[p(0,h),p(0,h+t),p(1,h+t+.52),p(1,h+.52)]);c.fill();}
     }
     function coulissante(v){
-      if(monde(1.4)<v.gauche)return;
-      const {haut:H,rail:R,coffre:[b,t,p]}=PORTE,q=course(),w={...v,garde:false};
+      if(monde(1.4+(fixe?PORTE.rail:0))<v.gauche)return;
+      const {haut:H,rail:R}=PORTE,q=course(),w={...v,garde:false};
+      // Une porte de maison : son vantail de bois dans son cadre, et rien d'autre.
+      if(fixe){pan(w,'porte','battant',[R,R],0,...fixe,H,{ombre:.04});return;}
+      const [b,t,p]=PORTE.coffre;
       const a0=axeCoffre-b,a1=axeCoffre+b;barre(v,[[R,.004,a0],[R,.004,a1]],teinte(v,laiton,.86),.016);
       for(const [z0,z1,g] of battants(q)){
         pan(w,'porte','battant',[R,R],.02,z0,z1,H-.02,{ombre:.03});
         // La tranche du battant, puis ce qui est collé sur son verre.
         face(v,R-.045,.02,.045,H-.02,z0,teinte(v,cadre,.82));
-        pan(w,'porte',colle.nom,[R,R],colle.h,z0+colle.marge,z1-colle.marge,colle.t,{ombre:0,part:g>60?[0,1]:[1,0]});
+        if(colle)pan(w,'porte',colle.nom,[R,R],colle.h,z0+colle.marge,z1-colle.marge,colle.t,{ombre:0,part:g>60?[0,1]:[1,0]});
         const m=g>60?z1-.2:z0+.2;pan(w,'porte','plaque',[R,R],1.42,m-.085,m+.085,.17,{ombre:0});
         vitre(v,[AXE-z1+marge,AXE-z0-marge,bas,haut],g,R);eclatVerre(v,z0+marge,z1-marge);
       }
@@ -121,7 +135,7 @@
     }
     return {zDe,ouverture,dehors,vitre,embrasure,soleil,porte,course,coulisse,remet,coulissante};
   };
-  window.KoreaDevanture.EN_FACE=EN_FACE;
+  window.KoreaDevanture.EN_FACE=EN_FACE;window.KoreaDevanture.VUES=VUES;
   // Où sont les battants quand la porte a glissé de q : [z du bord proche, z du bord lointain, lequel].
   window.KoreaDevanture.battants=({battant:l,seul},q)=>seul?[[-l/2-q,l/2-q,59]]:[[q,q+l,59],[-l-q,-q,67]];
 })();

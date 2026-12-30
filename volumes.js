@@ -9,7 +9,7 @@
   'use strict';
   const {min,max,abs,floor,round,sin,ceil}=Math;
   window.KoreaVolumes=(moteur,relief,{planches,mesures,reliefs,cotes:[COTES,LONG,HAUT]=['flancs',12,8],echelles={},eclats={},vivant=()=>0,pendant=()=>false})=>{
-    const {HORIZON,METRE:M,k,pied,vu,loin,pose,pan,barre,ombre,eclaire,ton,vent,calme,perime,refait,etat}=moteur;
+    const {HORIZON,METRE:M,k,pied,vu,loin,pose,pan,barre,barres,ombre,eclaire,ton,vent,calme,perime,casier,dansSaCase,refait,etat}=moteur;
     // Tout ce qui est au plan z se dessine comme la façade, réduit ou agrandi autour du point que l'on regarde.
     function auPlan(v,z,dessine){const {c}=v,q=k(z);c.save();c.translate(v.eye*(1-q),HORIZON*(1-q));c.scale(q,q);dessine(c);c.restore();}
     // Un mur dessiné par Codex, avec tous ses objets. Les objets peuvent dépasser un peu du mur : corniche, toit, enseigne.
@@ -20,13 +20,13 @@
     // peint(w) : comme s'il peignait la rue. rythme : combien de dessins par seconde, pour ce qui bouge un peu.
     // pas, genre, voisins : un volume profond glisse davantage qu'un mur, il refait son dessin plus souvent (playground.js).
     function fige(v,nom,X,z,bas,l,haut,peint,rythme=0,{pas=PAS,genre='mur',voisins=5}={}){
+      // Quand Hana court, personne ne voit frémir une feuille : elle bouge deux fois moins souvent.
+      if(v.vit>3)rythme/=2;
       const e=k(z)*M,x=vu(X,z,v.eye)-BORD,y=pied(bas+haut,z)-BORD,L=l*e+2*BORD,T=haut*e+2*BORD;if(loin(v,x,x+L))return;
-      const {c}=v,a=c.getTransform().a,S=ceil(min(a*1.5,max(a*1.1,1.5))*8)/8,w=ceil(L*S),h=ceil(T*S),q=figes.get(nom)||{c:document.createElement('canvas').getContext('2d'),eye:1e9,jour:''},g=q.c,jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+etat(),bat=rythme?round(v.lueur*28)+' '+floor(v.t*rythme+X):'';figes.set(nom,q);
-      if(refait(q,q.jour!==jour,'dessin',2)||q.bat!==bat||g.canvas.width!==w||g.canvas.height!==h||perime(v,q,genre,pas,voisins)){
-        if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
-        g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,-x*S,-y*S);q.eye=v.eye;q.jour=jour;q.bat=bat;peint({...v,c:g,gauche:-1e9,droite:1e9});
-      }
-      c.drawImage(g.canvas,x,y,w/S,h/S);
+      const {c}=v,a=c.getTransform().a,S=ceil(min(a*1.5,max(a*1.1,1.5))*8)/8,w=ceil(L*S),h=ceil(T*S),q=figes.get(nom)||{eye:1e9,jour:''},jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+etat(),bat=rythme?round(v.lueur*28)+' '+floor(v.t*rythme+X):'';figes.set(nom,q);
+      const tourne=refait(q,q.jour!==jour,'dessin',2),neuf=casier(q,w,h);
+      if(tourne||neuf||q.bat!==bat||perime(v,q,genre,pas,voisins)){q.eye=v.eye;q.jour=jour;q.bat=bat;dansSaCase(q,[S,0,0,S,-x*S,-y*S],c.imageSmoothingQuality,g=>peint({...v,c:g,gauche:-1e9,droite:1e9}));}
+      c.drawImage(q.c.canvas,q.x,q.y,w,h,x,y,w/S,h/S);
     }
     function peintMur(v,atlas,nom,X,z,bas,l,haut){
       const m=mesures[nom];
@@ -44,8 +44,8 @@
     // Un garde-corps de fer au bord d'une terrasse, posé derrière la corniche.
     function rampe(v,X0,X1,h,z,haut=.62,pas=1.45){
       const fer=ton(v,[52,46,56]),n=max(1,round((X1-X0)/pas));if(loin(v,vu(X0,z,v.eye),vu(X1,z,v.eye)))return;
-      for(let i=0;i<=n;i++){const X=X0+(X1-X0)*i/n;barre(v,[[X,h-.4,z],[X,h+haut,z]],fer,.045);}
-      for(const [q,e] of [[1,.055],[.62,.024],[.3,.024]])barre(v,[[X0,h+haut*q,z],[X1,h+haut*q,z]],fer,e);
+      barres(v,Array.from({length:n+1},(_,i)=>X0+(X1-X0)*i/n).map(X=>[[X,h-.4,z],[X,h+haut,z]]),fer,.045);
+      barre(v,[[X0,h+haut,z],[X1,h+haut,z]],fer,.055);barres(v,[.62,.3].map(q=>[[X0,h+haut*q,z],[X1,h+haut*q,z]]),fer,.024);
     }
     // Un store : [dessin, u du bord gauche, h du bas, largeur, avancée, couleur du dessous, finesse]. id : le bâtiment. finesse : 2 pour une toile très large, dont le bord serait en escalier.
     const stores={};

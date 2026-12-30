@@ -184,18 +184,64 @@
       if(va(X,z,X,z1))z=z1;
       return {x:X*METRE,foot:piedDe(z)};
     };
-    // Les choses à cliquer. CIBLES : où marche Hana pour chaque chose (X), sa place [gauche, droite, bas, haut, profondeur] et son signe [X, hauteur, profondeur]. porte : [z du bord proche, z du bord lointain, haut].
+    // Les choses à cliquer. CIBLES : où marche Hana pour chaque chose (X), sa place [gauche, droite, bas, haut, profondeur] et son signe [X, hauteur, profondeur]. porte : [z du bord proche, z du bord lointain, haut, X] ; X, quand la porte est en retrait.
     const reperes=(CIBLES,porte)=>{
       // Dans une pièce où plusieurs personnes parlent, chacune a sa place : CIBLES porte son nom.
       const type=t=>t.type==='prop'?t.prop.type:CIBLES[t.npc?.id]?t.npc.id:t.type;
       return {type,cible:t=>CIBLES[type(t)].X*METRE,
         zone(t,eye){
-          if(t.type==='exit'){const a=eye*(1-k(porte[0])),b=eye*(1-k(porte[1]));return [a,max(b,a+90),pied(porte[2],0),pied(0,-.3)];}
+          if(t.type==='exit'){const a=vu(porte[3]||0,porte[0],eye),b=vu(porte[3]||0,porte[1],eye);return [a,max(b,a+90),pied(porte[2],0),pied(0,-.3)];}
           const q=CIBLES[type(t)].zone;return q?[vu(q[0],q[4],eye),vu(q[1],q[4],eye),pied(q[3],q[4]),pied(q[2],q[4])]:null;
         },
         repere(t,eye){const q=CIBLES[type(t)].signe;return {x:vu(q[0],q[2],eye),y:pied(q[1],q[2])};}};
     };
     return {...T,planches,eclairage,marche,reperes,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,fuite,taille,bornes,regard,teinte,etendue,boite,rond,reflet,miroite,battant,suspension,encastre,tablette,glace,lueurAuSol,hypot};
   };
+  // --- Une personne au sol d'une pièce : son reflet dans le parquet, puis son ombre ---
+  function halo(c,x,y,rx,ry,col,power){
+    if(power<.001)return;
+    c.save();c.translate(x,y);c.scale(rx,ry);
+    const g=c.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,col);g.addColorStop(.38,col+'85');g.addColorStop(1,col+'00');
+    c.fillStyle=g;c.globalAlpha=power;c.fillRect(-1,-1,2,2);c.restore();
+  }
+  let shadowInk,glaze;
+  // Sample the exact posed frame once, including jacket, hair and shoe roll.
+  // Floor reflections compress downwards and fade in the surface grain.
+  function auSol(c,light,image,sx,sy,sw,sh,pivot,x,foot,height,dir,tilt,lift){
+    if(light.behindCounter)return;
+    const {a,h}=light.room;
+    const width=sw*height/sh,dx=-pivot*height/sh;
+    // The posed image is read once, into a small tile: the reflection and the shadow both come from it.
+    glaze??=Object.assign(document.createElement('canvas'),{width:288,height:288}).getContext('2d');
+    const g=glaze,gw=Math.max(40,Math.min(288,Math.ceil(288*sw/sh)));
+    g.globalCompositeOperation='copy';g.drawImage(image,sx,sy,sw,sh,0,0,gw,288);
+    // Project the dressed pose along the floor, fading away from the shoe.
+    const delta=Math.tanh((x-light.origin)/(.20*h));
+    if(!shadowInk){
+      const tile=document.createElement('canvas');tile.width=112;tile.height=160;
+      shadowInk=tile.getContext('2d');
+      const fade=shadowInk.createLinearGradient(0,0,0,160);
+      fade.addColorStop(0,'#271c370e');fade.addColorStop(1,'#21152fef');
+      shadowInk.fillStyle=fade;
+    }
+    const p=shadowInk;
+    p.clearRect(0,0,112,160);p.globalCompositeOperation='source-over';
+    p.drawImage(g.canvas,0,0,gw,288,0,0,112,160);
+    p.globalCompositeOperation='source-in';p.fillRect(0,0,112,160);
+    // The finer reflected detail is strongest at the soles, and fades towards the head.
+    if(!g.fade){g.fade=g.createLinearGradient(0,0,0,288);g.fade.addColorStop(0,'#0000001a');g.fade.addColorStop(1,'#000');g.fillStyle=g.fade;}
+    g.globalCompositeOperation='destination-in';g.fillRect(0,0,gw,288);
+    c.save();c.translate(x,foot);c.transform(dir,0,0,-.43,0,0);c.rotate(tilt);c.globalAlpha*=a.polish;
+    c.drawImage(g.canvas,0,0,gw,288,dx,-height-lift,width,height);c.restore();
+    c.save();c.translate(x,foot);c.transform(dir,0,-.48*delta,-.204,0,0);
+    c.rotate(tilt);c.globalAlpha*=.125+light.alpha*1.57;
+    c.drawImage(p.canvas,dx,-height-lift,width,height);c.restore();
+    c.save();c.globalCompositeOperation='multiply';
+    halo(c,x+height*.09*delta,foot+height*.022,height*.31,height*.047,'#40243b',.36);
+    halo(c,x,foot,height*.17,height*.019,'#301a2c',.48);
+    c.restore();
+  }
+  window.KoreaPiece.auSol=auSol;
   window.KoreaPiece.REGLE=REGLE;window.KoreaPiece.SOIR=SOIR;window.KoreaPiece.TAILLE=TAILLE;
 })();

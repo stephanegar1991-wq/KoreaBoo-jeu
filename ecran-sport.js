@@ -51,9 +51,10 @@
     c.translate(0,hanche-SOL);c.transform(1,0,-biais,1,0,0);c.drawImage(p,sx,sy,l,(H0+1.5)*u,-256,-H0,512,H0+1.5);c.restore();
   }
   let ecran;
-  function peint(c,w,h,t,calme){
-    if(!image().naturalWidth)return;
-    const [x0,y0,x1,y1]=VERRE,s=seance(calme?3:t),{e,part}=s;
+  // L'image de l'écran à cet instant, et sa couleur. La salle en volume (salle-core.js) la pose dans son cadre.
+  function tableau(t,calme){
+    if(!image().naturalWidth)return null;
+    const s=seance(calme?3:t),{e,part}=s;
     ecran??=Object.assign(document.createElement('canvas'),{width:L,height:H});
     const q=ecran.getContext('2d');q.globalAlpha=1;q.drawImage(fond(s.i),0,0);
     pose(q,e,part,215,412,380,s.entree,(e.saute||0)*380*sin(PI*part));
@@ -62,11 +63,15 @@
     q.strokeStyle=e.couleur;q.lineCap='round';q.beginPath();q.arc(548,302,52,-PI/2,-PI/2+2*PI*max(.001,1-s.dt/DUREE));q.stroke();
     q.fillStyle='#fff';q.textAlign='center';q.textBaseline='middle';q.font='800 48px '+LATIN;q.fillText(s.reste,548,305);
     q.textAlign='left';q.fillStyle='#d9ddf2';q.font='700 30px '+LATIN;q.fillText('× '+(1+floor(s.dt/e.temps)),630,304);
+    return {toile:ecran,couleur:e.couleur};
+  }
+  function peint(c,w,h,t,calme){
+    const vue=tableau(t,calme);if(!vue)return;const [x0,y0,x1,y1]=VERRE;
     const k=w/2172,m=h/724;
     c.save();c.beginPath();c.rect(x0*k,y0*m,(x1-x0)*k,(y1-y0)*m);c.clip();c.drawImage(ecran,x0*k,y0*m,(x1-x0)*k,(y1-y0)*m);
     // Un reflet de verre, puis la lueur de l'écran sur le mur.
     const r=c.createLinearGradient(x0*k,y0*m,x1*k,y1*m);r.addColorStop(0,'#ffffff1f');r.addColorStop(.34,'#ffffff08');r.addColorStop(.341,'#ffffff00');c.fillStyle=r;c.fillRect(x0*k,y0*m,(x1-x0)*k,(y1-y0)*m);c.restore();
-    window.HongdaeWeather?.halo?.(c,(x0+x1)/2*k,(y1+30)*m,(x1-x0)*.62*k,120*m,e.couleur,.09);
+    window.HongdaeWeather?.halo?.(c,(x0+x1)/2*k,(y1+30)*m,(x1-x0)*.62*k,120*m,vue.couleur,.09);
   }
-  window.KoreaCoach={VERRE,exercices,DUREE,seance,corps,peint,resources};
+  window.KoreaCoach={VERRE,exercices,DUREE,seance,corps,tableau,peint,resources};
 })();

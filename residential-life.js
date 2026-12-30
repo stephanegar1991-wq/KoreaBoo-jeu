@@ -214,31 +214,13 @@
         });
       };
       v.vitrine=b=>{
-        // Deux habitués courent à l'étage du Core Fit. Un chat dort sur un coussin de Paw Prints.
+        // Deux habitués courent à l'étage du Core Fit.
         if(b.id==='gym')art(c=>{
           for(const [i,q] of [3,5.2].entries()){
             if(!present('gym'+i,l.late<(i?.36:.69)))continue;
             const [x,y,m]=ici(b.X+q,3.86,1.55,eye);treadmill(c,x,y,m,i,t*(i?1.27:1.39)+i*.55+.052*sin(t*.71+i*4));
           }
         });
-        if(b.id==='pets')art(c=>{const [x,y,m]=ici(b.X+1.45,.62,.33,eye);atlas(c,'cat',7,x,y,(.27+.006*sin(t*1.74))*m);});
-      };
-      // Aux heures des repas, deux couples dînent derrière les vitres de Jeongdam. Sinon, leurs tables sont mises.
-      v.attables=(b,j,q,z)=>{
-        if(!present('meal'+j,l.late<.37+.18*j))return false;
-        const part=Math.floor(t*.22+1.31*j+.13)%3;let fait=false;
-        art(c=>{
-          const [x,y,m]=ici(b.X+q,0,z,eye);
-          fait=KoreaStreetLife.figure(c,'meal',part,x,y,1.5*m,1,0,.7*sin(t*1.48),null,false)!==false;
-          if(fait&&!quiet)steam(c,x,y-.93*m,.86*(1-l.late),t+j,.4);
-          // Par temps humide, la buée monte sur la vitre.
-          if(!j||l.damp<.05)return;
-          const [g,bas]=ici(b.X+.2,.79,.15,eye),[d,haut]=ici(b.X+6.2,2.1,.15,eye),buee=c.createLinearGradient(0,haut,0,bas);
-          buee.addColorStop(0,'#ffecdb00');buee.addColorStop(1,'#ffeece62');c.save();c.globalAlpha=l.damp;c.fillStyle=buee;c.fillRect(g,haut,d-g,bas-haut);
-          for(let i=0;i<32;i++){const a=g+phase(i*178.31,d-g),y=haut+20+phase(t*(.7+i%3)+i*13,bas-haut-22);line(c,a,y,a-.3,y+1+i%4,'#fffbdd7a',.67);}
-          c.restore();
-        });
-        return fait;
       };
       // Le banc de l'entrée du parc : un couple y est assis, les pieds devant.
       v.entree=()=>{
@@ -438,7 +420,7 @@
           a.foot=p.y;
           a.size*=1+.002*(a.foot-y);
         }
-        if(!m.hidden&&m.y<=pathY&&m.x>left-100&&m.x<right+100)walkers.push({rider:m,foot:m.y});
+        if(m.y<=pathY&&m.x>left-100&&m.x<right+100)walkers.push({rider:m,foot:m.y});
         walkers.sort((a,b)=>a.foot-b.foot);
       }
       // On contourne les trottinettes, à la borne ou au bord du trottoir.
@@ -620,9 +602,7 @@
       if(!quiet){garden(c,t,l,see);pets(c,t,l,see,eye);details(c,t,l,see,eye)}
       neighbours(c,t,l,see);clientele(c,t,l,see);c.restore();
       if(quiet)return;
-      c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);
-      road.doorstep(c,left,right);
-      c.restore();pedestrians(c,t,l,ground,left,right,(playerX??-5000)/scale);
+      pedestrians(c,t,l,ground,left,right,(playerX??-5000)/scale);
     }
     function front(c,ground,l,cam,view,span,quiet,walkLine=.77){
       if(quiet)return;

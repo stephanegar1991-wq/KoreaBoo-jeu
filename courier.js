@@ -16,12 +16,13 @@
     ['fashion',1127,125,226,193],['music',1795,119,213,274],
     ['karaoke',4342,130,213,382]
   ].map(([shop,door,w,height,start])=>({shop,door,sill:843,w,height,start,
-    x:door-207,y:973,h:209,size:150,pair:true,auto:true}));
+    x:door-207,y:973,h:209,size:150,fond:9.9,auto:true}));
+  // Rue résidentielle : le milieu de l'ouverture, son seuil, sa largeur et sa hauteur viennent de PORTE dans salle-*.js, à 60,573 points par mètre. fond : de combien il monte à l'écran en faisant un pas dedans.
   const homes=[
-    ['restaurant',5144,578,87,187],['market',1478,578,107,147],
-    ['pets',4765,577,85,154],['realty',1135,578,70,143],['gosiwon',2325,547,107,130]
-  ].map(([shop,door,sill,w,height])=>({shop,door,sill,w,height,
-    x:door-134,y:664,h:134,size:116,pair:shop==='market'||shop==='gosiwon'}));
+    ['local-restaurant',5144,578,82,151,5.9],['local-market',1479,578,99,144,5.9],
+    ['pets',4761,577,65,151,5.9],['apartments',668,578,90,144,5.9],['gosiwon',2325,547,99,132,4.2]
+  ].map(([shop,door,sill,w,height,fond])=>({shop,door,sill,w,height,fond,
+    x:door-134,y:664,h:134,size:107,auto:true}));
   const layout={street:stops[0],homes:homes[0]};
   function stride(v){
     const t=unit(v),edge=.18;
@@ -34,22 +35,22 @@
     const step=stride((u-1.08)/1.53),reach=span(u,2.52,2.99);
     const take=span(u,2.86,3.38),out=stride((u-3.39)/3.83);
     const depth=span(u,4.16,6.45),approach=span(u,6,7.22);
-    const through=span(u,7.22,entry),dedans=u>=entry,hidden=dedans&&!a.auto;
+    const through=span(u,7.22,entry),dedans=u>=entry;
     const opening=span(u,6.1,7.12)*(1-span(u,entry,entry+.68));
     // Retrace the same opening, turning around only while out of sight.
-    // Dans la grande rue, on le voit à l'intérieur : il se retourne au milieu de sa visite.
-    const demi=a.auto?.5*span(u,mid-.26,mid):0,turn=back?span(u,2.91,3.36)-demi:demi;
+    // On le voit à l'intérieur : il se retourne au milieu de sa visite.
+    const demi=.5*span(u,mid-.26,mid),turn=back?span(u,2.91,3.36)-demi:demi;
     const dock=a.x-245*k,goal=a.door;
-    const h=a.auto?mix(mix(a.h,a.size,depth),a.size*.945,through):mix(mix(a.h,a.size,depth),min(a.size*.92,a.height*.945),span(u,5.55,7.54));
+    const h=mix(mix(a.h,a.size,depth),a.size*.945,through);
     const steps=a.shop==='gosiwon'?3:1;
     const climb=approach*steps;
     const climbHeight=(Math.floor(climb)+ease(climb%1))/steps;
     const landing=a.shop==='gosiwon'?577:a.sill;
     const y=mix(a.y+4*k,landing,depth)+9*k*sin(step*PI)
-      +(a.sill-landing)*climbHeight-through*a.size*(a.auto?.066:.105);
+      +(a.sill-landing)*climbHeight-through*a.fond;
     const start=a.x+(-41-14*rise)*k;
     const progress=out+path*.95*out*(1-out);
-    const x=mix(start,dock,step)+(goal-dock)*progress+through*(a.auto?0:a.w*.5+a.size*.23);
+    const x=mix(start,dock,step)+(goal-dock)*progress;
     const length=hypot(goal-dock,(a.y-landing)*1.6);
     const d=(step*190*k+length*(.74*progress+.26*depth)+approach*a.size*.34+
       through*(a.w*.5+a.size*.27))/(a.h*.76);
@@ -61,9 +62,9 @@
     const drop=39*(1-rise)+bob;
     const lean=.135*(1-rise)+.092*reach*(1-take)+.058*amount+.006*sin(t*3);
     const dir=turn>.5?-1:1,profile=(1-.44*sin(PI*turn))*(1-.08*approach);
-    const parcel=load&&reach>.01&&!hidden;
+    const parcel=load&&reach>.01;
     return {x,y,h,dir,profile,phase,amount,seat,far,rise,carry,load,
-      drop,lean,reach,take,parcel,t,step,out,a,approach,through,hidden,dedans,opening};
+      drop,lean,reach,take,parcel,t,step,out,a,approach,through,dedans,opening};
   }
   let parts;
   function prepare(art){
@@ -161,11 +162,10 @@
     c.drawImage(hand,-141,-175);c.restore();
   }
   function rider(c,art,cell,m,reflection=false,worldScale=1){
-    if(m.hidden)return;
     const mask=m.through>0;
     if(mask){
       const a=m.a;
-      c.save();c.beginPath();c.rect(a.door-a.w/2,a.sill-a.height,a.w*(a.auto?1:.93),a.height+(a.auto?6:0));c.clip();
+      c.save();c.beginPath();c.rect(a.door-a.w/2,a.sill-a.height,a.w,a.height+a.fond*.6);c.clip();
     }
     if(!reflection)shadow(c,m.x,m.y,m.h*.19);
     const draw=q=>{
@@ -176,65 +176,6 @@
       window.HongdaeWeather.litPose(c,m.x,m.y,1.8*m.h,1.15*m.h,draw,m.x*worldScale,m.y*worldScale>956);
     else draw(c);
     if(mask)c.restore();
-  }
-  // Photograph just the moving door leaves before actors are drawn.
-  // Never sample outside this doorway or feed last frame's opening back in.
-  let panel;
-  function entrance(c,m,light){
-    if(!m||m.opening<=0)return;
-    const {door,sill,w,height:h,start,shop,pair}=m.a;
-    const x=door-w/2,y=sill-h,t=c.getTransform(),px=x*t.a+t.e,py=y*t.d+t.f;
-    if(px>=c.canvas.width||px+w*t.a<=0||py>=c.canvas.height||py+h*t.d<=0)return;
-    if(!panel)panel=document.createElement('canvas');
-    const W=Math.ceil(w*t.a),H=Math.ceil(h*t.d);
-    if(W<1||H<1)return;
-    if(panel.width!==W||panel.height!==H){panel.width=W;panel.height=H}
-    const p=panel.getContext('2d');
-    p.clearRect(0,0,W,H);
-    p.drawImage(c.canvas,px,py,w*t.a,h*t.d,0,0,W,H);
-    c.save();c.translate(x,y);c.beginPath();c.rect(0,0,w,h);c.clip();
-    const shade=c.createLinearGradient(0,0,0,h);
-    shade.addColorStop(0,'#1d151d');shade.addColorStop(.71,'#61402f');
-    shade.addColorStop(.72,'#896349');shade.addColorStop(1,'#b48662');
-    c.fillStyle=shade;c.fillRect(0,0,w,h);
-    const id=start===undefined&&(shop==='market'||shop==='restaurant')?'local-'+shop:shop;
-    if(!window.FacadeDepth?.opening(c,id,p,w,h)){
-      // Borrow the shop's own adjacent display in shadow for the recess.
-      // No new room is loaded when an ambient character visits.
-      if(shop==='restaurant'){
-        // Keep the seated diners in the windows, never in the entrance.
-        c.save();c.globalAlpha=.6;
-        c.drawImage(panel,W*.15,H*.08,W*.67,H*.54,0,0,w,h*.73);
-        c.restore();
-        c.fillStyle='#ffcb8055';c.fillRect(.18*w,.69*h,.82*w,.035*h);
-      }else if(shop!=='gosiwon'){
-        const inset=shop==='market'?-.67*w:-w-10;
-        const sw=w*(shop==='market' ? .56 : .88),sh=h*.72;
-        c.save();c.globalAlpha=.74;
-        c.drawImage(c.canvas,px+inset*t.a,py+H*.05,sw*t.a,sh*t.d,0,0,w,h*.75);
-        c.restore();
-      }else{
-        c.fillStyle='#160f17a3';c.fillRect(.31*w,.12*h,.56*w,.6*h);
-        c.fillStyle='#dfa96042';c.fillRect(.36*w,.15*h,.45*w,.57*h);
-        c.fillStyle='#ffedbc95';c.fillRect(.39*w,.09*h,.26*w,.015*h);
-      }
-      c.fillStyle='#2117229c';c.fillRect(0,0,w*.16,h);
-    }
-    const edge=c.createLinearGradient(0,0,w,0);
-    edge.addColorStop(0,'#120e16de');edge.addColorStop(.37,'#221b2540');
-    edge.addColorStop(.82,'#24182273');edge.addColorStop(1,'#100d17cf');
-    c.fillStyle=edge;c.fillRect(0,0,w,h);
-    // Fold each leaf towards its own hinge. Haru Mart slides into the bays.
-    const slide=shop==='market',open=m.opening;
-    const leaf=(pair ? .5 : 1)*w,shown=leaf*(1-open*(slide ? .98 : .89));
-    if(slide){
-      c.drawImage(panel,0,0,W/2,H,shown-leaf,0,leaf,h);
-      c.drawImage(panel,W/2,0,W/2,H,w-shown,0,leaf,h);
-    }else{
-      c.drawImage(panel,0,0,pair?W/2:W,H,0,0,shown,h);
-      if(pair)c.drawImage(panel,W/2,0,W/2,H,w-shown,0,shown,h);
-    }
-    c.restore();
   }
   const period=476,margin=340,speed=407,brake=2.12,launch=2.31;
   const ramp=(age,duration)=>age>=duration?age-duration/2:
@@ -315,7 +256,9 @@
     return m;
   }
   function homeJourney(a,t,stop,hx,now=t){
-    return journey(a,t,stop,hx,local,now);
+    const m=journey(a,t,stop,hx,local,now);
+    KoreaCourier.chez=min(m.t,wait-m.t)>6.05?a.shop:null;
+    return m;
   }
   function begin(time,world,hx,cam,view,quiet,now=time){
     current=null;
@@ -389,7 +332,8 @@
       rider(c,art,cell,{...m,y:m.y+bounce});
     });
   }
-  window.KoreaCourier={layout,motion,wait,entry,inside,street,scooter,rider,entrance,begin,pass,playerLane,trip,passages,coupe,ecart,stops,period,homes,homeJourney,
-    // La boutique dont le capteur voit le livreur : sa porte s'ouvre (suitPorte dans game.js).
+  window.KoreaCourier={layout,motion,wait,entry,inside,street,scooter,rider,begin,pass,playerLane,trip,passages,coupe,ecart,stops,period,homes,homeJourney,
+    // La boutique dont le capteur voit le livreur : sa porte s'ouvre (suitPorte dans game.js). chez : la même chose dans la rue résidentielle.
+    chez:null,
     get attendu(){const m=current?.m;return m&&min(m.t,wait-m.t)>6.05?current.a.shop:null;}};
 })();

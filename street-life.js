@@ -243,7 +243,7 @@
       ctx.drawImage(source,sx,sy,sw,sh,offset,-height-lift,span,height);
       ctx.restore();
     }
-    if(light?.room)ShopInteriors.reflect(ctx,light,source,sx,sy,sw,sh,pivot,x,foot,height,dir,tilt,lift);
+    if(light?.room)KoreaPiece.auSol(ctx,light,source,sx,sy,sw,sh,pivot,x,foot,height,dir,tilt,lift);
     ctx.save();ctx.translate(x,foot);ctx.scale(dir,1);
     if(shadow&&!light?.airborne&&!light?.room){
       // Between two running steps, the contact shadow shrinks and fades with the height.

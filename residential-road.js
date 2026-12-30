@@ -82,7 +82,7 @@
   function create(scale,width){
     const state={cars:[],rider:null,sample:t=>advance(HongdaeWeather.evening(t),matchMedia('(prefers-reduced-motion: reduce)').matches)};
     function advance(l,still,hx=-9999){
-      state.cars.length=0;state.rider=null;
+      state.cars.length=0;state.rider=null;if(window.KoreaCourier)KoreaCourier.chez=null;
       if(still)return;
       // The integrated weather clock slows journeys without repositioning
       // cars that are already visible when a shower begins.
@@ -129,11 +129,6 @@
       window.HongdaeBus?.queue('residential',state.cars,time,zones);
       for(const car of state.cars)window.HongdaeDistrict?.roadLight?.(car.x,car.dir,car.kind==='truck'?344:252);
     }
-    function doorstep(c,left,right){
-      const m=state.rider?.courier;
-      if(!m||m.a.door<left-200||m.a.door>right+200)return;
-      KoreaCourier.entrance(c,m);
-    }
     // Deux passages : ce qui est entre le trottoir et le bus, puis ce qui roule devant lui.
     function draw(c,l,left,right,fond=false){
       const car=state.rider,suite=[];
@@ -154,7 +149,7 @@
       for(const [,peint] of suite.sort((a,b)=>a[0]-b[0]))peint();
     }
     function resources(){if(!bike.src)bike.src='assets/residential/cycliste.webp';return [bike,HongdaeDistrict.courier.art.work,HongdaeDistrict.courier.art.delivery]}
-    return {state,advance,draw,doorstep,resources};
+    return {state,advance,draw,resources};
   }
   // Le même cycliste roule aussi dans la rue industrielle.
   const deuxRoues=(c,car,y,l)=>{if(bike.naturalWidth)twoWheels(c,car,y,l);};

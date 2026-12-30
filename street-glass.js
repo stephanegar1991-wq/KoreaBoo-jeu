@@ -118,12 +118,14 @@
     if(bays.panneau===2)return x<900?finishes.studio:finishes.beauty;
     return finishes.flat;
   }
+  // L'horizon de la grande rue (660, voir grande-rue.js), dans les mesures des vitres.
+  const HORIZON_RUE=660*724/1080;
   // Au fond de son cadre, tout se dessine comme au ras du mur, réduit autour du point que l'on regarde.
-  function enRetrait(c,pane,eye){if(pane.k){c.translate(eye*(1-pane.k),(pane.horizon??FacadeDepth.horizon)*(1-pane.k));c.scale(pane.k,pane.k);}}
-  // Les vitres de la rue résidentielle, posées par rue-calme.js : r, les ouvertures ; recul, la profondeur du cadre ; verre, la teinte ; piece, la boutique que l'on voit derrière.
+  function enRetrait(c,pane,eye){if(pane.k){c.translate(eye*(1-pane.k),(pane.horizon??HORIZON_RUE)*(1-pane.k));c.scale(pane.k,pane.k);}}
+  // Les vitres de la rue résidentielle, posées par rue-calme.js : r, les ouvertures ; recul, la profondeur du cadre ; verre, la teinte ; vraie, la salle où l'on entre, qui a déjà ses lampes.
   const calmes=new Map(),HORIZON=473;
   function poseCalme(id,lots){
-    calmes.set(id,lots.map(({r,recul,verre,piece,chambre})=>Object.assign(bay([],.9,r),{k:13/(13+recul),horizon:HORIZON,fini:finishes[verre],piece,room:chambre})));
+    calmes.set(id,lots.map(({r,recul,verre,vraie,chambre})=>Object.assign(bay([],.9,r),{k:13/(13+recul),horizon:HORIZON,fini:finishes[verre],vraie,room:chambre})));
   }
   // Les vitres d'un seul bâtiment de la grande rue, ou toutes celles d'un tiers de rue.
   const lotsDe=new Map();
@@ -207,7 +209,6 @@
   // vitrines : le rectangle de chaque vitrine de la grande rue, dans le dessin des façades.
   window.StreetGlass={portes,
     calme:{pose:poseCalme,lots:calmes,
-      pieces(c,id,eye,light){for(const pane of calmes.get(id)||[])if(pane.piece){c.save();enRetrait(c,pane,eye);FacadeDepth.facade(c,id,pane,eye,light);c.restore();}},
       vitres(c,id,source,cam,view,light){const l=calmes.get(id);if(l)paint(c,l,source,cam,view,light,true);}},
     vitrines:Object.fromEntries(main.flat().filter(p=>p.door).map(p=>[p.mur,[p.x,p.y,p.r,p.y+p.h]])),
     // La nuit, une chambre est-elle allumée ? De 0 à 1.

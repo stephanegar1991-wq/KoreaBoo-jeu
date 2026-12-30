@@ -1,26 +1,29 @@
-// Le constructeur commun des boutiques de Hongdae, de Kimchi House au Moon After Dark. Une boutique décrit chaque meuble une seule fois, en mètres ;
+// Le constructeur commun des boutiques de Hongdae, de Kimchi House au Moon After Dark, et des pièces de la rue résidentielle. Une boutique décrit chaque meuble une seule fois, en mètres ;
 // ce fichier le dessine dans la salle (pieces-volume.js, devanture.js) et depuis la rue (vitrine-volume.js) : les deux vues ne peuvent pas se contredire.
 // X : la distance depuis la façade. z : la profondeur ; z=0 est l'axe de la porte, le mur du fond est à z=Z. Dans la rue, u compte depuis le bord gauche de la façade : z = AXE − u.
 //   dessins : les planches de la boutique (Tests/decors-boutiques.cjs) et la vraie taille de chaque dessin (mesures). DROITE : où est le mur de droite, en mètres dans la rue ; on ne le voit que de la rue et dans les miroirs.
 //   GLOBES, SPOTS, AMPOULES : [X, z, hauteur, force, dessin]. encres : les couleurs. staff : [X, z] du commerçant. cibles : ce que l'on peut faire. meubles(k) : la liste des meubles, avec les outils k.
 //   porte2 : la seconde porte du mur du bout. panneaux : ce qui est accroché à ce mur. vitrine : il y a un étalage derrière la vitrine, l'allée y est plus étroite. imposte : le bandeau plein en haut des vitres, dans la rue.
 //   sombre : un lieu qui ne vit que de ses lampes, même à midi (le club, la salle de jeux). eclat : la couleur de ses lampes sur les personnes. nuit : ouvert le soir.
-// Les outils k : bloc (un meuble), objet (debout ou posé), mural (accroché au mur du fond), etagere, rayonnage, pend (ce qui retombe), tube (une barre de lumière au plafond), libre (un dessin à part). droite : le long du mur de droite, vu seulement de la rue.
+//   quartier : la rue où elle se trouve ('hongdae' ou 'calme'). sol : la hauteur du plancher au-dessus du trottoir. dessinee : la façade de la rue garde ses propres cadres de fenêtre ; ici, on ne peint que l'épaisseur du mur.
+//   FACADE.meneaux : [u, bas, haut] des montants d'une fenêtre à carreaux ; FACADE.traverses : [u0, u1, h]. FACADE.verre : où est la vitre dans l'épaisseur du mur. allee(X) : jusqu'où l'on marche vers le fond. bord : la profondeur que la caméra garde au bord gauche. buee(v) : de 0 à 1, la buée qui monte sur ses vitres, vue de la rue. entree : où Hana arrive. extra.facade(v, k) : une maison peint elle-même son mur d'entrée. sansRue : une pièce que l'on ne voit pas de la rue. boutNu : le mur du bout n'a pas de porte de service.
+// Une pièce plus longue ou plus courte que 11,40 m donne L. Sans staff, personne n'y travaille.
+// Les outils k : bloc (un meuble), objet (debout ou posé), mural (accroché au mur du fond, ou à un mur plus proche : fond), dedans (des meubles que l'on ne voit pas de la rue), etagere, rayonnage, pend (ce qui retombe), tube (une barre de lumière au plafond), libre (un dessin à part). droite : le long du mur de droite, vu seulement de la rue.
 (() => {
   'use strict';
-  const {min,max,abs}=Math;
+  const {min,max,abs,ceil}=Math;
   window.KoreaBoutique=o=>{
     const {id,nom,dossier,dessins,L=11.4,Z,C,AXE,DROITE,FACADE,PORTE,GLOBES=[],SPOTS=[],AMPOULES=[],encres:E,colle={nom:'decal',h:1.06,t:.36,marge:.1},staff,cibles,meubles,porte2,panneaux=[],vitrine=false,imposte,gens=[],vendeur,
-      globe={nom:'suspension',l:.34,rayon:.95,balance:.005},projecteur,sombre=false,eclat,poli=.12,dalle=true,pas=.8,ombre=[.3,.2,.22],solEnPlus,rueEnPlus,finEnPlus,vivants:vivantsEnPlus=()=>'',extra={}}=o;
+      globe={nom:'suspension',l:.34,rayon:.95,balance:.005},projecteur,sombre=false,eclat,poli=.12,dalle=true,pas=.8,ombre=[.3,.2,.22],solEnPlus,rueEnPlus,finEnPlus,vivants:vivantsEnPlus=()=>'',extra={},quartier='hongdae',sol:SOL=0,dessinee=quartier!=='hongdae',allee,entree=[1.5,0],sansRue=false,bord,boutNu=false,buee}=o;
     if(!dessins)return null;
-    const LAMPES=[...GLOBES,...SPOTS,...AMPOULES],HAUT=FACADE.porte[3],BAS=(FACADE.loin||FACADE.pres||[0,0,0])[2],DROIT=AXE-DROITE;
-    const PLAN={L,Z,C,AXE,FACADE,PORTE,LAMPES,GLOBES,SPOTS,AMPOULES,DROIT,porte2,...o.plan};
+    const LAMPES=[...GLOBES,...SPOTS,...AMPOULES],HAUT=max(...[FACADE.loin,FACADE.porte,FACADE.pres].filter(Boolean).map(t=>t[3])),BAS=(FACADE.loin||FACADE.pres||[0,0,0])[2],DROIT=AXE-DROITE;
+    const PLAN={L,Z,C,AXE,FACADE,PORTE,LAMPES,GLOBES,SPOTS,AMPOULES,DROIT,porte2,MUR1:dessins.mesures?.mur1?.[0]??5.7,...o.plan};
 
     // --- Les dessins ------------------------------------------------------------------------------------------
     // Le nom d'un dessin suffit : sa planche et sa vraie taille sont retrouvées ici.
     const {boites={},mesures={}}=dessins||{},SALLE=Object.keys(boites).filter(n=>n!=='vitrine'),OU={};for(const a of SALLE)for(const n of Object.keys(boites[a]))OU[n]=a;
-    const RUE=['rue','rue-soir'],DESSINS=[...[...SALLE,'sol','plafond'].flatMap(n=>[n,n+'-soir']),...RUE];
-    const P=KoreaPiece({large:L,fond:Z,plafond:C,dossier:`assets/rooms/${dossier}/`,planches:{...boites,rue:window.CafePlanches?.boites.rue},noms:DESSINS,ailleurs:Object.fromEntries(RUE.map(n=>[n,'assets/rooms/cafe/'+n]))});
+    const {MUR1}=PLAN,VUE=quartier==='calme'?[window.PlanchesCalme,'assets/rooms/calme/']:[window.CafePlanches,'assets/rooms/cafe/'],RUE=['rue','rue-soir'],DESSINS=[...[...SALLE,'sol','plafond'].flatMap(n=>[n,n+'-soir']),...RUE];
+    const P=KoreaPiece({large:L,fond:Z,plafond:C,dossier:`assets/rooms/${dossier}/`,planches:{...boites,rue:VUE[0]?.boites.rue},noms:DESSINS,ailleurs:Object.fromEntries(RUE.map(n=>[n,VUE[1]+n]))});
     const {METRE,OEIL,k,pied,vu,monde,pose,pan,trace,plat,face,ombre:tache,socle,barre,eclaire,teinte,boite,rond,reflet,suspension,encastre,lueurAuSol,etendue,fondDe,piedDe,fuite,taille,large}=P;
     const dim=n=>mesures[n]||[1,1],haute=(n,l)=>l*dim(n)[1]/dim(n)[0],large2=(n,t)=>t*dim(n)[0]/dim(n)[1];
     const resources=()=>DESSINS.map(P.image),pret=()=>DESSINS.every(n=>P.images[n]?.naturalWidth);
@@ -28,16 +31,16 @@
     const ici=(v,n,X,h,z,l=dim(n)[0],q)=>pose(v,OU[n],n,X-l/2,h,z,l,{t:haute(n,l),...q});
 
     // --- La devanture vue du dedans ---------------------------------------------------------------------------
-    const milieu=window.KoreaGrandeRue?.BATIMENTS.find(b=>b.id===id)?.X??0;
-    const D=KoreaDevanture(P,{id,AXE,FACADE,PORTE,rue:milieu+AXE,encres:{cadre:E.cadre,montant:E.montant,seuil:E.seuil,laiton:E.laiton},colle}),{zDe}=D;
+    const milieu=(quartier==='calme'?window.KoreaRueCalme:window.KoreaGrandeRue)?.BATIMENTS.find(b=>b.id===id)?.X??0,VERRE=FACADE.verre?-FACADE.verre:undefined;
+    const D=KoreaDevanture(P,{id,AXE,FACADE,PORTE,rue:milieu+AXE,encres:{cadre:E.cadre,montant:E.montant,seuil:E.seuil,laiton:E.laiton},colle,quartier,sol:SOL}),{zDe}=D;
     const TROUS=[FACADE.loin,FACADE.porte,FACADE.pres].filter(Boolean),VITRES=[FACADE.loin,FACADE.pres].filter(Boolean).map(([a,b,c,d])=>[zDe(b-.05),zDe(a+.05),c+.05,d-.05]);
     function facade(v,seuil){
       if(v.eye*(1-k(Z))<v.gauche)return;
       const LOIN=Z,PRES=DROIT-.1,{porte:p}=FACADE,bande=(h,t,z0,z1,encre,f)=>trace(v,[[0,h,z0],[0,h+t,z0],[0,h+t,z1],[0,h,z1]],teinte(v,encre,f));
       const mur=(z0,z1,h0,h1)=>z1-z0>.3?pan(v,'murs','mur0',[0,0],h0,z0,z1,h1-h0,{rang:[1-h1/C,1-h0/C],part:[0,min(1,(z1-z0)/5.7)],ombre:.07}):bande(h0,h1-h0,z0,z1,E.cadre,.94);
       D.dehors(v);for(const t of TROUS)D.embrasure(v,t);
-      if(FACADE.loin)D.vitre(v,FACADE.loin,33);if(FACADE.pres)D.vitre(v,FACADE.pres,49);
-      const dessus=PORTE.haut+PORTE.coffre[1];if(p[3]-dessus>.15)D.vitre(v,[p[0],p[1],dessus,p[3]],41);
+      if(FACADE.loin)D.vitre(v,FACADE.loin,33,VERRE);if(FACADE.pres)D.vitre(v,FACADE.pres,49,VERRE);
+      const dessus=PORTE.fixe?p[3]:PORTE.haut+PORTE.coffre[1];if(p[3]-dessus>.15)D.vitre(v,[p[0],p[1],dessus,p[3]],41);
       seuil?.();
       // Le linteau, les parties pleines du mur, puis les cadres autour de chaque vitre.
       pan(v,'murs','linteau',[0,0],HAUT,PRES,LOIN,C-HAUT,{ombre:.07});bande(HAUT-.03,.07,PRES,LOIN,E.cadre,1);bande(HAUT+.04,.014,PRES,LOIN,E.laiton,.9);
@@ -45,8 +48,14 @@
       for(const [a,b,h0,h1] of [FACADE.loin,FACADE.pres].filter(Boolean)){
         const z0=zDe(b),z1=zDe(a);if(h0>.02){if(h0>.4)mur(z0,z1,0,h0);else bande(0,h0,z0,z1,E.bas||E.cadre,.92);bande(h0-.03,.055,z0,z1,E.cadre,1.05);bande(h0+.025,.012,z0,z1,E.laiton,.95);}
         for(const z of [z0,z1-.05])bande(h0,h1-h0,z,z+.05,E.cadre,1);
+        // Une fenêtre moins haute que la porte : le mur continue au-dessus d'elle.
+        if(HAUT-h1>.05){mur(z0,z1,h1,HAUT);bande(h1-.02,.05,z0,z1,E.cadre,1);}
       }
-      for(const u of [p[0]-.045,p[1]]){bande(0,HAUT,zDe(u+.045),zDe(u),E.cadre,1.03);bande(0,HAUT,zDe(u+.012),zDe(u),E.laiton,.95);}
+      for(const [u,h0,h1] of FACADE.meneaux||[]){bande(h0,h1-h0,zDe(u+.028),zDe(u-.028),E.cadre,1);bande(h0,h1-h0,zDe(u+.028),zDe(u+.018),E.cadre,1.25);}
+      for(const [u0,u1,h] of FACADE.traverses||[])bande(h-.028,.056,zDe(u1),zDe(u0),E.cadre,1.02);
+      // Une porte moins haute que les vitrines : le mur continue aussi au-dessus d'elle.
+      if(HAUT-p[3]>.03){mur(zDe(p[1]),zDe(p[0]),p[3],HAUT);bande(p[3]-.02,.05,zDe(p[1]),zDe(p[0]),E.cadre,1);}
+      for(const u of [p[0]-.045,p[1]]){bande(0,p[3],zDe(u+.045),zDe(u),E.cadre,1.03);bande(0,p[3],zDe(u+.012),zDe(u),E.laiton,.95);}
       if(p[3]-dessus>.15)bande(dessus,.05,zDe(p[1]),zDe(p[0]),E.cadre,1);
       D.coulissante(v);
     }
@@ -55,12 +64,12 @@
     const BOUT=3.6,SUITE=1-1.9/BOUT;
     function fondEtSol(v){
       const {c}=v;etendue(v,'sol',piedDe(Z)-6,4);
-      if(poli>.01){c.save();c.beginPath();c.rect(v.gauche,piedDe(Z),v.droite-v.gauche,900);c.clip();for(const n of [0,1])reflet(v,'murs','mur'+n,n*5.7,Z,5.7,C,poli);c.restore();}
-      for(const n of [0,1])pose(v,'murs','mur'+n,n*5.7,0,Z,5.705,{t:C});
+      if(poli>.01){c.save();c.beginPath();c.rect(v.gauche,piedDe(Z),v.droite-v.gauche,900);c.clip();for(const n of [0,1])reflet(v,'murs','mur'+n,n*5.7,Z,n?MUR1:5.7,C,poli);c.restore();}
+      for(let n=0;n<ceil(L/5.7);n++)pose(v,'murs',OU['mur'+n]?'mur'+n:'mur1',n*5.7,0,Z,(n===1?MUR1:5.7)+.02,{t:C});
       etendue(v,'plafond',0,4,C);
       // Le mur du bout, plein : la porte du personnel près du fond, la seconde porte en face de l'entrée. Le même dessin sans sa porte continue vers nous, une fois sur deux à l'envers : la lumière se suit d'un morceau à l'autre.
-      for(let z=Z-BOUT,n=0;z>DROIT-1.9;z-=1.9,n++)pan(v,'murs','bout',[L,L],0,z-1.9,z+.005,C,{face:-1,part:n%2?[1,SUITE]:[SUITE,1],ombre:.04});
-      pan(v,'murs','bout',[L,L],0,Z-BOUT,Z,C,{face:-1,part:[1,0],ombre:.04});
+      for(let z=boutNu?Z:Z-BOUT,n=0;z>DROIT-1.9;z-=1.9,n++)pan(v,'murs','bout',[L,L],0,z-1.9,z+.005,C,{face:-1,part:n%2?[1,SUITE]:[SUITE,1],ombre:.04});
+      if(!boutNu)pan(v,'murs','bout',[L,L],0,Z-BOUT,Z,C,{face:-1,part:[1,0],ombre:.04});
       if(porte2){const [a,b]=porte2.z;pan(v,'murs',porte2.nom,[L-.02,L-.02],0,a,b,dim(porte2.nom)[1],{face:-1,part:[1,0],ombre:.03});}
       for(const {nom:n,z:[a,b],h,t=(b-a)*dim(n)[1]/dim(n)[0]} of panneaux)pan(v,OU[n],n,[L-.05,L-.05],h,a,b,t,{face:-1,part:[1,0],ombre:0,net:false});
       if(!projecteur)for(const [X,z] of SPOTS)encastre(v,X,z);
@@ -69,7 +78,7 @@
 
     // --- Les meubles ----------------------------------------------------------------------------------------------
     // MEUBLES : [profondeur, dessin] pour la salle. DEPUIS : [distance à la façade, dessin] pour la rue.
-    const MEUBLES=[],DEPUIS=[],met=(z,f,X)=>MEUBLES.push([z,f,X]),rue=(X,f)=>DEPUIS.push([X,f]);
+    const MEUBLES=[],DEPUIS=[],met=(z,f,X)=>MEUBLES.push([z,f,X]);let muet=false;const rue=(X,f)=>{if(!muet)DEPUIS.push([X,f]);},dedans=f=>{muet=true;f();muet=false;};
     const luit=(v,X,h,z,[dh=0,r=.6,encre='#ffd9a8',f=.4])=>eclaire(v,X,h+dh,z,r,encre,f*v.lampes),luitR=(v,r,X,h,z,[dh=0,R=.6,encre='#ffd9a8',f=.4])=>r.G.eclaire(v,r.place(z),h+dh,r.recule(X-.04),R,encre,f*(.5+.5*v.h.ombre));
     // L'ombre au pied d'un meuble : ronde sous un petit, droite et courte devant un long.
     function sousLui(v,X,l,z,p){
@@ -78,12 +87,19 @@
       c.fillStyle=g;c.beginPath();c.moveTo(vu(X,z,v.eye),y1);c.lineTo(vu(X+.12,z-.2,v.eye),y0);c.lineTo(vu(X+l-.12,z-.2,v.eye),y0);c.lineTo(vu(X+l,z,v.eye),y1);c.fill();
     }
     // Un meuble en boîte : sa face, son côté, son plateau. X : son bord gauche. z : sa face avant ; p : sa profondeur. profil : un côté qui n'est pas symétrique (un canapé), l'assise vers nous.
-    function bloc(n,{X,z,l=dim(n)[0],t=dim(n)[1],p,h=0,cote=n+'-cote',part,plateau=E.plateau,ep=.04,deb=.03,brille=poli+.03,lueur,profil=false,droite=false,tranche=E.tranche}){
+    function bloc(n,{X,z,l=dim(n)[0],t=dim(n)[1],p,h=0,cote=n+'-cote',part,plateau=E.plateau,ep=.04,deb=.03,brille=poli+.03,lueur,profil=false,droite=false,tranche=E.tranche,tcote,bras}){
       const a=X,b=X+l,flan=OU[cote]?[OU[cote],cote]:null,top=h+t+(plateau?ep:0),dessus=[];
       if(!droite)met(z,v=>{
         if(!h){sousLui(v,a,l,z,p);socle(v,a,l,z,.42,.4);reflet(v,OU[n],n,a,z,l,t,brille,{part});}
-        if(profil&&flan)for(const [x,s] of [[a,-1],[b,1]])pan(v,...flan,[x,x],h,z,z+p,t,{face:s,part:[0,1],ombre:.1,net:false});
-        boite(v,{X:a,l,h,t,z,p,devant:[OU[n],n],cote:profil?undefined:flan||undefined,flanc:flan?undefined:tranche,dessus:plateau||profil?undefined:tranche,part});
+        // bras : [part de la hauteur, largeur, couleur] des accoudoirs. Le côté s'arrête à leur hauteur, car le dossier est déjà dans le dessin de face ; leur dessus s'enfonce vers le mur.
+        if(profil&&flan)for(const [x,s] of [[a,-1],[b,1]]){
+          if(!bras){pan(v,...flan,[x,x],h,z,z+p,t,{face:s,part:[0,1],ombre:.1,net:false});continue;}
+          const {c}=v,H=h+t*bras[0],x1=x-s*bras[1];trace(v,[[x,H,z],[x1,H,z],[x1,H,z+p],[x,H,z+p]],teinte(v,bras[2],1.12));if((v.eye-monde(x))*s<=0)continue;
+          c.save();c.beginPath();for(const [y,q] of [[h,z],[H,z],[H,z+p],[h,z+p]])c.lineTo(vu(x,q,v.eye),pied(y,q));c.clip();pan(v,...flan,[x,x],h,z,z+p,t,{face:s,part:[0,1],ombre:.1,net:false});c.restore();
+        }
+        // tcote : un côté moins haut que le devant (un étal de fruits).
+        if(tcote&&flan)for(const [x,s] of [[a,-1],[b,1]])if((v.eye-monde(x))*s>0)pan(v,...flan,[x,x],h,z,z+p,tcote,{face:s,part:s>0?[0,1]:[1,0],ombre:.12});
+        boite(v,{X:a,l,h,t,z,p,devant:[OU[n],n],cote:profil||tcote?undefined:flan||undefined,flanc:flan?undefined:tranche,dessus:plateau||profil?undefined:tranche,part});
         if(plateau)boite(v,{X:a-deb,l:l+2*deb,h:h+t,t:ep,z:z-deb,p:p+deb,flanc:tranche,dessus:plateau,filet:E.laiton});
         if(lueur)luit(v,(a+b)/2,h,z-.03,lueur);for(const [,f] of dessus)f(v);
       },(a+b)/2);
@@ -106,16 +122,16 @@
       if(!salleSeule)rue(X-devant,(v,r)=>{if(f)r.G.ombre(v,r.place(z),r.recule(X),l*.46,f*.8);r.sur(v,n,X,z,h,l,{t,miroir});if(R)r.rond(v,X,z,h+t+.008,R[0]*.98,R[1]);if(lueur)luitR(v,r,X,h,z,lueur);});
     }
     // Ce qui est accroché au mur du fond. X : son milieu. ep : de combien il avance. net : sans contour plein (un néon, une guirlande).
-    function mural(n,{X,h,l=dim(n)[0],t=haute(n,l),ep=.045,contour=true,lueur,droite=false,devant=0,encre=E.cadre,part}){
-      const z=droite?DROIT+ep:Z-ep;
-      if(!droite)met(z-devant,v=>{if(contour){v.c.save();v.c.globalAlpha*=.5;face(v,X-l/2+.02,h-.035,l,t,Z-.004,'#1c1626',.42);v.c.restore();boite(v,{X:X-l/2,l,h,t,z,p:ep,devant:[OU[n],n],flanc:encre,part});}else ici(v,n,X,h,z,l,{t});if(lueur)luit(v,X,h+t/2,z-.02,lueur);});
+    function mural(n,{X,h,l=dim(n)[0],t=haute(n,l),ep=.045,contour=true,lueur,droite=false,devant=0,encre=E.cadre,part,fond=Z}){
+      const z=droite?DROIT+ep:fond-ep;
+      if(!droite)met(z-devant,v=>{if(contour){v.c.save();v.c.globalAlpha*=.5;face(v,X-l/2+.02,h-.035,l,t,fond-.004,'#1c1626',.42);v.c.restore();boite(v,{X:X-l/2,l,h,t,z,p:ep,devant:[OU[n],n],flanc:encre,part});}else ici(v,n,X,h,z,l,{t});if(lueur)luit(v,X,h+t/2,z-.02,lueur);});
       rue(X+l/2,(v,r)=>{r.flanc(v,n,z,X-l/2,X+l/2,h,t,{ombre:.03,net:contour,face:droite?-1:1,part});if(lueur)luitR(v,r,X,h+t/2,z,lueur);});
     }
     // Une planche au mur et ce qui est posé dessus : [dessin, X, largeur].
     function etagere({X,l,h,p=.3,t=.035,encre=E.tranche,dessus=E.plateau,choses=[],droite=false,lueur}){
       const z=droite?DROIT+p:Z-p;
       if(!droite)met(z,v=>{boite(v,{X,l,h,t,z,p,flanc:encre,dessus,dessous:E.sombre,filet:h<OEIL?E.laiton:undefined});for(const [n,x,w=dim(n)[0]] of choses)ici(v,n,x,h+t,z+p*.45,w);if(lueur)luit(v,X+l/2,h,z,lueur);});
-      rue(X+l*.5,(v,r)=>{r.tablette(v,{X,l,h,z,encre,dessus,mur:droite?DROIT:Z,t},[...choses].sort((a,b)=>b[1]-a[1]).map(([n,x,w=dim(n)[0]])=>[n,x,w]));if(lueur)luitR(v,r,X+l/2,h,z,lueur);});
+      rue(X+l*.5,(v,r)=>{r.etages(v,'etagere '+[X,h],{encre,dessus,mur:droite?DROIT:Z},[{X,l,h,z,t,choses:[...choses].sort((a,b)=>b[1]-a[1]).map(([n,x,w=dim(n)[0]])=>[n,x,w])}]);if(lueur)luitR(v,r,X+l/2,h,z,lueur);});
     }
     // Un meuble à étages contre le mur : un pied, un fond éclairé, des tablettes, deux joues. niveaux : [hauteur, dessin, dessin…], répartis également ; null laisse une place vide.
     function rayonnage({X,l,p=.45,haut,niveaux,fond=E.fond||E.plateau,encre=E.tranche,dessus=E.plateau,pied:bas,joue,lueur=[0,.6,'#ffe2b8',.3],serre=.05,droite=false,front=.035,coiffe=true}){
@@ -137,9 +153,8 @@
       rue(X,(v,r)=>{
         const {G}=r,q=r.place(mur+(droite?.02:-.02)),q0=r.recule(X),q1=r.recule(X+l),vuFace=(v.eye-G.monde(q))*(droite?-1:1)>0,s=droite?-1:1;
         if(bas)r.flanc(v,bas[0],z,X,X+l,0,bas[1],{ombre:.06,face:s});
-        if(vuFace){G.trace(v,[[q,h0,q0],[q,h0,q1],[q,haut,q1],[q,haut,q0]],r.teinte(v,fond));if(lueur)for(const [h] of niveaux)G.eclaire(v,q,h+.3,r.recule(X+l/2),lueur[1]*1.2,lueur[2],lueur[3]*(.5+.4*v.h.ombre));}
-        for(const [h,...noms] of niveaux){const y=h>h0+.01?h-.022:h0-.022;r.tablette(v,{X,l,h:y,z:z-s*-.01,encre,dessus,mur,t:.022},partage(noms).map(([m,x,w])=>[m,x,min(w,dim(m)[0]*1.12)]).reverse());}
-        if(coiffe)r.tablette(v,{X:X-.02,l:l+.04,h:haut,z,encre,dessus,mur,t:.05});
+        if(vuFace)G.plan(v,id+' fond '+[X,z],q,[h0,haut],[q0,q1],s,v=>{G.trace(v,[[q,h0,q0],[q,h0,q1],[q,haut,q1],[q,haut,q0]],r.teinte(v,fond));if(lueur)for(const [h] of niveaux)G.eclaire(v,q,h+.3,r.recule(X+l/2),lueur[1]*1.2,lueur[2],lueur[3]*(.5+.4*v.h.ombre));});
+        r.etages(v,'rayons '+[X,z],{encre,dessus,mur},[...niveaux.map(([h,...noms])=>({X,l,h:(h>h0+.01?h:h0)-.022,z:z+s*.01,t:.022,choses:partage(noms).map(([m,x,w])=>[m,x,min(w,dim(m)[0]*1.12)]).reverse()})),...(coiffe?[{X:X-.02,l:l+.04,h:haut,z,t:.05}]:[])]);
         if(front)G.barre(v,[[r.place(z),h0,q1],[r.place(z),haut,q1]],r.teinte(v,encre),front*.8);
         const g=min(r.place(z),r.place(mur));if(joue)G.pose(v,r.A,joue,g,0,q0,p,{t:haut});else G.face(v,g,0,p,haut,q0,r.teinte(v,encre,.92));
       });
@@ -152,7 +167,7 @@
       const t=haute(n,l);met(z,v=>{for(const x of [X+.12,X+l-.12])barre(v,[[x,h+t,z],[x,C,z]],teinte(v,E.sombre),.012);boite(v,{X,l,h,t,z,p:t,devant:[OU[n],n],flanc:E.sombre,dessous:E.sombre});for(const f of [.2,.5,.8])eclaire(v,X+l*f,h+t/2,z-.02,rayon*(f===.5?1:.7),encre,force*.6*v.lampes);});
       rue(X,(v,r)=>{r.flanc(v,n,z,X,X+l,h,t,{ombre:0,net:false,face:v.eye<r.G.monde(r.place(z))?-1:1});r.G.eclaire(v,r.place(z),h+t/2,r.recule(X+l*.4),rayon*.8,encre,force*(.5+.4*v.h.ombre));});
     }
-    const K={P,D,PLAN,E,Z,C,L,DROIT,AXE,dim,haute,ici,bloc,objet,mural,etagere,rayonnage,pend,tube,libre,met,rue,luit,OU,teinte};
+    const K={P,D,PLAN,E,bande:(v,h,t,z0,z1,encre,f,X=0)=>trace(v,[[X,h,z0],[X,h+t,z0],[X,h+t,z1],[X,h,z1]],teinte(v,encre,f)),mur:(v,z0,z1,h0,h1,X=0)=>pan(v,'murs','mur0',[X,X],h0,z0,z1,h1-h0,{rang:[1-h1/C,1-h0/C],part:[0,min(1,(z1-z0)/5.7)],ombre:.07}),Z,C,L,DROIT,AXE,dim,haute,ici,bloc,objet,mural,etagere,rayonnage,pend,tube,libre,dedans,met,rue,luit,OU,teinte};
     if(SALLE.length)meubles(K);
     // Les lampes suspendues, et les projecteurs quand la boutique en a au plafond.
     for(const [X,z,h,,n=globe.nom] of GLOBES)if(OU[n]){const l=n===globe.nom?globe.l:dim(n)[0];met(z,v=>suspension(v,OU[n],n,{X,h,z,l,rayon:globe.rayon||.9,balance:globe.balance||0,encre:globe.encre}));rue(X,(v,r)=>r.lampe(v,n,X,z,h,l));}
@@ -161,7 +176,7 @@
 
     // --- Où l'on marche ------------------------------------------------------------------------------------------------
     // Une grande allée devant les meubles. Près de la porte, l'étalage de la vitrine la resserre.
-    const DEVANT=1.1,PRES=-.95,loinA=X=>vitrine&&X<1.56?.56:DEVANT,libreA=(X,z)=>z>=PRES-.001&&X>=.3&&X<=L-.4&&z<=loinA(X)+.001,move=P.marche(libreA,PRES,()=>DEVANT);
+    const DEVANT=1.1,PRES=-.95,loinA=allee||(X=>vitrine&&X<1.56?.56:DEVANT),libreA=(X,z)=>z>=PRES-.001&&X>=.3&&X<=L-.4&&z<=loinA(X)+.001,LOIN=allee?max(...Array.from({length:57},(_,i)=>allee(i/5))):DEVANT,move=P.marche(libreA,PRES,()=>LOIN);
     // Un client passe la porte : le capteur le voit, comme il voit Hana.
     function tick(dt,x,foot,calme){
       if(dt<=0)return;const X=x/METRE,z=fondDe(foot);
@@ -176,7 +191,7 @@
       if(!pret())return null;
       // Deux meubles à la même profondeur : le plus loin du regard d'abord, pour que son côté ne passe pas devant son voisin.
       const v=P.regard(c,time,camera,view),au=v.eye/METRE,loin=m=>m[2]===undefined?0:abs(m[2]-au),suite=[...MEUBLES].sort((a,b)=>b[0]-a[0]||loin(b)-loin(a)),place=(z,f)=>{let i=0;while(i<suite.length&&suite[i][0]>=z)i++;suite.splice(i,0,[z,f]);};v.doubles=seul?[]:doubles;v.seul=seul;if(sombre)v.lampes=max(v.lampes,.92);
-      fondEtSol(v);facade(v,!seul&&dehors.length?()=>{for(const [,f] of dehors)f(v);}:null);if(VITRES.length)D.soleil(v,VITRES);
+      fondEtSol(v);const seuil=!seul&&dehors.length?()=>{for(const [,f] of dehors)f(v);}:null;if(extra.facade)extra.facade(v,K,seuil);else facade(v,seuil);if(VITRES.length)D.soleil(v,VITRES);
       for(const [X,z,h,f] of GLOBES)lueurAuSol(v,X,h,z,E.lueur||'#ffd2a0',f*(.12+poli+.26*v.h.ombre));
       if(!seul){for(const [z,f] of la)place(z,f);extra.gens?.(v,place,K);}
       for(const [,f] of suite)f(v);
@@ -187,11 +202,11 @@
     }
 
     // --- Ce que l'on peut faire --------------------------------------------------------------------------------------------
-    const CIBLES={exit:{X:.62},npc:{X:staff[0]-.6,signe:[staff[0],1.83,staff[1]]},...cibles};
-    const {cible,zone,repere}=P.reperes(CIBLES,[zDe(FACADE.porte[1]),zDe(FACADE.porte[0]),2.7]);
+    const CIBLES={exit:{X:.62},...(staff&&{npc:{X:staff[0]-.6,signe:[staff[0],1.83,staff[1]]}}),...cibles};
+    const {cible,zone,repere}=P.reperes(CIBLES,PORTE.fixe?[...PORTE.fixe,PORTE.haut,PORTE.rail]:[zDe(FACADE.porte[1]),zDe(FACADE.porte[0]),2.7]);
     const ecart=(t,x,foot)=>abs(x-cible(t))+(t.type==='exit'?0:abs(fondDe(foot)-.7)*METRE*.1);
-    const salle=window[nom]=window.KoreaPieces[id]={id,sombre,PLAN,LAMPES,FACADE,MEUBLES,CIBLES,P,large,resources,pret,bornes:view=>P.bornes(view,zDe(FACADE.porte[1])),fondDe,piedDe,fuite,taille,TAILLE:P.TAILLE*METRE,
-      haut:()=>piedDe(DEVANT),voie:x=>piedDe(loinA(x/METRE)),bas:piedDe(PRES),sortie:CIBLES.exit.X*METRE,porteX:-1.06*METRE,entree:[1.5,0],staff:{x:staff[0]*METRE,X:staff[0],z:staff[1],foot:piedDe(staff[1])},
+    const salle=window[nom]=window.KoreaPieces[id]={id,sombre,PLAN,LAMPES,FACADE,MEUBLES,CIBLES,P,large,resources,pret,bornes:view=>P.bornes(view,bord??zDe(FACADE.porte[1])),fondDe,piedDe,fuite,taille,TAILLE:P.TAILLE*METRE,
+      haut:()=>piedDe(LOIN),voie:x=>piedDe(loinA(x/METRE)),bas:piedDe(PRES),sortie:CIBLES.exit.X*METRE,porteX:-1.06*METRE,entree,fixe:!!PORTE.fixe,staff:staff&&{x:staff[0]*METRE,X:staff[0],z:staff[1],foot:piedDe(staff[1])},
       porte:D.porte,course:D.course,coulisse:D.coulisse,libre:libreA,move,contourne:()=>0,tick,reset,staffAttention:()=>null,lumiere,peint,cible,zone,repere,atteint:()=>true,ecart,outils:K,...extra.salle};
 
     // --- La même boutique, vue de la rue ---------------------------------------------------------------------------------------
@@ -199,7 +214,7 @@
     const la=()=>!vendeur||!window.KoreaFete?.parti?.(vendeur),ouvert=v=>o.nuit?true:v.l.night<.3;
     function coque(v,r){
       const {G}=r;r.enveloppe(v,{sol:E.sol,plafond:E.plafond,pas,dalle,joint:E.joint,droite:DROITE,long:5.7,bout:(a,b,z1)=>{
-        G.pose(v,r.A,'bout',a,0,z1,BOUT,{t:C});for(let x=a+BOUT-.01,n=0;x<b;x+=1.89,n++){const w=min(1.9,b-x),f=w/BOUT;G.pose(v,r.A,'bout',x,0,z1,w,{t:C,part:n%2?[SUITE,SUITE+f]:[1-f,1],miroir:!(n%2)});}
+        if(!boutNu)G.pose(v,r.A,'bout',a,0,z1,BOUT,{t:C});for(let x=boutNu?a:a+BOUT-.01,n=0;x<b;x+=1.89,n++){const w=min(1.9,b-x),f=w/BOUT;G.pose(v,r.A,'bout',x,0,z1,w,{t:C,part:n%2?[SUITE,SUITE+f]:[1-f,1],miroir:!(n%2)});}
         if(porte2){const [p,q]=porte2.z;G.pose(v,r.A,porte2.nom,r.place(q),0,z1-.02,q-p,{t:dim(porte2.nom)[1]});}
         for(const {nom:n,z:[p,q],h,t=(q-p)*dim(n)[1]/dim(n)[0]} of panneaux)G.pose(v,r.A,n,r.place(q),h,z1-.05,q-p,{t});
       }});
@@ -209,11 +224,12 @@
     function meuble(r){
       for(const [X,f] of DEPUIS)r.met(X,v=>f(v,r));
       const debout=(n,X,z)=>v=>{r.G.ombre(v,r.place(z),r.recule(X),.3,.3);r.sur(v,n,X,z,0,1.65*large2(n,1),{t:1.65});};
-      if(OU.vendeur||KoreaGrandeRue.planches[r.A]?.vendeur){r.met(staff[0],v=>{if(la())debout('vendeur',...staff)(v);});for(const [n,X,z] of gens)r.met(X,v=>{if(ouvert(v))debout(n,X,z)(v);});}
+      if(OU.vendeur||r.boites()?.vendeur){r.met(staff[0],v=>{if(la())debout('vendeur',...staff)(v);});for(const [n,X,z] of gens)r.met(X,v=>{if(ouvert(v))debout(n,X,z)(v);});}
       extra.rue?.(r,K);
     }
     // Les cadres des vitrines, les montants de la porte et le bandeau du haut : au nu de la façade, avec leur épaisseur.
     function cadre(v,r){
+      if(dessinee){bords(v,r);if(buee)embue(v,r,buee(v));return;}
       const {G,B}=r,{mur:e,porte:p}=FACADE,metal=r.teinte(v,E.cadre,1.08),clair=r.teinte(v,E.laiton,1.02),noir=r.teinte(v,E.cadre,.6),c=.055;
       const cote=(X,h0,h1,s)=>{if((v.eye-G.monde(X))*s>0)G.trace(v,[[X,h0,0],[X,h0,e],[X,h1,e],[X,h1,0]],noir);};
       for(const [u0,u1,b,h] of [FACADE.loin,FACADE.pres].filter(Boolean)){
@@ -228,7 +244,25 @@
       if(imposte)for(const [u0,u1,h0,h1] of imposte){G.face(v,B.X+u0,h0,u1-u0,h1-h0,.02,metal);G.face(v,B.X+u0,h0,u1-u0,.014,.018,clair);}
       G.plat(v,B.X+TROUS[0][0],TROUS.at(-1)[1]-TROUS[0][0],HAUT,0,e,noir);
     }
-    window[nom+'Rue']=Object.assign(KoreaVitrine({id,atlas:dossier+'-salle',piece:()=>window.KoreaPieces[id],haut:max(HAUT,...(imposte||[]).map(i=>i[3])),encres:{laiton:E.laiton,cadre:E.cadre,sombre:E.sombre,seuil:E.seuil},ombre,colle,coque,meuble,cadre,vivants:v=>'/'+[la(),ouvert(v)]+vivantsEnPlus(v)}),{DROITE});
+    // Par temps humide, la chaleur de la salle embue le bas des vitres, et quelques gouttes y glissent.
+    function embue(v,r,force){
+      if(force<.05)return;const {G,B}=r,{c}=v,z=.09,e=G.k(z)*G.METRE,t=P.calme.matches?0:v.t;
+      for(const [i,[u0,u1,b,h]] of [FACADE.loin,FACADE.pres].filter(Boolean).entries()){
+        const x=G.vu(B.X+u0,z,v.eye),X=x+(u1-u0)*e,bas=G.pied(b,z),haut=G.pied(b+(h-b)*.62,z);if(G.loin(v,x,X))continue;
+        const o=c.createLinearGradient(0,haut,0,bas);o.addColorStop(0,'#ffecdb00');o.addColorStop(1,'#ffeece62');c.save();c.globalAlpha*=force;c.fillStyle=o;c.fillRect(x,haut,X-x,bas-haut);
+        c.strokeStyle='#fffbdd7a';c.lineWidth=1.05;c.beginPath();
+        for(let n=0;n<13*(u1-u0);n++){const a=x+(n*178.31+i*61)%(X-x),y=haut+(t*(.7+n%3)+n*21)%(bas-haut-6);c.moveTo(a,y);c.lineTo(a-.4,y+2+n%5);}
+        c.stroke();c.restore();
+      }
+    }
+    // Une façade qui a déjà ses cadres dessinés (rue-calme.js) : seulement l'épaisseur du mur autour de chaque ouverture, derrière ces cadres.
+    function bords(v,r){
+      const {G,B}=r,e=FACADE.mur,bois=r.teinte(v,E.cadre,.72),sous=r.teinte(v,E.cadre,.5),appui=r.teinte(v,E.seuil,.92);
+      for(const [i,[u0,u1,b,h]] of TROUS.entries()){const X=B.X+u0,l=u1-u0,q0=.04;
+        for(const [Y,s] of [[X,1],[X+l,-1]])if((v.eye-G.monde(Y))*s>0)G.trace(v,[[Y,b,q0],[Y,b,e],[Y,h,e],[Y,h,q0]],bois);
+        if(h>G.OEIL)G.plat(v,X,l,h,q0,e,sous);if(b>.02&&b<G.OEIL)G.plat(v,X,l,b,q0,e,appui);}
+    }
+    if(!sansRue)window[nom+'Rue']=Object.assign(KoreaVitrine({id,quartier,sol:SOL,atlas:dossier+'-salle',piece:()=>window.KoreaPieces[id],haut:max(HAUT,...(imposte||[]).map(i=>i[3])),encres:{laiton:E.laiton,cadre:E.cadre,sombre:E.sombre,seuil:E.seuil},ombre,colle,coque,meuble,cadre,vivants:v=>'/'+[la(),ouvert(v)]+vivantsEnPlus(v)}),{DROITE});
     return salle;
   };
 })();

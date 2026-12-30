@@ -1,6 +1,6 @@
 // La lumière du lieu, posée sur les personnes et sur l'image finie.
 // Une personne garde son dessin : la pièce ajoute par-dessus sa couleur, un côté éclairé, un côté dans l'ombre
-// et un liseré du côté de la lampe ou de la fenêtre. Tout vient de « field » (shop-interiors.js) : une seule source pour tous.
+// et un liseré du côté de la lampe ou de la fenêtre. Tout vient des lampes de la pièce (pieces-volume.js) : une seule source pour tous.
 (() => {
   'use strict';
   const {min,max,abs,ceil,round,tanh,hypot}=Math,borne=(v,a,b)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t;
@@ -126,5 +126,5 @@
     ctx.globalAlpha=min(1,force*.75);ctx.drawImage(large.canvas,0,0,w,h);
     ctx.restore();
   }
-  window.KoreaLumiere={debut,refait,lue,get etat(){return etat;},jour,fondu,mesure,relief,eclat};
+  window.KoreaLumiere={debut,get tour(){return tour;},refait,lue,get etat(){return etat;},jour,fondu,mesure,relief,eclat};
 })();

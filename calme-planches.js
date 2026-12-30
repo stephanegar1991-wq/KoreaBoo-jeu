@@ -1,0 +1,2 @@
+// Écrit par Tests/decors-calme-dedans.cjs. boites : la place de chaque maison d'en face, vue des boutiques de la rue résidentielle, [x, y, largeur, hauteur].
+window.PlanchesCalme={"boites":{"rue":{"local-restaurant":[0,0,272,320],"stationery":[278,0,342,313],"gosiwon":[626,0,242,306],"flowers":[874,0,325,274],"realty":[0,326,204,274],"furniture":[210,326,232,263],"cerisier0":[448,326,270,250],"cerisier1":[724,326,287,250]}}};

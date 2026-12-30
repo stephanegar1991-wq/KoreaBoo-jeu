@@ -1,17 +1,18 @@
 // La rue résidentielle en volume : douze maisons, leurs toits, leurs balcons, leurs pièces, le trottoir et la chaussée.
 // Tout est en mètres, avec la règle de parc-calme.js : X part du bout gauche de la rue, h du sol, z du mur des façades. z>0 s'enfonce, z<0 avance sur le trottoir.
-// BATIMENTS est le plan : la place des maisons, leurs noms et leurs portes ne changent jamais. HABITS pose ce qui est devant un mur, VITRINES ce qui est derrière une vitre.
+// BATIMENTS est le plan : la place des maisons, leurs noms et leurs portes ne changent jamais. HABITS pose ce qui est devant un mur.
+// Au rez-de-chaussée, on voit la vraie salle où l'on entre, meuble par meuble (KoreaVitrines, vitrine-volume.js). À l'étage, PIECES décrit les chambres.
 // Les murs, leurs objets en relief et les meubles viennent des dessins de Codex (06_Contributions/Decors/Rue-residentielle/Pieces), découpés par Tests/decors-rue-residentielle.cjs.
 // Ce quartier est calme : aucune enseigne lumineuse. Le soir, la lumière vient des lampes, des vitrines et de quelques chambres.
 window.KoreaRueCalme=(() => {
   'use strict';
   const {min,max,abs,floor,round,sin,hypot,ceil}=Math;
   const parc=KoreaParcCalme,{moteur,relief,ville,outils,planches,mesures,reliefs,M,ART,HAUT,AXE,PLANTES:DU_PARC}=parc;
-  const {HORIZON,LIGNE,k,pied,vu,monde,images,image,loin,pose,pan,face,plat,barre,ombre,ombrage,socle,eclaire,nappe,ton,calme,hasard,toile,mouille}=moteur;
+  const {HORIZON,LIGNE,k,pied,vu,monde,images,image,loin,pose,pan,face,plat,barre,barres,ombre,ombrage,socle,eclaire,nappe,ton,calme,hasard,toile,mouille}=moteur;
   const {auPlan,fige,mur,flanc,pendStore,store,habit}=outils;
   // POINT : un mètre, dans l'unité des anciens décors de cette rue. Les vitres et les habitants comptent avec elle.
   const POINT=M/ART,P=8;
-  const DOUBLES=['murs-a','murs-b','murs-c','cotes'],SIMPLES=['auvents','balcons','pentes','rives','pots','poteaux','rue','vitrines-a','vitrines-b','vitrines-c','salles','complements','lierre','dehors','meubles-ville','massifs','arbres','arbres-bas'];
+  const DOUBLES=['murs-a','murs-b','murs-c','cotes',...Object.keys(parc.SALLES)],SIMPLES=['auvents','balcons','pentes','rives','pots','poteaux','rue','vitrines-c','salles','complements','lierre','dehors','meubles-ville','massifs','arbres','arbres-bas'];
   const NOMS=[...DOUBLES.flatMap(n=>[n,n+'-soir']),...SIMPLES.filter(n=>planches[n]),'trottoir','chaussee'];
   const pret=()=>NOMS.every(n=>images[n]?.naturalWidth),noms=new Image(),plaques=new Image();
   const resources=()=>{if(!noms.src)noms.src='assets/residential/lettrage.webp';if(!plaques.src)plaques.src='assets/residential/enseignes.webp';return [...NOMS.map(image),noms,plaques];};
@@ -103,7 +104,8 @@ window.KoreaRueCalme=(() => {
       // Du débord, on ne voit que ce qui dépasse du coin de la façade.
       const coin=vu(Y,z,v.eye);c.save();c.beginPath();c.rect(s<0?coin-3000:coin,-3000,3000,6000);c.clip();
       for(const [a,d] of [[avant[1],zf],[zf,arriere]])relief.quad(v,[[Y,au(a)-.04,a],[Y+s*deborde,au(a)-.04,a],[Y+s*deborde,au(d)-.04,d],[Y,au(d)-.04,d]],ton(v,bois,.86),0);
-      for(let q=avant[1]+.3;q<arriere-.1;q+=.52)barre(v,[[Y,au(q)-.05,q],[Y+s*deborde*.94,au(q)-.05,q]],ton(v,bois,.5),.075);
+      // Les chevrons du débord, tous dans le même tracé, chacun à son épaisseur.
+      c.fillStyle=ton(v,bois,.5);c.beginPath();for(let q=avant[1]+.3;q<arriere-.1;q+=.52){const e=max(1,.075*k(q)*M),x0=vu(Y,q,v.eye),x1=vu(Y+s*deborde*.94,q,v.eye);c.rect(min(x0,x1)-e*.4,pied(au(q)-.05,q)-e/2,abs(x1-x0)+e*.8,e);}c.fill();
       // La planche de rive, au bout du débord, attrape la lumière.
       for(const [e,f,t] of [[0,1.02,.11],[.045,1.3,.03]])barre(v,[[Y+s*(deborde-.02),au(zf)-.05+e,zf],[Y+s*(deborde-.02),au(arriere)-.05+e,arriere]],ton(v,bois,f),t);
       c.restore();
@@ -111,7 +113,7 @@ window.KoreaRueCalme=(() => {
     // Le dessous du débord : des chevrons de bois, vus d'en bas.
     const A=X-deborde,B=X+l+deborde,[ha,za]=avant;
     plat(v,A,B-A,ha-.03,za,z+.02,ton(v,bois,.5));
-    for(let Y=A+.12;Y<B;Y+=.42)barre(v,[[Y,ha-.05,za+.02],[Y,ha-.05,z]],ton(v,bois,.92),.085);
+    {const l=[];for(let Y=A+.12;Y<B;Y+=.42)l.push([[Y,ha-.05,za+.02],[Y,ha-.05,z]]);barres(v,l,ton(v,bois,.92),.085);}
     pente(v,nom,A,B-A,avant,faite);
     const g=mesures['egout-gris'],f=mesures['faite-gris'];
     if(g)pose(v,'rives','egout-gris',A,ha-.3,za-.02,B-A,{t:.46,part:[0,min(1,(B-A)/g[0])]});
@@ -189,20 +191,21 @@ window.KoreaRueCalme=(() => {
 
   // --- Les vitres et les pièces ----------------------------------------------------------------------------------------------
   // VITRES : [gauche, bas, droite, haut] de chaque ouverture, en mètres depuis le coin du mur, relevés dans Tests/relief-rue-residentielle.cjs.
-  // recul : la profondeur du cadre. verre : la teinte de la vitre. piece : une boutique, dont on voit la vraie pièce. chambre : son numéro, qui décide si elle est allumée le soir.
+  // recul : la profondeur du cadre. verre : la teinte de la vitre. vraie : la salle où l'on entre, qui a déjà ses propres lampes. chambre : son numéro, qui décide si elle est allumée le soir.
+  // Les portes automatiques ont leur propre verre (vitrine-volume.js).
   const VITRES={
-    furniture:[{recul:.14,verre:'cafe',piece:true,r:[[.57,.44,2.69,2.69],[3.94,.44,5.27,2.69],[2.9,.86,3.79,2.62]]},{recul:.16,verre:'flat',r:[[1.19,4.19,4.95,5.98]]}],
-    apartments:[{recul:.34,verre:'hall',piece:true,r:[[1.945,0,4.72,2.87]]},{recul:.18,verre:'flat',chambre:0,r:[[.41,6.49,2.36,7.92]]},{recul:.18,verre:'flat',chambre:3,r:[[3.34,6.49,4.98,7.92]]},{recul:.18,verre:'flat',chambre:1,r:[[.41,4.04,2.36,5.47]]},{recul:.18,verre:'flat',chambre:2,r:[[3.34,4.04,4.98,5.47]]},
+    furniture:[{recul:.14,verre:'cafe',vraie:true,r:[[.57,.44,2.69,2.69],[3.94,.44,5.27,2.69]]},{recul:.16,verre:'flat',r:[[1.19,4.19,4.95,5.98]]}],
+    apartments:[{recul:.2,verre:'hall',vraie:true,r:[[1.99,.13,2.52,2.4],[4.12,.13,4.68,2.4],[1.99,2.46,4.68,2.83]]},{recul:.18,verre:'flat',chambre:0,r:[[.41,6.49,2.36,7.92]]},{recul:.18,verre:'flat',chambre:3,r:[[3.34,6.49,4.98,7.92]]},{recul:.18,verre:'flat',chambre:1,r:[[.41,4.04,2.36,5.47]]},{recul:.18,verre:'flat',chambre:2,r:[[3.34,4.04,4.98,5.47]]},
       {recul:.18,verre:'flat',r:[[5.59,6.94,6.45,8.26],[5.59,4.84,6.45,6.16],[5.59,2.69,6.45,4.02]]}],
-    realty:[{recul:.16,verre:'beauty',piece:true,r:[[.464,.02,4.39,2.89]]},{recul:.16,verre:'flat',r:[[.61,4.24,4.34,6.05]]}],
-    'local-market':[{recul:.16,verre:'market',piece:true,r:[[.49,.02,6.47,2.82]]},{recul:.2,verre:'flat',r:[[1.055,4.29,6.31,6.45]]}],
-    gym:[{recul:.16,verre:'studio',piece:true,r:[[.873,.11,6.69,2.99]]},{recul:.2,verre:'studio',r:[[1.555,3.97,6.736,7.23]]}],
-    gosiwon:[{recul:.36,verre:'lodging',piece:true,r:[[2.07,.51,3.88,2.71]]},...[6.5,4.05].flatMap((h,j)=>[[.609,1.755],[2.38,3.51],[4.145,5.27]].map(([a,b],i)=>({recul:.16,verre:'lodging',chambre:3*j+i,r:[[a,h,b,h+1.25]]})))],
-    stationery:[{recul:.14,verre:'books',piece:true,r:[[.436,1.17,3.39,3.05],[5.07,1.17,8.2,3.05],[3.62,1,4.86,2.96]]},{recul:.16,verre:'flat',chambre:2,r:[[.864,4.74,3.28,6.16]]},{recul:.16,verre:'flat',chambre:3,r:[[5.17,4.74,7.61,6.16]]}],
-    flowers:[{recul:.14,verre:'florist',piece:true,r:[[.445,1.09,3.49,3.04],[5.29,1.09,7.72,3.04],[3.78,.6,4.99,2.94]]},{recul:.16,verre:'flat',chambre:5,r:[[.845,4.74,3.345,6.39]]},{recul:.16,verre:'flat',chambre:4,r:[[5.136,4.74,7.627,6.39]]}],
-    pets:[{recul:.17,verre:'florist',piece:true,r:[[.77,.53,4.49,2.59],[4.66,.7,5.9,2.5]]},{recul:.17,verre:'flat',chambre:6,r:[[.77,6.41,4.28,7.85],[5.06,6.41,6.52,7.85]]},{recul:.17,verre:'flat',chambre:0,r:[[.77,4.15,4.28,5.38],[5.06,4.15,6.52,5.38]]}],
-    'local-restaurant':[{recul:.14,verre:'kitchen',piece:true,r:[[.27,.79,2.11,3.15],[3.88,.79,6.1,3.15],[2.36,.4,3.62,3.05]]},{recul:.14,verre:'flat',r:[[.66,5.01,2.92,6.55],[3.88,5.01,5.945,6.55]]}],
-    villa:[{recul:.16,verre:'flat',chambre:0,r:[[.36,5.4,2.23,6.65],[3.42,5.33,4.66,6.38]]},{recul:.16,verre:'flat',chambre:8,r:[[3.14,2.14,5.04,3.71]]}]
+    realty:[{recul:.16,verre:'beauty',vraie:true,r:[[.55,.66,2.61,2.86],[3.87,.66,4.32,2.86],[2.76,2.47,3.76,2.76]]},{recul:.16,verre:'flat',r:[[.61,4.24,4.34,6.05]]}],
+    'local-market':[{recul:.16,verre:'market',vraie:true,r:[[.52,.17,2.94,2.77],[4.78,.17,6.4,2.77],[2.98,2.54,4.73,2.77]]},{recul:.2,verre:'flat',r:[[1.055,4.29,6.31,6.45]]}],
+    gym:[{recul:.16,verre:'studio',vraie:true,r:[[.95,.19,2.76,2.93],[4.67,.19,6.6,2.93],[2.82,2.51,4.62,2.93]]},{recul:.2,verre:'studio',r:[[1.555,3.97,6.736,7.23]]}],
+    gosiwon:[...[6.5,4.05].flatMap((h,j)=>[[.609,1.755],[2.38,3.51],[4.145,5.27]].map(([a,b],i)=>({recul:.16,verre:'lodging',chambre:3*j+i,r:[[a,h,b,h+1.25]]})))],
+    stationery:[{recul:.14,verre:'books',vraie:true,r:[[.436,1.17,3.39,3.05],[5.07,1.17,8.2,3.05]]},{recul:.16,verre:'flat',chambre:2,r:[[.864,4.74,3.28,6.16]]},{recul:.16,verre:'flat',chambre:3,r:[[5.17,4.74,7.61,6.16]]}],
+    flowers:[{recul:.14,verre:'florist',vraie:true,r:[[.445,1.09,3.49,3.04],[5.29,1.09,7.72,3.04]]},{recul:.16,verre:'flat',chambre:5,r:[[.845,4.74,3.345,6.39]]},{recul:.16,verre:'flat',chambre:4,r:[[5.136,4.74,7.627,6.39]]}],
+    pets:[{recul:.17,verre:'florist',vraie:true,r:[[.77,.53,4.49,2.59]]},{recul:.17,verre:'flat',chambre:6,r:[[.77,6.41,4.28,7.85],[5.06,6.41,6.52,7.85]]},{recul:.17,verre:'flat',chambre:0,r:[[.77,4.15,4.28,5.38],[5.06,4.15,6.52,5.38]]}],
+    'local-restaurant':[{recul:.14,verre:'kitchen',vraie:true,r:[[.27,.79,2.11,3.15],[3.88,.79,6.1,3.15],[2.33,2.67,3.68,3.03]]},{recul:.14,verre:'flat',r:[[.66,5.01,2.92,6.55],[3.88,5.01,5.945,6.55]]}],
+    villa:[{recul:.16,verre:'flat',chambre:0,r:[[.36,5.4,2.23,6.65],[3.42,5.33,4.66,6.38]]},{recul:.16,verre:'flat',vraie:true,r:[[3.14,2.14,5.04,3.71]]}]
   };
   // Les pièces de l'étage : un mur du fond dessiné, deux côtés, un plafond, des lampes. Même façon de faire que dans la grande rue.
   const BOIS={cote:[198,160,118],plafond:[222,206,182]},CLAIR={cote:[222,206,190],plafond:[232,222,208]},VERT={cote:[176,196,174],plafond:[226,222,204]};
@@ -220,7 +223,7 @@ window.KoreaRueCalme=(() => {
     flowers:[[.16,{chambre:5,salle:'p-cuisine',part:.2,vue:[.845,4.74,2.5,1.65],de:.2,a:4,bas:3.9,haut:6.6,p:3.2,...VERT,quoi:[['l-papier',2.1,1.2]]}],[.16,{chambre:4,salle:'p-appartement',part:.02,vue:[5.136,4.74,2.491,1.65],de:4.1,a:7.95,bas:3.9,haut:6.6,p:3.4,...CLAIR,quoi:[['l-cafe',6.4,1.2]]}]],
     pets:[[.17,{chambre:6,salle:'p-appartement',part:.02,vue:[.77,6.41,5.75,1.44],de:.25,a:6.95,bas:5.6,haut:8.1,p:3.6,...CLAIR,quoi:[['l-papier',2.5,1.2],['l-papier',5.7,1.2]]}],[.17,{chambre:0,salle:'p-salon',part:.02,vue:[.77,4.15,5.75,1.23],de:.25,a:6.95,bas:3.2,haut:5.5,p:3.4,...BOIS,quoi:[['l-cafe',2.5,1.1],['l-cafe',5.7,1.1]]}]],
     'local-restaurant':[[.14,{salle:'p-tradition',part:.02,vue:[.66,5.01,5.285,1.54],de:.2,a:6.45,bas:4.2,haut:6.75,p:3.4,cote:[196,156,112],plafond:[126,86,58],quoi:[['l-papier',1.8,1.2],['l-papier',4.9,1.2]]}]],
-    villa:[[.16,{chambre:0,salle:'p-salon',part:.3,vue:[.36,5.33,4.3,1.32],de:.15,a:5.2,bas:4.5,haut:6.9,p:3.4,...BOIS,quoi:[['l-cafe',1.3,1.2],['l-cafe',4,1.2]]}],[.16,{chambre:8,salle:'p-cuisine',part:.02,vue:[3.14,2.14,1.9,1.57],de:2.75,a:5.25,bas:1.3,haut:3.95,p:3.2,...VERT,quoi:[['l-papier',4.1,1.2]]}]]
+    villa:[[.16,{chambre:0,salle:'p-salon',part:.3,vue:[.36,5.33,4.3,1.32],de:.15,a:5.2,bas:4.5,haut:6.9,p:3.4,...BOIS,quoi:[['l-cafe',1.3,1.2],['l-cafe',4,1.2]]}]]
   };
   // Une chambre éteinte reste sombre le soir : ville-relief.js assombrit la pièce.
   for(const l of Object.values(PIECES))for(const [,q] of l){q.atlas='salles';if(q.escalier)delete q.salle;q.noir=v=>v.lueur*(q.escalier?.42:q.chambre===undefined?0:.86*(1-StreetGlass.allumee(q.chambre,v.l)));}
@@ -276,18 +279,8 @@ window.KoreaRueCalme=(() => {
     villa:[lierre('rosier',.75,3.98,.62),lierre('touffe',1.7,4.12,.95,0,-.78),['complements','jardiniere-fleurs',4.09,2.12,-.14,.98],pot('azalee',3.35,-.4,.92),pot('tulipes',4.05,-.4,.8),['rue','interphone',2.72,1.95,-.05,1],pot('hortensia',.06,-.4,.72)],
     house:[['rue','lampe-hanok',3.72,1.52,-.12,1],['rue','lampe-hanok',6.28,1.52,-.12,1],['rue','velo',1.75,0,-.5,1],pot('azalee',7.4,-.44,1),lierre('touffe',1.4,1.62,1),lierre('touffe',7.7,1.7,.9)]
   };
-  // Derrière une vitre : ce que l'on met en avant, entre la vitre et la pièce. Même façon d'écrire.
-  const A='vitrines-a',B='vitrines-b',C='vitrines-c';
-  const VITRINES={
-    furniture:[[A,'fauteuil',1.45,.3,.75,1],[A,'sellette',2.42,.3,.6,.9],[A,'bibliotheque',4.6,.3,.9,1],[A,'suspension1',1.35,1.95,.9,1]],
-    realty:[[A,'annonces',1.5,.86,.24,.94],[A,'bureau',3.45,0,1.7,1]],
-    'local-market':[[A,'rayon1',1.35,0,.75,.94],[A,'rayon2',2.6,0,1.2,.94],[A,'frigo',5.65,0,1.5,.96]],
-    gym:[[C,'halteres',1.75,0,.7,1],[C,'poulie',5.85,0,1.5,.98],[C,'tapis',3,3.7,2,1.04],[C,'tapis',5.2,3.7,2,1.04]],
-    stationery:[[B,'livres1',1.25,.55,.7,.96],[B,'table-livres',2.65,.55,.55,.95],[B,'livres2',5.95,.55,.7,.96],[B,'etagere',7.5,.55,.6,1]],
-    flowers:[[B,'vase-cerisier',.95,1,.45,.98],[B,'vase-tulipes',1.85,1,.4,1],[B,'seau-hortensia',2.85,1,.4,1],[B,'grandes-blanches',5.75,1,.45,.95],[B,'table-bouquets',6.85,.35,.6,1],[B,'etagere-plantes',4.4,0,1.6,1]],
-    pets:[[C,'rayon-animaux',1.55,.2,.9,.98],[C,'laisses',2.85,.4,.7,1],[C,'arbre-chat',3.95,.42,.55,1],[C,'paniers',2.05,.44,.34,.8]],
-    'local-restaurant':[[C,'lanterne-papier',1.2,2.1,.9,1],[C,'lanterne-papier',5,2.1,.9,1]]
-  };
+  // À l'étage du Core Fit, derrière la vitre : deux tapis de course. Même façon d'écrire.
+  const VITRINES={gym:[['vitrines-c','tapis',3,3.7,2,1.04],['vitrines-c','tapis',5.2,3.7,2,1.04]]};
   // Les rideaux et les stores de bambou des étages, juste derrière la vitre : [sorte, gauche, droite, bas, haut] en mètres. Le mur cache ce qui dépasse.
   const RIDEAUX={
     furniture:[['noue',1.1,5.05,4.1,6.06]],apartments:[['noue',.33,2.44,6.4,8],['voile',4.1,5.05,6.4,8],['voile',.33,1.3,3.95,5.55],['noue',3.26,5.06,3.95,5.55]],
@@ -325,8 +318,6 @@ window.KoreaRueCalme=(() => {
   // --- Ce qui n'appartient qu'à une maison ----------------------------------------------------------------------------------
   const PERRON={X:.72,l:1.58,h:1.02,fond:1.1,haut:3.8};
   const SEUIL={
-    // Le restaurant : deux tables derrière les vitres, avec leurs clients aux heures des repas.
-    'local-restaurant'(v,b){for(const [j,u] of [1.2,5].entries())if(!v.attables?.(b,j,u,1))habit(v,b,[C,'table-jeongdam',u,0,1,1],j);},
     // La villa : un porche creusé dans le mur, sa porte au fond et sa lampe.
     villa(v,b){
       const {X:u,l,h,fond,haut}=PERRON,X=b.X+u-.02,Y=X+l+.04,{c}=v,brique=[142,72,58];
@@ -346,7 +337,7 @@ window.KoreaRueCalme=(() => {
       const {c}=v,x=vu(b.X+X+l/2,-.4,v.eye);if(v.lueur>.04)eclaire(v,b.X+X+l/2,.7,-.3,1.2,'#ffcb8c',.3*v.lueur);},
     apartments(v,b){dais(v,b,['marquise',1.42,2.98,1.1,[128,92,70]]);
       // Les deux noms sont posés sur la tranche de l'auvent : le coréen en lettres claires, le français dessous.
-      if(plaques.naturalWidth)auPlan(v,-1.105,c=>{const x=(b.X+3.4)*M,L=4.6*M,q=L/1080;c.globalAlpha*=1-DOUX*v.h.ombre;c.drawImage(clair(),x-L/2,LIGNE-3.385*M-39*q,L,78*q);c.drawImage(plaques,0,280,1080,56,x-L*.34,LIGNE-3.11*M-28*q*.68,L*.68,56*q*.68);});
+      if(plaques.naturalWidth&&!v.anonyme)auPlan(v,-1.105,c=>{const x=(b.X+3.4)*M,L=4.6*M,q=L/1080;c.globalAlpha*=1-DOUX*v.h.ombre;c.drawImage(clair(),x-L/2,LIGNE-3.385*M-39*q,L,78*q);c.drawImage(plaques,0,280,1080,56,x-L*.34,LIGNE-3.11*M-28*q*.68,L*.68,56*q*.68);});
       for(const u of [2.2,3,3.8,4.6]){const z=-.55,x=vu(b.X+u,z,v.eye),y=pied(2.97,z),{c}=v;c.fillStyle='#fff0cf';c.beginPath();c.ellipse(x,y,.07*M,.022*M,0,0,7);c.fill();eclaire(v,b.X+u,2.85,z,.7,'#ffd090',.14+.4*v.lueur);}},
     villaDais(v,b){dais(v,b,['linteau',.36,3.8,.75,[188,176,164]]);}
   };
@@ -357,13 +348,14 @@ window.KoreaRueCalme=(() => {
     // L'ombre du dedans : aucun jour ne passe entre une vitre et son cadre.
     if(!b.bas)face(v,b.X+.06,.02,b.l-.12,b.H-.12,0,'#1a1218');
     socle(v,b.X,b.l,0,.36,.8);
-    enArt(v,c=>StreetGlass.calme.pieces(c,b.id,v.eye/ART,v.l));
+    // La vraie salle du rez-de-chaussée, vue par ses vitrines et sa porte.
+    window.KoreaVitrines?.[b.id]?.peint(v);
     const o=b.piece??={X:b.X,bas:0,l:b.l};for(const [z,q] of PIECES[b.id]||[])ville.chambre(v,{z},o,q);
     v.dedans?.(b);rideaux(v,b);
     pose1(v,b,'v-'+b.id,VITRINES[b.id]);v.vitrine?.(b);SEUIL[b.id]?.(v,b);
     enArt(v,c=>StreetGlass.calme.vitres(c,b.id,reflet(),v.gauche/ART,(v.droite-v.gauche)/ART,v.l));
     for(const [atlas,id,u,l] of b.murs)mur(v,atlas,id,b.X+u,0,0,l,9);
-    nom(v,b);plaquettes(v,b);climatiseurs(v,b);
+    if(!v.anonyme){nom(v,b);plaquettes(v,b);}climatiseurs(v,b);
     if(b.id==='house')tuiles(v,b);else if(b.id==='villa'){DEVANT.villa(v,b);DEVANT.villaDais(v,b);}else DEVANT[b.id]?.(v,b);
     for(const q of BALCONS[b.id]||[])balcon(v,b,q,()=>{pose1(v,b,'b-'+q[0]+q[2],q[2]>8?[]:SUR_BALCON[q[0]]);v.balcon?.(b,q);});
     for(const q of BALCONS[b.id]||[])if(q[2]<8)pose1(v,b,'d-'+q[0],DEBORDE[q[0]]);
@@ -374,6 +366,9 @@ window.KoreaRueCalme=(() => {
     const m=mesures['couvre-mur'];if(m)for(const [a,d,part] of [[-.05,3.62,[0,.45]],[6.38,8.3,[.6,.84]]])pose(v,'rives','couvre-mur',b.X+a,b.H-.08,-.14,d-a,{t:.4,part});
     toiture(v,{X:b.X+3.5,l:3,mur:2.72,avant:[2.66,-.6],faite:[3.3,.12],arriere:.85,deborde:.32});
   }
+
+  // Une maison seule, sans son nom : Tests/decors-calme-dedans.cjs en fait les maisons d'en face, que l'on voit de l'intérieur des boutiques.
+  function portrait(v,id){const b=lieu[id],w={...v,anonyme:true,ecrans:[]};dessus(w,b);maison(w,b);}
 
   // Ce que la vitre reflète : les maisons d'en face, dessinées une fois avec les mêmes murs.
   let miroir=null;
@@ -476,5 +471,5 @@ window.KoreaRueCalme=(() => {
     entre(v);
     for(const b of BATIMENTS.filter(b=>visible(v,b)).sort(pres))maison(v,b);
   }
-  return {BATIMENTS,lieu,MAISON,VITRES,PIECES,HABITS,VITRINES,BALCONS,ENTRE,ARBRES,NOMS,POINT,P,RANGS,pret,resources,peint,poteau,sol,enArt,auSol};
+  return {moteur,planches,BATIMENTS,lieu,MAISON,VITRES,PIECES,HABITS,VITRINES,BALCONS,ENTRE,ARBRES,NOMS,POINT,P,RANGS,pret,resources,peint,portrait,poteau,sol,enArt,auSol};
 })();

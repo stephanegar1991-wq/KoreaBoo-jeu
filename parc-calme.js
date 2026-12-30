@@ -14,7 +14,12 @@ window.KoreaParcCalme=(() => {
   // Ces planches viennent des deux autres rues : cerisiers, immeubles lointains, objets des toits, murs de côté, plantes grimpantes.
   const AILLEURS={cerisiers:'grande-rue/arbres','ville-2':'grande-rue/ville-2','ville-2-soir':'grande-rue/ville-2-soir','ville-loin':'grande-rue/ville-loin','ville-loin-soir':'grande-rue/ville-loin-soir',toits:'grande-rue/toits',lierre:'grande-rue/lierre',dehors:'grande-rue/dehors',
     'cotes-ville':'industrielle/cotes','cotes-ville-soir':'industrielle/cotes-soir','meubles-ville':'industrielle/meubles-ville'};
-  const planches={...D.boites,cerisiers:G.boites.arbres,'ville-2':G.boites['ville-2'],'ville-loin':G.boites['ville-loin'],toits:G.boites.toits,lierre:G.boites.lierre,dehors:G.boites.dehors,'cotes-ville':I.boites.cotes,'meubles-ville':I.boites['meubles-ville']};
+  // Les boutiques et les maisons de la rue, vues par leurs vitrines : leurs dessins sont avec ceux de l'intérieur (boutique-volume.js).
+  const SALLES={'dream-salle':['dream',window.PlanchesDream],'bloom-salle':['bloom',window.PlanchesBloom],'ongi-salle':['ongi',window.PlanchesOngi],'daon-salle':['daon',window.PlanchesDaon],'haru-salle':['haru',window.PlanchesHaru],'paw-salle':['paw',window.PlanchesPaw],
+    'core-salle':['core',window.PlanchesCore],'jeongdam-salle':['jeongdam',window.PlanchesJeongdam],'residence-salle':['residence',window.PlanchesResidence],'villa-salle':['villa',window.PlanchesVilla],'sodam-salle':['sodam',window.PlanchesSodam]};
+  for(const n of Object.keys(SALLES))if(!SALLES[n][1]?.boites.vitrine)delete SALLES[n];
+  for(const [n,[d]] of Object.entries(SALLES))for(const s of ['','-soir'])AILLEURS[n+s]=`rooms/${d}/vitrine${s}`;
+  const planches={...D.boites,...Object.fromEntries(Object.entries(SALLES).map(([n,[,p]])=>[n,p.boites.vitrine])),cerisiers:G.boites.arbres,'ville-2':G.boites['ville-2'],'ville-loin':G.boites['ville-loin'],toits:G.boites.toits,lierre:G.boites.lierre,dehors:G.boites.dehors,'cotes-ville':I.boites.cotes,'meubles-ville':I.boites['meubles-ville']};
   const mesures={...I.mesures,...G.mesures,...D.mesures},reliefs={...G.reliefs,...D.reliefs};
   const DOUBLES=['quartier','ville-2','ville-loin','cotes-ville'],SIMPLES=['arbres','arbres-bas','cerisiers','massifs','parc','toits','sol-parc','allee'];
   const NOMS=[...DOUBLES.flatMap(n=>[n,n+'-soir']),...SIMPLES].filter(n=>planches[n.replace('-soir','')]||n==='sol-parc'||n==='allee');
@@ -23,7 +28,7 @@ window.KoreaParcCalme=(() => {
     encres:{arbres:{tronc:'#6a6484',prune:'#8a86b0',magnolia:'#94809e',pin:'#4c5e76',ginkgo:'#5d7270'},'arbres-bas':'#6a6484',cerisiers:{rose:'#947a9c',vert:'#5f6c74',tronc:'#6a6484'},massifs:'#6c7086',parc:{'lampadaire-allume':'#ffffff',borne:'#dcd0c4','':'#74728e'},toits:'#6c7098','sol-parc':'#566386',allee:'#7a7694',
       // Les objets de la rue (rue-calme.js). Une lampe, un livre dans une vitrine éclairée gardent leur couleur.
       auvents:'#a698a6',balcons:'#7c7a92',pentes:'#6a6a8c',rives:'#76728c',pots:'#8c8096',lierre:{ros:'#8e7a90',touffe:'#8e7a90',lierre:'#66746f',guirlande:'#726f76'},dehors:'#86869a',rue:{lanterne:'#ffffff',cone:'#ffffff',lampe:'#ffffff',interphone:'#a89eac','':'#8a8298'},poteaux:'#706a86',
-      'vitrines-a':'#e4d8d6','vitrines-b':'#e4d8d6','vitrines-c':'#e4d8d6',complements:{'porte-villa':'#c8bac4',marches:'#7a7694','muret-perron':'#7a7694',arrosoir:'#7a7694','jardiniere-fleurs':'#7a7694','':'#e4d8d6'},salles:'#f4ece6',fonds:'#ffffff','meubles-ville':'#ffffff',trottoir:'#6e6c8a',chaussee:'#5c5f86'}});
+      'vitrines-c':'#e4d8d6',complements:{'porte-villa':'#c8bac4',marches:'#7a7694','muret-perron':'#7a7694',arrosoir:'#7a7694','jardiniere-fleurs':'#7a7694','':'#e4d8d6'},salles:'#f4ece6',fonds:'#ffffff','meubles-ville':'#ffffff',trottoir:'#6e6c8a',chaussee:'#5c5f86'}});
   const {HORIZON,LIGNE,k,pied,vu,images,image,loin,pose,pan,bande,barre,ombre,ombrage,eclaire,nappe,ton,borne,calme,hasard,brume,seoul,moment,allumage}=moteur;
   const relief=KoreaRelief(moteur,reliefs,planches,{teinteNuit:[.5,.49,.64]});
   const outils=KoreaVolumes(moteur,relief,{planches,mesures,reliefs,cotes:['cotes',10,8.86],pendant:a=>a==='lierre',
@@ -189,5 +194,5 @@ window.KoreaParcCalme=(() => {
     if(!pret()||!KoreaParc.pret())return false;
     c.save();c.scale(1/ART,1/ART);c.translate(0,HAUT);fond(vue(c,l,eye*ART,left*ART,right*ART,{sombre:ombre,arret,libre:true}),gens&&((v,z)=>{c.save();c.translate(0,-HAUT);c.scale(ART,ART);gens(c,l,v.eye/ART,v.gauche/ART,v.droite/ART,z);c.restore();}));c.restore();return true;
   }
-  return {plante:(o,i,cle)=>FORET?plante(cle)(o,i):null,arbre,objet,moteur,relief,ville,outils,planches,mesures,reliefs,M,ART,HAUT,AXE,PLAN,MAISONS,NOMS,CAFES,SUITE,TOURS,GENS,ARBRES,PLANTES,OBJETS:O,PORT,pret,resources,vue,fond,fenetre,sol,lointain};
+  return {plante:(o,i,cle)=>FORET?plante(cle)(o,i):null,arbre,objet,moteur,relief,ville,outils,planches,SALLES,mesures,reliefs,M,ART,HAUT,AXE,PLAN,MAISONS,NOMS,CAFES,SUITE,TOURS,GENS,ARBRES,PLANTES,OBJETS:O,PORT,pret,resources,vue,fond,fenetre,sol,lointain};
 })();
