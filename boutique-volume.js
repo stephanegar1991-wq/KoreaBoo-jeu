@@ -5,6 +5,7 @@
 //   GLOBES, SPOTS, AMPOULES : [X, z, hauteur, force, dessin]. encres : les couleurs. staff : [X, z] du commerçant. cibles : ce que l'on peut faire. meubles(k) : la liste des meubles, avec les outils k.
 //   porte2 : la seconde porte du mur du bout. panneaux : ce qui est accroché à ce mur. vitrine : il y a un étalage derrière la vitrine, l'allée y est plus étroite. imposte : le bandeau plein en haut des vitres, dans la rue.
 //   sombre : un lieu qui ne vit que de ses lampes, même à midi (le club, la salle de jeux). eclat : la couleur de ses lampes sur les personnes. nuit : ouvert le soir.
+//   eteintes : une chambre, où les lampes sont éteintes en plein jour.
 //   quartier : la rue où elle se trouve ('hongdae' ou 'calme'). sol : la hauteur du plancher au-dessus du trottoir. dessinee : la façade de la rue garde ses propres cadres de fenêtre ; ici, on ne peint que l'épaisseur du mur.
 //   FACADE.meneaux : [u, bas, haut] des montants d'une fenêtre à carreaux ; FACADE.traverses : [u0, u1, h]. FACADE.verre : où est la vitre dans l'épaisseur du mur. allee(X) : jusqu'où l'on marche vers le fond. bord : la profondeur que la caméra garde au bord gauche. buee(v) : de 0 à 1, la buée qui monte sur ses vitres, vue de la rue. entree : où Hana arrive. extra.facade(v, k) : une maison peint elle-même son mur d'entrée. sansRue : une pièce que l'on ne voit pas de la rue. boutNu : le mur du bout n'a pas de porte de service.
 // Une pièce plus longue ou plus courte que 11,40 m donne L. Sans staff, personne n'y travaille.
@@ -14,7 +15,7 @@
   const {min,max,abs,ceil}=Math;
   window.KoreaBoutique=o=>{
     const {id,nom,dossier,dessins,L=11.4,Z,C,AXE,DROITE,FACADE,PORTE,GLOBES=[],SPOTS=[],AMPOULES=[],encres:E,colle={nom:'decal',h:1.06,t:.36,marge:.1},staff,cibles,meubles,porte2,panneaux=[],vitrine=false,imposte,gens=[],vendeur,
-      globe={nom:'suspension',l:.34,rayon:.95,balance:.005},projecteur,sombre=false,eclat,poli=.12,dalle=true,pas=.8,ombre=[.3,.2,.22],solEnPlus,rueEnPlus,finEnPlus,vivants:vivantsEnPlus=()=>'',extra={},quartier='hongdae',sol:SOL=0,dessinee=quartier!=='hongdae',allee,entree=[1.5,0],sansRue=false,bord,boutNu=false,buee}=o;
+      globe={nom:'suspension',l:.34,rayon:.95,balance:.005},projecteur,sombre=false,eclat,poli=.12,dalle=true,pas=.8,ombre=[.3,.2,.22],solEnPlus,rueEnPlus,finEnPlus,vivants:vivantsEnPlus=()=>'',extra={},quartier='hongdae',sol:SOL=0,dessinee=quartier!=='hongdae',eteintes=false,allee,entree=[1.5,0],sansRue=false,bord,boutNu=false,buee}=o;
     if(!dessins)return null;
     const LAMPES=[...GLOBES,...SPOTS,...AMPOULES],HAUT=max(...[FACADE.loin,FACADE.porte,FACADE.pres].filter(Boolean).map(t=>t[3])),BAS=(FACADE.loin||FACADE.pres||[0,0,0])[2],DROIT=AXE-DROITE;
     const PLAN={L,Z,C,AXE,FACADE,PORTE,LAMPES,GLOBES,SPOTS,AMPOULES,DROIT,porte2,MUR1:dessins.mesures?.mur1?.[0]??5.7,...o.plan};
@@ -167,7 +168,7 @@
       const t=haute(n,l);met(z,v=>{for(const x of [X+.12,X+l-.12])barre(v,[[x,h+t,z],[x,C,z]],teinte(v,E.sombre),.012);boite(v,{X,l,h,t,z,p:t,devant:[OU[n],n],flanc:E.sombre,dessous:E.sombre});for(const f of [.2,.5,.8])eclaire(v,X+l*f,h+t/2,z-.02,rayon*(f===.5?1:.7),encre,force*.6*v.lampes);});
       rue(X,(v,r)=>{r.flanc(v,n,z,X,X+l,h,t,{ombre:0,net:false,face:v.eye<r.G.monde(r.place(z))?-1:1});r.G.eclaire(v,r.place(z),h+t/2,r.recule(X+l*.4),rayon*.8,encre,force*(.5+.4*v.h.ombre));});
     }
-    const K={P,D,PLAN,E,bande:(v,h,t,z0,z1,encre,f,X=0)=>trace(v,[[X,h,z0],[X,h+t,z0],[X,h+t,z1],[X,h,z1]],teinte(v,encre,f)),mur:(v,z0,z1,h0,h1,X=0)=>pan(v,'murs','mur0',[X,X],h0,z0,z1,h1-h0,{rang:[1-h1/C,1-h0/C],part:[0,min(1,(z1-z0)/5.7)],ombre:.07}),Z,C,L,DROIT,AXE,dim,haute,ici,bloc,objet,mural,etagere,rayonnage,pend,tube,libre,dedans,met,rue,luit,OU,teinte};
+    const K={P,D,PLAN,E,fond:fondEtSol,meubles:MEUBLES,bande:(v,h,t,z0,z1,encre,f,X=0)=>trace(v,[[X,h,z0],[X,h+t,z0],[X,h+t,z1],[X,h,z1]],teinte(v,encre,f)),mur:(v,z0,z1,h0,h1,X=0)=>pan(v,'murs','mur0',[X,X],h0,z0,z1,h1-h0,{rang:[1-h1/C,1-h0/C],part:[0,min(1,(z1-z0)/5.7)],ombre:.07}),Z,C,L,DROIT,AXE,dim,haute,ici,bloc,objet,mural,etagere,rayonnage,pend,tube,libre,dedans,met,rue,luit,OU,teinte};
     if(SALLE.length)meubles(K);
     // Les lampes suspendues, et les projecteurs quand la boutique en a au plafond.
     for(const [X,z,h,,n=globe.nom] of GLOBES)if(OU[n]){const l=n===globe.nom?globe.l:dim(n)[0];met(z,v=>suspension(v,OU[n],n,{X,h,z,l,rayon:globe.rayon||.9,balance:globe.balance||0,encre:globe.encre}));rue(X,(v,r)=>r.lampe(v,n,X,z,h,l));}
@@ -190,7 +191,7 @@
     function peint(c,{time,camera,view,gens:la=[],dehors=[],doubles=[],seul=false}){
       if(!pret())return null;
       // Deux meubles à la même profondeur : le plus loin du regard d'abord, pour que son côté ne passe pas devant son voisin.
-      const v=P.regard(c,time,camera,view),au=v.eye/METRE,loin=m=>m[2]===undefined?0:abs(m[2]-au),suite=[...MEUBLES].sort((a,b)=>b[0]-a[0]||loin(b)-loin(a)),place=(z,f)=>{let i=0;while(i<suite.length&&suite[i][0]>=z)i++;suite.splice(i,0,[z,f]);};v.doubles=seul?[]:doubles;v.seul=seul;if(sombre)v.lampes=max(v.lampes,.92);
+      const v=P.regard(c,time,camera,view),au=v.eye/METRE,loin=m=>m[2]===undefined?0:abs(m[2]-au),suite=[...MEUBLES].sort((a,b)=>b[0]-a[0]||loin(b)-loin(a)),place=(z,f)=>{let i=0;while(i<suite.length&&suite[i][0]>=z)i++;suite.splice(i,0,[z,f]);};v.doubles=seul?[]:doubles;v.seul=seul;if(sombre)v.lampes=max(v.lampes,.92);if(eteintes)v.lampes=min(1,max(0,1-v.jour)*1.35);
       fondEtSol(v);const seuil=!seul&&dehors.length?()=>{for(const [,f] of dehors)f(v);}:null;if(extra.facade)extra.facade(v,K,seuil);else facade(v,seuil);if(VITRES.length)D.soleil(v,VITRES);
       for(const [X,z,h,f] of GLOBES)lueurAuSol(v,X,h,z,E.lueur||'#ffd2a0',f*(.12+poli+.26*v.h.ombre));
       if(!seul){for(const [z,f] of la)place(z,f);extra.gens?.(v,place,K);}

@@ -46,6 +46,21 @@
       c.save();c.transform(1,0,-r/D,1,n*P+r*(HORIZON+D)/D,0);c.drawImage(img,-w/2,haut);c.restore();
     }
 
+    // Un dessin vu du dessus, couché à plat à la hauteur h : un tapis, le dessus d'un lit. X : son bord gauche. z : son bord proche ; p : sa profondeur. Le bas du dessin est vers nous.
+    // Il est peint une fois, vu bien en face, puis il se penche quand l'œil avance, comme le sol : sa perspective reste exacte.
+    const couches=new Map();
+    function etale(v,atlas,nom,{X,l,h=0,z,p}){
+      const box=planches[atlas]?.[nom];if(!box||h>=OEIL)return;const {c}=v,D=(OEIL-h)*METRE,m=monde(X+l/2),y0=pied(h,z+p),y1=pied(h,z),W=l*METRE*k(z),bords=[vu(X,z,v.eye),vu(X,z+p,v.eye),vu(X+l,z,v.eye),vu(X+l,z+p,v.eye)];
+      if(T.loin(v,min(...bords),max(...bords)))return;
+      const S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,jour=[v.h.ombre,v.h.or].map(a=>round(a*28)).join()+' '+S+' '+T.etat(),cle=[atlas,nom,X,h,z].join();
+      let q=couches.get(cle);if(!q)couches.set(cle,q={jour:''});const tourne=T.refait(q,q.jour!==jour,'dessin',2),w=tourne||!q.w?Math.ceil(W*S)+2:q.w,n=tourne||!q.h?Math.ceil((y1-y0)*S)+2:q.h;
+      if(T.casier(q,w,n)||tourne){
+        q.jour=jour;const img=v.planche(atlas),[x,y,L,H]=box,ou=Y=>borne((z+p-RECUL*(D/(Y-HORIZON)-1))/p),pas=1/S;
+        T.dansSaCase(q,[w/(W+2/S),0,0,n/(y1-y0+2/S),w/2,(1/S-y0)*n/(y1-y0+2/S)],'high',g=>{for(let Y=y0;Y<y1;Y+=pas){const a=ou(Y),b=ou(min(y1,Y+pas)),e=l*(Y+pas/2-HORIZON)/D*METRE;g.drawImage(img,x,y+H*a,L,max(.5,H*(b-a)),-e/2,Y,e,pas+.35);}});
+      }
+      const r=v.eye-m;c.save();c.transform(1,0,-r/D,1,m+r*(HORIZON+D)/D,0);c.drawImage(q.c.canvas,q.x,q.y,q.w,q.h,-W/2-1/S,y0-1/S,W+2/S,y1-y0+2/S);c.restore();
+    }
+
     // Une boîte : le devant dessiné, le côté que l'on découvre, le dessus si on le voit, le dessous si elle est plus haut que les yeux.
     // devant et cote : [planche, dessin]. dessus, flanc, dessous : une couleur.
     function boite(v,{X,l,h=0,t,z,p,devant,cote,dessus,flanc,dessous,part,ombreCote=.12,filet}){
@@ -195,7 +210,7 @@
         },
         repere(t,eye){const q=CIBLES[type(t)].signe;return {x:vu(q[0],q[2],eye),y:pied(q[1],q[2])};}};
     };
-    return {...T,planches,eclairage,marche,reperes,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,fuite,taille,bornes,regard,teinte,etendue,boite,rond,reflet,miroite,battant,suspension,encastre,tablette,glace,lueurAuSol,hypot};
+    return {...T,planches,eclairage,marche,reperes,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,fuite,taille,bornes,regard,teinte,etendue,etale,boite,rond,reflet,miroite,battant,suspension,encastre,tablette,glace,lueurAuSol,hypot};
   };
   // --- Une personne au sol d'une pièce : son reflet dans le parquet, puis son ombre ---
   function halo(c,x,y,rx,ry,col,power){

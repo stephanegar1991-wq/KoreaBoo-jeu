@@ -45,6 +45,6 @@
   const dehors=()=>[...KoreaParc.resources(),...KoreaParcCalme.resources(),feuillage];
   // Hana passe du couloir à sa chambre par la porte 104, sans repasser par la rue.
   const chambre={id:'chambre',name:'Chambre 104',ko:'104호',street:'residential',parent:'gosiwon',room:{npc:null,props:[
-    {name:'Choisir une tenue',verbe:'S’habiller',type:'armoire'},{name:'Ouvrir le journal',verbe:'Ouvrir',type:'bureau'},{name:'Se reposer',verbe:'Se reposer',type:'lit'}]}};
+    {name:'Choisir une tenue',verbe:'S’habiller',type:'armoire'},{name:'Regarder le bureau',verbe:'Regarder',type:'bureau'},{name:'Se reposer',verbe:'Se reposer',type:'lit'}]}};
   window.KoreaSodam={vue:parc,dehors,chambre};
 })();

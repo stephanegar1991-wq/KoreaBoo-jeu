@@ -4,8 +4,8 @@
  :root{--loupe:1.18}
  .stage{border-radius:0}
  .hud,.mobile-controls,#nearby,#toast,#accomplie,#menu,.vn-lieu,.vn-outils,.vn-historique,
- #sheet:not(.grand-soir,.en-chant) .card{zoom:var(--loupe)}
- #menu,#sheet:not(.dialogue,.grand-soir,.en-chant) .card{max-height:calc(94dvh/var(--loupe))}
+ #sheet:not(.grand-soir,.en-chant,.bureau-ouvert) .card,.bureau-texte,.bureau-retour,#sheet.bureau-ouvert .card-head{zoom:var(--loupe)}
+ #menu,#sheet:not(.dialogue,.grand-soir,.en-chant,.bureau-ouvert) .card{max-height:calc(94dvh/var(--loupe))}
  #conseil{max-width:calc(330px*var(--loupe));padding:calc(12px*var(--loupe)) calc(15px*var(--loupe)) calc(11px*var(--loupe))}
  #conseil strong{font-size:calc(15.5px*var(--loupe))}
  #conseil p{font-size:calc(14px*var(--loupe))}

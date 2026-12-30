@@ -1779,11 +1779,11 @@
     });
   }
 
-  const sheetModes=['dialogue','vn-pret','vn-recit','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','en-chant','bilan-ouvert'];
+  const sheetModes=['dialogue','vn-pret','vn-recit','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','en-chant','bilan-ouvert','bureau-ouvert'];
   // bruit : le papier qu'on entend quand la fiche s'ouvre. Une conversation s'ouvre sans bruit.
   function openSheet(title, tag, body, actions = [], bruit = 'feuille') {
     if(title&&!sheet.classList.contains('open'))HongdaeAudio.touche(bruit);
-    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();
+    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();bureau.ferme();
     clearTimeout(toastTimer);$('#toast').classList.remove('show');cacheAccomplie();
     sheet.classList.remove(...sheetModes);
     resetKeys();
@@ -1816,7 +1816,7 @@
 
   function closeSheet() {
     if(sheet.classList.contains('open')&&$('#journal-panel'))HongdaeAudio.touche('carnet-ferme');
-    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();sheet.classList.remove('open',...sheetModes);stage.inert=false;afficheEtat();
+    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();bureau.ferme();sheet.classList.remove('open',...sheetModes);stage.inert=false;afficheEtat();
   }
 
   function interact() {
@@ -1850,7 +1850,7 @@
     if(currentShop.id==='arcade'&&target.type==='npc'){interactStudio(target.npc);return;}
     if(currentShop.id==='fashion'&&interactFestivalCostumes(target))return;
     // Sodam Residence : la porte 104, puis la chambre de Hana.
-    const usage={porte:()=>changePiece(KoreaSodam.chambre,1),lit:openFestivalRest,armoire:ouvreArmoire,bureau:showJournal}[target.prop?.type];
+    const usage={porte:()=>changePiece(KoreaSodam.chambre,1),lit:openFestivalRest,armoire:ouvreArmoire,bureau:bureau.ouvre}[target.prop?.type];
     if(usage&&(currentShop.parent||currentShop.id===KoreaSodam.chambre.parent)){usage();return;}
     if(chapitre.rencontre(target))return;
     if(target.prop?.questId&&!story.completed.includes(target.prop.questId)&&!availableJournalMissions().some(m=>m.id===target.prop.questId)){openSheet(target.prop.name,'EXPLORATION','<p>Tu pourras retrouver cette activité lorsque les préparatifs auront avancé.</p>');return;}
@@ -2180,6 +2180,16 @@
     costume:chosenFestivalCostume,costumes:()=>festivalCostumes,jour:()=>festival.day,piece:()=>currentShop,audio:()=>audio,
     mission:id=>hanaJournalMissions.find(m=>m.id===id),disponible:id=>availableJournalMissions().some(m=>m.id===id)});
 
+  // Le bureau de Hana, vu de près : voir bureau.js. Il montre où en est l'histoire, sans jamais la changer.
+  const bureau=KoreaBureau.creer({sheet,ouvre:(titre,etiquette,corps)=>openSheet(titre,etiquette,corps,[],'assise'),ferme:closeSheet,journal:()=>{showJournal();},
+    lumiere:()=>HongdaeWeather.evening(lastFrame/1000),
+    situation:()=>{
+      const libres=new Set(availableJournalMissions().map(m=>m.id)),jourDe=id=>Number(Object.keys(KoreaCarnet.journees).find(j=>KoreaCarnet.journees[j].etapes.includes(id))),eclairs=chapitre.fini?null:chapitre.eclairs();
+      const missions=hanaJournalMissions.filter(m=>past(m.id)||libres.has(m.id)).map(m=>({jour:jourDe(m.id),nom:m.name,lieu:missionPlace(m),fait:past(m.id)}));
+      if(festival.rehearsed||libres.has('rehearsal-return'))missions.push({jour:2,nom:'Répéter avec la troupe',lieu:'Dream Dance Studio · Hongdae',fait:festival.rehearsed});
+      return {fait:past,jour:festival.day,fini:chapitre.fini,repete:festival.rehearsed,missions,eclairs,eclairsHtml:eclairs===null?'':KoreaBoutique.eclairsHtml(eclairs),inseparables:chapitre.amities().inseparables,moment:chapitre.fini?'Après le festival':festival.day>festivalDays?'Le grand soir':'J-'+daysBeforeFestival()};
+    }});
+
   // Quest journal: narrative visibility is separate from the existing completion mechanics.
   // The graph uses the same IDs as saved stories, so older saves remain compatible.
   const hanaJournalMissions = [
@@ -2454,7 +2464,8 @@
     if(menu.open||transition||document.getElementById('streetLoading'))return;
     if(event.key==='Escape'&&event.repeat)return;
     if(sheet.classList.contains('open')){
-      if(event.key==='Escape')closeSheet();
+      // Échap repose d'abord l'objet que Hana regarde, puis quitte le bureau.
+      if(event.key==='Escape'&&!bureau.recule())closeSheet();
       return;
     }
     if(!welcome.hidden){
