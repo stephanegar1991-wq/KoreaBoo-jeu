@@ -11,16 +11,49 @@
   // Au couchant et sous la pluie, il en reste assez pour voir clair, et les lampes reprennent leur place.
   const jour=l=>(1-l.night)*(1-.42*l.gold)*(1-.26*l.over);
   // Chaque lieu a deux dessins, le soir et le plein jour. On passe de l'un à l'autre sur une seule toile, refaite seulement quand l'heure change.
+  // Quand la lumière change, tout le décor est à repeindre. Le faire d'un coup figerait le jeu : chaque image n'en refait que quelques-uns, celui qui attend depuis le plus longtemps d'abord.
+  const files={},calme=window.matchMedia?.('(prefers-reduced-motion: reduce)');let tour=0,heure=0,etat=0;
+  // Au début de chaque image (game.js).
+  function debut(){
+    tour++;heure=performance.now();
+    if(tour%60===0)for(const [s,b] of lues)if(tour-b.vu>240){b.i?.close?.();lues.delete(s);poids-=b.poids;}
+    for(const f of Object.values(files)){f.elus=new Set([...f.attente].sort((a,b)=>(a.fait||0)-(b.fait||0)).slice(0,f.n));f.attente.clear();}
+  }
+  // Mélanger le jour et le soir demande de relire les deux images : le navigateur y passerait plus de temps qu'au reste du jeu.
+  // Elles sont donc lues une fois, à part, et gardées jusqu'à la fin du changement. Au-delà de PLACE points (moins sur un téléphone), les suivantes restent relues comme avant.
+  const lues=new Map(),PLACE=window.matchMedia?.('(pointer: coarse)')?.matches?12e6:48e6;let poids=0;
+  const lue=s=>{const b=lues.get(s);if(b)b.vu=tour;return b?.i||s;};
+  function pretes(sources){
+    let toutes=true;
+    for(const s of sources){
+      if(!s?.src||!window.createImageBitmap)continue;let b=lues.get(s);
+      if(!b){const p=s.naturalWidth*s.naturalHeight;if(poids+p>PLACE)continue;poids+=p;lues.set(s,b={poids:p});fetch(s.src,{cache:'force-cache'}).then(r=>r.blob()).then(createImageBitmap).then(i=>{if(lues.get(s)===b)b.i=i;else i.close();},()=>{b.i=s;});}
+      b.vu=tour;if(!b.i)toutes=false;
+    }
+    return toutes;
+  }
+  // sources : les images qu'il faut relire pour le refaire.
+  // q : ce qui garde un dessin. vieux : ce dessin n'est plus à la bonne lumière. Vrai : c'est le moment de le refaire.
+  // genre : 'planche' (les grandes images du décor), 'dessin' (ce qui en est tiré). n : combien par image. Ce que l'on ne voyait pas à l'image d'avant est refait tout de suite.
+  function refait(q,vieux,genre,n=1,sources){
+    const suivi=tour>0&&q.vuAu>=tour-1;q.vuAu=tour;if(!vieux)return false;
+    const f=files[genre]??={attente:new Set(),elus:new Set(),n};
+    if(suivi&&!f.elus.has(q)&&!calme?.matches&&performance.now()-heure<1500){
+      // Un même dessin n'est pas repris plus de quatre fois par seconde : l'œil n'en verrait rien.
+      if(!(tour-q.fait<(genre==='planche'?7:12))&&(!sources||pretes(sources)))f.attente.add(q);return false;
+    }
+    f.elus.delete(q);q.fait=tour;if(genre==='planche'&&suivi)etat++;return true;
+  }
   const fondus=new WeakMap(),taille=i=>[i.naturalWidth||i.width,i.naturalHeight||i.height];
   function fondu(soir,plein,part,pas=32){
-    const n=round(borne(part,0,1)*pas);
-    if(!n||!taille(plein)[0])return soir;
-    if(n===pas&&taille(plein)[0]===taille(soir)[0])return plein;
-    let f=fondus.get(soir);if(!f)fondus.set(soir,f={toile:document.createElement('canvas'),n:-1});
-    if(f.n!==n||f.plein!==plein){
-      const [w,h]=taille(soir);if(f.toile.width!==w||f.toile.height!==h){f.toile.width=w;f.toile.height=h;}
-      const c=f.toile.getContext('2d');c.globalAlpha=1;c.globalCompositeOperation='copy';c.drawImage(soir,0,0,w,h);
-      c.globalCompositeOperation='source-over';c.globalAlpha=n/pas;c.drawImage(plein,0,0,w,h);f.n=n;f.plein=plein;
+    const n=taille(plein)[0]?round(borne(part,0,1)*pas):0,brut=n=>!n?soir:n===pas&&taille(plein)[0]===taille(soir)[0]?plein:null;
+    let f=fondus.get(soir);if(!f)fondus.set(soir,f={toile:null,n:-1});
+    if(!refait(f,f.n!==n,'planche',1,[soir,plein]))return brut(f.n)||f.toile;
+    f.n=n;if(brut(n))return brut(n);
+    {
+      f.toile??=document.createElement('canvas');const [w,h]=taille(soir);if(f.toile.width!==w||f.toile.height!==h){f.toile.width=w;f.toile.height=h;}
+      const c=f.toile.getContext('2d');c.globalAlpha=1;c.globalCompositeOperation='copy';c.drawImage(lue(soir),0,0,w,h);
+      c.globalCompositeOperation='source-over';c.globalAlpha=n/pas;c.drawImage(lue(plein),0,0,w,h);
     }
     return f.toile;
   }
@@ -93,5 +126,5 @@
     ctx.globalAlpha=min(1,force*.75);ctx.drawImage(large.canvas,0,0,w,h);
     ctx.restore();
   }
-  window.KoreaLumiere={jour,fondu,mesure,relief,eclat};
+  window.KoreaLumiere={debut,refait,lue,get etat(){return etat;},jour,fondu,mesure,relief,eclat};
 })();

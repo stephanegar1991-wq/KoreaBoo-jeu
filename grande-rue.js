@@ -3,7 +3,7 @@
 // Une seule règle, celle de metres.js, réglée ici pour que le mur des façades avance exactement avec la rue : k=16,17/(16,17+z).
 // BATIMENTS est le plan. Les dessins de Codex sont dans 06_Contributions/Decors/Grande-rue/Pieces, découpés par Tests/decors-grande-rue.cjs.
 // Le relief de chaque façade est mesuré dans Tests/relief-grande-rue.cjs et affiché par relief.js. Le quartier du fond passe par ville-relief.js, les arbres par arbres-relief.js.
-// Les boutiques du rez-de-chaussée restent celles de facade-depth.js, leurs vitres celles de street-glass.js et leurs noms ceux de shop-signs.js.
+// Les boutiques du rez-de-chaussée sont les vraies salles où l'on entre, peintes par vitrine-volume.js ; leurs vitres sont dans street-glass.js et leurs noms dans shop-signs.js.
 window.KoreaGrandeRue=(() => {
   'use strict';
   const {min,max,abs,floor,round,sin,PI}=Math;
@@ -11,8 +11,9 @@ window.KoreaGrandeRue=(() => {
   const M=90.35,PANNEAU=3240;
   // Ces planches viennent de la Rue industrielle : les murs de côté des immeubles du fond, leurs pièces, leurs meubles et les poteaux.
   const PARTAGE=['cotes','salles-ville','meubles-ville','mobilier'],AILLEURS=Object.fromEntries(PARTAGE.flatMap(n=>[n,n+'-soir']).map(n=>[n,'assets/industrielle/'+n]));
-  // Les boutiques en volume, vues par leurs vitrines : leurs dessins sont avec ceux de l'intérieur (cafe-rue.js, style-rue.js).
-  const SALLES={'cafe-salle':['cafe',window.CafePlanches],'style-salle':['style',window.StylePlanches]};
+  // Les boutiques, vues par leurs vitrines : leurs dessins sont avec ceux de l'intérieur (cafe-rue.js, style-rue.js, glow-rue.js, et boutique-volume.js pour les huit suivantes).
+  const SALLES={'cafe-salle':['cafe',window.CafePlanches],'style-salle':['style',window.StylePlanches],'glow-salle':['glow',window.GlowPlanches],
+    'kimchi-salle':['kimchi',window.PlanchesKimchi],'market-salle':['market',window.PlanchesMarket],'karaoke-salle':['karaoke',window.PlanchesKaraoke],'danse-salle':['danse',window.PlanchesDanse],'memories-salle':['memories',window.PlanchesMemories],'respawn-salle':['respawn',window.PlanchesRespawn],'kverse-salle':['kverse',window.PlanchesKverse],'moon-salle':['moon',window.PlanchesMoon]};
   for(const [n,[d]] of Object.entries(SALLES))for(const s of ['','-soir'])AILLEURS[n+s]=`assets/rooms/${d}/vitrine${s}`;
   const planches={...D.boites,...Object.fromEntries(Object.entries(SALLES).filter(([,[,p]])=>p?.boites.vitrine).map(([n,[,p]])=>[n,p.boites.vitrine])),...Object.fromEntries(PARTAGE.map(n=>[n,I.boites[n]]))},mesures={...I.mesures,...D.mesures},reliefs=D.reliefs;
   const FACADES=['facades-a','facades-b','facades-c'],DOUBLES=[...FACADES,...Object.keys(SALLES),'flancs','ville-1','ville-2','ville-loin'].filter(n=>planches[n]);
@@ -185,31 +186,6 @@ window.KoreaGrandeRue=(() => {
   for(const [id,salle] of [['fashion','mur-style'],['music','mur-glow'],['arcade','mur-dance'],['cafe','mur-cafe'],['club','mur-club']])if(mesures[salle])Object.assign(ETAGES[id][1],{salle,atlas:'salles',part:id==='cafe'?.25:undefined});
   if(mesures['mur-the'])Object.assign(lieu.kverse.pieces[0],{salle:'mur-the',atlas:'salles',cote:[176,140,104],plafond:[140,104,76]});
 
-  // --- Le couloir du Moon After Dark : une vraie pièce, avec ses arches de néon et la salle au bout ------------------
-  const COULOIR={a:2.72,b:4.76,haut:2.72,z0:.3,z1:5.2};
-  function couloir(v,b){
-    const {c}=v,{a,b:d,haut,z0,z1}=COULOIR,A=b.X+a,B=b.X+d,x0=vu(b.X+2.827,0,v.eye),x1=vu(b.X+4.645,0,v.eye);if(loin(v,x0,x1))return;
-    c.save();c.beginPath();c.rect(x0-1,pied(2.62,0)-1,x1-x0+2,pied(0,0)-pied(2.62,0)+2);c.clip();
-    face(v,A,0,B-A,haut,z1,'#1c0f2c');auPlan(v,z1,c=>StreetGlass.club(c,(b.panneau)*PANNEAU,v.camera,v.view,v.l));
-    const y=(h,z)=>pied(h,z),fond=(h,f)=>{const g=c.createLinearGradient(0,y(h,z0),0,y(h,z1));g.addColorStop(0,f[0]);g.addColorStop(1,f[1]);return g;};
-    relief.quad(v,[[A,haut,z0-.4],[B,haut,z0-.4],[B,haut,z1],[A,haut,z1]],fond(haut,['#140b20','#3a1c56']),0);
-    relief.quad(v,[[A,0,z0-.6],[B,0,z0-.6],[B,0,z1],[A,0,z1]],fond(0,['#2a1a30','#6a2c74']),0);
-    for(const X of [A,B]){const m=vu(X,z0-.4,v.eye),n=vu(X,z1,v.eye);if(abs(m-n)<.4)continue;const g=c.createLinearGradient(m,0,n,0);g.addColorStop(0,'#1a1026');g.addColorStop(1,'#4c2468');relief.quad(v,[[X,0,z0-.4],[X,haut,z0-.4],[X,haut,z1],[X,0,z1]],g,0);}
-    // Les deux battants, ouverts contre les murs du couloir.
-    if(planches.club?.battant)for(const [X,s] of [[b.X+2.9,1],[b.X+4.57,-1]])pan(v,'club','battant',[X,X],0,.24,1.19,2.55,{face:s,part:s>0?[0,1]:[1,0],ombre:.08});
-    // Quatre arches de néon, du fond vers nous. Leur lumière respire lentement, comme la musique.
-    const doux=window.KoreaSigns?.isSoft();c.lineJoin='round';
-    for(const [i,z] of [4.9,3.7,2.5,1.3].entries()){
-      const g=vu(A+.07,z,v.eye),r=vu(B-.07,z,v.eye),t=y(haut-.08,z),s=y(.02,z),encre=i%2?'#45dcff':'#ff62cf',f=doux||calme.matches?.8:.78+.22*sin(v.t*1.5-i*.9);
-      const arche=()=>{c.beginPath();c.moveTo(g,s);c.lineTo(g,t+(r-g)*.16);c.quadraticCurveTo(g,t,g+(r-g)*.16,t);c.lineTo(r-(r-g)*.16,t);c.quadraticCurveTo(r,t,r,t+(r-g)*.16);c.lineTo(r,s);c.stroke();};
-      c.globalCompositeOperation='screen';c.strokeStyle=encre;for(const [large,force] of [[15,.13],[8,.24]]){c.globalAlpha=force*f;c.lineWidth=large*k(z);arche();}
-      c.globalCompositeOperation='source-over';c.globalAlpha=.55+.45*f;c.lineWidth=3.2*k(z);arche();c.globalAlpha=.8;c.strokeStyle='#fff2ff';c.lineWidth=1.1*k(z);arche();c.globalAlpha=1;
-      // Le sol ciré renvoie un peu de chaque arche.
-      c.save();c.globalCompositeOperation='screen';c.globalAlpha=.2*f;c.fillStyle=encre;c.beginPath();c.ellipse((g+r)/2,s,(r-g)*.45,5*k(z),0,0,7);c.fill();c.restore();
-    }
-    c.restore();
-  }
-
   // --- Ce qui habille les façades : stores, lierre, fleurs, présentoirs -------------------------------------------------
   // [planche, dessin, u, h, z, taille, option]. u : le milieu, compté depuis le bord gauche du bâtiment. h : le bas. z<0 : devant la façade, z>0 : derrière la vitre ou sur le toit.
   // taille : 1 garde la vraie taille du dessin. option : 1 le retourne. Aucun objet ne cache une porte ni un nom.
@@ -226,14 +202,10 @@ window.KoreaGrandeRue=(() => {
     kverse:[['lierre','lierre1',.5,3.86,-.3,.9],['lierre','lierre2',8.4,3.7,-.3,.9],['pots','bac2',1.6,5.48,.1,1],['pots','bac1',7.3,5.48,.1,1],['lierre','roses',4.4,5.1,-.22,.72],['dehors','parasol1',4.45,5.45,1.3,.95],['dehors','terrasse',4.45,5.45,1.05,.95],['pots','hortensia2',8.55,0,-.36,.8]],
     club:[['lierre','lierre1',.42,5.86,-.4,.92],['pots','bambou',.3,0,-.36,.95],['pots','bambou',7.2,0,-.36,.95,1],['club','affiche-platine',1.52,.82,-.05,1],['club','affiche-casque',6.02,.82,-.05,1],['club','cone',1.52,2.5,-.3,.9],['club','cone',6.02,2.5,-.3,.9],['club','cylindre',2.5,1.72,-.1,1],['club','cylindre',5.02,1.72,-.1,1],['club','enseigne-club',7.86,3.5,.25,1]]
   };
-  // Au Sakura Café et à Seoul Style, on voit la vraie salle : cafe-rue.js, style-rue.js. Ailleurs, et à l'étage, derrière les vitrines : ce que chaque commerçant met en avant, entre la vitre et sa boutique. Même façon d'écrire que HABITS.
+  // Au rez-de-chaussée, on voit la vraie salle. À l'étage, derrière les vitrines : ce que chaque commerçant met en avant. Même façon d'écrire que HABITS.
   const ETALAGES={
     fashion:[['mode','mannequin7',1.15,3.36,.7,1],['mode','mannequin8',1.85,3.36,1,1],['mode','portant',5.45,3.36,1.2,1]],
-    music:[['beaute','presentoir1',1.56,0,.75,1],['beaute','presentoir2',5.3,0,.75,1.1],['beaute','presentoir2',1.5,3.4,1,1],['beaute','presentoir1',5.42,3.4,1,1],['beaute','lustre',3.46,5.1,1.1,1]],
-    restaurant:[['cuisine','hotte',2.3,2.72,1.5,1.05],['cuisine','bocaux',3.45,1.66,.5,.9]],
-    photo:[['beaute','rideau1',1.06,.42,.3,1.55],['beaute','rideau2',4.94,.42,.3,1.55]],
-    respawn:[['jeux','fanion',1.3,2.05,.45,.95],['jeux','fanion',8.8,2.05,.45,.95],['jeux','boitier',1.7,.96,.5,.85],['jeux','boitier',3.2,.96,.5,.85],['jeux','chips-bas',7.35,.96,.55,.9],['jeux','frigo',8.6,.3,.9,1.05]],
-    kverse:[['jeux','affiche1',1.28,1.88,.4,.8],['jeux','affiche2',2.2,1.88,.4,.8],['jeux','affiche3',3.06,1.88,.4,.8],['jeux','albums',2.15,.96,.6,.64],['jeux','peluches',6.3,.96,.6,.72],['jeux','affiche4',7.68,1.88,.4,.8]],
+    music:[['beaute','presentoir2',1.5,3.4,1,1],['beaute','presentoir1',5.42,3.4,1,1],['beaute','lustre',3.46,5.1,1.1,1]],
     club:[['club','boule',3.75,5.25,1.6,1],['club','bar-club',5.5,3.94,1.5,1.1],['club','enceinte',1.45,3.94,1.2,1],['club','pupitre',3.5,3.94,2,1]]
   };
   // Les deux ronds de néon rose du karaoké.
@@ -256,12 +228,10 @@ window.KoreaGrandeRue=(() => {
     // L'ombre du dedans : aucun jour ne passe entre une vitre et son cadre. Elle ne dépasse jamais de la façade.
     face(v,b.X+.06+b.bords[0],.02,b.l-.12-b.bords[0]-b.bords[1],min(b.H,b.id==='cafe'?4.6:9)-.1,0,'#17111a');if(b.id==='cafe')face(v,b.X+1.3,5.4,1.9,1.5,0,'#17111a');
     socle(v,b.X,b.l,0,.4,.9);
-    if(b.id==='club')couloir(v,b);
-    else if(window.KoreaVitrines?.[b.id])KoreaVitrines[b.id].peint(v);
-    else vitres('depth',null);
+    window.KoreaVitrines?.[b.id]?.peint(v);
     const e=ETAGES[b.id];if(e)ville.chambre(v,{z:e[0]},b.etage??={X:b.X,bas:0,l:b.l},e[1]);
     vitrine(v,b);
-    if(b.id!=='club')vitres('shops',v.ciel);
+    vitres('shops',v.ciel);
     mur(v,b.atlas,b.mur,b.X,0,0,b.l,9);
     auPlan(v,-b.avance-.005,c=>KoreaSigns.enseigne(c,b.id,left,PANNEAU,1080,v.t));
     v.lune?.(b);store(v,b);if(b.id==='karaoke')neons(v,b);habille(v,b,true);
@@ -370,6 +340,6 @@ window.KoreaGrandeRue=(() => {
   let dernier=0;
   // Les façades, puis ce qu'il faut pour la nuit : la silhouette de chaque bâtiment visible.
   const visibles=v=>BATIMENTS.filter(b=>!loin(v,vu(b.X-1.2,0,v.eye),vu(b.X+b.l+1.2,0,v.eye)));
-  return {BATIMENTS,lieu,RUE,RUELLE,DERRIERE,SUITE,GENS,ETAGES,COULOIR,moteur,relief,ville,planches,mesures,reliefs,NOMS,M,P,
+  return {BATIMENTS,lieu,RUE,RUELLE,DERRIERE,SUITE,GENS,ETAGES,moteur,relief,ville,planches,mesures,reliefs,NOMS,M,P,
     images:NOMS.map(image),pret,regard:(c,time,camera,view)=>{const v=regard(c,842.8,time,camera,view);v.garde=true;v.vit=min(14,abs(v.eye-dernier));dernier=v.eye;return v;},OBJETS,ARBRES,PLANTES,LARGEUR,fond:v=>ville.peint(v,derriere(v)),ruelles,batiment,visibles,contour,place,auPlan,mur,flanc,rampe};
 })();

@@ -72,10 +72,7 @@ window.RoomDepth=(()=>{
     pets:[116,14,100,66,'M116 80V36H119Q124 30 130 36H135Q141 29 150 36H159Q169 27 180 36H189Q201 28 211 36H216V80Z'],
     'local-restaurant':[79,90,25,42,'M84 132L80 96Q80 91 83 92H96L102 132Z'],
     villa:[403,89,47,45,'M404 134V108Q403 104 412 103L416 92Q429 89 446 92L445 103Q451 103 449 108V134Z'],
-    house:[182,119,63,17,'M182 135Q182 127 195 125L200 121H230L237 125L244 135Z'],
-    club:[179,96,88,31,'M179 127L180 99Q200 96 220 98Q239 95 264 100L267 127Z'],
-    respawn:[99,77,37,56,'M100 133L103 109L100 94L104 88L110 79H124L130 89L134 94L132 112L135 133Z'],
-    kverse:[128,90,77,51,'M128 141V94H143V92H165V95H186V92H205V141Z']
+    house:[182,119,63,17,'M182 135Q182 127 195 125L200 121H230L237 125L244 135Z']
   };
   // Anchor, top, visible scale. The nearest seats and displays sit on the
   // audience side of the walking lane, away from doors and action markers.
@@ -83,7 +80,7 @@ window.RoomDepth=(()=>{
     furniture:[483,153,75],apartments:[502,144,92],realty:[37,154,58],
     'local-market':[31,151,61],gym:[471,154,60],
     pets:[473,151,58],'local-restaurant':[41,148,70],villa:[44,153,65],
-    house:[475,161,28],club:[476,155,47],respawn:[31,144,83],kverse:[481,144,72]
+    house:[475,161,28]
   };
   const cutouts=new Map();
   function fixture(id,image){

@@ -49,15 +49,17 @@
   const moments={};
   function moment(nom,{ombre=0,or=0,gris=0}){
     const cle=[ombre,or,gris].map(v=>round(v*28)).join();
-    if(cle==='0,0,0')return images[nom];
-    const src=images[nom],m=moments[nom]??={c:toile(src.naturalWidth,src.naturalHeight),cle:''};
-    if(m.cle===cle)return m.c.canvas;
-    const {c}=m,{width:w,height:h}=c.canvas,pose=(mode,alpha,quoi)=>{c.globalCompositeOperation=mode;c.globalAlpha=alpha;if(typeof quoi==='string'){c.fillStyle=quoi;c.fillRect(0,0,w,h);}else c.drawImage(quoi,0,0);};
+    const src=images[nom],m=moments[nom]??={c:null,cle:''};
+    // Une seule planche change de lumière par image (lumiere.js) : en attendant son tour, elle garde celle d'avant.
+    if(!KoreaLumiere.refait(m,m.cle!==cle,'planche',1,[src]))return m.cle==='0,0,0'?src:m.c.canvas;
+    m.cle=cle;if(cle==='0,0,0')return src;
+    m.c??=toile(src.naturalWidth,src.naturalHeight);
+    const {c}=m,{width:w,height:h}=c.canvas,pose=(mode,alpha,quoi)=>{c.globalCompositeOperation=mode;c.globalAlpha=alpha;if(typeof quoi==='string'){c.fillStyle=quoi;c.fillRect(0,0,w,h);}else c.drawImage(KoreaLumiere.lue(quoi),0,0);};
     pose('copy',1,src);if(ombre>0)pose('source-over',ombre,nuit(nom));
     if(or>0)pose('multiply',.40*or,'#ffab86');
     if(gris>0)pose('source-over',.13*gris*(1-ombre),'#39405e');
     pose('destination-in',1,src);
-    m.cle=cle;return c.canvas;
+    return c.canvas;
   }
 
   // --- Le ciel ------------------------------------------------------------------------------

@@ -56,8 +56,6 @@ window.Venues=(()=>{
   function rig(hue,polish,lights,glass=[],small=[]){
     return {grid:384,hue,sky:'#afdcff',polish,lights,glass,small};
   }
-  // Le club et la salle de jeux n'ont que leurs néons : on y est plus sombre qu'ailleurs, même à midi.
-  const sombre=(part,...reste)=>({...rig(...reste),sombre:part});
   // Sodam est plus long que les autres pièces, la chambre plus courte : même échelle, sources prises dans sodam.js.
   function sodam(id,hue,polish){
     const {large,lampes,fonds,vitre}=window.KoreaSodam.lieux[id],k=384/540,cadre=([x,y,X,Y])=>[x*k,y*k,X*k,Y*k];
@@ -73,18 +71,15 @@ window.Venues=(()=>{
     pets:rig('#ffe6ae',.095,[[162,6,16],[241,6,16],[290,19,14],[324,17,14]],[],[[10,22,33,56]]),
     'local-restaurant':rig('#ff9a54',.126,[[65,10,19],[143,10,19],[224,10,19],[316,8,13,'#ffdb93'],[350,8,13,'#ffdb93'],[372,8,12,'#ffdb93']],[[11,22,36,62]]),
     villa:rig('#ffc17a',.106,[[240,76,21,'#ff8b38'],[93,56,12]],[[78,0,184,91],[11,22,34,61]]),
-    house:rig('#ffcb7a',.129,[[56,74,14],[342,36,13]],[[138,22,269,75],[111,22,128,75]]),
-    club:sombre(.82,'#ec6ade',.175,[[68.1,23.3,9,'#ffbd6b'],[94.8,23.7,9,'#ffbd6b'],[115.8,26.0,9,'#ffbd6b'],[133.5,7.1,14],[175.4,11.7,14,'#8f96ff'],[211.4,10.3,14],[222.4,45.1,17,'#ffb45e'],[274.6,10.6,14],[300.9,11.5,14,'#8f96ff'],[347.0,11.1,14],[379.4,9.2,13,'#8f96ff']]),
-    respawn:sombre(.88,'#70e8ea',.144,[75,117,185,228,284,328,365].map(x=>[x,56,21])),
-    kverse:rig('#ffa6db',.134,[62,96,164,218,276,310,345].map(x=>[x,10,16]))
+    house:rig('#ffcb7a',.129,[[56,74,14],[342,36,13]],[[138,22,269,75],[111,22,128,75]])
   };
   // One reusable transmission map for the current interior. Dark ironwork,
   // warm foreground objects and plants screen the windows behind them.
   let transmission;
-  function glazing(shop,a,preview=false){
-    if(!preview&&transmission?.shop===shop)return transmission.tile;
+  function glazing(shop,a){
+    if(transmission?.shop===shop)return transmission.tile;
     const id=shop.id,tile=document.createElement('canvas');
-    const scale=preview?1.5:3;
+    const scale=3;
     tile.width=384*scale;tile.height=128*scale;
     const p=tile.getContext('2d'),unit=v=>Math.max(0,Math.min(1,v));
     if(location.protocol==='file:')return null;
@@ -129,13 +124,13 @@ window.Venues=(()=>{
       d[i+3]=255*Math.max(visible,(brick?.84:.62)*stripe);
     }
     p.putImageData(im,0,0);
-    if(!preview)transmission={shop,tile};
+    transmission={shop,tile};
     return tile;
   }
   function lighting(id,...args){return ShopInteriors.field(rigs[id],...args);}
   function paint(c,shop,w,h,t,l,cam,view,lens){
     if(KoreaSodam.est(shop.id)){KoreaSodam.peint(c,shop,w,h,t,l,cam,view,lens);return;}
-    const id=shop.id,a=rigs[id],club=id==='club',screens=id==='respawn';
+    const id=shop.id,a=rigs[id];
     const {shaft,halo}=HongdaeWeather;
     const night=shop.nuit?.naturalWidth?0:l.night,cover=l.over*(shop.nuit?.naturalWidth?1-l.night:1);
     RoomDepth.plate(c,night===l.night?shop.image:piece(shop,l.night),w,h,lens);
@@ -171,25 +166,15 @@ window.Venues=(()=>{
         c.fillStyle=g;c.fillRect(0,86,384,42);c.restore();
       }
     }
-    for(const [i,[x,y,r,col=a.hue]] of a.lights.entries()){
-      // Au club, seuls les projecteurs du plafond bougent ; les suspensions du bar et la lune brillent sans faisceau.
-      const fixe=club&&(y>12||col==='#ffbd6b'),swing=club&&!fixe?Math.sin(t*.42+i*1.9)*33:0;
-      const flux=(club?fixe?.20:.50:screens?.23:.134+.071*l.night+.028*l.over)*(KoreaSigns.isSoft()?.79:1);
-      const radius=club?62:r*2.7;
+    for(const [x,y,r,col=a.hue] of a.lights){
+      const flux=(.134+.071*l.night+.028*l.over)*(KoreaSigns.isSoft()?.79:1),radius=r*2.7;
       if(x+radius+35<cam*384/w||x-radius-35>(cam+view)*384/w)continue;
-      if(!screens&&!fixe&&y<70)shaft(c,x,y,swing,119-y,radius,col,flux);
-      halo(c,x,y,r*1.55,r*1.4,col,flux*(club?.45:.92));
-      if(!fixe)halo(c,x+swing*.83,101,radius*.61,club?12:9,col,flux*.55);
+      if(y<70)shaft(c,x,y,0,119-y,radius,col,flux);
+      halo(c,x,y,r*1.55,r*1.4,col,flux*.92);
+      halo(c,x,101,radius*.61,9,col,flux*.55);
     }
     c.restore();
     if(id==='gym')KoreaCoach.peint(c,w,h,t,quiet.matches);
-    if(!club)return;
-    const at=x=>lighting(id,x,w,h,cam,view,l);
-    KoreaClub.peint(c,w,h,t,{cam,view,lens,at,stature:foot=>RoomDepth.height(id,foot,h),calme:quiet.matches});
   }
-  function previewMask(shop){
-    const rig=rigs[shop.id];
-    return rig.glass.length&&!KoreaSodam.est(shop.id)?glazing(shop,rig,true):null;
-  }
-  return {create,load,nuits,vue,paint,lighting,previewMask};
+  return {create,load,nuits,vue,paint,lighting};
 })();

@@ -9,7 +9,7 @@
   // maisons : [X0, X1, hauteur] de chaque maison de la rue. Ce qu'elles cachent n'est pas dessiné.
   // outils : metres.js. relief : relief.js. ZF : les façades de la rue. H : la hauteur de la ruelle du haut. axe : le milieu de l'escalier, en X.
   window.KoreaVille=(outils,relief,{boites,mesures,ZF,H,axe,maisons=[],plan={}})=>{
-    const {METRE,MILIEU,k,pied,vu,loin,pose,pan,bande,face,barre,eclaire,lampadaire,brume,ton,calme,perime}=outils;
+    const {METRE,MILIEU,k,pied,vu,loin,pose,pan,bande,face,barre,eclaire,lampadaire,brume,ton,calme,perime,refait,etat}=outils;
     // bord : le mur qui retient la ruelle. gens : deux files de passants. facades : le pied des immeubles.
     const RUE=plan.rue||{h:H,bord:ZF+9.3,gens:[ZF+11.2,ZF+12.5],lampes:ZF+13.5,facades:ZF+14.6};
 
@@ -132,8 +132,8 @@
     function chambre(v,r,o,q){
       const [wx,wh,wl,wt]=q.vue,z=r.z,F=z+q.p,x0=vu(o.X+wx,z,v.eye),x1=vu(o.X+wx+wl,z,v.eye),y0=pied(o.bas+wh+wt,z),y1=pied(o.bas+wh,z);
       if(loin(v,x0,x1)||cache(v,x0,x1,y0,z))return;
-      const {c}=v,S=c.getTransform().a*1.2,pas=.7/(k(z)-k(F)),w=Math.ceil((x1-x0+2)*S),h=Math.ceil((y1-y0+2)*S),cle=[w,h,...[v.h.ombre,v.h.or,v.h.gris,v.neon,q.noir?q.noir(v):0].map(a=>Math.round(a*28))].join(),garde=(o.pieces??=new Map()),t=garde.get(q)||{c:document.createElement('canvas').getContext('2d'),cle:''},g=t.c;garde.set(q,t);
-      if(t.cle!==cle||perime(v,t,'piece',pas)){
+      const {c}=v,S=c.getTransform().a*1.2,pas=.7/(k(z)-k(F)),w=Math.ceil((x1-x0+2)*S),h=Math.ceil((y1-y0+2)*S),cle=[v.h.ombre,v.h.or,v.h.gris,v.neon,q.noir?q.noir(v):0].map(a=>Math.round(a*28)).join()+' '+etat(),garde=(o.pieces??=new Map()),t=garde.get(q)||{c:document.createElement('canvas').getContext('2d'),cle:''},g=t.c;garde.set(q,t);
+      if(refait(t,t.cle!==cle,'dessin',2)||g.canvas.width!==w||g.canvas.height!==h||perime(v,t,'piece',pas)){
         if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
         g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,(1-x0)*S,(1-y0)*S);t.cle=cle;t.x=x0;t.eye=v.eye;interieur({...v,c:g,gauche:-1e9,droite:1e9},r,o,q);
       }
@@ -175,8 +175,8 @@
       const atlas=o.atlas||r.atlas;if(!r.plan)return pose(v,atlas,o.id,o.X,o.bas,r.z,o.l,{t:o.t});
       const tout=w=>relief.mur(w,relief.cadre({A:[o.X,r.z],B:[o.X+o.l,r.z],x:[0,o.l],h:[0,o.t],bas:o.bas,dessin:[0,0,o.l,o.t]}),atlas,o.id,()=>pose(w,atlas,o.id,o.X,o.bas,r.z,o.l,{t:o.t}));
       // Son relief ne glisse que d'un dixième de point quand l'œil avance de PAS : la façade est donc repeinte à ce rythme, chacune à son tour, et reposée à sa place exacte entre-temps.
-      const {c}=v,S=c.getTransform().a*1.2,e=k(r.z)*METRE,x=vu(o.X,r.z,v.eye),y=pied(o.h,r.z),w=Math.ceil((o.l*e+2*BORD)*S),h=Math.ceil((o.t*e+2*BORD)*S),cle=[v.h.ombre,v.h.or,v.h.gris].map(a=>Math.round(a*28)).join(),q=o.toile??={c:document.createElement('canvas').getContext('2d'),cle:''},g=q.c;
-      if(q.cle!==cle||g.canvas.width!==w||g.canvas.height!==h||perime(v,q,'facade',PAS,6)){
+      const {c}=v,S=c.getTransform().a*1.2,e=k(r.z)*METRE,x=vu(o.X,r.z,v.eye),y=pied(o.h,r.z),w=Math.ceil((o.l*e+2*BORD)*S),h=Math.ceil((o.t*e+2*BORD)*S),cle=[v.h.ombre,v.h.or,v.h.gris].map(a=>Math.round(a*28)).join()+' '+etat(),q=o.toile??={c:document.createElement('canvas').getContext('2d'),cle:''},g=q.c;
+      if(refait(q,q.cle!==cle,'dessin',2)||g.canvas.width!==w||g.canvas.height!==h||perime(v,q,'facade',PAS,6)){
         if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
         g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,(BORD-x)*S,(BORD-y)*S);q.cle=cle;q.eye=v.eye;tout({...v,c:g,gauche:-1e9,droite:1e9});
       }

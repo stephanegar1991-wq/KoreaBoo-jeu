@@ -6,33 +6,27 @@
   const {min}=Math,LAITON=[222,176,104],ACIER=[70,72,82],SOMBRE=[58,42,42],NOYER=[122,78,54],CLAIR=[186,134,92],PARQUET=[196,142,100],PLATRE=[226,206,188],VELOURS=[208,134,144];
   // Le côté de la boutique qui n'est pas montré à l'intérieur : le mur de droite, le portant des manteaux et l'escalier de l'étage, en mètres depuis le bord gauche de la façade.
   const DROITE=6.66,MANTEAUX=[1.75,3.05],ESCALIER={u:5.76,X:4.3,marches:19,haut:.1763,long:.28};
-  let G,C,P,B,A,place,recule,teinte,sur,flanc,rond,lampe,met,caisse,boites;
-  const prend=t=>{({G,C,P,B,A,place,recule,teinte,sur,flanc,rond,lampe,met,caisse,boites}=t);};
+  let G,C,P,B,A,place,recule,teinte,sur,flanc,rond,lampe,met,caisse,boites,rang;
+  const prend=t=>{({G,C,P,B,A,place,recule,teinte,sur,flanc,rond,lampe,met,caisse,boites,tablette:rang}=t);};
   const haute=(nom,l)=>{const [,,w,h]=boites()[nom];return l*h/w;},large=(nom,t)=>{const [,,w,h]=boites()[nom];return t*w/h;};
   // Minji est à sa caisse tant qu'elle n'est pas partie au festival. Les clients s'en vont à la fermeture, comme le conseiller de l'étage.
   const la=()=>!window.KoreaFete?.parti?.('minji'),ouvert=v=>v.l.night<.3;
 
   function coque(v,t){
-    prend(t);const {c}=v,a=place(P.Z),b=B.X+DROITE,z0=P.FACADE.mur,z1=recule(P.L),n=v.h.ombre;
-    const sol=c.createLinearGradient(0,G.pied(0,z1),0,G.pied(0,z0));sol.addColorStop(0,teinte(v,PARQUET,.8));sol.addColorStop(1,teinte(v,PARQUET,1.06));G.plat(v,a,b-a,0,z0,z1,sol);
-    // Les lames du parquet s'enfoncent dans la boutique, comme à l'intérieur.
-    c.strokeStyle='rgba(74,38,28,.26)';c.lineWidth=.8;c.beginPath();for(let X=a+.13;X<b;X+=.26){c.moveTo(G.vu(X,z0,v.eye),G.pied(0,z0));c.lineTo(G.vu(X,z1,v.eye),G.pied(0,z1));}c.stroke();
-    const haut=c.createLinearGradient(0,G.pied(P.C,z0),0,G.pied(P.C,z1));haut.addColorStop(0,teinte(v,PLATRE,.72));haut.addColorStop(1,teinte(v,PLATRE,1));G.plat(v,a,b-a,P.C,z0,z1,haut);
     // Le mur du bout, plein, avec la porte de la réserve et le panneau de l'étage.
+    prend(t);t.enveloppe(v,{sol:PARQUET,plafond:PLATRE,droite:DROITE,long:5.75,bout:(a,b,z1)=>{
     G.pose(v,A,'bout',a,0,z1,3.6,{t:P.C});G.pose(v,A,'bout',a+3.59,0,z1,1.8,{t:P.C,part:[.5,1]});G.pose(v,A,'bout',a+5.38,0,z1,b-a-5.38,{t:P.C,part:[.5,.5+(b-a-5.38)/3.6]});
     G.pose(v,A,'etage',place(1.1),1.8,z1-.03,1,{t:.3});G.pose(v,A,'prive',place(2.44),1.55,z1-.05,.38,{t:.115});
-    for(const n of [0,1]){flanc(v,'mur'+n,P.Z,n*5.75,(n+1)*5.75,0,P.C,{ombre:.04});flanc(v,'mur'+n,P.AXE-DROITE,n*5.75,(n+1)*5.75,0,P.C,{face:-1,ombre:.08});}
+    }});
     // Le rail des spots et les lampes qui se devinent dans le parquet ciré.
     G.barre(v,[[place(2.35),P.C-.03,recule(1.7)],[place(2.35),P.C-.03,recule(10.9)]],teinte(v,ACIER,.8),.05);
-    c.save();c.beginPath();for(const [X,z] of [[a,z1],[b,z1],[b,z0],[a,z0]])c.lineTo(G.vu(X,z,v.eye),G.pied(0,z));c.clip();
-    for(const [X,z,h,f] of P.GLOBES)G.eclaire(v,place(z),-h*.5,recule(X),1,'#ffd2a0',f*(.16+.24*n));c.restore();
+    t.lueurs(v,DROITE);
   }
 
   function meuble(t){
     prend(t);
     // Une tablette fixée au mur de gauche, et ce qui est posé dessus, vu de côté : [dessin, X, largeur].
-    const tablette=(v,X0,l,h,z,choses)=>{const p=place(z);G.plat(v,place(P.Z),P.Z-z,h+(h>G.OEIL?0:.035),recule(X0),recule(X0+l),teinte(v,h>G.OEIL?SOMBRE:CLAIR));G.trace(v,[[p,h,recule(X0)],[p,h,recule(X0+l)],[p,h+.035,recule(X0+l)],[p,h+.035,recule(X0)]],teinte(v,NOYER));
-      for(const [nom,X,w] of choses)flanc(v,nom,z+.12,X-w/2,X+w/2,h+.035,haute(nom,w),{ombre:0,net:false});G.face(v,place(P.Z),h,P.Z-z,.035,recule(X0),teinte(v,NOYER,.9));};
+    const tablette=(v,X,l,h,z,choses)=>rang(v,{X,l,h,z,encre:NOYER,dessus:CLAIR},choses);
     const debout=(v,nom,X,z,o)=>{G.ombre(v,place(z),recule(X),.3,.3);sur(v,nom,X,z,0,1.65*large(nom,1),o);};
     const [k0,k1,kz,kp]=P.comptoir;
     met(k1,v=>{flanc(v,'enseigne',3.08,9.7,10.8,2.48,.289,{ombre:0});tablette(v,k0,k1-k0,1.98,2.88,[['hortensias',10.66,.44],['sac-noir',10.24,.31],['boites-chapeau',9.46,.32]]);tablette(v,k0,k1-k0,1.52,2.88,[['sac-blanc',10.7,.3],['sac-camel',10.34,.3],['sac-rose',9.36,.3]]);});

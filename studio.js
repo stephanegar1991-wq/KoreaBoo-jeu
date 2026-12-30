@@ -9,8 +9,9 @@
     {id:'yu-jin',name:'Yu-jin',role:'Hip-hop / breakdance',color:'#bbf35c',x:.84,line:'Trouve ton rythme, le reste suivra.'}
   ];
   const byName=Object.fromEntries(dancers.map(d=>[d.name,d]));
-  const atlas=new Image();
-  function prepare(){if(!atlas.src)atlas.src='assets/studio/dancers.webp';return [atlas];}
+  // dosAtlas : les mêmes danseuses vues de dos, pour le grand miroir du studio (Tests/decors-troupe-dos.cjs).
+  const face=new Image(),dosAtlas=new Image();
+  function prepare(){if(!face.src){face.src='assets/studio/dancers.webp';dosAtlas.src='assets/studio/dancers-dos.webp';}return [face,dosAtlas];}
   const lines=[
     ['Seo-jin',"Salut ! Tu dois être Hana ? Yuna m'a parlé de toi.",'sourire'],
     ['Hana',"Oui, elle m'a dit que vous cherchiez une danseuse pour le festival.",'sourire'],
@@ -36,10 +37,10 @@
   // Les expressions des carnets et des activités viennent de la même planche que les conversations.
   const portrait=name=>window.KoreaDialogue.portrait(name);
   // La planche des danseuses : où commence chaque dessin, et le milieu de ses pieds.
-  const cases=[0,420,753,1090,1450,1770,2172],appuis=[211,170,160,182,158,202];
+  const deFace={cases:[0,420,753,1090,1450,1770,2172],appuis:[211,170,160,182,158,202]},deDos={cases:[0,224,443,678,901,1114,1311],appuis:[111,106,128,110,110,105]};
   // Même lumière, même ombre et même reflet que Hana. corps et dir viennent d'interieurs.js.
-  function draw(ctx,d,x,foot,height,lumiere,{dir=1,corps}={}){
-    const i=dancers.indexOf(d);if(i<0||!atlas.naturalWidth)return;
+  function draw(ctx,d,x,foot,height,lumiere,{dir=1,corps}={},dos=false){
+    const i=dancers.indexOf(d),atlas=dos?dosAtlas:face,{cases,appuis}=dos?deDos:deFace;if(i<0||!atlas.naturalWidth)return;
     const {hauteur,...forme}=window.KoreaStreetLife.souple(ctx,atlas,[cases[i],0,cases[i+1]-cases[i],atlas.naturalHeight,appuis[i]],height,corps);
     window.KoreaStreetLife.figure(ctx,'service',0,x,foot,hauteur,dir,0,0,{...lumiere,...forme});
   }

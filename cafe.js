@@ -57,11 +57,11 @@
     for(const [nom,X,l] of MURS)reflet(v,'murs',nom,X,Z,l,C,.13);c.restore();
     for(const [nom,X,l] of MURS)pose(v,'murs',nom,X,0,Z,l,{t:C});
     // Le mur du bout, plein, avec la porte de la réserve. Tout près de nous, sa partie nue continue.
+    etendue(v,'plafond',0,4,C);
     pan(v,'facade','bout',[L,L],0,zDe(3.9),Z,C,{face:-1,part:[.985,0],ombre:.05});
     pan(v,'facade','bout',[L,L],0,zDe(5.3),zDe(3.9),C,{face:-1,part:[.6,.985],ombre:.05});
     pan(v,'bar','etage',[L-.03,L-.03],1.86,.22,1.22,.42,{face:-1,part:[1,0],ombre:.04,net:false});
     pan(v,'bar','prive',[L-.05,L-.05],1.28,2.33,2.76,.13,{face:-1,part:[1,0],ombre:0,net:false});
-    etendue(v,'plafond',0,4,C);
     // Les poutres descendent de 16 cm : on en voit le dessous et le côté.
     for(const X of [1.05,2.85,4.65,6.45,8.25,10.05]){
       const l=.17,h=C-.16;plat(v,X,l,h,-1.6,Z,teinte(v,SOMBRE,.92));const a=v.eye<monde(X)?X:v.eye>monde(X+l)?X+l:null;

@@ -73,8 +73,17 @@
     function reflet(v,atlas,nom,X,z,l,t,force=.09,{part,miroir=false,h=0}={}){
       const box=planches[atlas]?.[nom];if(!box)return;let [x,y,w,q]=box;if(part){x+=w*part[0];w*=part[1]-part[0];}
       const e=k(z)*METRE,a=vu(X,z,v.eye),b=pied(-h,z);t??=l*q/w;if(T.loin(v,a,a+l*e))return;
-      miroite(v,v.planche(atlas),[x,y,w,q],a,b,l*e,t*e,.95*e,force,miroir?-1:1);
+      // Le reflet d'un meuble est gardé, déjà fondu vers le haut : un seul dessin par image au lieu de six. Il n'est refait que si l'heure change.
+      const img=v.planche(atlas),vus=min(.95,t),jour=round((v.h?.ombre||0)*32)+' '+round((v.h?.or||0)*32)+' '+T.etat(),cle=x+' '+y+' '+w+' '+round(vus/t*200),H=round(256*max(.25,vus/.95)),W=borne(H*l/vus,8,1024)|0;
+      let g=fanes.get(img);if(!g)fanes.set(img,g=new Map());let r=g.get(cle);if(!r)g.set(cle,r={c:document.createElement('canvas').getContext('2d'),jour:''});
+      if(T.refait(r,r.jour!==jour,'dessin',2)){
+        r.jour=jour;const p=r.c;if(p.canvas.width!==W||p.canvas.height!==H){p.canvas.width=W;p.canvas.height=H;}
+        p.globalCompositeOperation='copy';p.drawImage(img,x,y+q*(1-vus/t),w,q*vus/t,0,0,W,H);
+        p.globalCompositeOperation='destination-in';const f=p.createLinearGradient(0,H,0,0);for(let i=0;i<=6;i++)f.addColorStop(i/6,`rgba(0,0,0,${(borne(1-i/6)**1.3).toFixed(3)})`);p.fillStyle=f;p.fillRect(0,0,W,H);
+      }
+      const {c}=v,s=miroir?-1:1;c.save();c.translate(s<0?a+l*e:a,b);c.scale(s,-1);c.globalAlpha*=force;c.drawImage(r.c.canvas,0,0,W,H,0,-vus*e,l*e,vus*e);c.restore();
     }
+    const fanes=new WeakMap();
     // Le même reflet pour n'importe quel dessin posé à [a, b], de l par t points à l'image. vus : la hauteur qui se reflète.
     function miroite({c},img,[x,y,w,q],a,b,l,t,vus,force,sens=1){
       const N=6;vus=min(vus,t);c.save();c.translate(sens<0?a+l:a,b);c.scale(sens,-1);const f=c.globalAlpha*force;
@@ -95,6 +104,29 @@
       barre(v,[[X,C,z],[X+d*.6,h+t*.96,z]],teinte(v,[52,36,38]),.012);
       pose(v,atlas,nom,X-l/2+d,h,z,l);
       eclaire(v,X+d,h+.02,z,rayon,encre,.62*v.lampes);eclaire(v,X+d,h+.03,z,rayon*.26,'#fff0d2',.75*v.lampes);
+    }
+    // Un spot rond, encastré dans le plafond : son verre, son bord et sa petite lueur.
+    function encastre(v,X,z,{r=.07,bord=[214,176,112]}={}){
+      const {c}=v,x=vu(X,z,v.eye),y=pied(C,z),R=r*METRE*k(z),e=max(1.2,abs(pied(C,z-r)-pied(C,z+r))/2);if(T.loin(v,x-R*3,x+R*3))return;
+      c.fillStyle=teinte(v,bord);c.beginPath();c.ellipse(x,y,R*1.25,e*1.25,0,0,7);c.fill();c.fillStyle='#fff3da';c.beginPath();c.ellipse(x,y,R,e,0,0,7);c.fill();eclaire(v,X,C-.03,z,.24,'#fff0d2',.6*v.lampes);
+    }
+    // Une planche tenue au mur, et ce qui est posé dessus : [dessin, X, largeur, recul].
+    function tablette(v,atlas,{X,l,h,z,p=.32,t=.035,flanc,dessus,dessous=[74,48,40],filet},choses=[]){
+      boite(v,{X,l,h,t,z,p,flanc,dessus,dessous,filet:h<OEIL?filet:undefined});for(const [nom,x,w,r=.14] of choses)pose(v,atlas,nom,x-w/2,h+t,z+r,w);
+    }
+    // Un miroir : ce que l'on y voit est la pièce elle-même, chaque chose aussi loin derrière le verre qu'elle est devant.
+    // [X0, X1], [h0, h1], z : la place du verre. trou(c) : son contour. decor(derriere) : le côté de la pièce que l'on ne voit pas autrement ; derriere(z) donne la profondeur dans le reflet. v.doubles : ceux qui passent devant.
+    function glace(v,{X0,X1,h0=0,h1,z,trou,decor}){
+      const {c}=v,g=vu(X0,z,v.eye),d=vu(X1,z,v.eye),derriere=q=>2*z-q;if(T.loin(v,g,d))return;
+      c.save();c.beginPath();trou(c);c.clip();decor(derriere);
+      // Ceux qui sont devant lui, du plus loin au plus proche dans le reflet.
+      for(const [X,Q,dessine] of [...v.doubles||[]].sort((m,n)=>m[1]-n[1])){
+        const zv=derriere(Q),x=vu(X,zv,v.eye),e=k(zv)/k(Q),R=METRE*k(zv)*.7;if(x+R<g||x-R>d)continue;
+        c.save();c.translate(x,piedDe(zv));c.scale(e,e);c.translate(-vu(X,Q,v.eye),-piedDe(Q));dessine(v);c.restore();
+      }
+      // Le verre : un léger voile et deux éclats en biais.
+      const y=pied(h1,z),w=c.createLinearGradient(g,y,d,y+(d-g)*1.7),f=.1+.1*v.jour;for(const [at,s] of [[0,.7],[.3,.1],[.42,.9],[.5,.35],[.52,.05],[1,.25]])w.addColorStop(at,`rgba(255,250,244,${(f*s).toFixed(3)})`);c.fillStyle=w;c.fillRect(g,y-20,d-g,pied(h0,z)-y+30);
+      c.restore();
     }
     // La lampe posée sur le parquet ciré : une longue lueur verticale, là où l'œil verrait son reflet.
     function lueurAuSol(v,X,h,z,encre,force){
@@ -127,9 +159,10 @@
     }
     // --- Ce qui sert à toutes les pièces ---------------------------------------------------------------------------
     // La lumière reçue par quelqu'un : les lampes proches et le jour qui entre par la façade. LAMPES : [X, z, hauteur, force].
-    const eclairage=LAMPES=>(X,z,v)=>{
+    // eclat : la couleur de ces lampes, chaude sauf dans un lieu de néons.
+    const eclairage=(LAMPES,eclat=[255,190,122])=>(X,z,v)=>{
       let total=0,place=0;const rvb=[0,0,0],ajoute=(ou,r,force,encre)=>{const d=(ou-X)/r,f=force/(1+d*d)**2;total+=f;place+=ou*f;encre.forEach((c,i)=>rvb[i]+=c*f);},l=v.l;
-      for(const [x,q,,f] of LAMPES)ajoute(x,1.05,f*(.62+.5*v.h.ombre)*(1-.5*v.jour)/(1+(q-z)**2*.12),[255,190,122]);
+      for(const [x,q,,f] of LAMPES)ajoute(x,1.05,f*(.62+.5*v.h.ombre)*(1-.5*v.jour)/(1+(q-z)**2*.12),eclat);
       ajoute(-.4,3.2,1.5*l.direct*(1-.4*l.over),soleil(l));ajoute(-.2,4.2,.85*v.jour+.1,ciel(l));
       const hex='#'+rvb.map(c=>round(c/total).toString(16).padStart(2,'0')).join('');
       return {origin:vu(place/total,z,v.eye),alpha:.034+.079*total/(1+total),force:total/(1+total),sombre:1,jour:v.jour,color:hex,room:{a:{polish:.15,sill:140},w:large,h:1080,cam:v.eye}};
@@ -138,12 +171,23 @@
     const marche=(libre,pres,loin)=>(x,foot,nx,nfoot)=>{
       let X=x/METRE,z=fondDe(foot);const X1=nx/METRE,z1=borne(fondDe(nfoot),pres,loin());
       const va=(a,b,c,d)=>{const n=max(1,Math.ceil(hypot(c-a,d-b)/.03));for(let i=1;i<=n;i++)if(!libre(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;};
-      if(va(X,z,X1,z))X=X1;if(va(X,z,X,z1))z=z1;
+      // L'allée se resserre devant elle (l'étalage d'une vitrine) : elle s'écarte à temps, sans perdre son élan ni buter.
+      const d=abs(X1-X),sens=X1>X?1:-1;
+      if(d>1e-5)for(let a=d;a<.7;a+=.1){
+        if(libre(X+sens*a,z))continue;
+        let q=.03;while(q<=.63&&!libre(X+sens*a,z-q))q+=.03;if(q>.63)break;
+        const ecart=min(q,max(d,.006)*max(.4,q/max(a-.06,.06)));
+        if(va(X,z,X1,z-ecart))return {x:X1*METRE,foot:piedDe(z-ecart)};
+        if(va(X,z,X,z-ecart))return {x:X*METRE,foot:piedDe(z-ecart)};break;
+      }
+      if(va(X,z,X1,z))X=X1;
+      if(va(X,z,X,z1))z=z1;
       return {x:X*METRE,foot:piedDe(z)};
     };
     // Les choses à cliquer. CIBLES : où marche Hana pour chaque chose (X), sa place [gauche, droite, bas, haut, profondeur] et son signe [X, hauteur, profondeur]. porte : [z du bord proche, z du bord lointain, haut].
     const reperes=(CIBLES,porte)=>{
-      const type=t=>t.type==='prop'?t.prop.type:t.type;
+      // Dans une pièce où plusieurs personnes parlent, chacune a sa place : CIBLES porte son nom.
+      const type=t=>t.type==='prop'?t.prop.type:CIBLES[t.npc?.id]?t.npc.id:t.type;
       return {type,cible:t=>CIBLES[type(t)].X*METRE,
         zone(t,eye){
           if(t.type==='exit'){const a=eye*(1-k(porte[0])),b=eye*(1-k(porte[1]));return [a,max(b,a+90),pied(porte[2],0),pied(0,-.3)];}
@@ -151,7 +195,7 @@
         },
         repere(t,eye){const q=CIBLES[type(t)].signe;return {x:vu(q[0],q[2],eye),y:pied(q[1],q[2])};}};
     };
-    return {...T,planches,eclairage,marche,reperes,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,fuite,taille,bornes,regard,teinte,etendue,boite,rond,reflet,miroite,battant,suspension,lueurAuSol,hypot};
+    return {...T,planches,eclairage,marche,reperes,soleil,ciel,rasant,atmosphere,encre,REGLE,L,Z,C,TAILLE,SOIR,mix,large,fondDe,piedDe,fuite,taille,bornes,regard,teinte,etendue,boite,rond,reflet,miroite,battant,suspension,encastre,tablette,glace,lueurAuSol,hypot};
   };
   window.KoreaPiece.REGLE=REGLE;window.KoreaPiece.SOIR=SOIR;window.KoreaPiece.TAILLE=TAILLE;
 })();

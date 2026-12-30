@@ -57,7 +57,7 @@
   }
   // L'image du moment : le jour, l'ombre qui monte, l'or du couchant et le gris de la pluie sur une seule toile.
   // Elle n'est refaite que lorsque la lumière change. Le même calcul que dans parc-rue.js.
-  const moments={};
+  const moments={},refait=(q,vieux,...reste)=>window.KoreaLumiere?.refait?window.KoreaLumiere.refait(q,vieux,...reste):vieux,lue=s=>window.KoreaLumiere?.lue?window.KoreaLumiere.lue(s):s,etat=()=>window.KoreaLumiere?.etat||0;
   // Une planche assemblée par le jeu, comme celle de la fête, suit la même lumière que les autres. soir : sa version de nuit.
   function ajoute(nom,toile,boites,soir){
     images[nom]=Object.assign(toile,{naturalWidth:toile.width,naturalHeight:toile.height});planches[nom]=boites;delete moments[nom];
@@ -65,15 +65,17 @@
   }
   function moment(nom,{ombre,or,gris}){
     const cle=[ombre,or,gris].map(v=>round(v*28)).join();
-    if(cle==='0,0,0')return images[nom];
-    const src=images[nom],m=moments[nom]??={c:toile(src.naturalWidth,src.naturalHeight),cle:''};
-    if(m.cle===cle)return m.c.canvas;
-    const {c}=m,{width:w,height:h}=c.canvas,pose=(mode,alpha,quoi)=>{c.globalCompositeOperation=mode;c.globalAlpha=alpha;if(typeof quoi==='string'){c.fillStyle=quoi;c.fillRect(0,0,w,h);}else c.drawImage(quoi,0,0);};
+    const src=images[nom],m=moments[nom]??={c:null,cle:''};
+    // Une seule planche change de lumière par image (lumiere.js) : en attendant son tour, elle garde celle d'avant.
+    if(!refait(m,m.cle!==cle,'planche',1,[src,images[nom+'-soir']]))return m.cle==='0,0,0'?src:m.c.canvas;
+    m.cle=cle;if(cle==='0,0,0')return src;
+    m.c??=toile(src.naturalWidth,src.naturalHeight);
+    const {c}=m,{width:w,height:h}=c.canvas,pose=(mode,alpha,quoi)=>{c.globalCompositeOperation=mode;c.globalAlpha=alpha;if(typeof quoi==='string'){c.fillStyle=quoi;c.fillRect(0,0,w,h);}else c.drawImage(lue(quoi),0,0);};
     pose('copy',1,src);if(ombre>0)pose('source-over',ombre,nuit(nom));
     if(or>0)pose('multiply',.36*or,'#ffb08c');
     if(gris>0)pose('source-over',.13*gris*(1-ombre),'#39405e');
     pose('destination-in',1,src);
-    m.cle=cle;return c.canvas;
+    return c.canvas;
   }
   const allumage=l=>min(1,l.night*1.5+.75*l.gold+.55*l.over);
   const vent=(x,t,l)=>{const a=t-x*.0017;return (.53+.62*l.wind+.38*l.gust)*(.75*sin(1.43*a)+.35*sin(2.07*a+.3)+.19*sin(3.67*a+1));};
@@ -136,10 +138,12 @@
     const contour=()=>{c.beginPath();c.moveTo(a,pied(h0+t,z0));c.lineTo(b,pied(h1+t,z1));c.lineTo(b,pied(h1,z1));c.lineTo(a,pied(h0,z0));c.closePath();},ecart=abs(pied(h1+t,z1)-pied(h0+t,z0)-pied(h1,z1)+pied(h0,z0))/abs(b-a),n=max(1,Math.ceil((d-g)/borne(fin/(ecart+.001),v.fine||1.6,14))),pas=(d-g)/n;
     // Le contour est coupé net, et chaque colonne suit la pente du mur : ni marches d'escalier au bord, ni câble en dents de scie.
     if(net){c.save();contour();c.clip();}
+    // Vu par derrière, un dessin est retourné : ses colonnes le sont aussi, sinon il se casse en morceaux.
+    const envers=U*(b-a)<0;
     let s0=ou(g),b0=bord(s0);
     for(let i=0;i<n;i++){
       const s1=ou(g+(i+1)*pas),b1=bord(s1),p0=b1[0]-b0[0],p1=b1[1]-b0[1],f=(p0+p1)/2/pas,m=g+(i+.5)*pas,haut=(b0[0]+b1[0])/2,plus=net?abs(p0-p1)/4+.3:0,j=v.joint&&i<n-1?v.joint:0,u=part[0]+U*(U<0?max(s0,s1):min(s0,s1));
-      c.transform(1,f,0,1,0,-f*m);c.drawImage(img,x+w*u,sy,max(.2,w*abs(U*(s1-s0)))*(1+j/pas),sq,g+i*pas,haut-plus,pas+(j||.5),(b0[1]+b1[1])/2-haut+2*plus);c.transform(1,-f,0,1,0,f*m);s0=s1;b0=b1;
+      c.transform(1,f,0,1,0,-f*m);if(envers)c.transform(-1,0,0,1,2*m,0);c.drawImage(img,x+w*u,sy,max(.2,w*abs(U*(s1-s0)))*(1+j/pas),sq,g+i*pas,haut-plus,pas+(j||.5),(b0[1]+b1[1])/2-haut+2*plus);if(envers)c.transform(-1,0,0,1,2*m,0);c.transform(1,-f,0,1,0,f*m);s0=s1;b0=b1;
     }
     if(ombre>0){const f=c.globalAlpha;c.globalAlpha=f*ombre;c.fillStyle='#1c2340';contour();c.fill();c.globalAlpha=f;}
     if(net)c.restore();
@@ -150,10 +154,10 @@
   function panGarde(v,atlas,nom,X,h,z0,z1,t,o){
     const m=monde(X),a=v.eye+k(z0)*(m-v.eye),b=v.eye+k(z1)*(m-v.eye);if((b-a)*o.face<.5)return;
     const g=max(a<b?a:b,v.gauche,o.entre[0]),d=min(a<b?b:a,v.droite,o.entre[1]);if(d<=g)return;
-    const {c}=v,S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,cle=[atlas,nom,h,z0,z1,t,o.face,o.part,o.rang,o.ombre].join(),jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+S;
+    const {c}=v,S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,cle=[atlas,nom,h,z0,z1,t,o.face,o.part,o.rang,o.ombre].join(),jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+S+' '+etat();
     let q=pans.get(cle);pans.delete(cle);if(!q)q={c:document.createElement('canvas').getContext('2d'),jour:''};pans.set(cle,q);if(pans.size>90)pans.delete(pans.keys().next().value);
     const de=o.cote||COTE,eye=m+o.face*de,A=eye-o.face*k(z0)*de,B=eye-o.face*k(z1)*de,x=min(A,B),L=abs(B-A),y=min(pied(h+t,z0),pied(h+t,z1))-1,T=max(pied(h,z0),pied(h,z1))+1-y;
-    if(q.jour!==jour){
+    if(refait(q,q.jour!==jour,'dessin',2)){
       const w=max(1,Math.ceil(L*S)),n=max(1,Math.ceil(T*S)),p=q.c;if(p.canvas.width!==w||p.canvas.height!==n){p.canvas.width=w;p.canvas.height=n;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,n);}
       p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(w/L,0,0,n/T,-x*w/L,-y*n/T);q.jour=jour;pan({...v,c:p,eye,gauche:-1e9,droite:1e9,garde:false,fine:1.6,joint:1.6*L/w},atlas,nom,[X,X],h,z0,z1,t,{part:o.part,face:o.face,ombre:o.ombre,rang:o.rang});
     }
@@ -381,7 +385,8 @@
   function repose(v,cle,x,y,T,dessine,{large=1.5,haut=1.5,sous=.12,decale=0,fin=1,rythme=25,plein=3}={}){
     const {c}=v,s=c.getTransform().a*fin,L=T*large,A=T*haut,B=T*sous,w=Math.ceil(L*s),h=Math.ceil((A+B)*s);let q=gardes.get(cle);if(!q)gardes.set(cle,q={c:document.createElement('canvas').getContext('2d'),n:-1,jour:''});
     const n=calme.matches?0:floor(v.t*rythme+decale),jour=round(v.h.ombre*28)+' '+round(v.l.damp*20),g=q.c;
-    const autre=q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h;
+    // Si la lumière change, son prochain dessin suffit : il vient quelques images plus tard.
+    const autre=calme.matches&&q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h;
     if(autre||q.n!==n&&((v.refaits||0)<plein||abs(n-q.n)>2)){
       v.refaits=(v.refaits||0)+1;
       if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
@@ -424,6 +429,6 @@
   }
   return {HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,images,image,feuillage,pret,toile,encres,ajoute,moment,allumage,vent,ton,
     regard,loin,pose,flanc,pan,bande,trace,plat,face,barre,ombre,socle,ombrage,arbre,plantes,cypres,garde,perle,eclaire,nappe,lampadaire,TETE,seoul,brume,verdure,sol,mouille,petalesAuSol,petales,
-    tour,passant,derriere,debout,repose,perime,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
+    tour,passant,derriere,debout,repose,perime,refait,etat,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
   };
 })();

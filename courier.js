@@ -10,12 +10,13 @@
   // Centres, sills, clear widths and heights measured on the artwork,
   // in world units on the high street and native pixels in the homes scene.
   // Aucune livraison entre le bus à l'arrêt et la file de voitures derrière lui (de 4 700 à 8 300) : la voie n'y est pas libre.
+  // auto : une porte automatique (devanture.js). Elle s'ouvre pour lui, il fait un pas dedans, dépose son colis et ressort. w et height : l'ouverture, une fois les battants écartés.
   const stops=[
-    ['market',3693,831,143,256,0],['kverse',9222,828,148,252,88],
-    ['fashion',1127,837,113,242,193],['music',1795,816,127,211,274],
-    ['karaoke',4341,821,183,259,382]
-  ].map(([shop,door,sill,w,height,start])=>({shop,door,sill,w,height,start,
-    x:door-207,y:973,h:209,size:190,pair:true}));
+    ['market',3692,130,213,0],['kverse',9222,130,213,88],
+    ['fashion',1127,125,226,193],['music',1795,119,213,274],
+    ['karaoke',4342,130,213,382]
+  ].map(([shop,door,w,height,start])=>({shop,door,sill:843,w,height,start,
+    x:door-207,y:973,h:209,size:150,pair:true,auto:true}));
   const homes=[
     ['restaurant',5144,578,87,187],['market',1478,578,107,147],
     ['pets',4765,577,85,154],['realty',1135,578,70,143],['gosiwon',2325,547,107,130]
@@ -33,21 +34,22 @@
     const step=stride((u-1.08)/1.53),reach=span(u,2.52,2.99);
     const take=span(u,2.86,3.38),out=stride((u-3.39)/3.83);
     const depth=span(u,4.16,6.45),approach=span(u,6,7.22);
-    const through=span(u,7.22,entry),hidden=u>=entry;
+    const through=span(u,7.22,entry),dedans=u>=entry,hidden=dedans&&!a.auto;
     const opening=span(u,6.1,7.12)*(1-span(u,entry,entry+.68));
     // Retrace the same opening, turning around only while out of sight.
-    const turn=back?span(u,2.91,3.36):0;
+    // Dans la grande rue, on le voit à l'intérieur : il se retourne au milieu de sa visite.
+    const demi=a.auto?.5*span(u,mid-.26,mid):0,turn=back?span(u,2.91,3.36)-demi:demi;
     const dock=a.x-245*k,goal=a.door;
-    const h=mix(mix(a.h,a.size,depth),min(a.size*.92,a.height*.945),span(u,5.55,7.54));
+    const h=a.auto?mix(mix(a.h,a.size,depth),a.size*.945,through):mix(mix(a.h,a.size,depth),min(a.size*.92,a.height*.945),span(u,5.55,7.54));
     const steps=a.shop==='gosiwon'?3:1;
     const climb=approach*steps;
     const climbHeight=(Math.floor(climb)+ease(climb%1))/steps;
     const landing=a.shop==='gosiwon'?577:a.sill;
     const y=mix(a.y+4*k,landing,depth)+9*k*sin(step*PI)
-      +(a.sill-landing)*climbHeight-through*a.size*.105;
+      +(a.sill-landing)*climbHeight-through*a.size*(a.auto?.066:.105);
     const start=a.x+(-41-14*rise)*k;
     const progress=out+path*.95*out*(1-out);
-    const x=mix(start,dock,step)+(goal-dock)*progress+through*(a.w*.5+a.size*.23);
+    const x=mix(start,dock,step)+(goal-dock)*progress+through*(a.auto?0:a.w*.5+a.size*.23);
     const length=hypot(goal-dock,(a.y-landing)*1.6);
     const d=(step*190*k+length*(.74*progress+.26*depth)+approach*a.size*.34+
       through*(a.w*.5+a.size*.27))/(a.h*.76);
@@ -61,7 +63,7 @@
     const dir=turn>.5?-1:1,profile=(1-.44*sin(PI*turn))*(1-.08*approach);
     const parcel=load&&reach>.01&&!hidden;
     return {x,y,h,dir,profile,phase,amount,seat,far,rise,carry,load,
-      drop,lean,reach,take,parcel,t,step,out,a,approach,through,hidden,opening};
+      drop,lean,reach,take,parcel,t,step,out,a,approach,through,hidden,dedans,opening};
   }
   let parts;
   function prepare(art){
@@ -163,7 +165,7 @@
     const mask=m.through>0;
     if(mask){
       const a=m.a;
-      c.save();c.beginPath();c.rect(a.door-a.w/2,a.sill-a.height,a.w*.93,a.height);c.clip();
+      c.save();c.beginPath();c.rect(a.door-a.w/2,a.sill-a.height,a.w*(a.auto?1:.93),a.height+(a.auto?6:0));c.clip();
     }
     if(!reflection)shadow(c,m.x,m.y,m.h*.19);
     const draw=q=>{
@@ -331,7 +333,7 @@
   function pass(id,x,y,velocity,radius=56,home){
     const m=home===undefined?current?.m:home;
     const k=home ? .61 : 1;
-    if(!m||m.hidden||m.t<=0||m.t>=wait)return {x,y};
+    if(!m||m.dedans||m.t<=0||m.t>=wait)return {x,y};
     const u=min(m.t,wait-m.t),dx=x-m.x;
     const near=1-span(abs(dx),radius,radius+140*k);
     const before=min(y,m.y-29*k),after=max(y,m.y+29*k);
@@ -359,7 +361,7 @@
   }
   function playerLane(x,y,home){
     const m=home===undefined?current?.m:home;
-    if(!m||m.hidden)return y;
+    if(!m||m.dedans)return y;
     const k=home ? .61 : 1,dist=abs(m.x-x);
     const u=min(m.t,wait-m.t);
     const near=1-span(dist,58*k,168*k);
@@ -368,7 +370,6 @@
   function street(c,art,cell,cam,view,enqueue,light){
     if(!current)return;
     const {a,x,y,m,distance,braking,speed:v,taille}=current;
-    entrance(c,m,light);
     if(x>=cam-175&&x<=cam+view+175)enqueue(y,()=>{
       shadow(c,x,y,a.h*taille*.64);c.save();c.translate(x,y);c.scale(taille,taille);
       if(light.damp>.025){
@@ -388,5 +389,7 @@
       rider(c,art,cell,{...m,y:m.y+bounce});
     });
   }
-  window.KoreaCourier={layout,motion,wait,entry,inside,street,scooter,rider,entrance,begin,pass,playerLane,trip,passages,coupe,ecart,stops,period,homes,homeJourney};
+  window.KoreaCourier={layout,motion,wait,entry,inside,street,scooter,rider,entrance,begin,pass,playerLane,trip,passages,coupe,ecart,stops,period,homes,homeJourney,
+    // La boutique dont le capteur voit le livreur : sa porte s'ouvre (suitPorte dans game.js).
+    get attendu(){const m=current?.m;return m&&min(m.t,wait-m.t)>6.05?current.a.shop:null;}};
 })();

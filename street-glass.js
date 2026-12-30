@@ -2,7 +2,7 @@
 // camera projection. One continuous reflection spans the divided lights of a bay.
 (() => {
   'use strict';
-  const main=[[],[],[]],club=[];
+  const main=[[],[],[],[]];
   // Each rectangle is [left, top, right, bottom, optional arch radius].
   // Longer lists contain the vertices of a polygon around foreground objects.
   function bay(list,tone,shapes){
@@ -30,17 +30,15 @@
   // Les vitres de la grande rue, relevées sur les façades de Codex, en points de leur planche (110 par mètre, voir Tests/relief-grande-rue.cjs).
   // milieu, base : le milieu du mur et la ligne du sol sur la planche. centre : le milieu du bâtiment dans la rue. recul : la profondeur du cadre, en mètres.
   // Chaque lot de vitres suit la règle de grande-rue.js : au fond de son cadre, il est un peu plus petit et glisse un peu moins vite.
-  const POINT=60.5732/110,RECUL=16.17,portes={},FEUILLES={cafe:0,fashion:0,photo:1,restaurant:0},VRAIES=['cafe','fashion'];
+  const POINT=60.5732/110,RECUL=16.17,portes={};
   function facade(i,mur,tone,[centre,milieu,base,recul],lots,porte,boules){
     const X=x=>centre+(x-milieu)*POINT,Y=y=>565-(base-y)*POINT,R=([x,y,r,b,a],e=.5)=>[X(x)-e,Y(y)-e,X(r)+e,Y(b)+e,...a?[a*POINT]:[]];
     for(const [n,panes] of lots.entries()){
       const pane=bay(main[i],tone,panes.map(p=>R(p)));Object.assign(pane,{mur,recul,k:RECUL/(RECUL+recul)});
       if(n||!porte)continue;
       const [x,y,r,b]=R(porte[0],0),mask=new Path2D();mask.rect(x,y,r-x,b-y);pane.door={id:mur,x,y,w:r-x,h:b-y,mask};
-      // La même porte dans la rue : son milieu, son haut et sa taille au ras du mur, k la place de son cadre, et le nombre de battants.
-      {const u=3240/2172;portes[mur]={x:i*3240+(x+r)/2*u,y:y*u,w:(r-x)*u,h:(b-y)*u,k:pane.k,feuilles:FEUILLES[mur]??2};}
-      // Les poignées sont posées sur la porte : quand elle s'ouvre, elles restent pleines.
-      if(porte[1]){pane.poignees=new Path2D();pane.poignees.rect(pane.x-1,pane.y-1,pane.w+2,pane.h+2);for(const q of porte[1]){const [u,v,s,t]=R(q,.6);pane.poignees.rect(u,v,s-u,t-v);}}
+      // La même porte dans la rue : son milieu, son haut et sa taille au ras du mur, k la place de son cadre.
+      {const u=3240/2172;portes[mur]={x:i*3240+(x+r)/2*u,y:y*u,w:(r-x)*u,h:(b-y)*u,k:pane.k};}
       if(boules)pane.lamps=boules.map(([x,y,a])=>[X(x),Y(y),a,a*1.06]);
     }
   }
@@ -48,18 +46,18 @@
   facade(0,'cafe',1,[292.3,512.25,1440,.14],[[[159,1111,434,1307],[593,1111,872,1354]],
     [...carreaux([[267,308],[315,352],[358,395],[401,443]],[[730,777],[784,828]]),[315,676,352,722],[358,676,395,722],[401,683,443,722,18],[267,685,308,722,18]]],[[447,1121,582,1440]]);
   facade(0,'fashion',0,[757.5,768.3,980,.14],[[[426,668,682,960],[847,668,1105,960]],[[455,309,603,573],[613,309,761,573],[771,309,919,573],[929,309,1077,573]]],[[688,666,841,980]]);
-  // VRAIES : la salle et la porte automatique de ces boutiques sont peintes par vitrine-volume.js. Ici, il ne reste que le verre de leurs vitrines.
-  for(const pane of main[0])if(VRAIES.includes(pane.mur)&&pane.door)pane.projected=pane.vraie=true;
-  facade(0,'music',.64,[1204.65,768.15,980,.14],[[[449,691,672,938],[863,691,1083,938],[695,698,756,936],[778,698,837,936]],...[455,678,902].map(x=>[[x+6,312,x+173,570,82]])],[[683,686,853,947],[[751,781,761,860],[773,781,783,860]]]);
-  facade(0,'restaurant',1,[1922.6,767.45,980,.2],[[[524,590,856,798],[870,611,970,973]]],[[870,611,970,973]]);
-  facade(1,'market',.17,[282.55,767.9,980,.16],[[[480,622,715,956],[900,622,1073,956],[727,670,795,950],[816,670,884,950]]],[[718,655,893,956],[[796,779,802,836],[809,779,815,836]]]);
-  facade(1,'karaoke',0,[725,768.3,980,.18],[[[625,584,673,629],[681,584,903,629],[911,584,961,629],[626,631,673,937],[911,631,960,937],[681,642,784,937],[801,642,903,937]]],[[674,634,911,952],[[776,761,783,852],[801,761,808,852]]]);
-  facade(1,'arcade',0,[1489.85,767.85,980,.14],[[[414,662,681,956],[859,662,1127,956],[701,669,766,968],[774,669,840,968]],[...[[457,502],[511,623],[632,743],[752,862],[871,984]].map(([x,r])=>[x,292,r,545]),[993,300,1123,545]]],[[699,664,842,974],[[753,765,758,901],[780,765,785,901]]]);
-  facade(1,'photo',.38,[1950,768.05,980,.16],[[[496,615,698,959],[826,615,1027,959],[714,649,812,949]]],[[702,640,823,956],[[706,755,720,842]]]);
-  facade(2,'respawn',.45,[415,767.85,1000,.14],[[[305,600,705,888],[712,600,920,665],[926,600,1232,888],[717,687,800,966],[832,687,915,966]]],[[711,678,921,985],[[795,781,810,864],[826,781,841,864]]]);
-  facade(2,'kverse',.45,[1835,768.05,1000,.14],[[[359,600,673,888],[684,600,864,666],[875,600,1176,888],[693,690,758,967],[790,690,855,967]]],[[688,680,860,985],[[754,781,767,864],[781,781,794,864]]]);
-  // Le bout du couloir du Moon After Dark, ouvert sur la salle. Il n'y a aucune vitre.
-  const arch=bay(club,0,[[(110.428*90.35-9720)/1.49171+2.72*60.5732,390,(110.428*90.35-9720)/1.49171+4.76*60.5732,566]]);
+  facade(0,'music',.64,[1204.65,768.15,980,.14],[[[449,690,680,940],[852,690,1087,940]],...[455,678,902].map(x=>[[x+6,312,x+173,570,82]])],[[691,683,841,980]]);
+  facade(0,'restaurant',1,[1922.6,767.45,980,.14],[[[524,590,856,798]]],[[870,611,970,980]]);
+  facade(1,'market',.17,[282.55,767.9,980,.14],[[[480,650,714,956],[897,650,1074,956]]],[[719,650,891,980]]);
+  facade(1,'karaoke',0,[725,768.3,980,.14],[[[625,617,703,937],[883,617,961,937]]],[[707,617,879,980]]);
+  facade(1,'arcade',0,[1489.85,767.85,980,.14],[[[414,662,686,956],[856,662,1127,956]],[...[[457,502],[511,623],[632,743],[752,862],[871,984]].map(([x,r])=>[x,292,r,545]),[993,300,1123,545]]],[[690,662,852,980]]);
+  facade(1,'photo',.38,[1950,768.05,980,.14],[[[496,639,676,959],[850,639,1027,959]]],[[681,639,846,980]]);
+  facade(2,'respawn',.45,[415,767.85,1000,.14],[[[305,600,705,888],[926,600,1232,888]]],[[730,600,899,1000]]);
+  facade(2,'kverse',.45,[1835,768.05,1000,.14],[[[359,600,673,888],[875,600,1176,888]]],[[689,600,859,1000]]);
+  // Le Moon After Dark n'a pas de vitrine : une porte seulement, dont le verre est peint avec ses battants.
+  facade(3,'club',0,[399.53,769.5,980,.14],[[[668,694,868,980]]],[[668,694,868,980]]);
+  // La salle et la porte automatique de chaque boutique sont peintes par vitrine-volume.js. Ici, il ne reste que le verre de leurs vitrines.
+  for(const pane of main.flat())if(pane.door)pane.vraie=true;
   // Sample the actual opposite block, never the canvas with people on it.
   // Fold the strip at each end so the moving reflection has no wrap seam.
   const mirrors=new WeakMap();
@@ -141,13 +139,9 @@
     const sun=gold*(1-over);
     const glint='rgb('+[184+71*sun+41*over,222-26*sun,245-109*sun].map(Math.round).join(',')+')';
     for(const pane of bays){
-      const {path,lamps,door,room,x,y,r,w,h}=pane;
-      if(pane.mur==='restaurant'||r<cam-30||x>cam+view+30)continue;
+      const {path,lamps,room,x,y,r,w,h}=pane;
+      if(pane.mur==='club'||r<cam-30||x>cam+view+30)continue;
       c.save();enRetrait(c,pane,eye);c.clip(path);
-      if(door&&!pane.projected){
-        c.save();c.clip(door.mask,'evenodd');c.translate(door.x,door.y);
-        ShopInteriors.threshold(c,door.id,door.w,door.h,light,cam+view*.5-door.x-door.w*.5);c.restore();
-      }
       c.translate(x,y);
       const tall=h>90,high=y<350;
       const lit=room===undefined?1:occupancy[room]*(1-late)+lateOccupancy[room]*late;
@@ -187,17 +181,6 @@
       ray.addColorStop(.56,'transparent');ray.addColorStop(1,'transparent');
       c.globalAlpha=(.043*clear+.076*direct+.026*graze*daylight+.012*night)*(1-.56*wet);
       c.fillStyle=ray;c.fillRect(0,0,w,h);
-      // Painted pendants and display shelves behind the glass receive
-      // local light even when the street is in direct sunlight.
-      if(bays.panneau===0&&y>345){
-        const centres=x<990?[]:
-          x<1500?[[72,60,54],[295,55,55]]:[[126,58,47]];
-        for(const [cx,cy,radius] of centres){
-          const pool=c.createRadialGradient(cx,cy,1,cx,cy,radius);
-          stop(pool,bulb,bulb+'70',bulb+'00');
-          c.globalAlpha=(.085+.065*night)*eteint;c.fillStyle=pool;c.fillRect(cx-radius,cy-radius,2*radius,2*radius);
-        }
-      }
       if(lamps)for(const [lx,ly,rx,ry] of lamps){
         const cx=lx-x,cy=ly-y;
         const pool=c.createRadialGradient(cx,cy,rx*.74,cx,cy,rx*3.1);
@@ -224,24 +207,9 @@
   // vitrines : le rectangle de chaque vitrine de la grande rue, dans le dessin des façades.
   window.StreetGlass={portes,
     calme:{pose:poseCalme,lots:calmes,
-      pieces(c,id,eye,light){for(const pane of calmes.get(id)||[])if(pane.piece){c.save();enRetrait(c,pane,eye);FacadeDepth.facade(c,id,pane,eye,light,null);c.restore();}},
+      pieces(c,id,eye,light){for(const pane of calmes.get(id)||[])if(pane.piece){c.save();enRetrait(c,pane,eye);FacadeDepth.facade(c,id,pane,eye,light);c.restore();}},
       vitres(c,id,source,cam,view,light){const l=calmes.get(id);if(l)paint(c,l,source,cam,view,light,true);}},
     vitrines:Object.fromEntries(main.flat().filter(p=>p.door).map(p=>[p.mur,[p.x,p.y,p.r,p.y+p.h]])),
-    club(c,left,cam,view,light){
-      c.save();c.translate(left,0);c.scale(3240/2172,1080/724);
-      FacadeDepth.facade(c,'club',arch,(cam+view*.5-left)*2172/3240,light,null);
-      c.restore();
-    },
-    // mur : un seul bâtiment. La pièce est vue au fond du cadre de sa vitrine.
-    depth(c,index,left,width,height,cam,view,light,art,mur){
-      const k=width/2172,eye=(cam+view*.5-left)/k;
-      c.save();c.translate(left,0);c.scale(k,height/724);
-      for(const pane of vitresDe(index,mur)){
-        if(!pane.door||VRAIES.includes(pane.mur)||Math.abs(eye-pane.x-pane.w*.5)>pane.w*.5+view*.5/k+30)continue;
-        c.save();enRetrait(c,pane,eye);pane.projected=FacadeDepth.facade(c,pane.door.id,pane,eye,light,art);c.restore();
-      }
-      c.restore();
-    },
     // La nuit, une chambre est-elle allumée ? De 0 à 1.
     allumee(room,{late=0}){return occupancy[room]*(1-late)+lateOccupancy[room]*late;},
     shops(c,index,left,width,height,cam,view,light,source,mur){

@@ -64,12 +64,12 @@
   const pieces={
     cafe:{sol:'bois',porte:'auto',echo:'salle',lits:[['cafe',.85]],metier:['tasse','the'],service:'tasse'},
     fashion:{sol:'bois',porte:'auto',echo:'boutique',lits:[['clim',0.48]],metier:['cintre'],service:'caisse',rayon:'cintre'},
-    music:{sol:'dalle',porte:'clochette',echo:'boutique',lits:[['clim',0.48]],metier:['pinceau-doux','poudrier'],service:'caisse'},
-    restaurant:{sol:'bois',porte:'clochette',echo:'salle',lits:[['resto',.8],['mijote',.75,.74,520]],metier:['cuillere','tasse'],service:'tasse'},
+    music:{sol:'dalle',porte:'auto',echo:'boutique',lits:[['clim',0.48]],metier:['pinceau-doux','poudrier'],service:'caisse'},
+    restaurant:{sol:'bois',porte:'auto',echo:'salle',lits:[['resto',.8],['mijote',.75,.74,520]],metier:['cuillere','tasse'],service:'tasse'},
     market:{sol:'dalle',porte:'auto',echo:'grande',lits:[['frigo',.85,.6,620],['clim',0.56]],service:'caisse',rayon:'panier'},
-    karaoke:{sol:'bois',porte:'clochette',echo:'feutre',lits:[['karaoke',.6]]},
-    arcade:{sol:'bois',porte:'clochette',echo:'studio',lits:[['clim',0.4]]},
-    photo:{sol:'bois',porte:'clochette',echo:'boutique',lits:[['clim',0.4]],metier:['viseur'],service:'declic'},
+    karaoke:{sol:'bois',porte:'auto',echo:'feutre',lits:[['karaoke',.6]]},
+    arcade:{sol:'bois',porte:'auto',echo:'studio',lits:[['clim',0.4]]},
+    photo:{sol:'bois',porte:'auto',echo:'boutique',lits:[['clim',0.4]],metier:['viseur'],service:'declic'},
     stationery:{sol:'bois',porte:'clochette',echo:'feutre',lits:[['clim',0.32]],metier:['page'],service:'caisse',rayon:'page'},
     flowers:{sol:'dalle',porte:'clochette',echo:'boutique',lits:[['frigo',.6,.18,460]],metier:['bouquet'],service:'caisse'},
     furniture:{sol:'bois',porte:'bois',echo:'feutre',lits:[['clim',0.29]],metier:['tissu']},
@@ -83,9 +83,9 @@
     'local-restaurant':{sol:'bois',porte:'clochette',echo:'salle',lits:[['resto',.5],['mijote',.85,.83,520]],metier:['cuillere','tasse'],service:'tasse'},
     villa:{sol:'dalle',porte:'bois',echo:'salle',lits:[['feu',.9,.625,470]]},
     house:{sol:'bois',porte:'bois',echo:'feutre',lits:[],metier:['gorgee','tasse']},
-    club:{sol:'dalle',porte:'bois',echo:'grande',lits:[['lounge',.85]],metier:['shaker'],service:'shaker'},
-    kverse:{sol:'dalle',porte:'clochette',echo:'boutique',lits:[['clim',0.48]],metier:['feuille'],service:'caisse',rayon:'feuille'},
-    respawn:{sol:'dalle',porte:'bois',echo:'feutre',lits:[['ordis',.7],['claviers',.7]],metier:['clic']}
+    club:{sol:'dalle',porte:'auto',echo:'grande',lits:[['lounge',.85]],metier:['shaker'],service:'shaker'},
+    kverse:{sol:'dalle',porte:'auto',echo:'boutique',lits:[['clim',0.48]],metier:['feuille'],service:'caisse',rayon:'feuille'},
+    respawn:{sol:'dalle',porte:'auto',echo:'feutre',lits:[['ordis',.7],['claviers',.7]],metier:['clic']}
   };
   // Une petite voix par personnage dans les conversations : toujours la même hauteur pour le même prénom.
   const graves=['Dae','Jin','Taeho','M. Baek','Minho','Sol','Jun','Eun','Hyun','Jiho','Minseo'];

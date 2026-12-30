@@ -48,11 +48,11 @@
   // rayons : les endroits où un client s'arrête, sur la largeur de la pièce. monde : combien de clients le jour, puis le soir.
   const pieces={
     fashion:{monde:[2,1],rayons:[.237,.345,.47,.595,.71],clients:[['Vous l’avez en plus petit ?','Je regarde derrière. Deux minutes !'],['Cette couleur me va, vous croyez ?','Elle vous attendait.'],['C’est pour un mariage.','Alors, on évite le blanc !']]},
-    music:{monde:[1,1],rayons:[.17,.25,.335,.49,.585],clients:[['Quelque chose de léger, pour le jour ?','Celui-ci. On l’oublie en une minute.'],['C’est pour offrir.','Je vous fais un joli ruban.'],['Ce rouge, il tient longtemps ?','Plus longtemps que le café.']]},
-    restaurant:{monde:[1,2],rayons:[.2,.33,.445,.68,.8],clients:[['Deux kimchi jjigae à emporter !','Bien chauds, les voilà !'],['C’est très piquant ?','Un peu. Enfin… oui.'],['C’était délicieux !','Revenez avec vos amis !']]},
-    market:{monde:[2,1],rayons:[.16,.26,.38,.5,.6],clients:[['Il reste du gimbap ?','Tout en bas. Il est de ce matin.'],['Je vous dois combien ?','Quatre mille deux cents wons.'],['Il me manque cent wons…','C’est bon pour cette fois !']]},
-    karaoke:{monde:[1,2],rayons:[.17,.3,.43],clients:[['On peut réserver pour ce soir ?','C’est noté. Apportez votre voix !'],['On a chanté faux pendant une heure…','C’est la règle de la maison !'],['Quelqu’un a trouvé mon écharpe ?','Sur la banquette. Comme hier.']]},
-    photo:{monde:[1,1],rayons:[.15,.27,.38,.5,.64],clients:[['J’avais les yeux fermés…','On recommence, c’est offert !'],['Mes photos sont prêtes ?','Encore tièdes !'],['On tient à cinq, là-dedans ?','À sept. J’ai vérifié.']]},
+    music:{monde:[1,1],rayons:[.21,.29,.37,.64,.71],clients:[['Quelque chose de léger, pour le jour ?','Celui-ci. On l’oublie en une minute.'],['C’est pour offrir.','Je vous fais un joli ruban.'],['Ce rouge, il tient longtemps ?','Plus longtemps que le café.']]},
+    restaurant:{monde:[1,2],rayons:[.15,.32,.47,.6],clients:[['Deux kimchi jjigae à emporter !','Bien chauds, les voilà !'],['C’est très piquant ?','Un peu. Enfin… oui.'],['C’était délicieux !','Revenez avec vos amis !']]},
+    market:{monde:[2,1],rayons:[.18,.27,.38,.5,.6],clients:[['Il reste du gimbap ?','Tout en bas. Il est de ce matin.'],['Je vous dois combien ?','Quatre mille deux cents wons.'],['Il me manque cent wons…','C’est bon pour cette fois !']]},
+    karaoke:{monde:[1,2],rayons:[.17,.3,.43,.75],clients:[['On peut réserver pour ce soir ?','C’est noté. Apportez votre voix !'],['On a chanté faux pendant une heure…','C’est la règle de la maison !'],['Quelqu’un a trouvé mon écharpe ?','Sur la banquette. Comme hier.']]},
+    photo:{monde:[1,1],rayons:[.17,.37,.52,.66,.75],clients:[['J’avais les yeux fermés…','On recommence, c’est offert !'],['Mes photos sont prêtes ?','Encore tièdes !'],['On tient à cinq, là-dedans ?','À sept. J’ai vérifié.']]},
     stationery:{monde:[1,1],rayons:[.17,.29,.41,.56,.64],clients:[['Un livre pour un long trajet ?','Celui-ci. Vous raterez votre arrêt.'],['Vous avez du papier à lettres ?','Toujours. Il ne manque que vous.'],['Je cherche un livre bleu…','C’est un bon début.']]},
     flowers:{monde:[1,1],rayons:[.17,.265,.34,.58,.68,.8],clients:[['Un bouquet pour me faire pardonner…','Un grand, alors !'],['Elles tiendront longtemps ?','Une semaine, si vous leur parlez.'],['C’est pour ma mère.','Des camélias. Elle comprendra.']]},
     furniture:{monde:[1,0],rayons:[.17,.27,.38,.48,.76],clients:[['Elle est solide, cette chaise ?','J’ai dansé dessus.'],['Vous livrez au troisième étage ?','Avec mon cousin, oui.']]},
@@ -62,8 +62,8 @@
     gosiwon:{monde:[1,1],rayons:[.294,.41,.7,.9],clients:[['Il y a encore de l’eau chaude ?','Oui, mais faites vite !'],['Je sors ! Je rentrerai tard.','La lampe du couloir restera allumée.']]},
     pets:{monde:[1,0],rayons:[.18,.31,.44,.55],clients:[['Mon chat ne mange plus que le bleu…','Il a bon goût.'],['Il mord, le petit gris ?','Seulement les lacets.']]},
     'local-restaurant':{monde:[1,2],rayons:[.2,.55,.72,.82],clients:[['La même soupe que d’habitude !','Avec un couvercle bien fermé.'],['Je peux en emporter ?','Pour vous, toujours.'],['C’était comme chez ma grand-mère.','Alors revenez dimanche !']]},
-    kverse:{monde:[2,1],rayons:[.15,.29,.43,.76,.86],clients:[['L’album est sorti ?','Ce matin. Il en reste trois.'],['Vous auriez la carte de… non, rien.','Deuxième tiroir. Je ne dirai rien.']]},
-    respawn:{monde:[1,2],rayons:[.45,.58,.7,.82],clients:[['J’ai perdu contre un enfant…','C’est mon champion. Normal.'],['À demain, même heure ?','Même poste, même chaise.']]}
+    kverse:{monde:[2,1],rayons:[.16,.29,.43,.52,.66],clients:[['L’album est sorti ?','Ce matin. Il en reste trois.'],['Vous auriez la carte de… non, rien.','Deuxième tiroir. Je ne dirai rien.']]},
+    respawn:{monde:[1,2],rayons:[.16,.28,.4,.53,.64],clients:[['J’ai perdu contre un enfant…','C’est mon champion. Normal.'],['À demain, même heure ?','Même poste, même chaise.']]}
   };
   // Pendant la pause, deux danseuses se parlent. [qui, sa phrase, qui répond, la réponse]
   const pauses={
@@ -167,6 +167,8 @@
   // Où est chacun, Hana comprise : la bulle montre celui qui parle et ne couvre personne. habit : le dessin d'un client.
   const personne=new Map();
   const situe=(qui,x,pied,hauteur,habit)=>ici?.places.set(qui,{x,pied,hauteur,habit});
+  // À l'écran ou non, là où le jeu dessine vraiment cette personne : au fond d'une pièce, elle paraît plus près du milieu. x : sa place au sol, tant qu'elle n'a pas été dessinée.
+  const voit=(s,qui,x)=>!s.visible||s.visible(ici.places.get(qui)?.x??x);
   const parole=()=>{const p=ici?.parole;return p&&ici.places.has(p.qui)?{...p,commerce:ici.qui}:null;};
 
   // --- Le commerçant ---------------------------------------------------------------
@@ -286,7 +288,7 @@
     // Au comptoir : une question, une réponse, puis il laisse la place.
     const q=c.sert??={t:0,etape:0,pose:0};q.t-=dt;
     if(q.t>0)return;
-    const presse=!loinDuComptoir(s)&&abs(s.px-ici.staff)<ici.haut*.42||s.occupe,muet=ici.parole||ici.accueil,entendu=!s.visible||s.visible(c.x)&&s.visible(ici.staff);
+    const presse=!loinDuComptoir(s)&&abs(s.px-ici.staff)<ici.haut*.42||s.occupe,muet=ici.parole||ici.accueil,entendu=voit(s,c.id,c.x)&&voit(s,'commercant',ici.staff);
     if(q.etape===0){q.t=.55;q.etape=1;}
     // Hors de l'écran, tout se passe sans bulle : une réponse sans sa question n'aurait pas de sens.
     else if(q.etape===1&&!entendu){q.pose=1;q.t=2.4;q.etape=3;bruit('service',ici.staff);}
@@ -337,7 +339,7 @@
       r.causerie-=dt;
       if(ici.file.length&&!ici.parole&&r.causerie<=0){const [qui,texte]=ici.file.shift();r.causerie=dire(qui,texte)+.35;}
       else if(!ici.file.length&&r.causerie<=0&&!r.cause){
-        const j=ici.moment.fini?5:ici.moment.jour,la=nom=>!s.visible||s.visible(ici.troupe.find(a=>a.nom===nom).x),liste=[...pauses.toujours,...(pauses[j]||[]),...(pauses[j]||[])].filter(x=>la(x[0])&&la(x[2])&&(!proche||![x[0],x[2]].includes(proche.nom))),x=liste.length?pioche(liste):null;
+        const j=ici.moment.fini?5:ici.moment.jour,la=nom=>voit(s,nom,ici.troupe.find(a=>a.nom===nom).x),liste=[...pauses.toujours,...(pauses[j]||[]),...(pauses[j]||[])].filter(x=>la(x[0])&&la(x[2])&&(!proche||![x[0],x[2]].includes(proche.nom))),x=liste.length?pioche(liste):null;
         if(!x)r.causerie=.8;else{ici.file=[[x[0],x[1]],[x[2],x[3]]];r.cause=true;}
       }
     }else ici.file=[];
@@ -352,7 +354,7 @@
     if(ici.parole&&(ici.parole.reste-=dt)<=0)ici.parole=null;
     if(ici.accueil){
       // Il attend que Hana puisse le voir : dans une grande pièce, il est parfois hors de l'écran quand elle entre.
-      const a=ici.accueil;if(a.dit||!s.visible||s.visible(ici.troupe?ici.troupe[a.qui].x:ici.staff))a.t+=dt;
+      const a=ici.accueil;if(a.dit||(ici.troupe?voit(s,ici.troupe[a.qui].nom,ici.troupe[a.qui].x):voit(s,'commercant',ici.staff)))a.t+=dt;
       if(s.occupe)ici.accueil=null;
       else if(!a.dit&&a.t>.42){a.dit=true;a.fin=a.t+dire(ici.troupe?ici.troupe[a.qui].nom:'commercant',a.texte);}
       else if(a.dit&&a.t>a.fin)ici.accueil=null;

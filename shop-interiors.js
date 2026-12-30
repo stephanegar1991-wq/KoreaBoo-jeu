@@ -1,54 +1,9 @@
-// Chaque boutique a deux dessins, « <nom>-nuit » et « <nom>-jour », dans assets/rooms/boutiques. Les vues depuis
-// la rue viennent des planches 3:2 night/rooms et jour/rooms, deux boutiques par planche. Measurements below are in
-// 660 x 220 art coordinates. The back wall, lit floor, mirrors and people
-// have independent depth and are all driven by the outdoor clock.
-// Les boutiques de Hongdae n'ont aucune fenêtre au fond : « windows » n'y décrit que l'imposte au-dessus de la porte.
+// La papeterie et le fleuriste de la rue résidentielle. Chacun a deux dessins, « <nom>-nuit » et « <nom>-jour », dans assets/rooms/boutiques,
+// et sa vue depuis la rue, dans night/rooms4 et jour/rooms4. Les mesures sont dans un dessin de 660 x 220.
+// Toutes les boutiques de Hongdae sont des salles en volume : cafe.js, style.js, glow.js et boutique-volume.js.
 (() => {
   'use strict';
-  const quiet=matchMedia('(prefers-reduced-motion: reduce)');
   const rooms={
-    cafe:{
-      sill:151,eye:62,door:[19,34,59,145],hue:'#ffbb73',sky:'#99d4eb',polish:.14,
-      lights:[[86,52,15],[169,47,37],[270,47,36],[397,47,35],[427,102,40],[563,10,40],[610,10,40]],
-      marks:[86,105,73], steam:[[163,110],[299,110]]
-    },
-    fashion:{
-      sill:138,eye:63,door:[19,35,59,135],hue:'#ffd7aa',sky:'#b8d7f0',polish:.18,
-      lights:[[189,22,25],[290,22,27],[452,22,26],[555,68,22]],
-      mirror:[347,11,391,133,21],marks:[67,43,82]
-    },
-    music:{
-      sill:149,eye:60,door:[16,35,55,142],hue:'#ffe0ac',sky:'#cae2ee',polish:.22,
-      windows:[[12,12,57,23]],lights:[[136,36,32],[193,36,32],[252,36,32],[483,56,62],[585,85,40]],
-      mirror:[312,14,367,146,26],marks:[78,49,92]
-    },
-    restaurant:{
-      sill:142,eye:61,door:[16,40,55,136],hue:'#ffad62',sky:'#b5dbde',polish:.095,
-      windows:[[11,20,58,32]],
-      lights:[[70,46,16],[118,36,29],[206,36,30],[320,36,29],[474,38,57],[598,38,53]],
-      marks:[83,87,36],steam:[[142,92],[330,92],[482,85]]
-    },
-    market:{
-      sill:145,eye:57,door:[19,38,56,139],hue:'#fff3d4',sky:'#a6dcde',polish:.12,
-      lights:[[28,11,34],[140,11,37],[266,11,37],[390,11,36],[396,87,64],[538,32,28],[587,32,27]],
-      marks:[81,61,83]
-    },
-    karaoke:{
-      sill:129,eye:64,door:[18,35,57,123],hue:'#ffba78',sky:'#abbcf5',polish:.19,
-      lights:[[86,40,21],[253,40,25],[401,40,21],[556,126,56]],
-      marks:[87,91,47]
-    },
-    arcade:{
-      sill:149,eye:61,door:[14,55,46,145],hue:'#fdd4a4',sky:'#9dd8fd',polish:.23,
-      windows:[[9,16,49,43]],
-      lights:[[131,86,20],[165,23,28],[234,23,26],[298,23,26],[347,23,26],[386,23,26],[453,23,28],[523,23,26],[577,23,26]],
-      mirror:[139,36,636,147,0],marks:[72,83,106]
-    },
-    photo:{
-      sill:134,eye:63,door:[14,53,45,129],hue:'#ffc994',sky:'#b7d3e2',polish:.14,
-      windows:[[10,18,49,40]],lights:[[81,67,26],[101,26,17],[171,26,21],[235,26,20],[300,26,20],[365,26,27],[480,26,27],[548,26,20],[605,26,20]],
-      marks:[59,51,98]
-    },
     stationery:{
       sill:154,eye:61,door:[11,47,51,149],hue:'#ffc083',sky:'#a9d8e6',polish:.10,
       windows:[[10,16,54,34],[113,18,344,43],[411,17,568,38]],
@@ -67,24 +22,11 @@
     a.panes=new Path2D();
     a.glass=[a.door,...(a.windows||[])];
     for(const box of a.glass)rect(a.panes,box);
-    if(a.mirror){
-      const [x,y,r,b,radius]=a.mirror;
-      a.silver=new Path2D();
-      if(radius)a.silver.roundRect(x,y,r-x,b-y,[radius,radius,0,0]);
-      else{
-        // Les deux barres du studio, à 1,05 m et 0,80 m du sol, et leurs montants passent devant le miroir.
-        for(const [u,v] of [[174.5,266],[269.5,350.5],[353.5,431.5],[435,544]])
-          for(const [t,f] of [[36,91.2],[94.4,104.4],[107.6,146]])a.silver.rect(u,t,v-u,f-t);
-        // Au-delà des barres, il continue derrière les enceintes, l'ampli et la plante.
-        for(const [u,t,v,f] of [[139,36,174.5,66],[544,36,569,91.2],[569,36,606,76],[606,36,636,66]])a.silver.rect(u,t,v-u,f-t);
-      }
-    }
     // A standard adult at the door is about four fifths of the opening.
     // Measured lintels vary. Fit the scale at the rear walk line, keeping
     // the same perspective ratio all the way to the front of the floor.
     const doorHeight=a.door[3]-a.door[1];
-    const lintel=['photo','flowers','stationery','arcade','music','restaurant'].includes(id);
-    a.scale=Math.max(.99,Math.min(1.116,(doorHeight+(lintel?21:8))*.805/(a.sill-a.eye)));
+    a.scale=Math.max(.99,Math.min(1.116,(doorHeight+21)*.805/(a.sill-a.eye)));
   }
   function height(id,foot,h){
     const a=rooms[id];
@@ -114,8 +56,8 @@
     let v=vues.get(id);if(!v)vues.set(id,v={toile:document.createElement('canvas'),n:-1});
     if(v.n!==n&&atlas.naturalWidth&&(!n||atlasJour.naturalWidth)){
       const w=atlas.naturalWidth,h=atlas.naturalHeight/2,c=(v.toile.width=w,v.toile.height=h,v.toile.getContext('2d'));
-      c.drawImage(atlas,0,(index%2)*h,w,h,0,0,w,h);
-      if(n){c.globalAlpha=n/20;c.drawImage(atlasJour,0,(index%2)*h,w,h,0,0,w,h);}
+      c.drawImage(atlas,0,index*h,w,h,0,0,w,h);
+      if(n){c.globalAlpha=n/20;c.drawImage(atlasJour,0,index*h,w,h,0,0,w,h);}
       v.n=n;
     }
     return v.toile;
@@ -195,20 +137,6 @@
       halo(c,x,a.sill+23,r*.43,56,a.hue,(.07+.10*night)*strength*allume);
     }
     halo(c,36,103,112,159,a.sky,.185*day);
-    if(id==='market')halo(c,392,83,99,91,'#b7eeff',.23);
-    if(id==='karaoke'){
-      halo(c,560,71,122,89,'#a880ff',.25+.045*Math.sin(t*.97));
-      halo(c,560,163,96,60,'#ba8de8',.22);
-    }
-    if(id==='arcade')halo(c,353,64,245,114,'#a6d7ff',.18+.1*night);
-    if(a.steam)for(const [x,y] of a.steam){
-      c.lineWidth=.85;c.strokeStyle='#ffebcc';
-      for(let i=0;i<3;i++){
-        const f=(t*.36+i/3+x*.05)%1,u=x+2.6*Math.sin(f*5+i),v=y-f*17;
-        c.globalAlpha=.28*Math.sin(f*Math.PI);c.beginPath();c.moveTo(u,v);
-        c.bezierCurveTo(u+3,v-3,u-3,v-5,u,v-8);c.stroke();
-      }
-    }
     c.globalCompositeOperation='source-over';c.globalAlpha=1;
     // Deep jamb shadows on each side emphasize the viewing recess.
     const side=c.createLinearGradient(0,0,660,0);
@@ -245,34 +173,17 @@
       color:'#'+hex(red)+hex(green)+hex(blue),room:{a,w,h,cam:cam+view*.5}};
   }
   function lighting(id,...args){return field(rooms[id],...args);}
-  let shadowInk;
+  let shadowInk,glaze;
   // Sample the exact posed frame once, including jacket, hair and shoe roll.
   // Floor reflections compress downwards and fade in the surface grain.
   function reflect(c,light,image,sx,sy,sw,sh,pivot,x,foot,height,dir,tilt,lift){
     if(light.behindCounter)return;
-    const {a,w,h,cam}=light.room;
+    const {a,h}=light.room;
     const width=sw*height/sh,dx=-pivot*height/sh;
-    const draw=()=>c.drawImage(image,sx,sy,sw,sh,dx,-height-lift,width,height);
-    if(a.silver){
-      const eye=a.eye*h/220;
-      const ratio=1/(2*(foot-eye)/(a.sill*h/220-eye)-1);
-      const mx=cam+(x-cam)*ratio;
-      if(mx+width/2>a.mirror[0]*w/660&&mx-width/2<a.mirror[2]*w/660){
-        c.save();c.scale(w/660,h/220);c.clip(a.silver);
-        c.scale(660/w,220/h);
-        c.translate(mx,eye+(foot-eye)*ratio);c.scale(ratio*dir,ratio);
-        c.rotate(tilt);c.globalAlpha*=.48;draw();c.restore();
-      }
-    }
-    c.save();c.translate(x,foot);
-    c.transform(dir,0,0,-.43,0,0);
-    c.rotate(tilt);
-    // The finer reflected detail is strongest at the soles.
-    for(let i=0;i<5;i++){
-      c.save();c.beginPath();c.rect(dx,-height*(i+1)/5,width,height/5+.3);c.clip();
-      c.globalAlpha*=a.polish*(1-i*.20);draw();c.restore();
-    }
-    c.restore();
+    // The posed image is read once, into a small tile: the reflection and the shadow both come from it.
+    glaze??=Object.assign(document.createElement('canvas'),{width:288,height:288}).getContext('2d');
+    const g=glaze,gw=Math.max(40,Math.min(288,Math.ceil(288*sw/sh)));
+    g.globalCompositeOperation='copy';g.drawImage(image,sx,sy,sw,sh,0,0,gw,288);
     // Project the dressed pose along the floor, fading away from the shoe.
     const delta=Math.tanh((x-light.origin)/(.20*h));
     if(!shadowInk){
@@ -284,8 +195,13 @@
     }
     const p=shadowInk;
     p.clearRect(0,0,112,160);p.globalCompositeOperation='source-over';
-    p.drawImage(image,sx,sy,sw,sh,0,0,112,160);
+    p.drawImage(g.canvas,0,0,gw,288,0,0,112,160);
     p.globalCompositeOperation='source-in';p.fillRect(0,0,112,160);
+    // The finer reflected detail is strongest at the soles, and fades towards the head.
+    if(!g.fade){g.fade=g.createLinearGradient(0,0,0,288);g.fade.addColorStop(0,'#0000001a');g.fade.addColorStop(1,'#000');g.fillStyle=g.fade;}
+    g.globalCompositeOperation='destination-in';g.fillRect(0,0,gw,288);
+    c.save();c.translate(x,foot);c.transform(dir,0,0,-.43,0,0);c.rotate(tilt);c.globalAlpha*=a.polish;
+    c.drawImage(g.canvas,0,0,gw,288,dx,-height-lift,width,height);c.restore();
     c.save();c.translate(x,foot);c.transform(dir,0,-.48*delta,-.204,0,0);
     c.rotate(tilt);c.globalAlpha*=.125+light.alpha*1.57;
     c.drawImage(p.canvas,dx,-height-lift,width,height);c.restore();
@@ -294,73 +210,18 @@
     halo(c,x,foot,height*.17,height*.019,'#301a2c',.48);
     c.restore();
   }
-  // A deep view through the door uses the same rear wall as the room
-  // itself. The shelf in the display window remains on the front plane.
-  const sightlines={
-    cafe:.644,fashion:.452,music:.692,restaurant:.69,market:.421,
-    karaoke:.805,arcade:.531,photo:.57,stationery:.408,flowers:.416
-  };
-  function bind(shops,images){
-    const moitie=images.length/2;
-    shops.forEach(({id},index)=>{
-      rooms[id].atlas=images[index>>1];rooms[id].atlasJour=images[moitie+(index>>1)];
-      rooms[id].index=index;
-    });
-  }
-  function threshold(c,id,w,h,light,offset=0){
-    const a=rooms[id];
-    if(!a.atlas?.naturalWidth)return;
-    const image=vue(id,light),sh=image.height,sw=image.width;
-    // At the rear of the space, the floor meets the wall two thirds of
-    // the way down the opening. The lens stays level during a pan.
-    const aperture=sh*.981,span=aperture*w/h;
-    const shift=quiet.matches?0:.092*Math.tanh(offset/360);
-    const sx=Math.max(0,Math.min(sw-span,(sightlines[id]-shift)*sw-span/2));
-    const sy=3;
-    c.drawImage(image,sx,sy,span,aperture,0,0,w,h);
-    // Keep the rear floor moving with the shelves. At the threshold the
-    // motion must decay to zero, otherwise the tiles slide across the sill.
-    if(shift){
-      const seam=RoomDepth.seam(id);
-      const bottom=Math.max(0,Math.min(sw-span,sx+shift*sw));
-      const extra=bottom-sx,lo=Math.min(0,extra),hi=Math.max(0,extra);
-      c.save();c.beginPath();c.rect(0,h*seam,w,h*(1-seam));c.clip();
-      const shear=-extra*w/span/(h*(1-seam));
-      c.transform(1,0,shear,1,-shear*h*seam,0);
-      c.drawImage(image,sx+lo,sy,span+hi-lo,aperture,lo*w/span,0,(span+hi-lo)*w/span,h);
-      c.restore();
-    }
-    c.save();
-    const shade=c.createLinearGradient(0,0,0,h);
-    c.globalCompositeOperation='multiply';
-    shade.addColorStop(0,'#1d151e77');shade.addColorStop(.28,'#211d280d');
-    shade.addColorStop(.7,'#21182800');shade.addColorStop(1,'#231d3063');
-    c.fillStyle=shade;c.fillRect(0,0,w,h);
-    c.globalCompositeOperation='screen';
-    halo(c,w*.5,h*.77,w*.83,h*.44,a.hue,.06+.05*light.night);c.restore();
+  function bind(images){
+    ['stationery','flowers'].forEach((id,index)=>Object.assign(rooms[id],{atlas:images[0],atlasJour:images[1],index}));
   }
   // Furniture on the near side of the walking lane. Project from the same
   // eye line as the actors, with the feet of close furniture below the frame.
   const placements={
-    fashion:[['plant',44,157,122],['ottoman',550,192,42]],
-    music:[['perfume',67,144,148],['plant',607,169,94]],
-    restaurant:[['bar',71,175,84],['bar',570,179,81]],
-    market:[['aisle',73,174,102],['aisle',589,168,103]],
-    karaoke:[['low',88,181,70],['plant',613,156,113]],
-    arcade:[['plant',51,151,115],['plant',605,168,106]],
-    photo:[['plant',57,163,110],['seat',563,183,71]],
     stationery:[['cards',88,167,122],['plant',605,159,121]],
     flowers:[['bouquet',78,163,109],['plant',595,148,119]]
   };
   // Sample existing shop-specific fixtures in their own local art space.
   // The paths trace the silhouette, excluding the rear wall and floor.
   const fixtures={
-    ottoman:[312,108,33,26,'M312 114 Q312 108 328 108 Q345 108 345 114 L344 134H313Z'],
-    perfume:[553,62,67,97,'M553 111H560V101H568L568 98H578V88L568 85L566 79L570 72L578 69L582 64L591 65L596 70L603 71L606 81L599 87L591 88L590 99H603V94H610V110H619V159H553Z'],
-    bar:[101,83,56,52,'M101 101H121V91H124V88H128V90H132V83H136V89H141V92H146V101H157V104H132V135H125V104H101Z'],
-    aisle:[92,78,63,64,'M92 78H155V142H92Z'],
-    low:[136,84,62,44,'M136 99H161V87H170V99H196V103H175V128H162V103H136Z'],
-    seat:[569,89,75,44,'M569 94Q569 89 576 89H637Q644 89 644 94V133H569Z'],
     cards:[356,86,111,65,'M356 107H362V97H378V107H381V92H385V89H408V107H417V103H447V107H467V151H356Z'],
     bouquet:[168,46,76,93,'M168 101H185L183 80Q165 80 174 70Q174 64 185 66Q191 59 197 66Q204 59 211 66Q217 63 221 68Q231 65 228 74Q232 80 222 80L220 101H244V139H168Z']
   };
@@ -404,12 +265,5 @@
     }
     c.restore();
   }
-  function backlight(c,id,x,y,w,h,l){
-    const a=rooms[id];
-    if(!a.windows?.length)return;
-    c.save();c.translate(x,y);c.scale(w/660,h/220);c.clip(a.panes);
-    c.globalCompositeOperation='screen';c.globalAlpha=.05*l.day+.3*l.flash;
-    c.fillStyle=a.sky;c.fillRect(0,0,660,150);c.restore();
-  }
-  window.ShopInteriors={bind,load,jours,vue,draw,foreground,height,field,lighting,reflect,threshold,backlight,marker:(id,i)=>rooms[id].marks[i]/220};
+  window.ShopInteriors={bind,load,jours,vue,draw,foreground,height,field,lighting,reflect,marker:(id,i)=>rooms[id].marks[i]/220};
 })();

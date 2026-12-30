@@ -9,7 +9,7 @@
   'use strict';
   const {min,max,abs,floor,round,sin,ceil}=Math;
   window.KoreaVolumes=(moteur,relief,{planches,mesures,reliefs,cotes:[COTES,LONG,HAUT]=['flancs',12,8],echelles={},eclats={},vivant=()=>0,pendant=()=>false})=>{
-    const {HORIZON,METRE:M,k,pied,vu,loin,pose,pan,barre,ombre,eclaire,ton,vent,calme,perime}=moteur;
+    const {HORIZON,METRE:M,k,pied,vu,loin,pose,pan,barre,ombre,eclaire,ton,vent,calme,perime,refait,etat}=moteur;
     // Tout ce qui est au plan z se dessine comme la façade, réduit ou agrandi autour du point que l'on regarde.
     function auPlan(v,z,dessine){const {c}=v,q=k(z);c.save();c.translate(v.eye*(1-q),HORIZON*(1-q));c.scale(q,q);dessine(c);c.restore();}
     // Un mur dessiné par Codex, avec tous ses objets. Les objets peuvent dépasser un peu du mur : corniche, toit, enseigne.
@@ -21,10 +21,10 @@
     // pas, genre, voisins : un volume profond glisse davantage qu'un mur, il refait son dessin plus souvent (playground.js).
     function fige(v,nom,X,z,bas,l,haut,peint,rythme=0,{pas=PAS,genre='mur',voisins=5}={}){
       const e=k(z)*M,x=vu(X,z,v.eye)-BORD,y=pied(bas+haut,z)-BORD,L=l*e+2*BORD,T=haut*e+2*BORD;if(loin(v,x,x+L))return;
-      const {c}=v,a=c.getTransform().a,S=ceil(min(a*1.5,max(a*1.1,1.5))*8)/8,w=ceil(L*S),h=ceil(T*S),q=figes.get(nom)||{c:document.createElement('canvas').getContext('2d'),eye:1e9,jour:''},g=q.c,jour=[v.h.ombre,v.h.or,v.h.gris,rythme&&v.lueur].map(a=>round(a*28)).join()+(rythme?floor(v.t*rythme+X):'');figes.set(nom,q);
-      if(q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h||perime(v,q,genre,pas,voisins)){
+      const {c}=v,a=c.getTransform().a,S=ceil(min(a*1.5,max(a*1.1,1.5))*8)/8,w=ceil(L*S),h=ceil(T*S),q=figes.get(nom)||{c:document.createElement('canvas').getContext('2d'),eye:1e9,jour:''},g=q.c,jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+etat(),bat=rythme?round(v.lueur*28)+' '+floor(v.t*rythme+X):'';figes.set(nom,q);
+      if(refait(q,q.jour!==jour,'dessin',2)||q.bat!==bat||g.canvas.width!==w||g.canvas.height!==h||perime(v,q,genre,pas,voisins)){
         if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
-        g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,-x*S,-y*S);q.eye=v.eye;q.jour=jour;peint({...v,c:g,gauche:-1e9,droite:1e9});
+        g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,-x*S,-y*S);q.eye=v.eye;q.jour=jour;q.bat=bat;peint({...v,c:g,gauche:-1e9,droite:1e9});
       }
       c.drawImage(g.canvas,x,y,w/S,h/S);
     }

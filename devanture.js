@@ -2,7 +2,8 @@
 // Commun à toutes les boutiques de la grande rue. Chaque pièce (cafe.js, style.js) donne ses mesures, les mêmes que sa façade dans la rue.
 //   P : les outils de la pièce (pieces-volume.js). AXE : la distance entre le bord gauche de la façade et le milieu de la porte ; dans la rue, u compte depuis ce bord : z = AXE − u.
 //   FACADE : les ouvertures [gauche, droite, bas, haut], et mur, son épaisseur. rue : où est le milieu de la porte dans la grande rue, en mètres.
-//   PORTE : haut (le bas du coffre qui cache le moteur), rail (sa distance au mur), battant (sa largeur), course (de combien il glisse), coffre [demi-longueur, hauteur, épaisseur], verre [marge, bas, haut].
+//   FACADE.loin et FACADE.pres manquent quand la boutique n'a pas de vitrine.
+//   PORTE : haut (le bas du coffre qui cache le moteur), rail (sa distance au mur), battant (sa largeur), course (de combien il glisse), coffre [demi-longueur, hauteur, épaisseur], verre [marge, bas, haut]. seul : un seul battant, qui glisse vers nous.
 //   encres : les couleurs du cadre. colle : ce qui est collé sur le verre de chaque battant.
 (() => {
   'use strict';
@@ -14,7 +15,7 @@
   // La porte du Sakura Café : la suite d'immeubles est comptée depuis elle.
   const REPERE=4.841;
   window.KoreaDevanture=(P,{id,AXE,FACADE,PORTE,rue=REPERE,encres={},colle})=>{
-    const {METRE,k,pied,vu,monde,pose,pan,plat,face,barre,eclaire,teinte}=P,zDe=u=>AXE-u,TROUS=[FACADE.loin,FACADE.porte,FACADE.pres];
+    const {METRE,k,pied,vu,monde,pose,pan,plat,face,barre,eclaire,teinte}=P,zDe=u=>AXE-u,TROUS=[FACADE.loin,FACADE.porte,FACADE.pres].filter(Boolean),battants=q=>window.KoreaDevanture.battants(PORTE,q),axeCoffre=PORTE.seul?-PORTE.course/2:0;
     const {cadre=[126,66,48],montant=[[214,150,112],[176,108,80]],seuil=[222,206,184],laiton=[222,164,100]}=encres,[marge,bas,haut]=PORTE.verre||[.07,.17,2.5];
     let toileRue=null;
     const ouverture=(v,[u0,u1,b,h],X=0)=>[[X,b,zDe(u1)],[X,h,zDe(u1)],[X,h,zDe(u0)],[X,b,zDe(u0)]].map(([x,y,z])=>[vu(x,z,v.eye),pied(y,z)]);
@@ -82,7 +83,7 @@
       const tache=(z0,z1,h0,h1)=>{for(const [m,q] of [[.05,.05],[.02,.09],[0,.10]])P.trace(v,[[h0*r-m,0,z0-m+h0*.3*a],[h1*r+m,0,z0-m+h1*.3*a],[h1*r+m,0,z1+m+h1*.3*a],[h0*r-m,0,z1+m+h0*.3*a]],encre,q*f);};
       c.save();c.globalCompositeOperation='screen';for(const o of vitres)tache(...o);
       // Par la porte, le soleil passe par les deux battants de verre ; ouverte, il entre d'un seul tenant.
-      const q=course(),b=PORTE.battant-marge,demi=(FACADE.porte[1]-FACADE.porte[0])/2-.01,H=PORTE.haut-.02;if(q>PORTE.course-.1)tache(-demi,demi,.02,H);else{tache(-b-q,-marge-q,bas,haut);tache(marge+q,b+q,bas,haut);if(q>.03)tache(-q,q,.02,H);}
+      const q=course(),b=PORTE.battant-marge,demi=(FACADE.porte[1]-FACADE.porte[0])/2-.01,H=PORTE.haut-.02;if(q>PORTE.course-.1)tache(-demi,demi,.02,H);else{for(const [z0,z1] of battants(q))tache(max(-demi,z0+marge),min(demi,z1-marge),bas,haut);if(q>.03)tache(PORTE.seul?demi-q:-q,PORTE.seul?demi:q,.02,H);}
       c.restore();
     }
 
@@ -104,9 +105,9 @@
     }
     function coulissante(v){
       if(monde(1.4)<v.gauche)return;
-      const {haut:H,rail:R,battant:l,coffre:[b,t,p]}=PORTE,q=course(),w={...v,garde:false};
-      barre(v,[[R,.004,-b],[R,.004,b]],teinte(v,laiton,.86),.016);
-      for(const [z0,z1,g] of [[q,q+l,59],[-l-q,-q,67]]){
+      const {haut:H,rail:R,coffre:[b,t,p]}=PORTE,q=course(),w={...v,garde:false};
+      const a0=axeCoffre-b,a1=axeCoffre+b;barre(v,[[R,.004,a0],[R,.004,a1]],teinte(v,laiton,.86),.016);
+      for(const [z0,z1,g] of battants(q)){
         pan(w,'porte','battant',[R,R],.02,z0,z1,H-.02,{ombre:.03});
         // La tranche du battant, puis ce qui est collé sur son verre.
         face(v,R-.045,.02,.045,H-.02,z0,teinte(v,cadre,.82));
@@ -115,10 +116,12 @@
         vitre(v,[AXE-z1+marge,AXE-z0-marge,bas,haut],g,R);eclatVerre(v,z0+marge,z1-marge);
       }
       // Le coffre du moteur et son œil : vert quand la porte s'ouvre.
-      plat(v,0,p,H,-b,b,teinte(v,cadre,.5));pan(v,'porte','coffre',[p,p],H,-b,b,t,{ombre:.03});face(v,0,H,p,t,-b,teinte(v,cadre,.8));
-      eclaire(v,p,H+.13,0,.07,porte.tient>0?'#8dffb0':'#ff7a5c',.9);
+      plat(v,0,p,H,a0,a1,teinte(v,cadre,.5));pan(v,'porte','coffre',[p,p],H,a0,a1,t,{ombre:.03});face(v,0,H,p,t,a0,teinte(v,cadre,.8));
+      eclaire(v,p,H+.13,axeCoffre,.07,porte.tient>0?'#8dffb0':'#ff7a5c',.9);
     }
     return {zDe,ouverture,dehors,vitre,embrasure,soleil,porte,course,coulisse,remet,coulissante};
   };
   window.KoreaDevanture.EN_FACE=EN_FACE;
+  // Où sont les battants quand la porte a glissé de q : [z du bord proche, z du bord lointain, lequel].
+  window.KoreaDevanture.battants=({battant:l,seul},q)=>seul?[[-l/2-q,l/2-q,59]]:[[q,q+l,59],[-l-q,-q,67]];
 })();

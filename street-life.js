@@ -416,7 +416,9 @@
         dye:dyes[look?.dye],skin:skins[look?.skin]
       }:null;
       const vertical=movement?.vertical??(airborne?Math.max(-1,Math.min(1,(cover?.vy||0)/1080)):0);
-      const pose=hana.pose({look,dyes,skins,phase,moving,run,jump:airborne,rain,time:t,vertical,movement:motion.matches&&!movement?.monture?null:movement,action:movement?.cafeAction});
+      // vue : l'image en cours. Un miroir montre la même Hana que la pièce : sa pose n'est calculée qu'une fois.
+      const pose=light?.vue&&hana.vue===light.vue?hana.derniere:hana.pose({look,dyes,skins,phase,moving,run,jump:airborne,rain,time:t,vertical,movement:motion.matches&&!movement?.monture?null:movement,action:movement?.cafeAction});
+      hana.vue=light?.vue;hana.derniere=pose;
       // To face the road, the profile narrows and the front or back view opens. The satchel keeps its side.
       if(!motion.matches&&movement?.turn>0){
         const face=movement.turn>.5&&hana.angles?.naturalWidth;

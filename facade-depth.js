@@ -5,45 +5,22 @@ window.FacadeDepth=(()=>{
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
   const rooms=new Map(),views=new Map();
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
-  // Horizontal framing in the 540 x 180 interior survey, street sill,
-  // then silhouettes in front of the room (depth as a fraction of the
-  // back wall's displacement, path in the facade artist's coordinates).
+  // Horizontal framing in the 540 x 180 interior survey, street sill.
   const fronts={
     // La rue résidentielle : la partie de la pièce que l'on voit en face de sa vitrine.
-    furniture:[296,580,[]],apartments:[176,580,[]],realty:[345,580,[]],'local-market':[298,580,[]],gym:[301,580,[]],gosiwon:[126,549,[]],
-    stationery:[300,580,[]],flowers:[290,580,[]],pets:[300,580,[]],'local-restaurant':[268,580,[]],
-    // La salle du Moon After Dark, au bout de son couloir (grande-rue.js). Les autres boutiques de Hongdae ont leurs objets en vrai volume : aucun découpage ici.
-    club:[302,565,[]],
-    music:[300,552,[]],
-    restaurant:[330,540,[]],
-    karaoke:[330,550,[]],
-    arcade:[305,564,[]],
-    photo:[322,554,[]],
-    respawn:[279,554,[]],
-    kverse:[293,554,[]],
-    market:[290,558,[]]
+    furniture:[296,580],apartments:[176,580],realty:[345,580],'local-market':[298,580],gym:[301,580],gosiwon:[126,549],
+    stationery:[300,580],flowers:[290,580],pets:[300,580],'local-restaurant':[268,580]
   };
-  // Le Sakura Café et Seoul Style montrent leur vraie salle, meuble par meuble : cafe-rue.js, style-rue.js.
-  // --- Les boutiques de Hongdae : de vraies pièces, avec un mur au fond -------------------------------
+  // Les boutiques de Hongdae montrent leur vraie salle, meuble par meuble : vitrine-volume.js.
   // Une seule règle, la même que pour la rue. Tout ce qui s'éloigne va vers l'horizon H, en face de l'œil.
   // r : la taille du mur du fond, comparée à la façade (1 = contre la vitre). Plus r est petit, plus la pièce est profonde.
   // oeil et pied : l'horizon et le bas du mur, dans le dessin de la pièce (540 x 180). de, a : la partie du mur visible de la rue ;
   // la porte vitrée de la pièce, à gauche, n'en fait jamais partie. mur : une colonne de mur nu, qui sert à peindre les côtés (ton : plus sombre).
   // SOL : le pied des façades. Le sol des boutiques est au niveau du trottoir ; le seuil et les soubassements en cachent le bord.
   const HAUTEUR=660*724/1080,H=HAUTEUR,SOL=565;
-  const boites={
-    music:{r:.56,oeil:49.1,pied:121.9,de:52,a:539,mur:54},
-    restaurant:{r:.55,oeil:49.9,pied:116.2,de:50,a:536,mur:50,ton:.74},
-    market:{r:.60,oeil:46.6,pied:118.6,de:53,a:539,mur:54},
-    karaoke:{r:.54,oeil:52.4,pied:105.5,de:53,a:523,mur:54},
-    arcade:{r:.62,oeil:49.9,pied:121.9,de:45,a:538,mur:526,bois:true},
-    photo:{r:.55,oeil:51.5,pied:109.6,de:43,a:539,mur:258,bois:true},
-    respawn:{r:.67,oeil:55.6,pied:139,de:46,a:512,mur:48},
-    kverse:{r:.67,oeil:58.5,pied:145,de:47,a:538,mur:50}
-  };
   // La rue résidentielle a son propre horizon et son propre pied de façade. L'entrée de Sodam est en haut de trois marches.
   const CALME={H:473,sol:580};
-  Object.assign(boites,{
+  const boites={
     furniture:{...CALME,r:.64,oeil:50,pied:131,de:52,a:539,mur:198,bois:true},
     apartments:{...CALME,r:.62,oeil:50.5,pied:131,de:52,a:258,mur:156,bois:true},
     realty:{...CALME,r:.64,oeil:49,pied:133,de:209,a:538,mur:212,bois:true},
@@ -54,7 +31,7 @@ window.FacadeDepth=(()=>{
     flowers:{...CALME,r:.64,oeil:46.4,pied:122.4,de:51,a:539,mur:536},
     pets:{...CALME,r:.66,oeil:42,pied:128.6,de:57,a:539,mur:58,bois:true},
     'local-restaurant':{...CALME,r:.64,oeil:43.7,pied:132,de:62,a:539,mur:174,bois:true}
-  });
+  };
   function chambre(pane,room,eye){
     const {x,w}=pane,b=room.boite,cx=x+w*.5,h=b.H??H,sol=b.sol??SOL,f=(sol-h)/(b.pied-b.oeil),s=f*b.r;
     const ecart=quiet.matches?0:clamp(eye-cx,-760,760);
@@ -152,8 +129,7 @@ window.FacadeDepth=(()=>{
       const i=venues.findIndex(v=>v.id===id);
       if(i<0)continue;
       const shop=venues[i];
-      rooms.set(id,{shop,image:shop.custom?null:images[i>>1],row:shop.custom?0:i%2,
-        boite:boites[id],focus:def[0],sill:def[1],layers:def[2].map(([z,path])=>[z,new Path2D(path)])});
+      rooms.set(id,{shop,image:shop.custom?null:images[0],boite:boites[id],focus:def[0],sill:def[1]});
     }
   }
   // Use the room images already owned by the game and its loading screen.
@@ -168,70 +144,8 @@ window.FacadeDepth=(()=>{
     }
     return images;
   }
-  // The wall and furniture are parallel to the street. A positive camera
-  // move uncovers the left of the room. Keep one scale for both axes.
-  function project(pane,room,eye){
-    if(room.boite)return chambre(pane,room,eye);
-    const {x,y,w}=pane,cx=x+w*.5;
-    const floor=room.sill,bottom=floor-y;
-    const tunnel=room.shop.id==='club';
-    const maxShift=tunnel?42:Math.min(w*.116,bottom*.245);
-    const shift=quiet.matches?0:maxShift*Math.tanh((eye-cx)/(tunnel?278:bottom*1.52));
-    // Reserve lateral bleed at both extremities. The side exit of the
-    // playable panorama is off-camera, not another door in the shop window.
-    const s=Math.max((bottom+(room.shop.id==='photo'?22:2))/180,(w+2*maxShift+4)/471);
-    const focus=clamp(room.focus,65+(w*.5+maxShift+1)/s,538-(w*.5+maxShift+1)/s);
-    const top=floor-180*s;
-    const seam=top+(room.shop.id==='photo'?108:RoomDepth.seam(room.shop.id)*180)*s;
-    return {base:cx-focus*s,top,floor,width:540*s,height:180*s,seam,shift};
-  }
-  function plate(c,room,v,light,pane){
-    if(room.boite)return boite(c,room,pane,v,light);
-    // Les boutiques de la grande rue suivent l'heure ; leur vue tient déjà dans une seule image.
-    const {shop}=room,image=shop.custom?Venues.vue(shop,light):ShopInteriors.vue(shop.id,light),row=0;
-    const {base,top,floor,width,height,seam,shift}=v;
-    const h=image.naturalHeight||image.height,w=image.naturalWidth||image.width;
-    const paint=()=>c.drawImage(image,0,h*row+2,w,h-4,base+shift,top,width,height);
-    paint();
-    // The daylight behind equipment is part of the room illustration.
-    // Darken the distant sky only, using the same occlusion as inside.
-    if(shop.custom&&room.sky===undefined)room.sky=Venues.previewMask(shop);
-    if(room.sky){
-      c.save();c.globalCompositeOperation='multiply';
-      c.globalAlpha=Math.min(.97,(shop.nuit?0:.92*light.night)+.30*light.over*(1-light.night))*(1-.42*light.flash);
-      c.drawImage(room.sky,base+shift,top,width,height);c.restore();
-    }else if(!shop.custom){
-      ShopInteriors.backlight(c,shop.id,base+shift,top,width,height,light);
-    }
-    // L'écran du Core Fit montre le même exercice, vu de la rue ou de la salle : même horloge des deux côtés.
-    if(shop.id==='gym'&&window.KoreaCoach){
-      c.save();c.translate(base+shift,top);KoreaCoach.peint(c,width,height,light.time||0,quiet.matches);c.restore();
-    }
-    // The drift goes to zero at the street threshold. Reproject only the
-    // bare floor so vertical edges of tables and shelves remain upright.
-    if(Math.abs(shift)>.001){
-      c.save();c.beginPath();c.rect(base,seam,width,floor-seam);c.clip();
-      const slope=-shift/(floor-seam);
-      c.transform(1,0,slope,1,-slope*seam,0);paint();c.restore();
-    }
-  }
-  // The lens, lamp, cameras and counter are from the same studio as the
-  // booths. The back wall is seen behind them, through all three openings.
-  const cabinet=new Path2D('M154 818V712H178V692L182 685V673L150 669Q151 648 171 638L199 636Q218 640 224 666L207 668L216 684L232 676L248 692L253 667L273 677L286 696V685H293V677H305V685H323V705H328V674H354V706H410V718H406V818Z');
-  function studioDisplay(c,room,v,light){
-    // Le meuble est tout près de la vitrine : il a la taille d'un vrai meuble d'un mètre, et ne dépasse pas devant la porte.
-    c.save();c.beginPath();c.rect(1800,300,110,260);c.clip();
-    c.translate(1805+.18*doux(v.shift),548);
-    c.scale(.56,.56);c.translate(-154,-818);
-    const contact=c.createLinearGradient(0,818,0,833);
-    contact.addColorStop(0,'#321a1bba');contact.addColorStop(1,'#2c142000');
-    c.fillStyle=contact;c.fillRect(154,818,253,15);
-    c.clip(cabinet);
-    c.drawImage(ShopInteriors.vue('photo',light),0,512,1536,512);c.restore();
-  }
-  // Ce qui est posé contre la vitre bouge à peine, et ne montre jamais son bord coupé.
-  const doux=x=>46*Math.tanh(x/46);
-  function facade(c,id,pane,eye,light,art){
+  const project=chambre;
+  function facade(c,id,pane,eye,light){
     const room=rooms.get(id);
     if(!room?.image?.naturalWidth)return false;
     const v=project(pane,room,eye);
@@ -241,24 +155,13 @@ window.FacadeDepth=(()=>{
     c.save();c.clip(pane.path);
     if(pane.front)c.clip(pane.front,'evenodd');
     if(pane.hardware)c.clip(pane.hardware,'evenodd');
-    plate(c,room,v,light,pane);
+    boite(c,room,pane,v,light);
     // Occlusion at the recess, kept behind the illuminated merchandise.
     const shade=c.createLinearGradient(0,y,0,y+h);
     shade.addColorStop(0,'#1b132675');shade.addColorStop(.24,'#21152a20');
     shade.addColorStop(.72,'#26172a12');shade.addColorStop(1,'#22171f48');
     c.globalAlpha=1-.30*light.night;
     c.fillStyle=shade;c.fillRect(x,y,w,h);c.globalAlpha=1;
-    if(id==='photo')studioDisplay(c,room,v,light);
-    const pres=room.boite?doux(v.shift):v.shift;
-    for(const [z,mask] of room.layers){
-      c.save();c.translate(z*pres,0);c.clip(mask);
-      if(typeof art==='function')art(c,z*pres);
-      else if(art){
-        if(z)c.clip(pane.path);
-        c.drawImage(art,0,0,2172,724);
-      }
-      c.restore();
-    }
     c.restore();return true;
   }
   // Reuse the closed view in device coordinates while a door swings open.
@@ -283,7 +186,7 @@ window.FacadeDepth=(()=>{
       g.addColorStop(.47,'#d7e6ec32');g.addColorStop(.5,'#abcad114');g.addColorStop(1,'#36243a27');
       leaf.fillStyle=g;leaf.fillRect(0,0,width,height);leaf.restore();
     }
-    c.save();c.setTransform(m);plate(c,room,v,light,pane);c.restore();
+    c.save();c.setTransform(m);boite(c,room,pane,v,light);c.restore();
     return true;
   }
   return {bind,resources,facade,opening,project,boites,horizon:H,sol:SOL,fronts};

@@ -54,10 +54,10 @@
     c.save();c.beginPath();c.rect(v.gauche,piedDe(Z),v.droite-v.gauche,900);c.clip();for(const n of [0,1])reflet(v,'murs','mur'+n,n*5.75,Z,5.75,C,.11);c.restore();
     for(const n of [0,1])pose(v,'murs','mur'+n,n*5.75,0,Z,5.755,{t:C});
     // Le mur du bout, plein, avec la porte de la réserve.
+    etendue(v,'plafond',0,4,C);
     pan(v,'murs','bout',[L,L],0,Z-5.4,Z-3.58,C,{face:-1,part:[.5,1],ombre:.04});pan(v,'murs','bout',[L,L],0,Z-3.6,Z,C,{face:-1,part:[1,0],ombre:.04});
     pan(v,'meubles','etage',[L-.03,L-.03],1.8,.1,1.1,.3,{face:-1,part:[1,0],ombre:.04,net:false});
     pan(v,'meubles','prive',[L-.05,L-.05],1.55,2.06,2.44,.115,{face:-1,part:[1,0],ombre:0,net:false});
-    etendue(v,'plafond',0,4,C);
     // Le rail des spots, le long du mur, et celui de la vitrine.
     barre(v,[[1.7,C-.03,2.35],[10.9,C-.03,2.35]],teinte(v,ACIER,.8),.05);barre(v,[[.8,C-.03,.7],[.8,C-.03,3.1]],teinte(v,ACIER,.8),.05);
     socle(v,0,L,Z,.3,.45);
@@ -67,7 +67,7 @@
   // Un meuble : [sa profondeur, ce qui le dessine]. Les personnes se glissent entre eux selon leur propre profondeur.
   const MEUBLES=[],met=(z,f)=>MEUBLES.push([z,f]);
   // Une planche de noyer tenue au mur, et ce qui est posé dessus : [dessin, X, largeur, recul].
-  const tablette=(v,X,l,h,z,choses,p=.32)=>{boite(v,{X,l,h,t:.035,z,p,flanc:NOYER,dessus:CLAIR,dessous:OMBRE,filet:h<P.OEIL?LAITON:undefined});for(const [nom,x,w,r=.14] of choses)sur(v,'objets',nom,x,h+.035,z+r,w);};
+  const tablette=(v,X,l,h,z,choses,p)=>P.tablette(v,'objets',{X,l,h,z,p,flanc:NOYER,dessus:CLAIR,dessous:OMBRE,filet:LAITON},choses);
   // Un portant fixé au mur. Les vêtements sont vus par la tranche, sur deux épaisseurs : le rang glisse un peu quand on marche.
   function portant(v,nom,X,l,h,z){
     const t=haute('vetements',nom,l);pose(v,'vetements',nom,X,h-t+.05,z+.2,l,{t,miroir:true});face(v,X,h-t+.05,l,t-.12,z+.19,'#3a2430',.0);
@@ -104,35 +104,27 @@
   });
 
   // Le grand miroir. Ce que l'on y voit est la boutique elle-même : chaque chose est aussi loin derrière le verre qu'elle est devant.
-  const derriere=(z,zm)=>2*zm-z;
   function arche(c,v,a,b,h0,h1,z){
     const g=vu(a,z,v.eye),d=vu(b,z,v.eye),bas=pied(h0,z),haut=pied(h1,z),r=(d-g)/2;
-    c.beginPath();c.moveTo(g,bas);c.lineTo(g,haut+r);c.arc(g+r,haut+r,r,PI,0);c.lineTo(d,bas);c.closePath();
+    c.moveTo(g,bas);c.lineTo(g,haut+r);c.arc(g+r,haut+r,r,PI,0);c.lineTo(d,bas);c.closePath();
   }
   met(3.09,v=>{
     const [a,b,z]=PLAN.miroir,{c}=v;if(P.loin(v,vu(a,z,v.eye),vu(b,z,v.eye)))return;
     ombre(v,(a+b)/2,z-.03,.42,.34);
-    c.save();arche(c,v,a+.05,b-.05,.09,2.03,z);c.clip();
+    P.glace(v,{X0:a,X1:b,h1:2.1,z,trou:c=>arche(c,v,a+.05,b-.05,.09,2.03,z),decor:derriere=>{
     // Le côté de la boutique où l'on se tient : le parquet, le mur, un portant de manteaux et l'escalier de l'étage.
     // Comme vue de la rue (style-rue.js) : l'escalier part à 4,3 m de la façade, le long de ce mur.
-    const fond=derriere(-3.26,z),g0=vu(a,z,v.eye),d0=vu(b,z,v.eye),bois=c.createLinearGradient(0,pied(0,fond),0,pied(0,z));bois.addColorStop(0,teinte(v,[206,150,108],.86));bois.addColorStop(1,teinte(v,[218,162,118]));plat(v,-3,L+6,0,z,fond,bois);plat(v,-3,L+6,C,z,fond,teinte(v,[240,230,218]));
+    const fond=derriere(-3.26),g0=vu(a,z,v.eye),d0=vu(b,z,v.eye),bois=c.createLinearGradient(0,pied(0,fond),0,pied(0,z));bois.addColorStop(0,teinte(v,[206,150,108],.86));bois.addColorStop(1,teinte(v,[218,162,118]));plat(v,-3,L+6,0,z,fond,bois);plat(v,-3,L+6,C,z,fond,teinte(v,[240,230,218]));
     c.strokeStyle=teinte(v,[128,78,54]);c.lineWidth=1;c.globalAlpha=.6;c.beginPath();for(let q=z+.1;q<fond;q+=.26){const y=pied(0,q);c.moveTo(g0,y);c.lineTo(d0,y);}c.stroke();c.globalAlpha=1;
     for(const n of [0,1])pose(v,'murs','mur'+n,n*5.75,0,fond,5.755,{t:C});
-    const E=[4.3,9.62,3.35],q=derriere(-2.36,z),pas=19,marche=(i,h=0)=>[E[0]+(E[1]-E[0])*i/pas,E[2]*i/pas+h,q],bord=[];for(let i=0;i<pas;i++){bord.push([E[0]+(E[1]-E[0])*i/pas,E[2]*(i+1)/pas,q],[E[0]+(E[1]-E[0])*(i+1)/pas,E[2]*(i+1)/pas,q]);}
+    const E=[4.3,9.62,3.35],q=derriere(-2.36),pas=19,marche=(i,h=0)=>[E[0]+(E[1]-E[0])*i/pas,E[2]*i/pas+h,q],bord=[];for(let i=0;i<pas;i++){bord.push([E[0]+(E[1]-E[0])*i/pas,E[2]*(i+1)/pas,q],[E[0]+(E[1]-E[0])*(i+1)/pas,E[2]*(i+1)/pas,q]);}
     trace(v,[[E[0],0,q],...bord,[E[1],0,q]],teinte(v,PLATRE,.9));
     // Le flanc de l'escalier est lambrissé comme les murs : une plinthe de noyer et une moulure qui suit la pente.
     trace(v,[[E[0]+.1,0,q],[E[1],0,q],[E[1],.13,q],[E[0]+.2,.13,q]],teinte(v,NOYER,.92));
     for(const [g,d] of [[E[0]+1.15,E[0]+2.6],[E[0]+2.85,E[1]-.2]]){const s=X=>(X-E[0])/(E[1]-E[0])*E[2]-.34,l=[[g,.3,q],[d,.3,q],[d,s(d),q],[g,s(g),q],[g,.3,q]];barre(v,l.map(([X,h])=>[X+.012,h-.012,q]),teinte(v,PLATRE,.68),.022);barre(v,l,teinte(v,PLATRE,1.06),.02);}
     barre(v,bord,teinte(v,CLAIR),.05);for(let i=1;i<pas;i+=2)barre(v,[marche(i),marche(i,.92)],teinte(v,ACIER),.026);barre(v,[marche(0,.92),marche(pas,.92)],teinte(v,LAITON),.045);
-    for(const [X,Q,,f] of GLOBES)eclaire(v,X,2.42,derriere(Q-1,z),.5,'#ffe0b0',f*.4*v.lampes);
-    // Ceux qui sont devant lui, du plus loin au plus proche dans le reflet.
-    for(const [X,Q,dessine] of [...v.doubles||[]].sort((m,n)=>m[1]-n[1])){
-      const zv=derriere(Q,z),x=vu(X,zv,v.eye),e=k(zv)/k(Q),R=METRE*k(zv)*.7;if(x+R<vu(a,z,v.eye)||x-R>vu(b,z,v.eye))continue;
-      c.save();c.translate(x,piedDe(zv));c.scale(e,e);c.translate(-vu(X,Q,v.eye),-piedDe(Q));dessine(v);c.restore();
-    }
-    // Le verre : un léger voile et deux éclats en biais.
-    const g=vu(a,z,v.eye),d=vu(b,z,v.eye),y=pied(2.1,z),w=c.createLinearGradient(g,y,d,y+(d-g)*1.7),f=.1+.1*v.jour;for(const [at,s] of [[0,.7],[.3,.1],[.42,.9],[.5,.35],[.52,.05],[1,.25]])w.addColorStop(at,`rgba(255,250,244,${(f*s).toFixed(3)})`);c.fillStyle=w;c.fillRect(g,y-20,d-g,pied(0,z)-y+30);
-    c.restore();
+    for(const [X,Q,,f] of GLOBES)eclaire(v,X,2.42,derriere(Q-1),.5,'#ffe0b0',f*.4*v.lampes);
+    }});
     pose(v,'meubles','miroir',a,0,z,b-a,{t:2.15});
   });
 
