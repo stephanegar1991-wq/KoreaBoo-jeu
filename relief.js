@@ -14,8 +14,9 @@
   const ENCRES=[[38,36,44],[204,168,110],[98,94,110],[104,66,44]];
   // at : la planche d'un objet, quand ce n'est pas celle de son mur.
   // teinteNuit : la couleur que la nuit donne aux côtés des objets, la même que celle des façades de la rue.
+  // figee, dans v : le mur est peint sur une toile gardée. Ses hélices sont alors posées par-dessus à chaque image, avec tourne.
   window.KoreaRelief=(outils,reliefs,boites={},{teinteNuit=NUIT}={})=>{
-    const {k,pied,vu,METRE,MILIEU,RECUL,OEIL,pan,pose,loin,borne,images,toile}=outils;
+    const {helices,k,pied,vu,METRE,MILIEU,RECUL,OEIL,pan,pose,loin,borne,images,toile}=outils;
 
     // --- Où est le mur ------------------------------------------------------------------------------
     // A, B : [X, z]. x : ce que le mur montre du dessin, de A à B, en mètres du dessin. h : de même en hauteur. bas : la vraie hauteur du bas.
@@ -122,7 +123,18 @@
       if(voit(v,B0,b,F.tx,0,F.tz))cote(v,B0,B1,b,c,o.e,lampe,o.co);
       if(b>OEIL)quad(v,[[A1[0],b,A1[1]],[B1[0],b,B1[1]],[B0[0],b,B0[1]],[A0[0],b,A0[1]]],teinte(v,o.e,.4));
       if(c<OEIL)quad(v,[[A1[0],c,A1[1]],[B1[0],c,B1[1]],[B0[0],c,B0[1]],[A0[0],c,A0[1]]],teinte(v,o.e,1.12));
-      plaque(v,F,atlas,o.s,o.r,d);
+      plaque(v,F,atlas,o.s,o.r,d);if(!v.figee)helice(v,F,atlas,o);
+    }
+    // L'hélice d'un climatiseur tourne derrière sa grille, à la distance exacte de sa façade.
+    function helice(v,F,atlas,o){
+      const d=helices&&!helices.arret()&&helices.dans(atlas,o.s);if(!d)return;const [x,h,l,t]=o.r;
+      for(const q of d)plaque(v,F,'helices',helices.vue(v,q,F.A[0]+x),[x+l*q.x,h+t*(1-q.y-q.t),l*q.l,t*q.t],o.d,0);
+    }
+    // Les hélices d'un mur gardé.
+    const tournent=new Map();
+    function tourne(v,F,atlas,nom){
+      if(!helices||helices.arret())return;let l=tournent.get(nom);if(!l){l=(reliefs[nom]||[]).filter(o=>o.t==='b'&&helices.dans(atlas,o.s));if(helices.pret(atlas))tournent.set(nom,l);}
+      for(const o of l)helice(v,F,atlas,o);
     }
 
     // --- Un creux : l'épaisseur du mur, puis la porte ou la fenêtre au fond. Le mur, dessiné après, cache le reste ----------
@@ -235,6 +247,6 @@
         leger(F,o)(v,F,o.at||atlas,o);
       }
     }
-    return {cadre,mur,teinte,quad,avance,voit};
+    return {cadre,mur,tourne,teinte,quad,avance,voit};
   };
 })();

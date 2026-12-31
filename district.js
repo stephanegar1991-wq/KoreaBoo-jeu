@@ -277,12 +277,15 @@
       });
     }
   }
-  function banners(c,camera,view,t,light,glow){
+  // Les cinq panneaux du festival, chacun sur son pied, là où le trottoir est libre : ni devant une vitrine, ni devant un lampadaire.
+  const PANNEAUX=[3195,4632,7715,9812,12772];
+  function banners(c,camera,view,t,light,shade,glow){
     if(quests<1)return;
-    for(const x of [2640,4662,7920,9755,12997]){
+    for(const x of PANNEAUX){
       if(x<camera-100||x>camera+view+100)continue;
       const y=843;
-      line(c,x,y,x,y-179,'#28333d',6);
+      shade(c,x,y+3,54,9,.6);ellipse(c,x,y+2,25,5.5,'#151f27');ellipse(c,x,y-1,23,4.6,'#3b4956');ellipse(c,x,y-3,7,2.4,'#28333d');
+      line(c,x,y-3,x,y-179,'#28333d',6);line(c,x-1.6,y-4,x-1.6,y-42,'#5d6f7d',1.4);
       c.fillStyle='#133547';c.fillRect(x-45,y-170,90,128);
       c.fillStyle='#e5c074';c.fillRect(x-39,y-164,78,116);
       c.fillStyle='#247c79';c.fillRect(x-36,y-161,72,110);
@@ -336,7 +339,7 @@
       }
     }
     if(visible(stage,1010))petiteScene(c,t,light,shade,glow);
-    banners(c,camera,view,t,light,glow);
+    banners(c,camera,view,t,light,shade,glow);
     if(visible(stopX,310)){
       window.BusArt?.stop(c,stopX,852,light.night,true);
       // Ils bavardent debout, entre le banc et le lampadaire, sans cacher l'horaire. S'il pleut, ils se mettent sous l'abri.
@@ -359,7 +362,7 @@
     if(visible(x))enqueue(shopper,()=>{
       const h=193*(1+.001*(shopper-886));
       const attend=wait>0&&wait<6;
-      window.KoreaStreetLife.marcheur(c,'client-vinyles','tan',x,shopper,h,1,null,{bouge:!attend,lean:attend?.026*sin(PI*wait/6)**2:0});
+      window.KoreaStreetLife.marcheur(c,'client-vinyles','tan',x,shopper,h,1,window.KoreaStreetLife.abri(2),{bouge:!attend,lean:attend?.026*sin(PI*wait/6)**2:0});
     });
     const d=(t*144+4730)%14900;
     const pair=courier?.pass('dog',d-244,917,144,120);

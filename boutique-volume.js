@@ -50,12 +50,12 @@
         const z0=zDe(b),z1=zDe(a);if(h0>.02){if(h0>.4)mur(z0,z1,0,h0);else bande(0,h0,z0,z1,E.bas||E.cadre,.92);bande(h0-.03,.055,z0,z1,E.cadre,1.05);bande(h0+.025,.012,z0,z1,E.laiton,.95);}
         for(const z of [z0,z1-.05])bande(h0,h1-h0,z,z+.05,E.cadre,1);
         // Une fenêtre moins haute que la porte : le mur continue au-dessus d'elle.
-        if(HAUT-h1>.05){mur(z0,z1,h1,HAUT);bande(h1-.02,.05,z0,z1,E.cadre,1);}
+        if(HAUT-h1>.05){if(HAUT-h1<.4)bande(h1,HAUT-h1,z0,z1,E.cadre,.94);else mur(z0,z1,h1,HAUT);bande(h1-.02,.05,z0,z1,E.cadre,1);}
       }
       for(const [u,h0,h1] of FACADE.meneaux||[]){bande(h0,h1-h0,zDe(u+.028),zDe(u-.028),E.cadre,1);bande(h0,h1-h0,zDe(u+.028),zDe(u+.018),E.cadre,1.25);}
       for(const [u0,u1,h] of FACADE.traverses||[])bande(h-.028,.056,zDe(u1),zDe(u0),E.cadre,1.02);
       // Une porte moins haute que les vitrines : le mur continue aussi au-dessus d'elle.
-      if(HAUT-p[3]>.03){mur(zDe(p[1]),zDe(p[0]),p[3],HAUT);bande(p[3]-.02,.05,zDe(p[1]),zDe(p[0]),E.cadre,1);}
+      if(HAUT-p[3]>.03){if(HAUT-p[3]<.4)bande(p[3],HAUT-p[3],zDe(p[1]),zDe(p[0]),E.cadre,.94);else mur(zDe(p[1]),zDe(p[0]),p[3],HAUT);bande(p[3]-.02,.05,zDe(p[1]),zDe(p[0]),E.cadre,1);}
       for(const u of [p[0]-.045,p[1]]){bande(0,p[3],zDe(u+.045),zDe(u),E.cadre,1.03);bande(0,p[3],zDe(u+.012),zDe(u),E.laiton,.95);}
       if(p[3]-dessus>.15)bande(dessus,.05,zDe(p[1]),zDe(p[0]),E.cadre,1);
       D.coulissante(v);
@@ -87,20 +87,32 @@
       const {c}=v,y0=pied(0,z-.2),y1=pied(0,z),g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'rgba(30,22,42,0)');g.addColorStop(1,'rgba(30,22,42,.3)');
       c.fillStyle=g;c.beginPath();c.moveTo(vu(X,z,v.eye),y1);c.lineTo(vu(X+.12,z-.2,v.eye),y0);c.lineTo(vu(X+l-.12,z-.2,v.eye),y0);c.lineTo(vu(X+l,z,v.eye),y1);c.fill();
     }
+    // Sous une table, du fond vers nous : sa planche, les pieds de derrière, puis le côté que l'on voit de chaque pied.
+    function pieds(v,n,{x,haut,encre,tablette,e=.07,rond=false},{a,l,z,p,h,t,tranche,cote}){
+      const H=t*(1-haut),q=z+p-e,bois=encre||tranche;if(tablette){const y=h+t*tablette[0];plat(v,a+l*x[0][0],l*(x.at(-1)[1]-x[0][0]),y,z+.01,z+p,teinte(v,tablette[1]));}
+      const flan=(u,z0,z1)=>{const [g,d]=[a+l*u[0],a+l*u[1]],au=monde(g)>v.eye?g:monde(d)<v.eye?d:null;if(au!==null)trace(v,[[au,h,z0],[au,h,z1],[au,h+H,z1],[au,h+H,z0]],teinte(v,bois,.72));};
+      for(const u of x){if(!rond)flan(u,q,z+p);const g=a+l*u[0],w=l*(u[1]-u[0]);pose(v,OU[n],n,g,h,q,w,{t:H,part:u,rang:[haut,1]});if(!rond)face(v,g,h,w,H,q,'#1c1626',.26);}
+      if(!rond)for(const u of x)flan(u,z,z+e);
+      // Le côté du plateau, sans les pieds qui sont dans le même dessin : ils viennent d'être peints à leur vraie place.
+      if(cote)for(const [au,s] of [[a,-1],[a+l,1]])if((v.eye-monde(au))*s>0)pan(v,...cote,[au,au],h+H,z,z+p,t-H,{face:s,part:s>0?[0,1]:[1,0],rang:[0,haut],ombre:.12,net:false});
+    }
     // Un meuble en boîte : sa face, son côté, son plateau. X : son bord gauche. z : sa face avant ; p : sa profondeur. profil : un côté qui n'est pas symétrique (un canapé), l'assise vers nous.
-    function bloc(n,{X,z,l=dim(n)[0],t=dim(n)[1],p,h=0,cote=n+'-cote',part,plateau=E.plateau,ep=.04,deb=.03,brille=poli+.03,lueur,profil=false,droite=false,tranche=E.tranche,tcote,bras}){
+    // pattes : { x : [bord gauche, bord droit] de chaque pied, en parts de la largeur ; haut : la part du dessin prise par le plateau ; encre ; tablette : [part de la hauteur, couleur] d'une planche sous le plateau ; e : l'épaisseur d'un pied ; rond : un pied qui n'est pas droit }. On voit alors aussi les pieds de derrière, à leur vraie distance.
+    function bloc(n,{X,z,l=dim(n)[0],t=dim(n)[1],p,h=0,cote=n+'-cote',part,plateau=E.plateau,ep=.04,deb=.03,brille=poli+.03,lueur,profil=false,droite=false,tranche=E.tranche,tcote,bras,plaid,pattes}){
       const a=X,b=X+l,flan=OU[cote]?[OU[cote],cote]:null,top=h+t+(plateau?ep:0),dessus=[];
       if(!droite)met(z,v=>{
         if(!h){sousLui(v,a,l,z,p);socle(v,a,l,z,.42,.4);reflet(v,OU[n],n,a,z,l,t,brille,{part});}
+        if(pattes)pieds(v,n,pattes,{a,l,z,p,h,t,tranche,cote:flan});
         // bras : [part de la hauteur, largeur, couleur] des accoudoirs. Le côté s'arrête à leur hauteur, car le dossier est déjà dans le dessin de face ; leur dessus s'enfonce vers le mur.
         if(profil&&flan)for(const [x,s] of [[a,-1],[b,1]]){
           if(!bras){pan(v,...flan,[x,x],h,z,z+p,t,{face:s,part:[0,1],ombre:.1,net:false});continue;}
-          const {c}=v,H=h+t*bras[0],x1=x-s*bras[1];trace(v,[[x,H,z],[x1,H,z],[x1,H,z+p],[x,H,z+p]],teinte(v,bras[2],1.12));if((v.eye-monde(x))*s<=0)continue;
-          c.save();c.beginPath();for(const [y,q] of [[h,z],[H,z],[H,z+p],[h,z+p]])c.lineTo(vu(x,q,v.eye),pied(y,q));c.clip();pan(v,...flan,[x,x],h,z,z+p,t,{face:s,part:[0,1],ombre:.1,net:false});c.restore();
+          const {c}=v,H=h+t*bras[0],x1=x-s*bras[1];trace(v,[[x,H,z],[x1,H,z],[x1,H,z+p],[x,H,z+p]],teinte(v,bras[2],1.12));if(plaid&&s<0)trace(v,[[x,H,z+p*plaid[0]],[x1,H,z+p*plaid[0]],[x1,H,z+p*plaid[1]],[x,H,z+p*plaid[1]]],teinte(v,plaid[2]));if((v.eye-monde(x))*s<=0)continue;
+          // plaid : [de, à, couleur], ce qui est jeté sur l'accoudoir de gauche ; l'autre côté du dessin, sans plaid, sert à droite. Les pieds sont déjà dans le dessin de face.
+          const bas=.16,cotes=plaid&&s>0?[.64,.97]:[0,1];c.save();c.beginPath();for(const [y,q] of [[h+t*bas,z],[H,z],[H,z+p],[h+t*bas,z+p]])c.lineTo(vu(x,q,v.eye),pied(y,q));c.clip();pan(v,...flan,[x,x],h+t*bas,z,z+p,H-h-t*bas,{face:s,part:cotes,rang:[1-bras[0],1-bas],ombre:.1,net:false});c.restore();
         }
         // tcote : un côté moins haut que le devant (un étal de fruits).
         if(tcote&&flan)for(const [x,s] of [[a,-1],[b,1]])if((v.eye-monde(x))*s>0)pan(v,...flan,[x,x],h,z,z+p,tcote,{face:s,part:s>0?[0,1]:[1,0],ombre:.12});
-        boite(v,{X:a,l,h,t,z,p,devant:[OU[n],n],cote:profil||tcote?undefined:flan||undefined,flanc:flan?undefined:tranche,dessus:plateau||profil?undefined:tranche,part});
+        boite(v,{X:a,l,h,t,z,p,devant:[OU[n],n],cote:profil||tcote||pattes?undefined:flan||undefined,flanc:flan||pattes?undefined:tranche,dessus:plateau||profil?undefined:tranche,part});if(!part)P.helices?.sur(v,OU[n],n,a,h,z,l,t);
         if(plateau)boite(v,{X:a-deb,l:l+2*deb,h:h+t,t:ep,z:z-deb,p:p+deb,flanc:tranche,dessus:plateau,filet:E.laiton});
         if(lueur)luit(v,(a+b)/2,h,z-.03,lueur);for(const [,f] of dessus)f(v);
       },(a+b)/2);
@@ -122,11 +134,20 @@
       if(!rueSeule)met(z-devant,v=>{if(f)tache(v,X,z,l*.46,f);if(brille)reflet(v,OU[n],n,X-l/2,z,l,t,brille,{miroir});ici(v,n,X,h,z,l,{miroir});if(R)rond(v,X,h+t,z,R[0],{e:.014,encre:R[1],clair:R[2]||R[1],bord:E.laiton,droit:true});if(lueur)luit(v,X,h,z-.02,lueur);});
       if(!salleSeule)rue(X-devant,(v,r)=>{if(f)r.G.ombre(v,r.place(z),r.recule(X),l*.46,f*.8);r.sur(v,n,X,z,h,l,{t,miroir});if(R)r.rond(v,X,z,h+t+.008,R[0]*.98,R[1]);if(lueur)luitR(v,r,X,h,z,lueur);});
     }
-    // Ce qui est accroché au mur du fond. X : son milieu. ep : de combien il avance. net : sans contour plein (un néon, une guirlande).
-    function mural(n,{X,h,l=dim(n)[0],t=haute(n,l),ep=.045,contour=true,lueur,droite=false,devant=0,encre=E.cadre,part,fond=Z}){
+    // La forme d'une chose accrochée : un rond (une horloge), une arche (une fenêtre arrondie).
+    function forme(v,quoi,X,h,l,t,z,encre,alpha=1){
+      const {c}=v,x0=vu(X,z,v.eye),x1=vu(X+l,z,v.eye),y0=pied(h+t,z),y1=pied(h,z),r=(x1-x0)/2;if(P.loin(v,x0,x1))return;c.save();c.globalAlpha*=alpha;c.fillStyle=encre;c.beginPath();
+      if(quoi==='rond')c.ellipse(x0+r,(y0+y1)/2,r,(y1-y0)/2,0,0,7);else{c.moveTo(x0,y1);c.lineTo(x0,y0+r);c.ellipse(x0+r,y0+r,r,r,0,Math.PI,Math.PI*2);c.lineTo(x1,y1);}
+      c.fill();c.restore();
+    }
+    // Ce qui est accroché au mur du fond. X : son milieu. contour : 'rond' ou 'arche' quand il n'est pas carré ; corps : la part du bas qui est pleine, sous quelque chose d'ajouré. ep : de combien il avance. net : sans contour plein (un néon, une guirlande).
+    function mural(n,{X,h,l=dim(n)[0],t=haute(n,l),ep=.045,contour=true,lueur,droite=false,devant=0,encre=E.cadre,part,fond=Z,corps=1}){
       const z=droite?DROIT+ep:fond-ep;
-      if(!droite)met(z-devant,v=>{if(contour){v.c.save();v.c.globalAlpha*=.5;face(v,X-l/2+.02,h-.035,l,t,fond-.004,'#1c1626',.42);v.c.restore();boite(v,{X:X-l/2,l,h,t,z,p:ep,devant:[OU[n],n],flanc:encre,part});}else ici(v,n,X,h,z,l,{t});if(lueur)luit(v,X,h+t/2,z-.02,lueur);});
-      rue(X+l/2,(v,r)=>{r.flanc(v,n,z,X-l/2,X+l/2,h,t,{ombre:.03,net:contour,face:droite?-1:1,part});if(lueur)luitR(v,r,X,h+t/2,z,lueur);});
+      if(!droite)met(z-devant,v=>{
+        if(typeof contour==='string'){forme(v,contour,X-l/2+.02,h-.035,l,t,fond-.004,'#1c1626',.21);for(const f of [0,.33,.66])forme(v,contour,X-l/2,h,l,t,fond-ep*f,teinte(v,encre,.82));ici(v,n,X,h,z,l,{t});}
+        else if(corps<1){const a=X-l/2,b=X+l/2,H=h+t*corps,au=monde(a)>v.eye?a:monde(b)<v.eye?b:null;face(v,a+.02,h-.035,l,t*corps,fond-.004,'#1c1626',.21);if(au!==null)trace(v,[[au,h,z],[au,h,fond],[au,H,fond],[au,H,z]],teinte(v,encre,au===a?.8:.92));ici(v,n,X,h,z,l,{t});}
+        else if(contour){v.c.save();v.c.globalAlpha*=.5;face(v,X-l/2+.02,h-.035,l,t,fond-.004,'#1c1626',.42);v.c.restore();boite(v,{X:X-l/2,l,h,t,z,p:ep,devant:[OU[n],n],flanc:encre,part});}else ici(v,n,X,h,z,l,{t});if(lueur)luit(v,X,h+t/2,z-.02,lueur);});
+      rue(X+l/2,(v,r)=>{r.flanc(v,n,z,X-l/2,X+l/2,h,t,{ombre:.03,net:contour===true&&corps===1,face:droite?-1:1,part});if(lueur)luitR(v,r,X,h+t/2,z,lueur);});
     }
     // Une planche au mur et ce qui est posé dessus : [dessin, X, largeur].
     function etagere({X,l,h,p=.3,t=.035,encre=E.tranche,dessus=E.plateau,choses=[],droite=false,lueur}){

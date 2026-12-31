@@ -81,7 +81,7 @@
       });
       // --- Le bureau ---
       // Les mêmes objets, aux mêmes places, que dans la vue de près (bureau.js) : une seule photo, celle de Hana avec ses parents.
-      bloc('bureau',{X:BUREAU,z:1.42,p:.55}).sur('flacons',{x:1.19,d:.44,l:.18}).sur('cadre',{x:1,d:.38}).sur('fleurs',{x:.15,d:.36,l:.32}).sur('lampe',{x:.42,d:.32,lueur:[.36,.6,'#ffdca4',.6]}).sur('ordinateur',{x:.73,d:.26}).sur('trousse',{x:1.19,d:.22,l:.2}).sur('bijoux',{x:.36,d:.1,l:.26}).sur('carnet',{x:.99,d:.09});
+      bloc('bureau',{X:BUREAU,z:1.42,p:.55,pattes:{x:[[0,.04],[.96,1]],haut:.22,encre:[150,76,44],e:.05}}).sur('flacons',{x:1.19,d:.44,l:.18}).sur('cadre',{x:1,d:.38}).sur('fleurs',{x:.15,d:.36,l:.32}).sur('lampe',{x:.42,d:.32,lueur:[.36,.6,'#ffdca4',.6]}).sur('ordinateur',{x:.73,d:.26}).sur('trousse',{x:1.19,d:.22,l:.2}).sur('bijoux',{x:.36,d:.1,l:.26}).sur('carnet',{x:.99,d:.09});
       libre(1.4,BUREAU+.73,v=>boite(v,{X:BUREAU+.56,l:.34,h:.801,t:.014,z:1.46,p:.22,flanc:[58,60,70],dessus:[74,76,88]}));
       bloc('caisson',{X:BUREAU+.92,z:1.48,p:.44,plateau:null,tranche:[232,224,212]});objet('chaise',{X:BUREAU+.6,z:1.14});
       etagere({X:BUREAU+.05,l:1.2,h:1.34,p:.22,choses:[['livres1',BUREAU+.34,.5],['parfum',BUREAU+1.02,.32]]});mural('eventail',{X:BUREAU+.65,h:1.77,l:.62,ep:.03,contour:false});

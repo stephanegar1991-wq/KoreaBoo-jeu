@@ -26,7 +26,7 @@
       // Les vases, les rubans et les papiers.
       rayonnage({X:6.66,l:1.6,p:.42,haut:2.16,pied:['bas',.5],joue:'montant',serre:.04,niveaux:[[.5,'paniers','papiers'],[.92,'rubans','pots'],[1.32,'vases1','graines'],[1.74,'vases2','petits-pots']]});
       // La table de Mira, le bouquet en cours, et derrière elle les fleurs séchées.
-      const t=bloc('etabli',{X:8.5,z:2.02,p:.7});t.sur('renoncules',{x:.34,d:.44,l:.46}).sur('bouquet',{x:.94,d:.3}).sur('outils',{x:1.7,d:.3}).sur('lampe',{x:2.2,d:.42,lueur:[.4,.6,'#ffe0a4',.55]});
+      const t=bloc('etabli',{X:8.5,z:2.02,p:.7,pattes:{x:[[.011,.06],[.323,.368],[.621,.664],[.944,.989]],haut:.24,encre:[190,128,60],e:.1,tablette:[.165,[196,140,76]]}});t.sur('renoncules',{x:.34,d:.44,l:.46}).sur('bouquet',{x:.94,d:.3}).sur('outils',{x:1.7,d:.3}).sur('lampe',{x:2.2,d:.42,lueur:[.4,.6,'#ffe0a4',.55]});
       objet('tabouret',{X:8.28,z:2.5,rond:[.175,BRUN,[150,106,74]]});mural('seches',{X:9.75,h:2.14,contour:false,ep:.1});mural('nom',{X:9.75,h:2.86,ep:.05,lueur:[0,.9,'#ffe6bc',.26]});
       mural('affiche1',{X:8.78,h:1.4});mural('affiche2',{X:10.86,h:1.4});objet('plante',{X:11,z:3.6});
       // Le long du mur de droite, que l'on ne voit que de la rue.

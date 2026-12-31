@@ -9,7 +9,7 @@
   // maisons : [X0, X1, hauteur] de chaque maison de la rue. Ce qu'elles cachent n'est pas dessiné.
   // outils : metres.js. relief : relief.js. ZF : les façades de la rue. H : la hauteur de la ruelle du haut. axe : le milieu de l'escalier, en X.
   window.KoreaVille=(outils,relief,{boites,mesures,ZF,H,axe,maisons=[],plan={}})=>{
-    const {METRE,MILIEU,k,pied,vu,loin,pose,pan,bande,face,barre,eclaire,lampadaire,brume,ton,calme,perime,casier,dansSaCase,refait,etat}=outils;
+    const {METRE,MILIEU,k,pied,vu,loin,pose,pan,bande,face,barre,eclaire,lampadaire,brume,ton,calme,perime,casier,dansSaCase,refait,etat,helices}=outils;
     // bord : le mur qui retient la ruelle. gens : deux files de passants. facades : le pied des immeubles.
     const RUE=plan.rue||{h:H,bord:ZF+9.3,gens:[ZF+11.2,ZF+12.5],lampes:ZF+13.5,facades:ZF+14.6};
 
@@ -86,7 +86,7 @@
       }
     }
     function dessus(v,r,o){
-      for(const [id,x,dz] of [...o.toit||[]].sort((a,b)=>b[2]-a[2])){const m=mesures[id],z=r.z+dz;if(m&&!cache(v,vu(o.X+x,z,v.eye),vu(o.X+x+m[0],z,v.eye),pied(o.h+m[1],z),z))pose(v,'toits',id,o.X+x,o.h,z,m[0]);}
+      for(const [id,x,dz] of [...o.toit||[]].sort((a,b)=>b[2]-a[2])){const m=mesures[id],z=r.z+dz;if(m&&!cache(v,vu(o.X+x,z,v.eye),vu(o.X+x+m[0],z,v.eye),pied(o.h+m[1],z),z)){pose(v,'toits',id,o.X+x,o.h,z,m[0]);helices?.sur(v,'toits',id,o.X+x,o.h,z,m[0]);}}
       if(!o.grille||cache(v,vu(o.X,r.z,v.eye),vu(o.X+o.l,r.z,v.eye),pied(o.h+1.05,r.z),r.z-.6))return;
       // Le garde-corps du toit : le long des côtés, puis devant.
       const fer=ton(v,[58,74,70]),{c}=v;for(const X of [o.X+.12,o.X+o.l-.12-(o.rond||0)*.3]){
@@ -170,11 +170,11 @@
     function facade(v,r,o){
       if(cache(v,vu(o.X,r.z,v.eye),vu(o.X+o.l,r.z,v.eye),pied(o.h,r.z),r.z))return;
       const atlas=o.atlas||r.atlas;if(!r.plan)return pose(v,atlas,o.id,o.X,o.bas,r.z,o.l,{t:o.t});
-      const tout=w=>relief.mur(w,relief.cadre({A:[o.X,r.z],B:[o.X+o.l,r.z],x:[0,o.l],h:[0,o.t],bas:o.bas,dessin:[0,0,o.l,o.t]}),atlas,o.id,()=>pose(w,atlas,o.id,o.X,o.bas,r.z,o.l,{t:o.t}));
+      const F=relief.cadre({A:[o.X,r.z],B:[o.X+o.l,r.z],x:[0,o.l],h:[0,o.t],bas:o.bas,dessin:[0,0,o.l,o.t]}),tout=w=>relief.mur(w,F,atlas,o.id,()=>pose(w,atlas,o.id,o.X,o.bas,r.z,o.l,{t:o.t}));
       // Son relief ne glisse que d'un dixième de point quand l'œil avance de PAS : la façade est donc repeinte à ce rythme, chacune à son tour, et reposée à sa place exacte entre-temps.
       const {c}=v,S=c.getTransform().a*1.2,e=k(r.z)*METRE,x=vu(o.X,r.z,v.eye),y=pied(o.h,r.z),w=Math.ceil((o.l*e+2*BORD)*S),h=Math.ceil((o.t*e+2*BORD)*S),cle=[v.h.ombre,v.h.or,v.h.gris].map(a=>Math.round(a*28)).join()+' '+etat(),q=o.toile??={cle:''},tourne=refait(q,q.cle!==cle,'dessin',2),neuf=casier(q,w,h);
-      if(tourne||neuf||perime(v,q,'facade',PAS,6)){q.cle=cle;q.eye=v.eye;dansSaCase(q,[S,0,0,S,(BORD-x)*S,(BORD-y)*S],c.imageSmoothingQuality,g=>tout({...v,c:g,gauche:-1e9,droite:1e9}));}
-      c.drawImage(q.c.canvas,q.x,q.y,w,h,x-BORD,y-BORD,w/S,h/S);
+      if(tourne||neuf||perime(v,q,'facade',PAS,6)){q.cle=cle;q.eye=v.eye;dansSaCase(q,[S,0,0,S,(BORD-x)*S,(BORD-y)*S],c.imageSmoothingQuality,g=>tout({...v,c:g,gauche:-1e9,droite:1e9,figee:true}));}
+      c.drawImage(q.c.canvas,q.x,q.y,w,h,x-BORD,y-BORD,w/S,h/S);relief.tourne(v,F,atlas,o.id);
     }
     const ici=(v,r,o)=>!loin(v,min(vu(o.X-1,r.z,v.eye),vu(o.X-1,r.z+(r.p||0),v.eye)),max(vu(o.X+o.l+1,r.z,v.eye),vu(o.X+o.l+1,r.z+(r.p||0),v.eye)));
     function rangee(v,r){

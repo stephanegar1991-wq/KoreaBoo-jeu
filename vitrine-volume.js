@@ -104,13 +104,17 @@
     const garde={eye:NaN,cle:''};
     function peint(v){
       if(!relie()||!boites())return;range();
-      const {loin,porte:entree,pres}=P.FACADE,d=(pres||entree)[1],g=(loin||entree)[0],x0=G.vu(B.X+g-.04,0,v.eye)-1,x1=G.vu(B.X+d+.04,0,v.eye)+1,y0=G.pied(haut+.04,0),y1=G.pied(0,0);if(G.loin(v,x0,x1))return;
+      const {loin,porte:entree,pres}=P.FACADE,d=(pres||entree)[1],g=(loin||entree)[0],
+        // Un peu plus large que ses ouvertures, sans sortir de sa façade : quand le dessin gardé glisse, son bord ne se voit pas.
+        marge=ceil(LOIN*glisse)+1,x0=max(G.vu(B.X,0,v.eye),G.vu(B.X+g-.04,0,v.eye)-marge),x1=min(G.vu(B.X+B.l,0,v.eye),G.vu(B.X+d+.04,0,v.eye)+marge),y0=G.pied(haut+.04,0),y1=G.pied(0,0);if(G.loin(v,x0,x1))return;
       const {c}=v,S=c.getTransform().a,w=ceil((x1-x0)*S),h=ceil((y1-y0)*S),cle=w+' '+h+' '+vivants(v),jour=round(v.h.ombre*40)+' '+round(v.h.or*40)+' '+G.etat();
       const p=garde.c??=document.createElement('canvas').getContext('2d'),ecart=abs(garde.eye-v.eye);
       if(G.refait(garde,garde.jour!==jour,'vitrine')||garde.cle!==cle||!(ecart<.35)&&!(ecart<LOIN&&attend(v))){
         if(p.canvas.width!==w||p.canvas.height!==h){p.canvas.width=w;p.canvas.height=h;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,h);}
         p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(S,0,0,S,-x0*S,-y0*S);const r={...v,c:p};
         coque(r,t);for(const [,f] of MEUBLES)f(r);
+        // Ce que la salle ne couvre pas (l'épaisseur du mur, au ras du sol) reste sombre : l'ombre qui suit, posée sur du vide, y ferait une ligne blanche.
+        p.globalCompositeOperation='destination-over';p.fillStyle=teinte(r,sombre||cadre,.7);p.fillRect(x0,y0,x1-x0,y1-y0);p.globalCompositeOperation='source-over';
         // Le jour, une salle vue de dehors paraît plus sombre que la rue.
         const j=1-v.h.ombre,o=p.createLinearGradient(0,y0,0,y1);
         if(typeof ombre!=='string'){for(const [at,f] of [[0,.1+.34*j],[.45,.02+.2*j],[1,.05+.16*j]])o.addColorStop(at,'rgb('+ombre.map(a=>round(255*(1-f*(1-a)))).join()+')');p.globalCompositeOperation='multiply';p.fillStyle=o;p.fillRect(x0,y0,x1-x0,y1-y0);p.globalCompositeOperation='source-over';}

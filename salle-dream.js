@@ -25,7 +25,7 @@
       // Le meuble à papier, son tableau, les planches botaniques.
       bloc('tiroirs',{X:5.74,z:3.48,p:.5}).sur('encres',{x:.4,d:.2}).sur('fleurs',{x:.9,d:.24});mural('tableau',{X:6.28,h:1.5});mural('affiche2',{X:7.25,h:1.5});mural('nom',{X:8.05,h:2.55,ep:.05,lueur:[0,.9,'#ffe2b0',.24]});mural('mot',{X:6.3,h:2.55,ep:.05});
       // La grande table d'atelier : c'est là que l'on peint la bannière.
-      bloc('table',{X:6.3,z:1.8,p:.8}).sur('papiers',{x:.5,d:.4}).sur('rubans',{x:1.62,d:.55}).sur('crayons',{x:1.15,d:.5}).sur('pinceaux',{x:.98,d:.22});
+      bloc('table',{X:6.3,z:1.8,p:.8,pattes:{x:[[.02,.09],[.91,.98]],haut:.22,encre:[150,84,46],e:.12,tablette:[.18,[150,88,54]]}}).sur('papiers',{x:.5,d:.4}).sur('rubans',{x:1.62,d:.55}).sur('crayons',{x:1.15,d:.5}).sur('pinceaux',{x:.98,d:.22});
       objet('tabouret',{X:6.05,z:2.3,rond:[.175,NOYER,MIEL]});objet('tabouret',{X:8.4,z:2.72,rond:[.175,NOYER,MIEL]});
       // Le comptoir d'Eun, et derrière elle les carnets, les lettres et les encres.
       rayonnage({X:9,l:1.8,p:.36,haut:2.34,pied:['bas',.62],joue:'montant',serre:.03,niveaux:[[.62,'boites','livres4'],[1.05,'carnets2','carnets1'],[1.48,'cartes1','encres'],[1.91,'livres5','livres3']]});

@@ -20,7 +20,7 @@
       // Deux bibliothèques de noyer.
       for(const X of [2.05,3.28])bloc('bibliotheque',{X,z:2.6,p:.42,plateau:null,tranche:NOYER});for(const [n,X,l] of [['touffe',2.5,.44],['lierre',4,.8]])pend(n,{X,z:2.76,haut:2.86,l});
       // Le canapé, sa table basse et le grand tableau.
-      bloc('canape',{X:4.72,z:2.06,p:.86,profil:true,plateau:null,bras:[.74,.17,[22,74,44]]});bloc('table-basse',{X:5.27,z:1.36,p:.52}).sur('livres',{x:.3,d:.24}).sur('fleurs',{x:.7,d:.26,l:.3});mural('rue',{X:5.77,h:1.32});mural('mot',{X:5.77,h:2.42,ep:.05});
+      bloc('canape',{X:4.72,z:2.06,p:.86,profil:true,plateau:null,bras:[.74,.17,[22,74,44]],plaid:[.26,.6,[226,210,178]]});bloc('table-basse',{X:5.27,z:1.36,p:.52,pattes:{x:[[.085,.17],[.834,.922]],haut:.135,rond:true}}).sur('livres',{x:.3,d:.24}).sur('fleurs',{x:.7,d:.26,l:.3});mural('rue',{X:5.77,h:1.32});mural('mot',{X:5.77,h:2.42,ep:.05});
       // Le buffet, le miroir rond et la lampe.
       bloc('enfilade',{X:7.1,z:2.56,p:.46}).sur('lampe',{x:.35,d:.22,lueur:[.36,.6,'#ffdca8',.5]}).sur('livres',{x:.84,d:.2}).sur('vase',{x:1.3,d:.24,l:.5});mural('miroir',{X:7.95,h:1.22,contour:false,ep:.05});
       // L'établi de Jin, ses outils au mur et ses planches.

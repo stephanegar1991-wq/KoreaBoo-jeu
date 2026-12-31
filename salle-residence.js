@@ -23,7 +23,7 @@
       // La consigne à colis, les boissons.
       bloc('colis',{X:6.28,z:2.6,p:.5,tranche:SAUGE});mural('mot',{X:6.98,h:2.12,ep:.05});bloc('distributeur',{X:7.74,z:2.4,p:.68,plateau:null,tranche:[232,224,208],lueur:[1.1,.9,'#fff2dc',.32]});
       // Les deux ascenseurs.
-      for(const X of [9.3,10.72])mural('ascenseur',{X,h:0,l:1.26,t:2.3,ep:.07,encre:[166,168,172]});mural('boutons',{X:10.01,h:1.1,ep:.03});mural('horloge',{X:10.01,h:1.86,l:.34});
+      for(const X of [9.3,10.72])mural('ascenseur',{X,h:0,l:1.26,t:2.3,ep:.07,encre:[166,168,172]});mural('boutons',{X:10.01,h:1.1,ep:.03});mural('horloge',{X:10.01,h:2.46,l:.34,contour:'rond'});
       for(const [n,X,l] of [['lierre',7,.7],['touffe',8.2,.42]])pend(n,{X,z:2.84,haut:l>.5?2.9:2.2,l});
       // Le long du mur de droite, que l'on ne voit que de la rue.
       bloc('banc',{X:2.2,z:DROIT+.5,p:.5,plateau:null,tranche:NOYER,droite:true});mural('tableau',{X:2.95,h:1.3,droite:true});for(const X of [1.5,4.4])mural('applique',{X,h:1.7,droite:true,contour:false,lueur:[0,.6,'#ffe2ac',.4]});objet('plante',{X:4.5,z:DROIT+.5,droite:true});objet('chariot',{X:6,z:DROIT+.5,droite:true});objet('palmier',{X:8,z:DROIT+.6,droite:true});

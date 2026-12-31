@@ -54,7 +54,7 @@
         for(let i=0;i<N;i++){const q0=r.recule(e0+(e1-e0)*i/N),q1=r.recule(e0+(e1-e0)*(i+1)/N),x0=G.vu(p,q0,v.eye),x1=G.vu(p,q1,v.eye),qm=(q0+q1)/2,g=min(x0,x1);v.c.drawImage(vue.toile,L*i/N,0,L/N,H,g,G.pied(y1,qm),Math.abs(x1-x0)+.4,G.pied(y0,qm)-G.pied(y1,qm));}
         G.eclaire(v,p,(y0+y1)/2,r.recule((e0+e1)/2),1.2,vue.couleur,.2);
       });
-      bloc('rangement',{X:8.15,z:2.95,p:.5,plateau:NOIR}).sur('serviettes',{x:.4,d:.2}).sur('gourdes',{x:1.1,d:.2});mural('mot',{X:8.95,h:2.66,ep:.05});mural('horloge',{X:7.5,h:2.46});
+      bloc('rangement',{X:8.15,z:2.95,p:.5,plateau:NOIR}).sur('serviettes',{x:.4,d:.2}).sur('gourdes',{x:1.1,d:.2});mural('mot',{X:8.95,h:2.66,ep:.05});mural('horloge',{X:7.5,h:2.46,contour:'rond'});
       // Les deux tapis de course, tournés vers l'écran.
       for(const [X,q] of [[10.3,2.75],[10.3,1.62]]){objet('tapis',{X,z:q,salleSeule:true,ombre:.3});objet('tapis-face',{X:X-.8,z:q,rueSeule:true});}
       mural('affiche2',{X:10.75,h:1.66});for(const [n,X,l] of [['touffe',3.56,.42],['lierre',6.3,.8]])pend(n,{X,z:3.2,haut:2.9,l});

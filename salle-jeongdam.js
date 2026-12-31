@@ -42,7 +42,7 @@
         for(const [n,x,rue] of [['-g',.06,'-dos'],['-d',1.04,'-face']]){const [salle]=convive(q+n,X+x,1.97,i,i+(x>1?.5:0)),[,dehors]=convive(q+rue,X+x,1.97,i,0);libre(1.97,X+x,salle,dehors);}
         fume(X+(i?.88:.24),.84,1.615,v=>mange(i,v));
         objet('chaise-g',{X:X-.12,z:1.98,salleSeule:true});objet('chaise-d',{X:X+1.22,z:1.98,salleSeule:true});for(const x of [-.12,1.22])objet('chaise-dos',{X:X+x,z:1.98,rueSeule:true});
-        bloc('table',{X,z:1.62,p:.7,plateau:CLAIR,tranche:[176,126,78]}).sur('condiments',{x:.55,d:.52}).sur('plats',{x:.55,d:.26,l:.46}).sur(i?'the':'soupe',{x:i?.24:.24,d:.4,l:i?.36:.3}).sur('soupe',{x:.88,d:.4,l:.3});
+        bloc('table',{X,z:1.62,p:.7,plateau:CLAIR,tranche:[176,126,78],pattes:{x:[[.045,.105],[.895,.955]],haut:.12,encre:[112,110,114],e:.06}}).sur('condiments',{x:.55,d:.52}).sur('plats',{x:.55,d:.26,l:.46}).sur(i?'the':'soupe',{x:i?.24:.24,d:.4,l:i?.36:.3}).sur('soupe',{x:.88,d:.4,l:.3});
       }
       mural('tableau1',{X:1.35,h:1.5});mural('tableau2',{X:3.75,h:1.5});mural('mot',{X:1.35,h:2.3,ep:.05});mural('nom',{X:3.75,h:2.3,ep:.05,lueur:[0,.9,'#ffd6a2',.24]});objet('bambou',{X:2.58,z:2.45});
       // Le buffet des jarres et les boissons.

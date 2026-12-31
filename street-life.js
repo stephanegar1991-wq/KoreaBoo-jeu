@@ -727,7 +727,7 @@
         if(depth>.51){
           ctx.beginPath();ctx.rect(x-53,foot-250,106*(1-ease((depth-.51)/.49)),265);ctx.clip();
         }
-        const cover=(id===0||id===2)&&dx>50?shelter(id+1,ease((dx-50)/82)):null;
+        const cover=dx>50?shelter(id+1,ease((dx-50)/82)):null;
         // From profile while walking to the relaxed waiting pose, through a half turn.
         // The last two have no waiting drawing in the same clothes: they simply stand still.
         const v=vire('file'+qui,!moving&&id<guests.length);
@@ -1090,7 +1090,7 @@
   function contourne(raw,lane){
     const S=window.KoreaPetiteScene,e=S?.maintenant(),pres=(x,rayon)=>ease((rayon-Math.abs(raw-x))/190),club=3.184*3240;
     const g=Math.max(pres(445,470),pres(window.HongdaeBus?.stops.street.x??4880,450),ease((raw-club+290)/190)*ease((club+790-raw)/190),
-      S?pres(e.amis==='moon'?S.MOON:S.CAFE,390):0,S&&S.guitare()===S.COIN?pres(S.COIN,290):0,e?.public.length?pres(S.SCENE,590):0);
+      S&&S.placeAmis()!==null?pres(S.placeAmis(),390):0,S&&S.guitare()===S.COIN?pres(S.COIN,290):0,e?.public.length?pres(S.SCENE,590):0);
     return lane+g*(Math.max(lane,917)-lane);
   }
   // Pause for the display, then keep walking. Both endpoints are off screen.
@@ -1104,7 +1104,7 @@
     if(x<camera-100||x>camera+view+100)return;
     enqueue(foot,()=>{
       const attend=wait>=0&&wait<6;
-      marcheur(ctx,'cliente-photo','sage',x,foot,height,1,null,{bouge:!attend,lean:attend?.018*Math.sin(Math.PI*wait/6)**2:0});
+      marcheur(ctx,'cliente-photo','sage',x,foot,height,1,shelter(1),{bouge:!attend,lean:attend?.018*Math.sin(Math.PI*wait/6)**2:0});
     });
   }
   const footTraffic=[
@@ -1202,7 +1202,7 @@
         const p=window.KoreaCourier?.pass(i,raw,window.KoreaTrottinette?.ecarte('street',raw,laneFree)??laneFree,dir*speed*weight);
         const x=p?.x??raw,foot=Math.max(p?.y??laneFree,886+bypass*26-(1-bypass)*150),height=adultAt(h,foot)*(1+(i%3-1)*.02);
         enqueue(foot,()=>{
-          const light=i%3!==1?shelter(i):null;
+          const light=shelter(i);
           let clothing=light;
           if(look)clothing={...manche(light,look),portrait:tenue(key,look)};
           else if((key===playerLook||duplicate) && ready(sheets[key])){
@@ -1234,7 +1234,7 @@
   const dessin=(key,image)=>{const poses=atlas[key],debout=poses?.[2];return poses&&ready(sheets[key])?{source:image||texture(key),boite:debout&&!(image&&image.width<debout[0]+debout[2])?debout:poses[0]}:null;};
   window.KoreaStreetLife={ people, dessin, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)&&sheet!==window.KoreaNoctambules?.feuille),terrace,photographer],
     balcon, vitrine, photoRoute, admission, traffic, rouleurs, vehicles, figure, roadLayout, dimensions, placement,
-    beginFrame, present, enqueue, parked, walk, marcheur, manche, contourne, souple, vire, stand, groove, repete, automobile, riders,
+    beginFrame, present, enqueue, parked, walk, marcheur, abri:shelter, manche, contourne, souple, vire, stand, groove, repete, automobile, riders,
     drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook, tenue,
     adultHeight, extraStreet:() => extension+(window.HongdaeDistrict?.extra||0) };
 })();

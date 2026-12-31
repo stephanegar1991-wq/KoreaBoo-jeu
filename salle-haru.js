@@ -30,7 +30,7 @@
       // La caisse de Jisoo : les brioches, le plateau de samgak, et derrière elle le thé et le papier.
       rayonnage({X:8.15,l:1.7,p:.3,haut:1.9,pied:['socle',.36],joue:'montant',niveaux:[[.36,'papier','menage'],[.74,'cahiers','the'],[1.1,'the','bonbons'],[1.46,'biscuits','cahiers']],lueur:[0,.6,'#fff4de',.26]});
       bloc('comptoir',{X:7.92,z:1.86,p:.6}).sur('brioches',{x:.46,d:.32,lueur:[.24,.5,'#ffe2ae',.4]}).sur('samgak',{x:1.42,d:.2,l:.6}).sur('ecran-caisse',{x:1.98,d:.36}).sur('monnaie',{x:1,d:.14});
-      mural('horloge',{X:8.98,h:2.26});mural('calendrier',{X:10.02,h:1.5});mural('mot',{X:9.02,h:2.76,t:.34,ep:.05});
+      mural('horloge',{X:8.98,h:2.26,contour:'rond'});mural('calendrier',{X:10.02,h:1.5});mural('mot',{X:9.02,h:2.76,t:.34,ep:.05});
       // À droite de la caisse : le micro-ondes et l'eau chaude.
       bloc('coin',{X:10.4,z:3,p:.5}).sur('micro-ondes',{x:.32,d:.2}).sur('bouilloire',{x:.72,d:.24});objet('plante',{X:10.72,z:2.3,l:.5});
       for(const [X,z] of TUBES)tube('tube',{X,z,h:2.95,rayon:1,force:.55});

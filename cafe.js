@@ -58,7 +58,7 @@
     for(const [nom,X,l] of MURS)pose(v,'murs',nom,X,0,Z,l,{t:C});
     // Le mur du bout, plein, avec la porte de la réserve. Tout près de nous, sa partie nue continue.
     etendue(v,'plafond',0,4,C);
-    pan(v,'facade','bout',[L,L],0,zDe(3.9),Z,C,{face:-1,part:[.985,0],ombre:.05});
+    pan(v,'facade','bout',[L,L],0,zDe(3.9)-.014,Z,C,{face:-1,part:[.985,0],ombre:.05});
     pan(v,'facade','bout',[L,L],0,zDe(5.3),zDe(3.9),C,{face:-1,part:[.6,.985],ombre:.05});
     pan(v,'bar','etage',[L-.03,L-.03],1.86,.22,1.22,.42,{face:-1,part:[1,0],ombre:.04,net:false});
     pan(v,'bar','prive',[L-.05,L-.05],1.28,2.33,2.76,.13,{face:-1,part:[1,0],ombre:0,net:false});
@@ -167,7 +167,7 @@
     sur(v,'objets','bougie',10.42,1.095,z+.1,.11);eclaire(v,10.42,1.17,z+.1,.42,'#ffb86c',.5*v.lampes);
   });
   // Le portillon du personnel : Hana vient de le passer, il se referme derrière elle.
-  met(1.5,v=>{const [a,b,z]=PLAN.portillon,q=ease(portillon.ouvert)*1.5;battant(v,'bar','portillon',[b,z],b-a,.1,.88,[-Math.cos(q),Math.sin(q)],{tranche:[92,54,42]});barre(v,[[b+.03,.05,z],[b+.03,1.04,z]],teinte(v,LAITON),.03);});
+  met(1.5,v=>{const [a,b,z]=PLAN.portillon,q=ease(portillon.ouvert)*1.5;battant(v,'bar','portillon',[b,z],b-a,.1,.88,[-Math.cos(q),Math.sin(q)],{tranche:[92,54,42]});boite(v,{X:b,l:.06,h:0,t:1.02,z:z-.03,p:.06,flanc:[104,60,46],dessus:[134,82,60]});boite(v,{X:b-.006,l:.072,h:1.02,t:.018,z:z-.036,p:.072,flanc:LAITON,dessus:LAITON});});
   for(const [X,z,h] of LAMPES)met(z,v=>suspension(v,'deco',z<2?'globe':'dome',{X,h,z,l:z<2?.22:.44,rayon:z<2?.7:1.05,balance:.006}));
   MEUBLES.sort((a,b)=>b[0]-a[0]);
 

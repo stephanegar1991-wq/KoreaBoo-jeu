@@ -30,7 +30,7 @@
       // Trois tables, leurs tabourets rouges et le couvert.
       for(const [i,X] of [1.15,3,4.86].entries()){
         for(const [x,z] of [[.3,3.02],[.9,3.02]])objet('tabouret',{X:X+x,z,rond:[.175,[150,40,38],[188,62,54]]});
-        const t=bloc('table',{X,z:2.05,p:.7,plateau:[214,162,104]});t.sur('condiments',{x:.24,d:.5}).sur(i===1?'banchan':'jjigae',{x:.66,d:.34});if(i!==1)t.sur('banchan',{x:.72,d:.16,l:.5});
+        const t=bloc('table',{X,z:2.05,p:.7,plateau:[214,162,104],pattes:{x:[[.047,.152],[.85,.955]],haut:.17,encre:[206,144,74],e:.1}});t.sur('condiments',{x:.24,d:.5}).sur(i===1?'banchan':'jjigae',{x:.66,d:.34});if(i!==1)t.sur('banchan',{x:.72,d:.16,l:.5});
         for(const x of [.3,.9])objet('tabouret',{X:X+x,z:1.7,rond:[.175,[150,40,38],[188,62,54]]});
       }
       // L'eau et les boissons sont en libre-service.
@@ -47,6 +47,6 @@
         (v,r)=>{r.flanc(v,'plats',2.1,6.6,11.4,2.5,.62,{ombre:0});r.G.face(v,r.place(2.24),2.5,.14,.62,r.recule(6.6),r.teinte(v,BOIS));r.G.eclaire(v,r.place(2.1),2.7,r.recule(8.6),1.1,'#ffd9a0',.3);});
       pend('lierre',{X:6.3,z:3.4,haut:3,l:.9});
       // Le long du mur de droite, que l'on ne voit que de la rue.
-      mural('manteaux',{X:1.7,h:1.5,droite:true});mural('affiche2',{X:3.1,h:1.3,droite:true});etagere({X:4,l:1.5,h:1.66,p:.26,droite:true,choses:[['jarres',4.75,1]]});mural('affiche1',{X:6.6,h:1.3,droite:true});objet('plante',{X:7.6,z:-1.1,droite:true});
+      mural('manteaux',{X:1.7,h:1.5,droite:true,contour:false});mural('affiche2',{X:3.1,h:1.3,droite:true});etagere({X:4,l:1.5,h:1.66,p:.26,droite:true,choses:[['jarres',4.75,1]]});mural('affiche1',{X:6.6,h:1.3,droite:true});objet('plante',{X:7.6,z:-1.1,droite:true});
     }});
 })();

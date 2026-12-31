@@ -26,7 +26,8 @@
     return nom==='danse'&&!(night>.5&&late>.6)?'rue':null;
   }
   // Les trois amis passent la journée devant le café et finissent la soirée devant le Moon After Dark.
-  const amis=({night=0,wet=0}={})=>night>.5&&wet<.2?'moon':'cafe';
+  // Aucun auvent ne les abrite et ils parlent avec les mains, sans parapluie : quand il pleut, ils sont rentrés.
+  const amis=({night=0,wet=0}={})=>wet>=.2?'partis':night>.5?'moon':'cafe';
 
   // --- Le public ----------------------------------------------------------------
   // dx : à gauche ou à droite de la scène. attente : un dessin de la planche « waiting ». cle et tenue : un passant, dans d'autres couleurs.
@@ -57,6 +58,8 @@
     return etat;
   }
   const maintenant=()=>etat||{nom:'calme',fete:false,musicien:null,public:[],amis:'cafe'};
+  // Où sont les trois amis. Rien quand ils sont rentrés.
+  const placeAmis=()=>({moon:MOON,cafe:CAFE})[maintenant().amis]??null;
   // Où l'on entend la guitare. Rien quand il se repose.
   const guitare=()=>{const e=maintenant();return !e.musicien?null:e.musicien==='scene'?SCENE:COIN;};
   // Une phrase de seize secondes : il joue, laisse sonner la dernière note, puis salue.
@@ -98,5 +101,5 @@
   }
   const sort=(l={})=>nuit(l)&&(l.wet||0)<.45;
 
-  window.KoreaPetiteScene={SCENE,COIN,CAFE,MOON,TEMPO,TAU,programme,musicien,amis,public:public_,suit,maintenant,guitare,jeu,cadence,promeneurs,promenade,sort,soir,jour};
+  window.KoreaPetiteScene={SCENE,COIN,CAFE,MOON,TEMPO,TAU,programme,musicien,amis,public:public_,suit,maintenant,placeAmis,guitare,jeu,cadence,promeneurs,promenade,sort,soir,jour};
 })();

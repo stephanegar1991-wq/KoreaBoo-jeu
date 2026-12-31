@@ -62,11 +62,11 @@
       mural('lune',{X:PORTES[104]+.02,h:1.16,ep:.04,contour:false,fond:MUR});
       mural('interphone',{X:4.12,h:1.2,fond:MUR});objet('parapluies',{X:4.12,z:1.62});
       for(const [X,n] of [[5.8,'cadre1'],[7.7,'cadre2']]){mural('applique',{X,h:1.7,ep:.1,contour:false,fond:MUR,lueur:[0,.55,'#ffcf8c',.5]});mural(n,{X,h:1.08,fond:MUR});}
-      bloc('gueridon',{X:5.63,z:1.44,p:.3,plateau:null,cote:'gueridon'}).sur('plante-pot',{x:.17,d:.14,l:.36});objet('vase',{X:7.7,z:1.54});
+      bloc('gueridon',{X:5.63,z:1.44,p:.3,plateau:null,cote:'gueridon',pattes:{x:[[.05,.18],[.82,.96]],haut:.09,encre:ACAJOU,e:.04}}).sur('plante-pot',{x:.17,d:.14,l:.36});objet('vase',{X:7.7,z:1.54});
       mural('extincteur',{X:9.32,h:.72,ep:.12,contour:false,fond:MUR});
 
       // --- L'escalier de l'étage : ses vraies marches montent derrière la vitre de la porte ---
-      libre(Z-.01,10.09,v=>{for(let i=7;i>=0;i--){const h=(i+1)*.17,z=MUR+.12+i*.125;face(v,9.6,h-.17,.98,.17,z,teinte(v,[196,188,180],.98-.05*i));face(v,9.6,h-.025,.98,.025,z-.003,teinte(v,[132,132,138],1-.04*i));if(h<P.OEIL)plat(v,9.6,.98,h,z,z+.125,teinte(v,[214,206,196],.94-.04*i));}eclaire(v,10.09,1.9,2.36,.6,'#ffdca8',.35*v.lampes);});
+      libre(Z-.01,10.09,v=>{const {c}=v,g=vu(9.6,MUR,v.eye),y=pied(2.1,MUR);c.save();c.beginPath();c.rect(g,y,vu(10.58,MUR,v.eye)-g,pied(0,MUR)-y);c.clip();for(let i=7;i>=0;i--){const h=(i+1)*.17,z=MUR+.12+i*.125;face(v,9.6,h-.17,.98,.17,z,teinte(v,[196,188,180],.98-.05*i));face(v,9.6,h-.025,.98,.025,z-.003,teinte(v,[132,132,138],1-.04*i));if(h<P.OEIL)plat(v,9.6,.98,h,z,z+.125,teinte(v,[214,206,196],.94-.04*i));}eclaire(v,10.09,1.9,2.36,.6,'#ffdca8',.35*v.lampes);c.restore();});
       libre(MUR-.002,10.09,v=>pose(v,OU['porte-escalier'],'porte-escalier',9.6,0,MUR-.002,.98,{t:2.1}),(v,r)=>r.flanc(v,'porte-escalier',MUR-.002,9.6,10.58,0,2.1,{ombre:.05,net:false}));
       libre(MUR-.012,10.09,v=>pose(v,OU.etages,'etages',9.93,1.42,MUR-.012,.32,{t:.28}));
 

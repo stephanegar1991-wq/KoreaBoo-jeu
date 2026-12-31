@@ -20,7 +20,7 @@
       // La longue banquette de velours, les disques d'or et les appliques.
       bloc('canape',{X:1,z:2,p:.78,plateau:null,tranche:[34,92,72],profil:true});
       for(const X of [1.2,3.35,5.5])mural('applique',{X,h:1.72,contour:false,ep:.1,lueur:[0,.6,'#ffc98a',.42]});
-      for(const X of [2.28,4.42])mural('disques',{X,h:1.72});mural('mot',{X:3.35,h:2.38,ep:.05});mural('neon',{X:5.05,h:2.27,l:1,contour:false,ep:.06,lueur:[0,.9,'#ff8ad0',.34]});mural('affiche1',{X:1.52,h:2.08,l:.48});
+      for(const X of [2.28,4.42])mural('disques',{X,h:1.72,corps:.82});mural('mot',{X:3.35,h:2.38,ep:.05});mural('neon',{X:5.05,h:2.27,l:1,contour:false,ep:.06,lueur:[0,.9,'#ff8ad0',.34]});mural('affiche1',{X:1.33,h:2.18,l:.48});
       // Trois tables rondes et leurs poufs roses.
       for(const [i,X] of [1.9,3.5,5.1].entries()){
         objet('table',{X,z:1.62,rond:[.42,[132,84,54],[176,120,78]]});
@@ -37,6 +37,6 @@
       // Les projecteurs peignent deux ronds de lumière sur les lattes.
       libre(z+.3,99,v=>{for(const [X,e] of [[9.05,'#ff9ad8'],[10.15,'#9aa8ff']])P.eclaire(v,X,h+.05,z+.4,.7,e,.34*v.lampes);});
       // Le long du mur de droite, que l'on ne voit que de la rue.
-      mural('affiche2',{X:1.7,h:1.3,droite:true});mural('applique',{X:2.6,h:1.72,contour:false,ep:.1,droite:true,lueur:[0,.6,'#ffc98a',.42]});objet('plante',{X:3.4,z:DROIT+.45,droite:true});mural('disques',{X:4.6,h:1.72,droite:true});mural('applique',{X:6,h:1.72,contour:false,ep:.1,droite:true,lueur:[0,.6,'#ffc98a',.42]});objet('palmier',{X:8,z:DROIT+.5,droite:true});
+      mural('affiche2',{X:1.7,h:1.3,droite:true});mural('applique',{X:2.6,h:1.72,contour:false,ep:.1,droite:true,lueur:[0,.6,'#ffc98a',.42]});objet('plante',{X:3.4,z:DROIT+.45,droite:true});mural('disques',{X:4.6,h:1.72,droite:true,corps:.82});mural('applique',{X:6,h:1.72,contour:false,ep:.1,droite:true,lueur:[0,.6,'#ffc98a',.42]});objet('palmier',{X:8,z:DROIT+.5,droite:true});
     }});
 })();

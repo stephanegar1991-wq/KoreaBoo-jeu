@@ -53,7 +53,7 @@
       etagere({X:8.6,l:1.9,h:1.92,p:.26,choses:[['serviettes',8.98,.5],['brosses',9.5],['boites2',10.04,.72]]});mural('patte',{X:8.75,h:1.06,l:.56});mural('tableau-photos',{X:9.82,h:1.06,l:1});mural('mot',{X:9.5,h:2.5,ep:.05});
       bloc('vitrine-gateaux',{X:10.5,z:3.5,p:.5,tranche:BOIS,lueur:[.9,.7,'#ffe8be',.3]});objet('plante2',{X:10.9,z:3.72,h:1.4,l:.44});
       // Le long du mur de droite, que l'on ne voit que de la rue.
-      rayonnage({X:2,l:1.7,p:.42,haut:2.04,pied:['socle',.3],joue:'montant',droite:true,niveaux:[[.3,'croquettes2','croquettes1'],[.84,'boites2','boites1'],[1.2,'coussins','shampoings'],[1.6,'jouets','bols']]});bloc('banc',{X:4.2,z:DROIT+.44,p:.44,plateau:null,tranche:BOIS,droite:true});mural('niche',{X:4.4,h:1.6,droite:true});mural('affiche2',{X:5.6,h:1.4,droite:true});objet('balance',{X:6.4,z:DROIT+.5,droite:true});objet('plante',{X:7.4,z:DROIT+.5,droite:true});
+      rayonnage({X:2,l:1.7,p:.42,haut:2.04,pied:['socle',.3],joue:'montant',droite:true,niveaux:[[.3,'croquettes2','croquettes1'],[.84,'boites2','boites1'],[1.2,'coussins','shampoings'],[1.6,'jouets','bols']]});bloc('banc',{X:4.2,z:DROIT+.44,p:.44,plateau:null,tranche:BOIS,droite:true});mural('niche',{X:4.4,h:1.6,droite:true,contour:false});mural('affiche2',{X:5.6,h:1.4,droite:true});objet('balance',{X:6.4,z:DROIT+.5,droite:true});objet('plante',{X:7.4,z:DROIT+.5,droite:true});
       mural('niche',{X:7.56,h:2.02,l:.62,contour:false,ep:.3});
     }});
 })();

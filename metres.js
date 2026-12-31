@@ -21,21 +21,23 @@
   const LAMPE={haut:4.8,mat:.13,tete:.79,ampoule:4.45,verre:[.69,.065,.3,.022]};
   // Des centaines de petites toiles ralentissent le navigateur, même celles que personne ne regarde. Les petits dessins gardés sont donc rangés sur quelques grandes feuilles communes à tous les lieux.
   // casier(q, w, h) : la place de q, w × h points, à [q.x, q.y] sur la toile q.c. Vrai : la place est neuve, il faut peindre. Un grand dessin garde sa toile à lui.
+  // VIDE : l'espace entre deux dessins. Plus serré, le navigateur mélange leurs bords en les réduisant : on voit des pointillés clairs le long des murs.
   // Une feuille que l'on n'a pas regardée depuis deux secondes est effacée d'un coup et resservie : les dessins d'un même endroit sont voisins, ils partent ensemble.
-  const COTE_FEUILLE=(window.innerWidth||0)*(window.devicePixelRatio||1)>1700?2048:1024,GRAND=COTE_FEUILLE/2,FEUILLES=6,feuilles=[];
+  const COTE_FEUILLE=(window.innerWidth||0)*(window.devicePixelRatio||1)>1700?2048:1024,GRAND=COTE_FEUILLE/2,FEUILLES=6,VIDE=8,feuilles=[];
   const tour=()=>window.KoreaLumiere?.tour||0;
   function vierge(){
     let f=feuilles.length>=FEUILLES&&feuilles.filter(f=>tour()-f.vu>120).sort((a,b)=>a.vu-b.vu)[0];
-    if(!f){const a=document.createElement('canvas');a.width=a.height=COTE_FEUILLE;feuilles.push(f={c:a.getContext('2d'),age:0});}
+    // Toute la feuille est effacée, même entre les places : sinon un reste d'un autre lieu borde les nouveaux dessins d'un trait.
+    if(f)f.c.clearRect(0,0,COTE_FEUILLE,COTE_FEUILLE);else{const a=document.createElement('canvas');a.width=a.height=COTE_FEUILLE;feuilles.push(f={c:a.getContext('2d'),age:0});}
     f.age++;f.bas=0;f.rangs=[];f.vu=tour();return f;
   }
   function casier(q,w,h){
     if(q.w===w&&q.h===h&&(!q.f||q.f.age===q.age)){if(q.f)q.f.vu=tour();return false;}
     q.w=w;q.h=h;
     if(w>GRAND||h>GRAND){if(q.f||!q.c)q.c=document.createElement('canvas').getContext('2d');q.f=null;q.x=q.y=0;q.c.canvas.width=w;q.c.canvas.height=h;return true;}
-    const t=Math.ceil(h/8)*8,cherche=f=>f.rangs.filter(r=>r.h>=h&&r.h<=h*1.35+8&&r.x+w<=COTE_FEUILLE).sort((a,b)=>a.h-b.h)[0]||(f.bas+t<=COTE_FEUILLE?(f.rangs.push({y:f.bas,h:t,x:0}),f.bas+=t+2,f.rangs.at(-1)):null);
+    const t=Math.ceil(h/8)*8,cherche=f=>f.rangs.filter(r=>r.h>=h&&r.h<=h*1.35+8&&r.x+w<=COTE_FEUILLE).sort((a,b)=>a.h-b.h)[0]||(f.bas+t<=COTE_FEUILLE?(f.rangs.push({y:f.bas,h:t,x:0}),f.bas+=t+VIDE,f.rangs.at(-1)):null);
     let f,r;for(f of feuilles)if(tour()-f.vu<=120&&(r=cherche(f)))break;if(!r)r=cherche(f=vierge());
-    q.f=f;q.age=f.age;q.c=f.c;q.x=r.x;q.y=r.y;r.x+=w+2;f.vu=tour();return true;
+    q.f=f;q.age=f.age;q.c=f.c;q.x=r.x;q.y=r.y;r.x+=w+VIDE;f.vu=tour();return true;
   }
   // Peint q dans sa place, sans jamais déborder sur ses voisins. [a, b, c, d, e, f] : l'échelle et la place du dessin, comptées depuis le coin de sa place.
   function dansSaCase(q,[a,b,c,d,e,f],qualite,peint){
@@ -460,8 +462,10 @@
     m.globalCompositeOperation='copy';m.globalAlpha=1;m.drawImage(img,0,0);m.globalCompositeOperation='source-atop';m.globalAlpha=cle/20*.74;m.fillStyle='#141c3c';m.fillRect(0,0,w,h);m.globalAlpha=1;
     sombres.cle=cle;return m.canvas;
   }
-  return {HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,images,image,feuillage,pret,toile,encres,ajoute,moment,allumage,vent,ton,
+  const outils={HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,images,image,feuillage,pret,toile,encres,ajoute,nuit,planches,moment,allumage,vent,ton,
     regard,loin,pose,flanc,pan,bande,trace,plat,face,barre,barres,ombre,socle,ombrage,arbre,plantes,cypres,garde,perle,eclaire,nappe,lampadaire,TETE,seoul,brume,verdure,sol,mouille,petalesAuSol,petales,
     tour,passant,derriere,debout,repose,perime,plan,casier,dansSaCase,refait,etat,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
+  // Les hélices des climatiseurs, des toits et des ordinateurs (helices.js).
+  outils.helices=window.KoreaHelices?.(outils,nom=>ailleurs[nom]||DOSSIER+nom);return outils;
   };
 })();

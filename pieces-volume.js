@@ -92,7 +92,7 @@
       let g=fanes.get(img);if(!g)fanes.set(img,g=new Map());let r=g.get(cle);if(!r)g.set(cle,r={c:document.createElement('canvas').getContext('2d'),jour:''});
       if(T.refait(r,r.jour!==jour,'dessin',2)){
         r.jour=jour;const p=r.c;if(p.canvas.width!==W||p.canvas.height!==H){p.canvas.width=W;p.canvas.height=H;}
-        p.globalCompositeOperation='copy';p.drawImage(img,x,y+q*(1-vus/t),w,q*vus/t,0,0,W,H);
+        p.globalCompositeOperation='copy';p.drawImage(img,x+.75,y+q*(1-vus/t)+.75,w-1.5,q*vus/t-1.5,0,0,W,H);
         p.globalCompositeOperation='destination-in';const f=p.createLinearGradient(0,H,0,0);for(let i=0;i<=6;i++)f.addColorStop(i/6,`rgba(0,0,0,${(borne(1-i/6)**1.3).toFixed(3)})`);p.fillStyle=f;p.fillRect(0,0,W,H);
       }
       const {c}=v,s=miroir?-1:1;c.save();c.translate(s<0?a+l*e:a,b);c.scale(s,-1);c.globalAlpha*=force;c.drawImage(r.c.canvas,0,0,W,H,0,-vus*e,l*e,vus*e);c.restore();

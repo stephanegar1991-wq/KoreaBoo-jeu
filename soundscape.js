@@ -537,7 +537,7 @@
         // Le Moon After Dark : la rumeur de la salle passe par la porte ouverte.
         if(l.day+l.morning<.35)lit('lounge',pres(10316,300)*.42,{id:'club',filtre:'lowpass',hz:760,pan:cote(10316-x),lisse:.4});
         const joke=window.HongdaeBlock.story(time);
-        if(joke.beat>4.38&&joke.beat<4.96&&lastJoke!==joke.lap){lastJoke=joke.lap;joue('laugh',{x:scene.amis==='moon'?S.MOON:S.CAFE,rate:joke.second?.95:1.02});}
+        if(S.placeAmis()!==null&&joke.beat>4.38&&joke.beat<4.96&&lastJoke!==joke.lap){lastJoke=joke.lap;joue('laugh',{x:S.placeAmis(),rate:joke.second?.95:1.02});}
         const date=Math.floor(time/24);
         if(date!==lastGiggle&&time%24>6.91&&time%24<7.7){lastGiggle=date;joue('giggle',{x:4873});}
         // Une rame passe sous la bouche de métro : on ne l'entend que de tout près, étouffée.

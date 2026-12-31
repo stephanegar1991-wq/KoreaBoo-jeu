@@ -364,12 +364,13 @@
       pose(v,'ruelle','marches',X+a,h,ZF+z,l,{t:e.h+.012,part:[max(0,u),min(1,max(0,u)+l/5)],rang:[(r+.03)/12,(r+.97)/12]});
       if(i===6)perron(v,X);if(i===16)tuyau('m1');
     }
-    tuyau('face');
     // La main courante est tenue par le mur, après la porte : rien ne la gêne et elle ne gêne personne.
     {const l=[],h=z=>2.26+(z-4.5)*.6;for(const z of [4.75,6.5,7.75])l.push([X+rive(1,z)-.13,h(z),ZF+z]);for(const z of [4.95,6.2,7.55])barre(v,[[X+rive(1,z),h(z)-.07,ZF+z],[X+rive(1,z)-.13,h(z)-.02,ZF+z]],ton(v,[52,52,62]),.03);barre(v,l,ton(v,[52,52,62]),.05);barre(v,l.map(([x,h,z])=>[x,h+.012,z]),ton(v,[128,128,142]),.018);}
     // L'ombre bleue du soir monte avec l'escalier.
     {const g=c.createLinearGradient(0,pied(H,ZF+7.5),0,pied(0,ZF+1.4)),bord=cote=>LIMON.map(([z,h])=>[X+rive(cote,z),h-.1,ZF+z]);g.addColorStop(0,'rgba(34,40,96,.24)');g.addColorStop(.6,'rgba(34,40,96,.1)');g.addColorStop(1,'rgba(34,40,96,0)');trace(v,[...bord(-1),...bord(1).reverse()],g);}
     monteurs(v,o);
+    // Le tuyau de la façade est plus près de nous que tous ceux qui montent.
+    tuyau('face');
     // Les lanternes aux murs, les suspensions vertes, les câbles et le caisson des ateliers.
     const lumiere=(id,x,h,z,r,force)=>{const m=mesures[id];if(!m)return;pose(v,'choses',id,X+x-m[0]/2,h,ZF+z,m[0]);eclaire(v,X+x,h+m[1]*.4,ZF+z,r,'#ffb450',force*v.neon);};
     lumiere('lanterne',rive(1,8.9)-.13,5.35,8.9,1.2,.7);lumiere('lanterne',rive(-1,6.7)+.15,4.6,6.7,1.4,.75);

@@ -49,7 +49,7 @@
       });
       // Après le miroir : l'autre enceinte, la musique, les serviettes et les coupes gagnées par le studio.
       objet('enceinte',{X:9.36,z:2.72});bloc('etagere',{X:9.75,z:3.06,p:.34}).sur('radio',{x:.24,d:.16}).sur('gourdes',{x:.62,d:.16});bloc('ampli',{X:10.68,z:2.96,p:.44,plateau:null,tranche:[34,34,42]}).sur('lampe',{x:.31,d:.2,lueur:[.22,.6,'#ffe2b0',.5]});
-      etagere({X:9.72,l:1.55,h:1.86,p:.26,choses:[['trophees',10.24],['carnets',11,.28]]});mural('affiche2',{X:9.98,h:2.2,l:.5});mural('affiche3',{X:10.98,h:2.2,l:.5});mural('horloge',{X:10.48,h:2.42});
+      etagere({X:9.72,l:1.55,h:1.86,p:.26,choses:[['trophees',10.24],['carnets',11,.28]]});mural('affiche2',{X:9.98,h:2.36,l:.5});mural('affiche3',{X:10.98,h:2.36,l:.5});mural('horloge',{X:10.48,h:2.52,contour:'rond'});
       mural('nom',{X:5.45,h:2.72,ep:.05,lueur:[0,.9,'#ffe6bc',.26]});for(const [n,X,l] of [['touffe',1.2,.42],['lierre',9.05,.8]])pend(n,{X,z:3.2,haut:3.14,l});
       // --- Le mur d'en face, que l'on ne voit que de la rue et dans le miroir : [dessin, X, hauteur, distance au mur] ---
       const EN_FACE=[['affiche3',1.35,1.45,.03],['planning',2.5,1.4,.03],['photos',3.6,1.7,.03],['mot',2.5,2.4,.03],['casiers',4.9,0,.45],['casiers',6.72,0,.45],['affiche1',8.05,1.45,.03],['affiche2',8.8,1.45,.03],['banc',2.7,0,.5],['chaussures',2.6,0,.62],['sacs',5.2,1.87,.4],['portant',8.5,0,.5],['fontaine',9.6,0,.4],['tapis',10.3,0,.45]];

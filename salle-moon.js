@@ -25,7 +25,7 @@
       bloc('bar',{X:1.8,z:2.2,p:.6,lueur:[1,1,'#ffb25e',.2]}).sur('shaker',{x:.42,d:.36}).sur('cocktails',{x:2.02,d:.26}).sur('bijou',{x:2.42,d:.3,lueur:[.12,.4,'#ff9ab8',.5]});
       for(const X of [3.1,3.85])objet('tabouret',{X,z:1.86,rond:[.17,[116,34,52],[156,54,72]]});
       // La banquette sous la lune.
-      mural('lune',{X:5.8,h:1.06,ep:.09,lueur:[0,1.5,'#ffcf7a',.34]});for(const X of [4.32+.6,6.7])mural('applique',{X,h:1.6,contour:false,ep:.1,lueur:[.1,.6,'#ffbd6b',.45]});
+      mural('lune',{X:5.8,h:1.06,ep:.09,contour:'arche',lueur:[0,1.5,'#ffcf7a',.34]});for(const X of [4.32+.6,6.7])mural('applique',{X,h:1.6,contour:false,ep:.1,lueur:[.1,.6,'#ffbd6b',.45]});
       bloc('banquette',{X:4.75,z:2.52,p:.9,plateau:null,tranche:[104,30,46],profil:true});
       objet('table',{X:5.83,z:1.84,rond:[.35,[150,104,58],[196,146,86]]});objet('bijou',{X:5.7,z:1.86,h:.505,lueur:[.12,.4,'#ff9ab8',.5],devant:.001});objet('cocktails',{X:6,z:1.8,h:.505,l:.34,devant:.002});
       // Derrière la piste, le mur est capitonné.

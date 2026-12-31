@@ -131,7 +131,7 @@ window.KoreaGrandeRue=(() => {
   function etage(v,b,nom,dx,l,piece){
     const X=b.X+dx,bas=5.25,h=mesures[nom]?.[3]||3.2;if(!mesures[nom])return;
     for(const s of [-1,1])flanc(v,b.cote,s<0?X+.02:X+l-.02,s,RETRAIT,P-1,bas,h-.05,{de:4.6,e:1});
-    for(const [id,x,z] of b.toit||[]){const m=mesures[id];if(m&&planches.toits)pose(v,'toits',id,X+x,bas+h,RETRAIT+z,m[0]);}
+    for(const [id,x,z] of b.toit||[]){const m=mesures[id];if(m&&planches.toits){pose(v,'toits',id,X+x,bas+h,RETRAIT+z,m[0]);moteur.helices?.sur(v,'toits',id,X+x,bas+h,RETRAIT+z,m[0]);}}
     const o=b.haut??={X,bas,l};for(const q of piece||[])ville.chambre(v,{z:RETRAIT+.14},o,q);
     mur(v,'facades-c',nom,X,RETRAIT,bas,l,h+.3);
   }
@@ -260,7 +260,7 @@ window.KoreaGrandeRue=(() => {
     const pas=KoreaDemarche.escale(temps,1.03,1.03*debut,fin-debut,.9)-1.03*debut,P0=X-.36+pas,x=vu(P0,z,v.eye),T=1.68*e;
     if(loin(v,x-70*e/M,x+70*e/M)||z>P&&ville.cache(v,x-40*e/M,x+40*e/M,pied(1.8,z),z))return;
     const attend=temps>=debut+.45&&temps<=fin+.45;
-    const peint=g=>vie.marcheur(g,'client-stand'+i,'tan',x,pied(0,z),T,1,null,{sol:P0*e,bouge:!attend,lean:attend?.016:0,muet:true});
+    const peint=g=>vie.marcheur(g,'client-stand'+i,'tan',x,pied(0,z),T,1,vie.abri(i),{sol:P0*e,bouge:!attend,lean:attend?.016:0,muet:true});
     repose(v,'gr-client'+i,x,pied(0,z),T,peint,{decale:i*.43,...z>P?{rythme:9,plein:2}:{}});
   }
 

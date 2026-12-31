@@ -20,7 +20,7 @@
       objet('plante',{X:.55,z:3.4});objet('ballons',{X:.75,z:2.5});objet('borne',{X:1.05,z:1.7,lueur:[.9,.5,'#ff9ae0',.3]});
       // Les bacs à vinyles, et les pochettes au mur.
       for(const X of [1.6,3.24])bloc('bac',{X,z:3.15,p:.66,plateau:null,tranche:BOIS});for(const X of [2.35,3.98])mural('vinyles',{X,h:1.28});
-      mural('ecran',{X:3.16,h:2.5,ep:.09,lueur:[0,1.1,'#ff9ae0',.34],encre:[84,60,110]});mural('album-geant',{X:1.62,h:2.44});mural('vinyle-geant',{X:4.68,h:2.46});
+      mural('ecran',{X:3.16,h:2.5,ep:.09,lueur:[0,1.1,'#ff9ae0',.34],encre:[84,60,110]});mural('album-geant',{X:1.62,h:2.44});mural('vinyle-geant',{X:4.68,h:2.46,corps:.46});
       // Les albums, les bâtons lumineux, les coffrets et les peluches.
       for(const [X,niveaux] of RAYONS)rayonnage({X,l:1.7,p:.44,haut:2.14,pied:['bas',.58],joue:'montant',serre:.03,lueur:[0,.6,'#ffd6ee',.3],niveaux:[[.58,X<6?'albums4':'peluches2',X<6?'albums2':'coffrets'],...niveaux]});
       mural('mot',{X:5.8,h:2.42,ep:.05,lueur:[0,.8,'#ffd6ee',.24]});mural('poster1',{X:7.35,h:2.44,l:1.2});mural('guirlande',{X:5.8,h:3,contour:false,ep:.1});
