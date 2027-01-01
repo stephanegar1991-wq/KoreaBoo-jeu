@@ -367,7 +367,8 @@
     const d=(t*144+4730)%14900;
     const pair=courier?.pass('dog',d-244,917,144,120);
     const dist=pair?pair.x+244:d,dog=dist-295,dogY=pair?.y??917;
-    if(visible(dog,245))enqueue(dogY,()=>{
+    // Les mains prises par la laisse, personne ne sort son chien sous la pluie.
+    if(visible(dog,245)&&window.KoreaStreetLife.present('chien-hongdae',light.wet<.3))enqueue(dogY,()=>{
       c.save();c.translate(dog,dogY);c.scale(1+.001*(dogY-917),1+.001*(dogY-917));c.translate(-dog,-917);
       const frame=Math.floor(dist/25)%6;
       shade(c,dog,917,60,8,.54);shade(c,dog+102,917,45,6,.47);

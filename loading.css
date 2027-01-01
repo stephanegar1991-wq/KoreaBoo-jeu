@@ -38,9 +38,9 @@
   color:#fffaff;margin:.12em 0 .4em;text-shadow:0 3px 12px #24062bb3}
 #streetLoading .load-meter{display:flex;align-items:center;gap:2%;font:520 clamp(13px,1.42cqw,22px)/1.2 Fredoka,system-ui,sans-serif}
 #streetLoading .load-meter span{min-width:3.2em;text-align:right;color:#ffe4fa}
-#streetLoading .load-track{flex:1;background:#fff0ff42;height:clamp(3px,.36cqw,6px);border-radius:1em}
+#streetLoading .load-track{flex:1;background:#fff0ff42;height:clamp(4px,.42cqw,7px);border-radius:1em;box-shadow:0 0 0 1px #ffe9f83d,0 1px 5px #1a082a80}
 #streetLoading .load-track i{display:block;width:0;height:100%;border-radius:inherit;position:relative;
-  background:linear-gradient(90deg,#ac7aff,#ff8ecf 80%,#ffe8f9);box-shadow:0 0 10px #e75eff9e}
+  background:linear-gradient(90deg,#ac7aff,#ff8ecf 80%,#ffe8f9);box-shadow:0 0 10px #e7b8ff9e}
 #streetLoading .load-track i:after{content:"";position:absolute;right:-3px;top:50%;transform:translateY(-50%);
   width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px #ffa6ec}
 #streetLoading .load-failure{margin-top:10px;font-size:clamp(14px,1.65cqw,20px);text-shadow:0 1px 4px #150625}

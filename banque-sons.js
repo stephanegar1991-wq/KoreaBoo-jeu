@@ -85,10 +85,22 @@
     house:{sol:'bois',porte:'bois',echo:'feutre',lits:[],metier:['gorgee','tasse']},
     club:{sol:'dalle',porte:'auto',echo:'grande',lits:[['lounge',.85]],metier:['shaker'],service:'shaker'},
     kverse:{sol:'dalle',porte:'auto',echo:'boutique',lits:[['clim',0.48]],metier:['feuille'],service:'caisse',rayon:'feuille'},
-    respawn:{sol:'dalle',porte:'auto',echo:'feutre',lits:[['ordis',.7],['claviers',.7]],metier:['clic']}
+    respawn:{sol:'dalle',porte:'auto',echo:'feutre',lits:[['ordis',.7],['claviers',.7]],metier:['clic']},
+    // La Rue industrielle.
+    ink:{sol:'dalle',porte:'auto',echo:'boutique',lits:[['clim',.4]],metier:['papier','page']},
+    akma:{sol:'dalle',porte:'auto',echo:'salle',lits:[['lounge',.5],['cafe',.3]],metier:['shaker'],service:'shaker'},
+    back:{sol:'dalle',porte:'auto',echo:'boutique',lits:[['clim',.45]],metier:['cintre'],service:'caisse',rayon:'cintre'},
+    ghost:{sol:'dalle',porte:'auto',echo:'feutre',lits:[['clim',.3]],metier:['feuille'],service:'caisse',rayon:'feuille'},
+    bam:{sol:'bois',porte:'auto',echo:'grande',lits:[['cafe',.45]],metier:['shaker'],service:'shaker'},
+    godong:{sol:'bois',porte:'auto',echo:'feutre',lits:[['clim',.18]],metier:['tissu'],service:'caisse'},
+    hostel:{sol:'dalle',porte:'auto',echo:'hall',lits:[['frigo',.5,.08,460],['clim',.3]],metier:['page']},
+    uri:{sol:'bois',porte:'auto',echo:'feutre',lits:[],metier:['papier']},
+    seven:{sol:'dalle',porte:'auto',echo:'boutique',lits:[['frigo',.85,.3,560],['clim',.45]],service:'caisse',rayon:'panier'},
+    pig:{sol:'dalle',porte:'auto',echo:'salle',lits:[['resto',.85],['mijote',.6,.55,620]],metier:['tasse'],service:'tasse'},
+    'iii-house':{sol:'dalle',porte:'auto',echo:'grande',lits:[['lounge',.6]],metier:['clic']}
   };
   // Une petite voix par personnage dans les conversations : toujours la même hauteur pour le même prénom.
-  const graves=['Dae','Jin','Taeho','M. Baek','Minho','Sol','Jun','Eun','Hyun','Jiho','Minseo'];
+  const graves=['Dae','Jin','Taeho','M. Baek','Minho','Sol','Jun','Eun','Hyun','Jiho','Minseo','Kangmin','Do-yun','Siwoo','Sunwoo','Minjae','Hajun'];
   function timbre(nom){
     if(!nom)return 1;
     let n=7;for(const c of nom)n=(n*31+c.codePointAt(0))%997;

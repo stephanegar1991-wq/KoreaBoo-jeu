@@ -63,7 +63,7 @@
         }
       }
       O.vise(a,dir,pose);
-      O.anime(a,dt,a.role==='danse'?{rythme:1,penche:.02*sin(ici.t*.7+a.graine)}:a.role==='dj'?{rythme:.42,penche:a.pose?0:.02}:{tete:.006*sin(ici.t*.9+a.graine)});
+      O.anime(a,dt,a.role==='danse'?{rythme:1,seul:true,penche:.02*sin(ici.t*.7+a.graine)}:a.role==='dj'?{rythme:.42,penche:a.pose?0:.02,oeuvre:a.pose?0:1}:{tete:.006*sin(ici.t*.9+a.graine),parle:ici.causeur===qui?1:0});
     }
   }
 
@@ -111,7 +111,7 @@
   // --- Les personnes -----------------------------------------------------------------------
   function dessine(c,qui,a,x,pied,taille,lumiere){
     const O=window.KoreaInterieurs.outils,v=O.vu(a),g=gens[qui],img=image(qui,v.pose),l=img.naturalWidth;if(!l)return false;
-    const corps=O.corps(a,ici.t/TEMPS/2),bas=a.role==='salon'||a.role==='bar',forme=window.KoreaStreetLife.souple(c,img,[0,0,l,img.naturalHeight,g.axe*l],taille*g.ratio,bas?{souffle:corps.souffle,tete:corps.tete}:corps);
+    const corps=O.corps(a,ici.t/TEMPS/2),bas=a.role==='salon'||a.role==='bar',forme=window.KoreaStreetLife.souple(c,img,[0,0,l,img.naturalHeight,g.axe*l],taille*g.ratio,bas?{souffle:corps.souffle,tete:corps.tete,epaule:corps.epaule,penche:corps.penche*.35}:corps);
     const {hauteur,...reste}=forme;
     return window.KoreaStreetLife.figure(c,'service',0,x,pied,hauteur,v.dir,0,0,{...lumiere,...reste});
   }

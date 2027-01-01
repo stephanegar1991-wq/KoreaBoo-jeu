@@ -280,7 +280,8 @@
   const bandes=[0,.05,.1,.16,.22,.29,.36,.43,.5,.58,.65,.72,.8,.88,.95,1];
   let toile;
   // ctx : là où il sera dessiné. On prépare juste assez de détails pour cette taille à l'écran.
-  function souple(ctx,image,[sx,sy,sw,sh,pivot],height,{hanche=0,epaule=0,penche=0,tete=0,plie=0,souffle=0}={}){
+  // calque : un petit morceau posé sur le dessin et qui bouge avec lui, comme des paupières : [image, sa place dans l'image, sa taille, sa place sur la personne].
+  function souple(ctx,image,[sx,sy,sw,sh,pivot],height,{hanche=0,epaule=0,penche=0,tete=0,plie=0,souffle=0}={},calque=null){
     const echelle=Math.min(2.2,nettete(ctx)*1.25);
     const H=Math.max(160,Math.ceil(height*echelle)),k=H/sh,W=Math.ceil(sw*k),marge=Math.ceil(H*.16),haut=Math.ceil(H*.015);
     toile??=document.createElement('canvas');
@@ -302,6 +303,10 @@
       c.setTransform(1,0,biais,1,marge+x-biais*(y+haut),0);
       const part=Math.min((b-a)*sh+reste/k,(1-a)*sh);
       c.drawImage(image,sx,sy+a*sh,sw,part,0,y+haut,W,(ny-y)*part/((b-a)*sh));
+      if(calque){
+        const [im,ix,iy,iw,ih,px,py]=calque,de=Math.max(py,a*sh),jusque=Math.min(py+ih,b*sh),r=(ny-y)/((b-a)*sh);
+        if(jusque>de)c.drawImage(im,ix,iy+de-py,iw,jusque-de,px*k,y+haut+(de-a*sh)*r,iw*k,(jusque-de)*r);
+      }
       x=nx;y=ny;
     }
     return {portrait:toile,poseBox:[0,0,W+2*marge,H+haut,pivot*k+marge],echelle,hauteur:height*(H+haut)/H};
@@ -314,7 +319,7 @@
     const walkers=window.HongdaeWalkers;
     if(walkers && !light?.running && ready(sheets[key])){
       const rain=light?.rain?{...light.rain,articulated:true}:null;
-      const portrait=walkers.pose(light?.portrait||texture(key),atlas[key][movement?.cadre||0],key,phase*tau,0,rain,movement?.weight,light?.groceries,movement?.pieds);
+      const portrait=walkers.pose(light?.portrait||texture(key),atlas[key][movement?.cadre||0],key,phase*tau,0,rain,movement?.weight,light?.groceries,movement?.pieds,movement?.vie);
       if(wetness>.02&&!light?.room&&y>=852&&y<946&&h>153&&!(movement?.weight<.3))weather()?.splash(ctx,x+dir*h*.17,y,loop(phase*2,1),h*.139,wetness);
       return figure(ctx,key,0,x,y,h,dir,movement?.tilt||0,0,{...light,rain,portrait,poseBox:walkers.box});
     }
@@ -335,14 +340,14 @@
   }
   // Rest in profile. The last pose on the avatar and server sheets faces the camera.
   function stand(ctx,key,x,foot,height,dir,time,light=null,lean=0){
-    const t=motion.matches?0:time,phase=x*.013+foot*.007;
-    const breath=Math.sin(t*1.78+phase);
-    const sway=.008*Math.sin(t*1.17+phase)+.003*breath;
-    if(guests.includes(key)&&window.HongdaeWalkers){
-      return guestPose(ctx,key,x,foot,height*(1+.0035*breath),dir,lean+sway,light,0,0);
-    }
+    const V=window.KoreaVie,t=motion.matches?0:time,g=V?V.graine(light?.nom||key):0;
+    if(guests.includes(key)&&window.HongdaeWalkers)return guestPose(ctx,key,x,foot,height,dir,lean,light,0,0,V?.attente(t,g,key));
     const frame=avatars.includes(key)?4:0;
-    return figure(ctx,key,frame,x,foot,height*(1+.0035*breath),dir,lean+sway,0,light);
+    if(V&&!motion.matches&&!light?.rain&&!light?.portrait&&ready(sheets[key])&&(avatars.includes(key)||key==='family')){
+      const {hauteur,...forme}=souple(ctx,texture(key),atlas[key][frame],height,V.debout(t,g));
+      return figure(ctx,key,frame,x,foot,hauteur,dir,lean,0,{...light,...forme});
+    }
+    return figure(ctx,key,frame,x,foot,height*(1+.0035*Math.sin(t*1.78+g)),dir,lean+.006*Math.sin(t*1.17+g),0,light);
   }
   // Someone who walks, stops, turns and sets off again with their feet on the ground.
   // sol: position along the pavement when the scenery itself moves with the camera.
@@ -352,11 +357,12 @@
     if(carnet===marcheurs)window.KoreaPassants?.vu(id,x,foot,height,{key,image:light?.portrait});
     const D=window.KoreaDemarche;
     if(!D||!window.HongdaeWalkers||motion.matches)return bouge?walk(ctx,key,x,foot,height,dir,sol*dir,light):stand(ctx,key,x,foot,height,dir,t,light,lean);
-    const m=D.suit(carnet,id,{t,sol,hauteur:height,sens:dir,bouge,facteur});
+    const V=window.KoreaVie,a=V?.allure(key,id);
+    const m=D.suit(carnet,id,{t,sol,hauteur:height,sens:dir,bouge,facteur:facteur*(a?.pas??1)});
     if(bouge&&!muet)window.HongdaeAudio?.marcheur?.(id,m.phase,x);
-    const calme=1-Math.min(1,m.poids*1.5);
-    const p=x*.013+foot*.007,souffle=Math.sin(t*1.78+p),tilt=(lean+.008*Math.sin(t*1.17+p)+.003*souffle)*calme;
-    gait(ctx,key,x,foot,height*(1+.0035*souffle*calme),m.dir*profil,m.phase/tau,light,{weight:m.poids,pieds:m.pieds,tilt,cadre});
+    // À l'arrêt, chacun attend à sa façon ; en repartant, son pas revient peu à peu.
+    const calme=1-Math.min(1,m.poids*1.5),vie=V&&V.mele(V.marche(m.phase,m.poids,a),V.attente(t,a.g,light?.rain?'':key),calme);
+    gait(ctx,key,x,foot,height,m.dir*profil,m.phase/tau,light,{weight:m.poids,pieds:m.pieds,tilt:lean*calme,cadre,vie});
     return m;
   }
   // Two drawings of the same person: they turn towards the other one instead of changing at once.
@@ -372,31 +378,34 @@
   // with the same articulated limbs as the walkers, including in mirrors.
   // nom : un spectateur garde son dessin un vingt-cinquième de seconde. Il se penche et respire quand même à chaque image.
   const spectateurs=new Map();
-  function guestPose(ctx,key,x,foot,height,dir,tilt,light,phase,weight){
+  function guestPose(ctx,key,x,foot,height,dir,tilt,light,phase,weight,vie=null){
     const walkers=window.HongdaeWalkers,source=light?.portrait||texture(key),nom=light?.nom;
     let portrait,s=nom&&spectateurs.get(nom);
     if(s&&s.source===source&&lastShot>=s.t&&lastShot-s.t<.04)portrait=s.toile;
     else{
-      portrait=walkers.pose(source,atlas[key][0],key,phase,0,false,weight);
+      portrait=walkers.pose(source,atlas[key][0],key,phase,0,false,weight,false,null,vie);
       if(nom){
-        if(!s){s={toile:document.createElement('canvas')};s.toile.width=portrait.width;s.toile.height=portrait.height;spectateurs.set(nom,s);}
+        if(!s||s.toile.height!==portrait.height){s={toile:document.createElement('canvas')};s.toile.width=portrait.width;s.toile.height=portrait.height;spectateurs.set(nom,s);}
         const c=s.toile.getContext('2d');c.clearRect(0,0,s.toile.width,s.toile.height);c.drawImage(portrait,0,0);
         s.source=source;s.t=lastShot;portrait=s.toile;
       }
     }
-    return figure(ctx,key,0,x,foot,height,dir,tilt,0,{...light,portrait,poseBox:walkers.box});
+    const haut=vie?.haut&&walkers.boxHaut;
+    return figure(ctx,key,0,x,foot,haut?height*haut[3]/400:height,dir,tilt,0,{...light,portrait,poseBox:haut||walkers.box});
   }
   function groove(ctx,key,x,foot,h,dir,beat,light){
     if(motion.matches||!window.HongdaeWalkers)return stand(ctx,key,x,foot,h,dir,0,light);
-    const bend=.5+.5*Math.cos(beat*2);
-    return guestPose(ctx,key,x,foot,h*(1-.027*bend),dir,.034*Math.sin(beat),light,beat,.15+.10*bend);
+    // beat : deux battements font un tour.
+    const vie=window.KoreaVie?.public(beat/Math.PI,window.KoreaVie.graine(light?.nom||key+Math.round(h)));
+    return guestPose(ctx,key,x,foot,h,dir,.018*Math.sin(beat*.5),light,beat*.5,.14,vie);
   }
   // Répéter une danse : des pas marqués sur place, un par temps, les genoux souples et les épaules qui suivent.
   // Tous les huit temps, la personne se tourne de l'autre côté.
   function repete(ctx,key,x,foot,h,dir,temps,light){
     if(motion.matches||!window.HongdaeWalkers)return stand(ctx,key,x,foot,h,dir,0,light);
-    const tour=loop(temps/8,2),u=loop(tour,1)*8,sens=tour<1?1:-1,profil=u<.35?u/.35:u>7.65?(8-u)/.35:1,plie=.5+.5*Math.cos(temps*tau);
-    return guestPose(ctx,key,x+h*.05*Math.sin(temps*Math.PI/2),foot,h*(1-.036*plie),dir*sens*(.55+.45*profil),.05*Math.sin(temps*Math.PI/2)+.016*Math.sin(temps*Math.PI),light,temps*Math.PI,.4+.16*plie);
+    const V=window.KoreaVie,tour=loop(temps/8,2),u=loop(tour,1)*8,sens=tour<1?1:-1,profil=u<.35?u/.35:u>7.65?(8-u)/.35:1;
+    const vie=V.danse(temps,V.graine(light?.nom||key)%4|0);
+    return guestPose(ctx,key,x+h*.03*Math.sin(temps*Math.PI/2),foot,h,dir*sens*(.55+.45*profil),.02*Math.sin(temps*Math.PI/2),light,vie.phase,vie.force,vie);
   }
   function drawPerson(ctx,image,x,foot,height,dir,phase,walking,light,time=0,look=null,airborne=false,running=false,cover=null,movement=null){
     if(!ready(image))return false;
@@ -594,9 +603,10 @@
     if(x<camera-h*.34||x>camera+view+130)return;
     const t=clock(time),ph=adultAt(h,foot);
     enqueue(foot,()=>{
-      const v=vire('photographe',!moving&&pause>.3&&pause<13.7&&ready(photographer));
+      // Sous la pluie, pas de photo : il garde son parapluie ouvert et attend à côté d'elle.
+      const pluie=wetness>.02,v=vire('photographe',!pluie&&!moving&&pause>.3&&pause<13.7&&ready(photographer));
       if(!v.pose){
-        marcheur(ctx,'photographe','tan',x,foot,ph,1,shelter(3,ease(-pause/1.5)+ease((pause-14)/1.5)),{bouge:moving,profil:v.profil});
+        marcheur(ctx,'photographe','tan',x,foot,ph,1,shelter(3),{bouge:moving,profil:v.profil});
         return;
       }
       // Il parle aussi pendant qu'il cadre.

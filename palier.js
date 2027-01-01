@@ -44,11 +44,11 @@ window.KoreaPalier=(() => {
     const {qui,seuil:[u,z1],fond,h}=maison(),{k,vu,pied,METRE}=moteur,z=fond+(z1-fond)*etat.avance;
     // Deux petits pas : le corps monte et descend à peine, les pieds suivent le sol.
     const marche=etat.avance>0&&etat.avance<1,pas=marche?sin(etat.avance*Math.PI*2)**2:0,x=vu(b.X+u,z,v.eye),y=pied(h,z),T=1.65*k(z)*METRE;
-    const salut=etat.phase==='salue'?sin(Math.PI*min(1,etat.t/1)):0,corps={souffle:sin(v.t*1.6),penche:.02+.13*salut,tete:.006*sin(v.t*.7),hanche:.004*sin(v.t*.9),plie:.25*pas};
-    const C=window.KoreaCommercants,geste=(etat.phase==='parle'||etat.phase==='ouvre')&&C.image(qui,1).naturalWidth?1:0,img=C.image(qui,geste),{poses,taille=1}=C.gens[qui];if(!img.naturalWidth)return;
+    const salut=etat.phase==='salue'?sin(Math.PI*min(1,etat.t/1)):0,vie=window.KoreaVie.debout(v.t,window.KoreaVie.graine(qui)),corps={...vie,penche:.02+.13*salut,tete:vie.tete+.02*salut,plie:max(.25*pas,vie.plie)};
+    const C=window.KoreaCommercants,geste=(etat.phase==='parle'||etat.phase==='ouvre')&&C.gens[qui].poses[1]&&C.image(qui,1).naturalWidth?1:0,img=C.image(qui,geste),{poses,taille=1}=C.gens[qui];if(!img.naturalWidth)return;
     const peint=c=>{
       // Le même dessin que dans la conversation, posé sur le sol de l'entrée.
-      const {portrait,poseBox:[sx,sy,w,q,pivot],hauteur}=window.KoreaStreetLife.souple(c,img,[0,0,img.naturalWidth,img.naturalHeight,poses[geste][1]*img.naturalWidth],T*taille,corps),e=hauteur/q;
+      const {portrait,poseBox:[sx,sy,w,q,pivot],hauteur}=window.KoreaStreetLife.souple(c,img,[0,0,img.naturalWidth,img.naturalHeight,poses[geste][1]*img.naturalWidth],T*taille,corps,window.KoreaCommercants.paupieres?.('commercants/'+qui+(geste?'-'+(geste+1):''),window.KoreaVie.paupiere(v.t,window.KoreaVie.graine(qui)))),e=hauteur/q;
       c.save();c.fillStyle='#101e2b61';c.beginPath();c.ellipse(x,y,T*.17,T*.022,0,0,7);c.fill();c.imageSmoothingQuality='high';c.drawImage(portrait,sx,sy,w,q,x-pivot*e,y-hauteur,w*e,hauteur);c.restore();
     };
     if(window.HongdaeWeather?.litPose)HongdaeWeather.litPose(v.c,x,y+T*.06,T*1.1,T*1.18,peint,x);else peint(v.c);

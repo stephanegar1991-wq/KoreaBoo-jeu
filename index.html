@@ -7,12 +7,13 @@
   <title>Korea-boo! — Hongdae</title>
   <link rel="preload" href="assets/fonts/playball.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/fonts/nunito.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="hongdae.css?v=95">
-  <link rel="stylesheet" href="loading.css?v=40">
-  <link rel="stylesheet" href="clair-de-lune.css?v=89">
-  <link rel="stylesheet" href="aventure.css?v=60">
-<link rel="stylesheet" href="bureau.css?v=91">
-  <link rel="stylesheet" href="dialogue.css?v=74">
+  <link rel="stylesheet" href="hongdae.css?v=97">
+  <link rel="stylesheet" href="loading.css?v=97">
+  <link rel="stylesheet" href="nacre.css?v=97">
+  <link rel="stylesheet" href="clair-de-lune.css?v=97">
+  <link rel="stylesheet" href="aventure.css?v=97">
+<link rel="stylesheet" href="bureau.css?v=97">
+  <link rel="stylesheet" href="dialogue.css?v=97">
   <link rel="stylesheet" href="bulle.css?v=60">
   <link rel="stylesheet" href="grand-ecran.css?v=90">
   <link rel="preload" href="assets/loading/hongdae.webp" as="image" fetchpriority="high">
@@ -149,16 +150,18 @@
     <div class="menu-top"><div class="menu-heading"><span>Menu</span><small>홍대 &nbsp; ✦ &nbsp; SEOUL</small></div><button class="close" id="dismiss" aria-label="Fermer le menu">×</button></div>
     <h1><button type="button" id="home" aria-label="Revenir au menu principal"><img src="assets/hana/logo.webp" alt="Korea-boo !"></button></h1>
     <p id="sceneHint">Prépare la fête du quartier</p>
-    <div class="menu-grid">
+    <div class="menu-grid menu-jeu">
       <button class="primary" id="resume">Reprendre</button>
       <button id="journal">Journal du festival</button>
       <button id="customButton">Personnage · <span id="playerNameHud"></span></button>
-      <button id="lightButton" aria-pressed="false">Lumières</button>
-      <button id="screenButton">Plein écran</button>
-      <button id="mixButton">Activer le son</button>
       <button id="aideButton">Comment jouer</button>
       <button id="prologueButton">Revoir le prologue</button>
-      <button id="newGameButton">Nouvelle partie</button>
+    </div>
+    <h2 class="menu-titre">Réglages</h2>
+    <div class="menu-grid menu-reglages">
+      <button id="lightButton" aria-pressed="false">Lumières</button>
+      <button id="mixButton">Activer le son</button>
+      <button id="screenButton">Plein écran</button>
     </div>
     <div class="weather-options">
       <label class="climate">Ambiance
@@ -202,7 +205,10 @@
     </div>
     <p class="tips">Flèches ou ZQSD pour marcher · Double appui maintenu ou Maj pour courir · E pour interagir</p>
     <p class="touch-help">Maintiens une flèche pour marcher. Pour courir, touche deux fois la même flèche et maintiens le deuxième appui.</p>
-    <small>Pixel Seoul Stroll &nbsp; · &nbsp; Bruitages <a href="https://elevenlabs.io/sound-effects" target="_blank" rel="noopener">ElevenLabs</a></small>
+    <div class="menu-pied">
+      <small>Pixel Seoul Stroll &nbsp; · &nbsp; Bruitages <a href="https://elevenlabs.io/sound-effects" target="_blank" rel="noopener">ElevenLabs</a></small>
+      <button id="newGameButton">Nouvelle partie</button>
+    </div>
   </dialog>
   <script>
     window.addEventListener('error',event=>{
@@ -212,24 +218,25 @@
     },true);
   </script>
   <script src="loading.js?v=88"></script>
-  <script src="banque-sons.js?v=88"></script>
+  <script src="banque-sons.js?v=97"></script>
   <script src="soundscape.js?v=96"></script>
   <script src="shop-signs.js?v=81"></script>
   <script src="petite-scene.js?v=96"></script>
   <script src="neighborhood.js?v=96"></script>
   <script src="crossing.js?v=71"></script>
   <script src="courier.js?v=88"></script>
-  <script src="district.js?v=96"></script>
+  <script src="district.js?v=97"></script>
   <script src="lumiere.js?v=88"></script>
   <script src="hana.js?v=95"></script>
   <script src="gestes.js?v=95"></script>
   <script src="demarche.js?v=95"></script>
-  <script src="walkers.js?v=93"></script>
+  <script src="vie.js?v=97"></script>
+<script src="walkers.js?v=97"></script>
 <script src="noctambules-planches.js?v=93"></script>
-<script src="noctambules.js?v=93"></script>
+<script src="noctambules.js?v=97"></script>
   <script src="title-breeze.js?v=40"></script>
   <script src="welcome.js?v=40"></script>
-  <script src="street-life.js?v=96"></script>
+  <script src="street-life.js?v=97"></script>
   <script src="weather.js?v=95"></script>
   <script src="street-atmosphere.js?v=81"></script>
   <script src="panneaux.js?v=76"></script>
@@ -242,13 +249,25 @@
   <script src="parc-rue.js?v=87"></script>
   <script src="residential.js?v=83"></script>
 <script src="helices.js?v=96"></script>
-<script src="metres.js?v=96"></script>
-  <script src="rue-industrielle-planches.js?v=94"></script>
+<script src="metres.js?v=97"></script>
+  <script src="rue-industrielle-planches.js?v=97"></script>
+<script src="industrielle-dedans-planches.js?v=97"></script>
+<script src="ink-planches.js?v=97"></script>
+<script src="akma-planches.js?v=97"></script>
+<script src="back-planches.js?v=97"></script>
+<script src="ghost-planches.js?v=97"></script>
+<script src="bam-planches.js?v=97"></script>
+<script src="godong-planches.js?v=97"></script>
+<script src="hostel-planches.js?v=97"></script>
+<script src="uri-planches.js?v=97"></script>
+<script src="seven-planches.js?v=97"></script>
+<script src="pig-planches.js?v=97"></script>
+<script src="house3-planches.js?v=97"></script>
   <script src="relief.js?v=96"></script>
   <script src="arbres-relief.js?v=84"></script>
   <script src="ville-relief.js?v=96"></script>
   <script src="volumes.js?v=88"></script>
-  <script src="rue-industrielle.js?v=96"></script>
+  <script src="rue-industrielle.js?v=97"></script>
   <script src="grande-rue-planches.js?v=87"></script>
   <script src="cafe-planches.js?v=85"></script>
   <script src="style-planches.js?v=86"></script>
@@ -279,7 +298,7 @@
   <script src="calme-planches.js?v=88"></script>
   <script src="parc-calme.js?v=88"></script>
     <script src="rue-calme.js?v=95"></script>
-  <script src="palier.js?v=95"></script>
+  <script src="palier.js?v=97"></script>
 <script src="playground-planches.js?v=84"></script>
 <script src="playground-relief-planches.js?v=84"></script>
 <script src="playground-volumes.js?v=84"></script>
@@ -289,15 +308,15 @@
   <script src="bus-art.js?v=71"></script>
   <script src="transit.js?v=95"></script>
   <script src="sodam.js?v=90"></script>
-<script src="club.js?v=87"></script>
+<script src="club.js?v=97"></script>
 <script src="ecran-sport.js?v=88"></script>
-<script src="venues.js?v=95"></script>
+<script src="venues.js?v=97"></script>
   <script src="danse.js?v=74"></script>
   <script src="studio.js?v=87"></script>
-  <script src="pieces-volume.js?v=96"></script>
-  <script src="devanture.js?v=88"></script>
-  <script src="vitrine-volume.js?v=96"></script>
-<script src="boutique-volume.js?v=96"></script>
+  <script src="pieces-volume.js?v=97"></script>
+  <script src="devanture.js?v=97"></script>
+  <script src="vitrine-volume.js?v=97"></script>
+<script src="boutique-volume.js?v=97"></script>
   <script src="cafe.js?v=96"></script>
   <script src="cafe-rue.js?v=86"></script>
   <script src="style.js?v=95"></script>
@@ -325,14 +344,26 @@
   <script src="salle-hanok.js?v=88"></script>
   <script src="salle-sodam.js?v=96"></script>
   <script src="salle-chambre.js?v=96"></script>
-  <script src="voisins.js?v=95"></script>
-  <script src="carnet.js?v=76"></script>
+<script src="salle-ink.js?v=97"></script>
+<script src="salle-akma.js?v=97"></script>
+<script src="salle-back.js?v=97"></script>
+<script src="salle-ghost.js?v=97"></script>
+<script src="salle-bam.js?v=97"></script>
+<script src="salle-godong.js?v=97"></script>
+<script src="salle-hostel.js?v=97"></script>
+<script src="salle-uri.js?v=97"></script>
+<script src="salle-seven.js?v=97"></script>
+<script src="salle-pig.js?v=97"></script>
+<script src="salle-house3.js?v=97"></script>
+  <script src="voisins.js?v=97"></script>
+  <script src="carnet.js?v=97"></script>
   <script src="bulle.js?v=73"></script>
-<script src="tetes.js?v=60"></script>
-<script src="passants.js?v=93"></script>
-  <script src="commercants.js?v=60"></script>
-  <script src="interieurs.js?v=95"></script>
-  <script src="dialogue.js?v=74"></script>
+<script src="tetes.js?v=97"></script>
+<script src="passants.js?v=97"></script>
+  <script src="paupieres.js?v=97"></script>
+<script src="commercants.js?v=97"></script>
+  <script src="interieurs.js?v=97"></script>
+  <script src="dialogue.js?v=97"></script>
   <script src="scene.js?v=68"></script>
   <script src="ateliers.js?v=59"></script>
   <script src="chanson.js?v=74"></script>
@@ -344,7 +375,7 @@
 <script src="bureau.js?v=91"></script>
   <script src="conseils.js?v=95"></script>
   <script src="zoom.js?v=59"></script>
-  <script src="game.js?v=95"></script>
+  <script src="game.js?v=97"></script>
 </body>
 </html>
 

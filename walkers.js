@@ -52,6 +52,8 @@
     coat:[3,4,-15],tan:[4,6,-10],sage:[5,5,-19],coal:[3,5,-16],service:[3,4,-14],
     courier:[3,3,-17],dogwalker:[2,2,-18],couple:[6,6,-8],partner:[4,1,-23]};
   for(const name in profiles)profiles[name].sole=soles[name];
+  // La manche de rose garde un bout de sac : elle ne lève pas le bras plus haut que l'épaule.
+  profiles.rose.levee=1;
   function canvas(w=width,h=400){
     const c=document.createElement('canvas');c.width=w;c.height=h;return c;
   }
@@ -103,7 +105,8 @@
     entries.set(name,r);
     return r;
   }
-  const surface=canvas(),p=surface.getContext('2d');
+  // Une deuxième toile, plus haute : pour danser, les mains passent au-dessus de la tête.
+  const HAUT=84,surface=canvas(),plein=surface.getContext('2d');let p=plein,grande;
   // Warp a continuous limb around its actual pivot in the source drawing.
   function limb(img,rows,left,right,radius){
     let prev;
@@ -121,7 +124,8 @@
     return {v,pivot:pivot+origin,cx,cy,xx:scale*cos(angle),xy:scale*sin(angle)};
   }
   // step: foot already placed on the pavement by demarche.js.
-  function leg(img,cfg,phase,pace,bob,amount,plant,stance=0,step=null){
+  // dx : de combien cette hanche avance. libre : la jambe qui ne porte pas le poids, de 0 à 1.
+  function leg(img,cfg,phase,pace,bob,amount,plant,stance=0,step=null,dx=0,libre=0){
     const [hx,hy,kx,ky,ax,ay,pitch]=cfg.leg;
     const [x,y,roll]=step||ankle(phase,pace),size=step?1:amount;
     const [heel,flat,toe]=cfg.sole;
@@ -130,12 +134,12 @@
     // At rest each heel is on its own side of the hip. The support leg
     // straightens as the weight settles, without locking the knee.
     const rest=stance*(1-ease(amount));
-    const tx=plant?.x??(hx+x*size+(step?0:rest*12)),ty=plant?.y??(ay+(y-383)*size+contact);
-    const vx=tx-hx,vy=ty-hy-bob;
+    const tx=plant?.x??(hx+x*size+(step?0:rest*12)+libre*6),ty=plant?.y??(ay+(y-383)*size+contact),ox=hx+dx;bob+=.9*libre;
+    const vx=tx-ox,vy=ty-hy-bob;
     const axis=atan2(vx,vy),dist=hypot(vx,vy);
-    const bend=Math.acos(Math.min(1,dist/(ay-hy+3+flat)))*(1-.61*Math.abs(rest));
+    const bend=Math.acos(Math.min(1,dist/(ay-hy+3+flat)))*(1-.61*Math.abs(rest)*(1-.4*libre));
     const a=axis+bend,b=axis-bend;
-    const kneeX=hx+dist*.5*sin(a)/cos(bend),kneeY=hy+bob+dist*.5*cos(a)/cos(bend);
+    const kneeX=ox+dist*.5*sin(a)/cos(bend),kneeY=hy+bob+dist*.5*cos(a)/cos(bend);
     const upper=atan2(kx-hx,ky-hy)-a,lower=atan2(ax-kx,ay-ky)-b;
     const shoe=roll*size-pitch;
     const rows=[];
@@ -143,7 +147,7 @@
       const t=ease((v-ky+38)/76),u=ease((v-ay+33)/33);
       const f=(v-ky)/(ky-hy),g=(v-ky)/(ay-ky);
       const ix=mix(kx+f*(kx-hx),kx+g*(ax-kx),t);
-      const cx=mix(kneeX+f*(kneeX-hx),kneeX+g*(tx-kneeX),t);
+      const cx=mix(kneeX+f*(kneeX-ox),kneeX+g*(tx-kneeX),t);
       const cy=mix(kneeY+f*(kneeY-hy-bob),kneeY+g*(ty-kneeY),t);
       rows.push(row(v,mix(ix,ax,u),mix(cx,tx-(v-ay)*sin(shoe),u),
         mix(cy,ty+(v-ay)*cos(shoe),u),mix(mix(upper,lower,t),shoe,u)));
@@ -189,12 +193,14 @@
     for(const [w,col] of [[5,'#69422d'],[2,'#d7ad75']])paint('M-28 50Q-9 -37 14 50',null,col,w);
     groceries=tile;return tile;
   }
-  function arm(img,cfg,phase,pace,bob,amount,bag){
+  // vie : l'épaule qui avance, l'élan du bras. geste : un bras levé (lever) ou plié (coude), en plus de son balancement.
+  function arm(img,cfg,phase,pace,bob,amount,bag,vie,geste){
     const [sx,sy,ex,ey]=cfg.arm;
-    const swing=cos(phase-.18)*amount;
-    const turn=atan2(ex-sx,ey-sy)+(.26+.36*pace)*swing+.09+.46*pace;
-    const flex=.15+.96*pace-.12*swing+.055*sin(phase-.4)*amount;
-    p.save();p.translate(sx,sy+bob);p.rotate(turn);p.translate(-sx,-sy);
+    const swing=cos(phase-.18)*amount*(vie.bras??1);
+    const turn=atan2(ex-sx,ey-sy)+(.26+.36*pace)*swing+.09+.46*pace-Math.min(cfg.levee??9,geste?.lever||0);
+    // Le coude se plie quand la main passe devant, et se tend derrière.
+    const flex=.15+.96*pace-.12*swing+.1*Math.max(0,-swing)+.055*sin(phase-.4)*amount+(geste?.coude||0);
+    p.save();p.translate(sx+(vie.epaule||0),sy+bob-1.2*(vie.souffle||0));p.rotate(turn);p.translate(-sx,-sy);
     const rows=[];
     for(const v of [56,ey-35,ey-23,ey-12,ey,ey+12,ey+23,ey+35,245]){
       const w=ease((v-ey+35)/70),d=v-ey;
@@ -210,29 +216,43 @@
     }
     p.restore();
   }
-  function pose(src,box,name,phase,pace=0,rain=false,amount=1,bag=false,feet=null){
+  // Le haut du corps n'est pas une planche : le bassin, les épaules et la tête ont chacun leur mouvement, et le tissu se tend entre eux.
+  // À gauche du cou, les cheveux longs s'écartent et reviennent avec un temps de retard.
+  function buste(img,cfg,vie,bob,phase,amount){
+    const h=vie.hanche||0,e=vie.epaule||0,q=vie.tete||0,n=vie.nuque||0,s=1.2*(vie.souffle||0),m=.055*(vie.meche||0),bas=cfg.skirt,pan=vie.pan||0;
+    const rangs=[[-3,q,n],[38,q*.96+e*.04,n],[70,mix(e,q,.34),n*.45],[98,e,0],[150,mix(h,e,.42),0],[bas||198,h,0]];
+    const un=(v,x,y,k=1)=>row(v,0,x,v+bob+y-s*ease((168-v)/70),0,k);
+    const lignes=rangs.map(([v,x,y])=>un(v,x,y));
+    if(bas){
+      const sweep=.79+.21*Math.abs(cos(phase))**1.5*amount;
+      lignes.push(un(bas+65,h+pan*.4,0,mix(1,sweep,.42)),un(365,h+pan-6*sin(phase*2)*amount*.35,0,sweep));
+    }else lignes.push(un(400,h,0));
+    if(Math.abs(m)>.004){
+      const meches=rangs.map(([v,x,y])=>un(v,x,y,1+m*ease((v-10)/90)*ease((192-v)/50)));
+      limb(img,meches,-127,0);limb(img,lignes.slice(0,6),0,124);limb(img,lignes.slice(5),-127,124);
+    }else limb(img,lignes,-127,124);
+  }
+  function pose(src,box,name,phase,pace=0,rain=false,amount=1,bag=false,feet=null,vie=null){
     // Les personnages de Nadia ont leur propre découpe.
-    if(window.KoreaNoctambules?.gens[name])return window.KoreaNoctambules.pose(name,phase,rain,amount,feet);
+    if(window.KoreaNoctambules?.gens[name])return window.KoreaNoctambules.pose(name,phase,rain,amount,feet,vie);
+    const V=window.KoreaVie;vie??=V?V.marche(phase,amount*(1-pace),V.allure(name)):{};
     const cfg=profiles[name],art=layers(src,box,name);
-    const bob=amount*mix(2+2*cos(phase*2-.42),7+7*cos(phase*2-1.86),pace);
-    p.setTransform(1,0,0,1,origin,0);p.clearRect(-origin,0,width,400);
+    const bob=amount*mix((2+2*cos(phase*2-.42))*(vie.rebond??1),7+7*cos(phase*2-1.86),pace)+(vie.bas||0),b=vie.bassin||0,h=vie.hanche||0;
+    const haut=vie.haut?HAUT:0;p=haut?(grande??=canvas(width,400+HAUT).getContext('2d')):plein;
+    p.setTransform(1,0,0,1,origin,haut);p.clearRect(-origin,-haut,width,400+haut);
     if(name==='couple')amount*=.76;
-    leg(art.back,cfg,phase+PI,pace,bob,amount,null,-1,feet?.far);
-    if(cfg.arm&&!rain&&name!=='dogwalker')arm(art.far,cfg,phase+PI,pace,bob,amount);
-    leg(art.leg,cfg,phase,pace,bob,amount,null,1,feet?.near);
+    leg(art.back,cfg,phase+PI,pace,bob,amount,null,-1,feet?.far,h-b,vie.libre?.loin);
+    if(cfg.arm&&!rain&&name!=='dogwalker')arm(art.far,cfg,phase+PI,pace,bob,amount,false,vie,vie.loin);
+    leg(art.leg,cfg,phase,pace,bob,amount,null,1,feet?.near,h+b,vie.libre?.pres);
     if(name==='couple'){
       const partner=layers(src,box,'partner');
       leg(partner.back,profiles.partner,phase+PI+.13,pace,bob,amount);
       leg(partner.leg,profiles.partner,phase+.13,pace,bob,amount);
     }
-    if(cfg.skirt){
-      const v=cfg.skirt,sweep=.79+.21*Math.abs(cos(phase))**1.5*amount;
-      limb(art.body,[row(0,0,0,bob,0),row(v,0,0,v+bob,0),
-        row(v+65,0,0,v+65+bob,0,mix(1,sweep,.42)),row(365,0,-6*sin(phase*2)*amount,365+bob,0,sweep)],-127,124);
-    }else p.drawImage(art.body,-origin,bob);
-    if(cfg.arm)arm(art.arm,cfg,phase,pace,bob,amount,bag);
+    buste(art.body,cfg,vie,bob,phase,amount);
+    if(cfg.arm)arm(art.arm,cfg,phase,pace,bob,amount,bag,vie,bag?null:vie.pres);
     if(name==='dogwalker')dog(src,phase,bob);
-    return surface;
+    const fait=p.canvas;p=plein;return fait;
   }
   function dog(src,phase,bob){
     // The dog's shorter steps are independent of its owner's legs.
@@ -265,5 +285,5 @@
     leg(art.leg,cfg,phase,0,drop,amount,plant(seat,1));
     return surface;
   }
-  window.HongdaeWalkers={pose,courierLegs,box:[0,0,width,400,origin]};
+  window.HongdaeWalkers={pose,courierLegs,box:[0,0,width,400,origin],HAUT,boxHaut:[0,0,width,400+HAUT,origin]};
 })();

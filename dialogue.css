@@ -13,9 +13,17 @@
 .vn-perso{position:absolute;top:var(--tete);left:var(--place);z-index:1;transition:left .45s cubic-bezier(.2,.8,.3,1)}
 .vn-perso.est-hana{--place:var(--place-hana);top:calc(var(--tete) + 3dvh)}
 .vn-perso.devant{z-index:2}
-.vn-corps{transform-origin:0 100%}
+/* La hauteur d'un corps entier : on respire et on bouge à partir des pieds, pas de la tête. */
+.vn-corps{height:var(--corps);transform-origin:0 100%}
+.vn-yeux{position:absolute;pointer-events:none;filter:brightness(.66) saturate(.82)}
+.vn-yeux[hidden]{display:none}
+.vn-perso.parle .vn-yeux{filter:none}
+.vn-recit .vn-perso .vn-yeux{filter:brightness(.72) saturate(.9)}
+.vn-perso.retourne .vn-yeux{transform:scaleX(-1)}
 .vn-perso img{position:absolute;top:0;left:0;height:calc(var(--corps)*var(--taille));width:auto;max-width:none;transform:translateX(calc(var(--axe)*-100%));opacity:0;
  filter:brightness(.66) saturate(.82);transition:opacity .28s,filter .28s;pointer-events:none}
+/* Le dessin de Hana s'arrête aux poignets : il se fond dans l'ombre au lieu d'être coupé net à côté de la boîte, sur un grand écran. */
+.vn-perso.est-hana img{mask-image:linear-gradient(#000 84%,transparent 99%)}
 .vn-perso.parle img{filter:none}
 .vn-recit .vn-perso img{filter:brightness(.72) saturate(.9)}
 .vn-perso img.chargee.vue{opacity:1}
@@ -25,10 +33,11 @@
 .vn-perso.signale .vn-signe{opacity:1;visibility:visible}
 
 /* --- Repères et commandes --- */
-.vn-lieu{position:absolute;top:max(14px,env(safe-area-inset-top));left:var(--bord);margin:0;padding:6px 14px;border-radius:18px;background:#1a0f2bb3;border:1px solid #ffd6f03d;color:#ffe6f4;font:750 13px/1.3 var(--text)}
+.vn-lieu{position:absolute;top:max(14px,env(safe-area-inset-top));left:var(--bord);margin:0;padding:6px 14px;border-radius:9px;background:#1f1230d9;border:1px solid #f1dcff66;color:#ffe6f4;font:750 13px/1.3 var(--text)}
 .vn-outils{position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));right:calc(var(--bord) + 52px);display:flex;gap:7px}
-.vn-outils button{min-height:44px;padding:4px 13px;border-radius:22px;border:1px solid #ffd6f045;background:#1a0f2bb3;color:#ffeaf6;font:750 13px/1.2 var(--text);box-shadow:none;cursor:pointer}
-.vn-outils button[aria-pressed="true"]{background:#a3458f;border-color:#ffc9ec}
+.vn-outils button{min-height:44px;padding:4px 15px;border-radius:22px;border:1.5px solid transparent;background:var(--medaillon) padding-box,var(--nacre) border-box;color:#ffeaf6;font:750 13px/1.2 var(--text);box-shadow:none;cursor:pointer}
+@media(hover:hover){.vn-outils button:hover{--medaillon:radial-gradient(circle at 50% 8%,#a75f9c,#5d3573 58%,#3d2352)}}
+.vn-outils button[aria-pressed="true"]{--medaillon:linear-gradient(180deg,#d763a6,#8f3a86)}
 .vn-historique{position:absolute;z-index:6;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;justify-items:center;padding:max(16px,env(safe-area-inset-top)) var(--bord) var(--bas);background:#140a22f2;cursor:default}
 .vn-historique[hidden]{display:none}
 .vn-lignes{width:min(820px,100%);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b279db #28163c;padding:4px 14px;box-sizing:border-box;outline:none}
@@ -36,19 +45,19 @@
 .vn-lignes strong{display:block;font-size:14px;line-height:1.3}
 .vn-lignes .recit{font-style:italic;color:#dfcbe9}
 .vn-lignes .choix{padding-left:12px;border-left:2px solid #eebcff;color:#ffe2b4}
-.vn-historique>button{min-height:46px;min-width:170px;border-radius:15px}
+.vn-historique>button{min-width:170px}
 
 /* --- Boîte de dialogue --- */
 #sheet.dialogue .card{position:absolute;z-index:3;left:50%;bottom:var(--bas);width:min(1080px,calc(100% - 2*var(--bord)));max-height:none;box-sizing:border-box;margin-left:calc(min(1080px,100% - 2*var(--bord))/-2);
- min-height:clamp(116px,23dvh,176px);padding:31px clamp(24px,3.4vw,44px) 15px;display:flex;flex-direction:column;overflow:visible;animation:none;border-radius:20px;
- border:1px solid color-mix(in srgb,var(--vn-couleur) 62%,transparent);background:linear-gradient(160deg,#35204bf0,#1d1130f5 62%,#2a1737f2);box-shadow:0 14px 46px #0a0414b8,inset 0 1px #ffffff24}
+ min-height:clamp(116px,23dvh,176px);padding:31px clamp(24px,3.4vw,44px) 15px;display:flex;flex-direction:column;overflow:visible;animation:none;border-radius:12px;--coin:66px;
+ border:1.5px solid transparent;background:var(--coin-hd) 100% 0/var(--coin) no-repeat padding-box,var(--coin-bg) 0 100%/var(--coin) no-repeat padding-box,var(--coin-bd) 100% 100%/var(--coin) no-repeat padding-box,linear-gradient(160deg,#39224e,#1f1231 62%,#2c1838) padding-box,linear-gradient(112deg,var(--vn-couleur),#d6c0ff 24%,#b6efe5 42%,#fff2d4 58%,#ffc4e1 76%,var(--vn-couleur)) border-box;box-shadow:0 14px 46px #0a0414b8}
 #sheet.dialogue .card-head{position:static;display:block;margin:0;padding:0;border:0;min-height:0}
-#sheet.dialogue .card-head>div{position:absolute;top:-23px;left:20px;max-width:calc(100% - 40px);display:flex;align-items:baseline;gap:11px;padding:4px 20px 6px;box-sizing:border-box;border-radius:15px;
- background:linear-gradient(120deg,#4c2a63,#2e1a45);border:1px solid var(--vn-couleur);box-shadow:0 4px 15px #0a041499}
+#sheet.dialogue .card-head>div{position:absolute;top:-23px;left:20px;max-width:calc(100% - 40px);display:flex;align-items:baseline;gap:11px;padding:4px 22px 6px;box-sizing:border-box;border-radius:9px;
+ background:linear-gradient(170deg,#553069,#311b47);border:1.5px solid var(--vn-couleur);box-shadow:inset 0 0 0 2.5px #2a1738,inset 0 0 0 3.5px #ffffff26,0 4px 15px #0a041499}
 #sheet.dialogue .card-head h2{margin:0;font-size:clamp(23px,3.6dvh,29px);line-height:1.2;color:var(--vn-couleur);white-space:nowrap}
 #sheet.dialogue .card-head .tag{font:750 12px/1.2 var(--text);letter-spacing:.01em;color:#eadbf3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sheet.dialogue .card-head .tag:empty{display:none}
-#sheet.dialogue #closeSheet{position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));right:var(--bord);background:#1a0f2bb3;border:1px solid #ffd6f045;box-shadow:none}
+#sheet.dialogue #closeSheet{position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));right:var(--bord)}
 #sheet.dialogue #sheetBody{flex:1;display:flex;align-items:flex-start;min-height:0}
 #sheetBody .vn-texte{flex:1;margin:0;min-width:0;color:#fffafd;font-size:clamp(17px,2.75dvh,23px);line-height:1.48;font-weight:650;text-wrap:pretty}
 .vn-reste{opacity:0}
@@ -66,8 +75,8 @@
 #sheet.dialogue.vn-pret .card-actions:has(button:nth-child(2)){visibility:visible;opacity:1}
 /* À partir de six réponses, deux colonnes : les visages restent libres. */
 @media(min-width:700px){#sheet.dialogue .card-actions:has(button:nth-child(6)){width:min(760px,100%);grid-template-columns:repeat(2,minmax(0,1fr))}}
-#sheet.dialogue .card-actions:has(button:nth-child(2)) button{min-height:52px;padding:8px 20px;border:1px solid #e9b9f59e;border-radius:17px;background:linear-gradient(110deg,#402557f2,#2a183ff5);box-shadow:0 6px 20px #0a041499,inset 0 1px #ffffff1f;color:#fff6fc;font-size:clamp(15px,2.3dvh,18px);line-height:1.25;text-align:center}
-#sheet.dialogue .card-actions:has(button:nth-child(2)) button:is(:hover,:focus-visible){border-color:#ffd7f3;background:linear-gradient(110deg,#87407e,#583080)}
+#sheet.dialogue .card-actions:has(button:nth-child(2)) button{--p:var(--plaque);min-height:52px;padding:8px 24px;border-image-width:15px;box-shadow:0 6px 20px -2px #0a0414a6;color:#fff6fc;font-size:clamp(15px,2.3dvh,18px);line-height:1.25;text-align:center}
+#sheet.dialogue .card-actions:has(button:nth-child(2)) button:is(:hover,:focus-visible){--p:var(--plaque-rose)}
 #sheet.dialogue button:focus-visible{outline:2px solid #ffe6b7;outline-offset:2px}
 
 .studio-portrait.visage{background-image:url(assets/dialogue/visages.webp);background-size:900% 800%}
@@ -94,8 +103,8 @@
 /* --- Téléphone couché --- */
 @media(max-height:520px) and (orientation:landscape){
  #sheet.dialogue{--tete:11dvh;--bas:max(8px,env(safe-area-inset-bottom))}
- #sheet.dialogue .card{min-height:112px;padding:21px 22px 8px;border-radius:16px}
- #sheet.dialogue .card-head>div{top:-18px;left:14px;padding:2px 14px 3px;border-radius:12px}
+ #sheet.dialogue .card{--coin:48px;min-height:112px;padding:21px 24px 8px}
+ #sheet.dialogue .card-head>div{top:-18px;left:14px;padding:2px 16px 3px}
  #sheet.dialogue .card-head h2{font-size:20px}
  #sheetBody .vn-texte{font-size:16px;line-height:1.38}
  #sheet.dialogue .card-actions{margin:0}
@@ -103,7 +112,7 @@
  /* Dès trois réponses, deux colonnes : une pile de boutons cacherait les visages. La dernière prend toute la largeur si elle est seule. */
  #sheet.dialogue .card-actions:has(button:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}
  #sheet.dialogue .card-actions:has(button:nth-child(3)) button:last-child:nth-child(odd){grid-column:1/-1}
- #sheet.dialogue .card-actions:has(button:nth-child(2)) button{min-height:44px;padding:4px 12px;font-size:15px;border-radius:14px}
+ #sheet.dialogue .card-actions:has(button:nth-child(2)) button{min-height:44px;padding:4px 14px;font-size:15px;border-image-width:12px}
  /* À partir de sept réponses, comme pour choisir un cadeau, trois colonnes : la pile passerait sous les commandes du haut. */
  #sheet.dialogue .card-actions:has(button:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
  #sheet.dialogue .card-actions:has(button:nth-child(7)) button{padding:3px 8px;font-size:14px;line-height:1.15}
@@ -123,8 +132,8 @@
  #sheet.dialogue{--corps:min(126dvh,265vw);--tete:max(86px,12dvh)}
  .vn-troupe,.vn-troupe.a-deux{--place-1:50%;--place-2:50%;--place-hana:50%}
  .vn-perso{transition:none}
- .vn-perso:not(.devant) img.chargee.vue{opacity:0}
- .vn-recit .vn-perso.est-hana img.chargee.vue{opacity:1}
+ .vn-perso:not(.devant) :is(img.chargee.vue,.vn-yeux){opacity:0}
+ .vn-recit .vn-perso.est-hana :is(img.chargee.vue,.vn-yeux){opacity:1}
  #sheet.dialogue .card{min-height:172px;padding:29px 19px 12px}
  #sheetBody .vn-texte{font-size:17px}
  .vn-lieu{top:calc(max(10px,env(safe-area-inset-top)) + 52px)}

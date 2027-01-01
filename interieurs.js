@@ -25,7 +25,19 @@
     eunji:['Entre, entre ! Le bouillon est chaud.','Hana ! Tu as mangé ?','Ta place est libre, Hana.'],
     minho:['Bienvenue au Moon After Dark.','Hana ! La piste est à toi.','Hana ! Je t’ai gardé un tabouret.'],
     yeri:['Bienvenue ! Les vinyles sont près de la porte.','Hana ! Tu tombes bien, il y a du nouveau.','Hana ! J’ai un morceau pour toi.'],
-    hyun:['Salut ! Il reste des postes.','Hana ! Prête à rejouer ?','Hana ! Le poste sept est libre.']
+    hyun:['Salut ! Il reste des postes.','Hana ! Prête à rejouer ?','Hana ! Le poste sept est libre.'],
+    // La Rue industrielle.
+    kangmin:['Salut. Regarde, ne touche pas au tigre.','Hana. J’ai un nouveau dessin.','Hana ! Le tigre t’a reconnue.'],
+    doyun:['Bienvenue. Choisis une banquette.','Hana ! Le juke-box est libre.','Hana ! J’ai gardé ton tabouret.'],
+    rina:['Entre, tout s’essaie !','Hana ! J’ai reçu des blousons.','Hana ! Celui-là t’attendait.'],
+    siwoo:['Salut. Les casques sont au fond.','Hana ! Écoute-moi ça.','Hana ! J’ai un disque pour toi.'],
+    dasom:['Bienvenue au BAM SORI !','Hana ! Tu arrives pour la répétition.','Hana ! Premier rang, comme toujours.'],
+    heo:['Entre, petite. Doucement avec ton sac.','Te revoilà, Hana.','Hana ! La boîte t’attendait.'],
+    sunwoo:['Bienvenue ! Tu cherches un lit ?','Hana ! Le café est chaud.','Hana ! Ta place est libre au tableau.'],
+    danbi:['Entre. Tu as une jolie ombre.','Hana. Je savais que tu viendrais.','Hana ! Ton ruban est prêt.'],
+    minjae:['Bonjour, bienvenue !','Hana ! Toujours debout ?','Hana ! L’eau vient de bouillir.'],
+    gaeul:['Bienvenue ! Combien vous êtes ?','Hana ! Tu as faim, avoue.','Hana ! La table du fond est à toi.'],
+    hajun:['Salut. On ouvre, installe-toi.','Hana ! Le son est réglé, écoute.','Hana ! Je t’allume le bleu ?']
   };
   const troupe={
     salut:['Hana ! Échauffe-toi, on reprend.','Te voilà ! On a gardé ta place.','Hana ! Écoute, la musique est prête.'],
@@ -45,6 +57,18 @@
   // Une question d'un client, une réponse du commerçant. Ils se vouvoient, contrairement à Hana.
   // rayons : les endroits où un client s'arrête, sur la largeur de la pièce. monde : combien de clients le jour, puis le soir.
   const pieces={
+    // La Rue industrielle : peu de monde le jour, davantage le soir.
+    ink:{monde:[1,1],rayons:[.2,.38,.62,.8],clients:[['Ça fait mal, sur l’épaule ?','Moins qu’un mauvais dessin.'],['Je voudrais un tigre. Un petit.','Ça n’existe pas, mais j’essaie.'],['Je peux changer d’avis ?','Jusqu’à la première aiguille.']]},
+    akma:{monde:[1,3],rayons:[.22,.4,.58,.76],clients:[['Vous avez quelque chose de fort ?','Le volume, après minuit.'],['Qui a choisi cette chanson ?','Elle s’est choisie toute seule.'],['Une table au calme ?','Elles le sont toutes, jusqu’au refrain.']]},
+    back:{monde:[2,1],rayons:[.2,.36,.56,.74],clients:[['Ce jean a quel âge ?','Le vôtre, à peu près.'],['Il manque un bouton…','Il a vécu ! Je vous en couds un.'],['Vous reprenez les vestes ?','Si elles ont de bons souvenirs.']]},
+    ghost:{monde:[1,1],rayons:[.24,.42,.58,.78],clients:[['Vous avez le deuxième album ?','Le premier est meilleur. J’ai les deux.'],['Il est rayé, non ?','Une seule fois. Au bon endroit.'],['Je cherche la chanson qui fait « la la la ».','Bac trois. Il y en a quarante.']]},
+    bam:{monde:[1,3],rayons:[.2,.42,.56,.8],clients:[['Il reste des places pour vendredi ?','Debout, oui. Assis, ça dépend des gens.'],['Ils jouent quoi, ce soir ?','Ils se décident sur scène.'],['C’était trop court !','C’est pour que vous reveniez.']]},
+    godong:{monde:[1,1],rayons:[.18,.4,.58,.8],clients:[['Cette horloge marche ?','Oui. Elle a juste son avis sur l’heure.'],['Ça vient de quelle époque ?','D’une époque où l’on savait attendre.'],['C’est pour ma grand-mère.','Alors c’est elle qui devrait choisir.']]},
+    hostel:{monde:[1,1],rayons:[.24,.42,.58,.8],clients:[['Il y a un métro, tout près ?','Huit minutes. Sept, sans la valise.'],['On peut laisser nos sacs ?','Casier cinq. Il ferme presque.'],['Le petit-déjeuner, c’est à quelle heure ?','Quand le café sent bon.']]},
+    uri:{monde:[1,1],rayons:[.3,.46,.62,.8],clients:[['Un porte-bonheur pour deux, ça existe ?','Le nœud double, alors. Il ne se défait pas.'],['Cet éventail est peint à la main ?','Oui, et la main tremblait un peu.'],['Ça porte vraiment bonheur ?','Surtout à qui le reçoit.']]},
+    seven:{monde:[2,2],rayons:[.16,.3,.46,.58,.86],clients:[['Vous ne fermez jamais ?','On ne sait plus où est la clé.'],['Je peux manger ici ?','Au comptoir ! L’eau chaude est à gauche.'],['Il reste un gimbap au thon ?','Le dernier. Il vous attendait.']]},
+    pig:{monde:[1,2],rayons:[.34,.48,.6,.86],clients:[['Une table pour deux !','La fumée vous suit, elle choisit toujours.'],['C’est cuit, là ?','Encore une minute. Patience !'],['L’addition, s’il vous plaît.','Déjà ? Il reste du riz !']]},
+    'iii-house':{monde:[1,3],rayons:[.2,.34,.5,.62,.84],clients:[['C’est à quelle heure, le DJ ?','Quand la piste est prête.'],['Je peux laisser mon manteau ?','Casier six, à droite.'],['On entend encore demain matin ?','Seulement les bons soirs.']]},
     fashion:{monde:[2,1],rayons:[.237,.345,.47,.595,.71],clients:[['Vous l’avez en plus petit ?','Je regarde derrière. Deux minutes !'],['Cette couleur me va, vous croyez ?','Elle vous attendait.'],['C’est pour un mariage.','Alors, on évite le blanc !']]},
     music:{monde:[1,1],rayons:[.21,.29,.37,.64,.71],clients:[['Quelque chose de léger, pour le jour ?','Celui-ci. On l’oublie en une minute.'],['C’est pour offrir.','Je vous fais un joli ruban.'],['Ce rouge, il tient longtemps ?','Plus longtemps que le café.']]},
     restaurant:{monde:[1,2],rayons:[.15,.32,.47,.6],clients:[['Deux kimchi jjigae à emporter !','Bien chauds, les voilà !'],['C’est très piquant ?','Un peu. Enfin… oui.'],['C’était délicieux !','Revenez avec vos amis !']]},
@@ -76,7 +100,7 @@
   };
 
   // --- Outils ----------------------------------------------------------------
-  const {sin,cos,PI,exp,abs,sign,min,max,sqrt,hypot}=Math;
+  const {sin,cos,PI,exp,abs,sign,min,max,sqrt,hypot}=Math,V=window.KoreaVie;
   const borne=(v,a,b)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,doux=t=>{t=borne(t,0,1);return t*t*(3-2*t);};
   const suit=(a,b,vif,dt)=>a+(b-a)*(1-exp(-vif*dt));
   let hasard=Math.random;
@@ -86,7 +110,12 @@
   // --- Un corps ----------------------------------------------------------------
   // dir : 1 vers la droite. pose : quel dessin. Tout changement passe par un profil plus étroit, jamais d'un coup.
   const TOUR=.28,GESTE=.26;
-  const acteur=(dir=1,pose=0,graine=0)=>({dir,pose,avant:{dir,pose},change:1,duree:TOUR,graine,t:0,penche:0,tete:0,appui:0,poids:.006,prochainAppui:4,hoche:0,incline:0,rythme:0});
+  const acteur=(dir=1,pose=0,graine=0)=>({dir,pose,avant:{dir,pose},change:1,duree:TOUR,graine,t:0,penche:0,tete:0,appui:0,poids:.006,prochainAppui:4,hoche:0,incline:0,rythme:0,parle:0,oeuvre:0,elan:{penche:0,tete:0,appui:0}});
+  // Un corps ne s'arrête pas net : il dépasse un peu sa place, puis s'y pose.
+  function ressort(a,quoi,but,vif,dt){
+    const n=Math.ceil(dt/.02),h=dt/n;
+    for(let i=0;i<n;i++){a.elan[quoi]+=(vif*vif*(but-a[quoi])-1.44*vif*a.elan[quoi])*h;a[quoi]+=a.elan[quoi]*h;}
+  }
   function vise(a,dir,pose=a.pose){
     if(a.change<1||(dir===a.dir&&pose===a.pose))return;
     a.avant={dir:a.dir,pose:a.pose};a.duree=dir!==a.dir?TOUR:GESTE;a.dir=dir;a.pose=pose;a.change=0;
@@ -95,24 +124,39 @@
     const u=doux(a.change),b=u<.5?a.avant:a,creux=a.avant.dir!==a.dir?.42:.22;
     return {dir:b.dir*(1-(a.change<1?creux*sin(PI*u):0)),pose:b.pose};
   }
-  function anime(a,dt,{penche=0,tete=0,rythme=0}={}){
+  // parle : la tête et les épaules suivent les mots. oeuvre : les mains travaillent, le haut du corps les accompagne. seul : il danse à sa façon, sans suivre les autres.
+  function anime(a,dt,{penche=0,tete=0,rythme=0,parle=0,oeuvre=0,seul=false}={}){
     a.t+=dt;a.change=min(1,a.change+dt/a.duree);
-    a.penche=suit(a.penche,penche,4,dt);a.tete=suit(a.tete,tete,4,dt);a.rythme=suit(a.rythme,rythme,1.6,dt);
+    ressort(a,'penche',penche,5.6,dt);ressort(a,'tete',tete,7,dt);a.rythme=suit(a.rythme,rythme,1.6,dt);a.parle=suit(a.parle,parle,5,dt);a.oeuvre=suit(a.oeuvre,oeuvre,2,dt);a.seul=seul;
     a.hoche=max(0,a.hoche-dt/.75);a.incline=max(0,a.incline-dt/1.25);
     // Personne ne reste planté : le poids passe d'une jambe à l'autre de temps en temps.
-    if(a.t>a.prochainAppui){a.poids=-sign(a.poids)*entre2(.004,.008);a.prochainAppui=a.t+entre2(4,9);}
-    a.appui=suit(a.appui,a.poids,1.8,dt);
+    if(a.t>a.prochainAppui){a.poids=-sign(a.poids)*entre2(.004,.0085);a.prochainAppui=a.t+entre2(4,9);}
+    ressort(a,'appui',a.poids,3.4,dt);
+  }
+  // Danser sans bouger les pieds : on balance, puis une onde descend de la tête aux genoux, puis on rebondit sur chaque temps, puis la hanche claque à gauche et à droite.
+  // Huit temps chacune ; on repasse toujours par le balancement, donc rien ne saute. fort : 0 pour quelqu'un qui bat seulement la mesure.
+  const claque=v=>Math.tanh(2.2*v)/Math.tanh(2.2);
+  function figure(b,decale,fort){
+    const n=Math.floor(b/8),u=b-8*n,e=fort*min(doux(u/.9),doux((8-u)/.9)),q=(((n+decale)%4)+4)%4,tape=V.accent(b),c=PI*b;
+    const x={hanche:.034*sin(c),epaule:-.02*sin(c-.5),tete:.013*sin(c-1.1)+.006*tape,penche:0,plie:.95*(.5+.5*cos(2*c))};
+    if(!q||e<=0)return x;
+    let y;
+    if(q===1){const o=c*.5;y={hanche:.036*sin(o-1.5),epaule:.024*sin(o-.6),tete:.02*sin(o),penche:.05*sin(o-.9),plie:.5+.45*sin(o-2.2)};}
+    else if(q===2)y={hanche:.017*sin(c*.5),epaule:.007*sin(c*.5-.5),tete:.012*tape,penche:.034*(.5+.5*cos(2*c-.6)),plie:tape};
+    else{const s=claque(sin(c));y={hanche:.029*s,epaule:-.019*claque(sin(c-.35)),tete:.01*sin(c-.9),penche:.008*tape,plie:.75*(1-abs(s))};}
+    for(const k in x)x[k]=mix(x[k],y[k],e);return x;
   }
   // La forme du corps, en part de sa hauteur. temps : un battement de musique vaut 1.
   function corps(a,temps=0){
-    const g=a.graine,tourne=a.change<1?sin(PI*doux(a.change)):0,r=a.rythme,b=temps+g*.02;
+    const g=a.graine,t=a.t,tourne=a.change<1?sin(PI*doux(a.change)):0,r=a.rythme,b=temps+g*.02,d=r>.01?figure(b,a.seul?Math.floor(abs(g)*1.7):0,borne((r-.45)/.3,0,1)):null,p=a.parle,o=a.oeuvre;
     return {
-      souffle:sin(a.t*1.78+g),
-      hanche:a.appui+r*.034*sin(PI*b),
-      epaule:-a.appui*.4+.0022*sin(a.t*1.17+g)-r*.02*sin(PI*b-.5),
-      tete:a.tete+.03*sin(PI*a.hoche)**2+r*.013*sin(PI*b-1.1),
-      penche:a.penche+.15*sin(PI*a.incline)**2+.004*sin(a.t*.83+g*2),
-      plie:.35*tourne+r*.95*(.5+.5*cos(2*PI*b))
+      yeux:V.paupiere(t,g),
+      souffle:V.souffle(t,g),
+      hanche:a.appui+(d?r*d.hanche:0),
+      epaule:-a.appui*.55+.0022*sin(t*1.17+g)+(d?r*d.epaule:0)+p*.0035*sin(t*3.1+g)+o*.0045*sin(t*2.6+g-.6),
+      tete:a.tete-a.appui*.3+.03*sin(PI*a.hoche)**2+(d?r*d.tete:0)+p*(.0055*sin(t*6.1+g)*(.55+.45*sin(t*1.9+g))+.003*sin(t*2.3)),
+      penche:a.penche+.15*sin(PI*a.incline)**2+.004*sin(t*.83+g*2)+(d?r*d.penche:0)+p*.011*sin(t*2.7+g)+o*.008*sin(t*2.6+g),
+      plie:.35*tourne+(d?r*d.plie:0)
     };
   }
 
@@ -176,14 +220,14 @@
   function choisitRegard(s){
     const a=ici.clerk,porte=ici.sortie<ici.staff?-1:1,hana=s.px<ici.staff?-1:1,client=ici.clients.find(c=>c.alpha>.9),r=hasard();
     if(r<.42)bruit('travail',ici.staff);
-    ici.regard=r<.42?{dir:a.dir,tete:.014,penche:.035,fin:ici.t+entre2(4,8)}
+    ici.regard=r<.42?{dir:a.dir,tete:.014,penche:.035,oeuvre:true,fin:ici.t+entre2(4,8)}
       :r<.62?{dir:porte,tete:0,penche:0,fin:ici.t+entre2(3,6)}
       :r<.86?{dir:client?sign(client.x-ici.staff)||1:-porte,tete:-.004,penche:.008,fin:ici.t+entre2(4,7)}
       :{dir:hana,tete:0,penche:.01,fin:ici.t+entre2(3,5)};
   }
   function ticCommercant(dt,s){
     const a=ici.clerk,dx=s.px-ici.staff,ecart=abs(dx)/ici.haut,vers=ecart<.02?a.dir:sign(dx)||1,pres=borne(1-(ecart-.1)/.24,0,1);
-    let dir=a.dir,pose=0,penche=0,tete=0,rythme=0;
+    let dir=a.dir,pose=0,penche=0,tete=0,rythme=0,oeuvre=0;
     const c=ici.service?.sert?ici.service:null,visite=s.client;
     if(ici.accueil?.dit||a.incline>0){dir=vers;pose=ici.accueil?.dit?1:0;penche=.02;}
     else if(c&&!(s.occupe&&pres>0)){dir=sign(c.x-ici.staff)||1;pose=c.sert.pose;penche=.03;}
@@ -191,16 +235,19 @@
     else if(visite){dir=visite.x<ici.staff?-1:1;pose=visite.serving?window.KoreaCommercants.SERVICE:0;penche=.02;}
     else{
       if(ici.t>ici.regard.fin)choisitRegard(s);
-      ({dir,tete,penche}=ici.regard);rythme=['karaoke','club','kverse'].includes(ici.lieu)?.42:0;
+      ({dir,tete,penche}=ici.regard);oeuvre=ici.regard.oeuvre?1:0;rythme=['karaoke','club','kverse'].includes(ici.lieu)?.42:0;
     }
-    vise(a,dir,pose);anime(a,dt,{penche,tete,rythme});
+    // Un client lui parle : il l'écoute et acquiesce à la fin de la phrase.
+    const p=ici.parole,parle=p?.qui==='commercant'?1:0;
+    if(p&&!parle&&p.reste<.55&&p.oui!==p.id){p.oui=p.id;a.hoche=1;}
+    vise(a,dir,pose);anime(a,dt,{penche,tete,rythme,parle,oeuvre});
   }
 
   // --- Les clients --------------------------------------------------------------------
   const visages=['lilac','denim','olive','rose','coat','tan','sage','coal'],tailles={lilac:.97,rose:.97,coat:.98,sage:.97,denim:1.02,olive:1.02,tan:1.01,coal:1.03};
   const comptoir=cote=>ici.staff+cote*ici.haut*.27;
   // Le fond de la pièce, puis son couloir à lui, en contournant le commerçant comme Hana.
-  const piste=(c,x)=>{const fond=ici.voie(x),y=max(fond+ici.haut*.006,ici.fond+c.couloir);return ici.seuil===ici.fond?mix(ici.fond,min(y,ici.haut*.925),doux(abs(x-ici.sortie)/(ici.haut*.17))):mix(ici.seuil,min(y,ici.haut*.925),doux((x-ici.sortie)/(ici.haut*.3)));};
+  const piste=(c,x)=>{const fond=ici.voie(x),y=max(fond+ici.haut*.006,ici.fond+c.couloir);return ici.seuil===ici.fond?mix(ici.fond,min(y,ici.haut*.925),doux(abs(x-ici.sortie)/(ici.haut*.17))):mix(ici.seuil,min(y,ici.haut*.925),doux((x-ici.sortie)*sign(ici.sortie-ici.porte)/(ici.haut*.3)));};
   function creeClient(deja=false){
     const pris=[ici.joueur,...ici.clients.map(c=>c.key),...derniers],libres=visages.filter(k=>!pris.includes(k)),key=pioche(libres);
     derniers=[...derniers,key].slice(-3);
@@ -319,7 +366,7 @@
     let proche=null;for(const a of ici.troupe)if(abs(s.px-a.x)<ici.haut*.24&&(!proche||abs(s.px-a.x)<abs(s.px-proche.x)))proche=a;
     ici.troupe.forEach((a,i)=>{
       const accueille=ici.accueil?.dit&&ici.accueil.qui===i&&ici.accueil.versHana,hana=a===proche||accueille||a.incline>0;
-      let dir=a.dir,force,penche=0,tete=0;
+      let dir=a.dir,force,penche=0,tete=0;const parle=ici.parole?.qui===a.nom?1:0;
       if(hana){dir=abs(s.px-a.x)<ici.haut*.02?a.dir:sign(s.px-a.x);force=.1;penche=.02;}
       else if(r.phase==='danse'){
         // Seo-jin garde un œil sur la troupe ; les autres se retournent l'une après l'autre.
@@ -329,9 +376,8 @@
         force=i===3?.2:.12;
         if(i===3){penche=.05*sin(a.t*.8);dir=-1;}else dir=vis[i]>i?1:-1;
         if(!i)dir=1;
-        if(ici.parole&&ici.parole.qui===a.nom)tete=.006*sin(a.t*5);
       }
-      vise(a,dir,0);anime(a,dt,{penche,tete,rythme:force});
+      vise(a,dir,0);anime(a,dt,{penche,tete,rythme:force,parle});
     });
     if(r.phase==='pause'&&!ici.accueil&&!s.occupe){
       r.causerie-=dt;

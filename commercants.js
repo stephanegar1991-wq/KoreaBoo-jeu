@@ -26,12 +26,27 @@
     haeun:{poses:[[.464,.449],[.379,.366]]},
     minho:{poses:[[.541,.522],[.361,.35]]},
     yeri:{poses:[[.568,.522],[.429,.396]]},
-    hyun:{poses:[[.502,.434],[.389,.337]]}
+    hyun:{poses:[[.502,.434],[.389,.337]]},
+    // La Rue industrielle.
+    kangmin:{poses:[[.516,.436],[.447,.377]],taille:1.03},
+    rina:{poses:[[.57,.539],[.629,.601]],taille:.97},
+    heo:{poses:[[.488,.504],[.37,.382]],taille:.94},
+    sunwoo:{poses:[[.478,.362],[.345,.262]]},
+    danbi:{poses:[[.486,.491],[.391,.394]],taille:.98},
+    minjae:{poses:[[.571,.501],[.515,.449]]},
+    hajun:{poses:[[.513,.422],[.328,.27]],taille:1.03},
+    // Deux personnages de Nadia, le disquaire et la serveuse de la rue : ils travaillent maintenant à l'intérieur.
+    doyun:{poses:[[.545,.554],[.347,.369]],taille:1.05},
+    dasom:{poses:[[.546,.487],[.546,.523]],taille:.98},
+    siwoo:{poses:[[.567,.518],[.391,.35]],taille:1.02},
+    gaeul:{poses:[[.502,.499],[.294,.292]],taille:.97}
+    //AXES
   };
   const lieux={
     cafe:'yuna',fashion:'minji',music:'jun',restaurant:'dae',market:'ara',karaoke:'sol',photo:'bomi',stationery:'eun',flowers:'mira',
     furniture:'jin',apartments:'sora',realty:'jiyoon','local-market':'jisoo',gym:'taeho',gosiwon:'minseo',pets:'jiho','local-restaurant':'eunji',
-    villa:'baek',house:'haeun',club:'minho',kverse:'yeri',respawn:'hyun'
+    villa:'baek',house:'haeun',club:'minho',kverse:'yeri',respawn:'hyun',
+    ink:'kangmin',akma:'doyun',back:'rina',ghost:'siwoo',bam:'dasom',godong:'heo',hostel:'sunwoo',uri:'danbi',seven:'minjae',pig:'gaeul','iii-house':'hajun'
   };
   const de=lieu=>lieux[lieu];
 
@@ -41,19 +56,29 @@
   // Pour la scène de dialogue : [fichier, axe de la tête, taille par rapport à un corps entier].
   const poses=qui=>gens[qui].poses.slice(0,SERVICE).map(([tete],i)=>[fichier(qui,i),tete,gens[qui].taille||1]);
   const images=new Map();
+  // Une pose que quelqu'un n'a pas : son dessin au repos.
   function image(qui,i=0){
-    const f=fichier(qui,i);
+    const f=fichier(qui,gens[qui].poses[i]?i:0);
     if(!images.has(f))images.set(f,Object.assign(new Image(),{src:'assets/'+f+'.webp'}));
     return images.get(f);
   }
   // Ce que la boutique doit attendre avant de s'ouvrir : la personne au repos, puis celle qui accueille.
   const resources=qui=>!qui?[]:(qui==='yuna'?[0,1,SERVICE]:[0,1]).map(i=>image(qui,i));
+  // Les yeux qui se ferment (paupieres.js) : le morceau de visage à poser sur le dessin. etat : 1 à moitié, 2 fermés.
+  const calme=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let feuille;
+  function paupieres(f,etat){
+    const p=window.KoreaPaupieres?.[f];if(!p)return null;
+    feuille??=Object.assign(new Image(),{src:'assets/dialogue/paupieres.webp'});
+    if(!etat||calme?.matches||!feuille.naturalWidth)return null;
+    const [x,y,w,h,px,py]=p;return [feuille,x+(etat-1)*(w+2),y,w,h,px,py];
+  }
   // corps : comment la personne se tient en ce moment, donné par interieurs.js. Les pieds ne bougent jamais.
   function dessine(ctx,qui,x,pied,hauteur,dir,lumiere,corps,pose=0){
-    if(!image(qui,pose).naturalWidth)pose=0;
+    if(!gens[qui].poses[pose]||!image(qui,pose).naturalWidth)pose=0;
     const {poses,taille=1}=gens[qui],img=image(qui,pose),l=img.naturalWidth;if(!l)return false;
-    const {hauteur:h,...forme}=window.KoreaStreetLife.souple(ctx,img,[0,0,l,img.naturalHeight,poses[pose][1]*l],hauteur*taille,corps);
+    const {hauteur:h,...forme}=window.KoreaStreetLife.souple(ctx,img,[0,0,l,img.naturalHeight,poses[pose][1]*l],hauteur*taille,corps,paupieres(fichier(qui,pose),corps?.yeux));
     return window.KoreaStreetLife.figure(ctx,'service',0,x,pied,h,dir,0,0,{...lumiere,...forme});
   }
-  window.KoreaCommercants={gens,lieux,de,poses,image,resources,dessine,SERVICE};
+  window.KoreaCommercants={gens,lieux,de,poses,image,resources,dessine,paupieres,SERVICE};
 })();

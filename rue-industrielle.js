@@ -9,7 +9,9 @@
 (() => {
   'use strict';
   const {sin,min,max,abs,floor,round,PI}=Math;
-  const planches={...window.IndustriellePlanches?.boites,noctambules:window.NoctambulesPlanches?.boites},mesures={...window.IndustriellePlanches?.mesures,...window.NoctambulesPlanches?.mesures};
+  // Les salles où l'on entre, vues par leurs vitrines : leurs dessins sont avec ceux de l'intérieur (boutique-volume.js). L'identifiant d'une salle est celui de son bâtiment, sauf le club, dont la salle s'appelle iii-house.
+  const SALLES=Object.fromEntries(['Ink','Akma','Back','Ghost','Bam','Godong','Hostel','Uri','Seven','Pig','House3'].map(n=>[n.toLowerCase(),window['Planches'+n]]).filter(([,p])=>p?.boites.vitrine).map(([d,p])=>[d+'-salle',[d,p]]));
+  const planches={...window.IndustriellePlanches?.boites,noctambules:window.NoctambulesPlanches?.boites,...Object.fromEntries(Object.entries(SALLES).map(([n,[,p]])=>[n,p.boites.vitrine]))},mesures={...window.IndustriellePlanches?.mesures,...window.NoctambulesPlanches?.mesures};
 
   // --- Le plan, de droite (Hongdae) à gauche. l : largeur. H : hauteur. r : retrait derrière les façades. -------------------------
   const ZF=4.17;
@@ -25,10 +27,10 @@
 
   // --- Les dessins ------------------------------------------------------------------------------------------------------------------
   const DOSSIER='assets/industrielle/',FACADES=['facades-1','facades-2','facades-3','facades-4','facades-5','facades-6'];
-  const DOUBLES=[...FACADES,'murs','ruelle','etage','ville-1','ville-2','ville-loin','cotes','toits','tours'],SIMPLES=['bamcham','salles','salles-ville','meubles-ville','meubles','mobilier','trottoir','lapin','gens','roule','choses','grill','tables','convives','noctambules','arbres'];
+  const DOUBLES=[...FACADES,...Object.keys(SALLES),'murs','ruelle','etage','ville-1','ville-2','ville-loin','cotes','toits','tours'],SIMPLES=['bamcham','salles','salles-ville','meubles-ville','meubles','mobilier','trottoir','lapin','gens','roule','choses','tables','convives','noctambules','arbres'];
   const NOMS=[...DOUBLES,...DOUBLES.map(n=>n+'-soir'),...SIMPLES,'sol','sol-soir'];
-  const moteur=KoreaMetres({large:round(LONG*1080*.186/1.65),dossier:DOSSIER,planches,noms:NOMS,
-    encres:{bamcham:'#ffffff',salles:'#ffffff','salles-ville':'#ffffff','meubles-ville':'#ffffff',grill:'#ffffff',tables:'#ffffff',choses:'#b4aec6',mobilier:'#565f8c',trottoir:'#565f8c',arbres:'#5a6494',roule:'#9a9cc4',meubles:'#a8928c',lapin:'#7a7496'},sous:{sol:[118,106,116]},abri:.24,neons:.55,mur:ZF,
+  const moteur=KoreaMetres({large:round(LONG*1080*.186/1.65),dossier:DOSSIER,planches,noms:NOMS,ailleurs:Object.fromEntries(Object.entries(SALLES).flatMap(([n,[d]])=>['','-soir'].map(s=>[n+s,`assets/rooms/${d}/vitrine${s}`]))),
+    encres:{bamcham:'#ffffff',salles:'#ffffff','salles-ville':'#ffffff','meubles-ville':'#ffffff',tables:'#ffffff',choses:'#b4aec6',mobilier:'#565f8c',trottoir:'#565f8c',arbres:'#5a6494',roule:'#9a9cc4',meubles:'#a8928c',lapin:'#7a7496'},sous:{sol:[118,106,116]},abri:.24,neons:.55,mur:ZF,
     lampe:{haut:4.2,mat:.5,tete:0,tetes:[-.42,.42],ampoule:3.46,verre:[.5,.168,.5,.045]},
     place:(o,x,X,y)=>KoreaTrottinette.ecarte('industrielle',x,y)});
   const {HORIZON,LIGNE,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,vu,images,image,feuillage,pret,ton,regard,loin,pose,pan,perle,trace,plat,face,barre,ombre,socle,ombrage,
@@ -98,7 +100,7 @@
     // Un peu d'ombre là où les murs se rejoignent.
     face(v,A,q.bas,l,.05,fond,'#14121f',.32);
     for(const [id,x,h,z,large,atlas='meubles'] of [...q.quoi||[]].sort((m,n)=>n[3]-m[3])){if(h<.1)ombre(v,M(o.x+x+large/2),ZF+z,large*.52,.34);pose(v,atlas,id,M(o.x+x),h,ZF+z,large);}
-    if(q.vie==='scene')scene(v,o);if(q.vie==='bar')bar(v,o);
+    if(q.vie==='scene')scene(v,o);
     // De jour, une boutique est plus sombre que la rue ; le soir, elle éclaire.
     const x0=vu(A,ZF,v.eye),y0=pied(q.haut,ZF),w=l*k(ZF)*METRE,H=t*k(ZF)*METRE,jour=1-v.h.ombre;
     c.globalAlpha=.08*jour+.03*v.l.over;c.fillStyle='#161c38';c.fillRect(x0,y0,w,H);c.globalAlpha=1;
@@ -129,12 +131,8 @@
     }
     c.restore();
   }
-  // Au rez-de-chaussée, la barmaid et un habitué discutent en attendant le concert.
-  const COMPTOIR=[{id:'blond',x:4.5,z:2.1},{id:'barmaid',x:5.35,z:2.3,sens:-1}];
-  function bar(v,o){
-    if(v.fermee||!v.monde)return;
-    for(const q of [...COMPTOIR].sort((a,b)=>b.z-a.z))personne(v,q.id,o.x+q.x,ZF+q.z,{sens:q.sens||1,atlas:'noctambules',teinte:'#2c1a34',voile:.34});
-  }
+  // Trois personnages de Nadia travaillent dans leur salle : la barmaid (Dasom) au BAM SORI, le barman (Do-yun) à l'AKMA BAR, et l'habitué blond discute avec Dasom (habitues, salle-bam.js).
+  const COMPTOIR={barmaid:'bam',barman:'akma',blond:'bam'};
   // Le reflet de la rue sur une vitre : deux bandes claires penchées, qui glissent un peu quand on passe devant.
   function vitre(v,x,y,w,h,jour){
     const {c}=v,f=.05+.08*jour*(1-.5*v.l.over),d=(v.eye-x)*.12;
@@ -171,11 +169,13 @@
       const fin=min(H,bas+(i?rang:T)),d=max(bas,de),haut=i?T-.2:fin;if(fin-d>.05)deBiais(v,'murs',o.cote,A,B,d,fin-d,{x,y:[haut-(fin-d),haut],etage:!!i,nu:suite,quoi});bas=fin;
     }
   }
+  const SALLE_DE={club:'iii-house'};
   function batiment(v,o){
     // L'étage du PIG & SOJU est en retrait : on le voit avant la façade.
     if(o.id==='pig'&&visible(v,o.x,o.l,ZF,4.5))etage(v,o);
     if(!visible(v,o.x,o.l,ZF,.6))return;
-    for(const q of PIECES[o.id]||[])piece(v,o,q);
+    // Au rez-de-chaussée, la vraie salle où l'on entre ; à l'étage, une pièce que l'on ne voit que d'ici. Au club, la vraie salle se voit par la porte, et le haut du hall par les grandes arches.
+    const salle=window.KoreaVitrines?.[SALLE_DE[o.id]||o.id];for(const q of PIECES[o.id]||[])if(!(salle&&q.bas<2&&o.id!=='club'))piece(v,o,q);salle?.peint(v);
     if(o.id==='ink')tigre(v,o);
     if(o.id==='pig')grillades(v,o);
     // La façade et tout ce qu'elle porte. Les objets dépassent un peu de ses bords : le cadre est plus large qu'elle.
@@ -195,12 +195,11 @@
   }
 
   // --- Le PIG & SOJU ---------------------------------------------------------------------------------------------------------------------------
-  // Le modèle est « 3e rue 3.png » de Nadia : presque toute la façade est ouverte, et la salle s'enfonce de sept mètres et demi.
-  // x : depuis le bord gauche du bâtiment. z : la distance derrière la façade. gens : [qui, écart à droite, écart vers le fond].
-  const SALLE={de:.3,a:7.3,bas:.17,haut:3.06,p:7.5,ouvert:[.6,7]};
-  const TABLES=[{x:2.05,z:1.3,gens:[['convive1',-.86,0],['convive2',.86,0]]},{x:5.35,z:1.5,gens:[['convive5',.08,.74],['convive3',-.86,0],['convive4',.86,0]]},
-    {x:3.75,z:3.6,gens:[['convive6',-.86,0],['convive7',.86,0],['convive10',.02,-.8]]},{x:2.4,z:5.6,gens:[['convive8',-.86,0],['convive9',.86,0]]},{x:5.55,z:5.8,gens:[]}];
-  const AMPOULES=[[1.15,.9],[3.75,1.1],[6.3,.9],[2.7,2.9],[4.9,2.9],[1.3,4.4],[3.75,5],[6.2,4.4],[2.6,6.6],[5,6.6]];
+  // Le modèle est « 3e rue 3.png » de Nadia : presque toute la façade est ouverte. Derrière, c'est la vraie salle où l'on entre (salle-pig.js) ; seules les tables rondes et leurs clients sont peints ici, car ils bougent.
+  // x : depuis le bord gauche du bâtiment. z : la distance derrière la façade. gens : [qui, écart à droite, écart vers le fond]. Les trois tables de droite sont celles que l'on voit en entrant ; les trois de gauche sont de notre côté de la salle.
+  const SALLE={de:.3,a:7.3,bas:.17,haut:3.06,p:11.4,ouvert:[.56,7.05]};
+  const TABLES=[{x:2.05,z:1.3,gens:[['convive1',-.86,0],['convive2',.86,0]]},{x:5.2,z:3.65,gens:[['convive5',.06,.78],['convive3',-.84,0],['convive4',.84,0]]},
+    {x:2,z:3.9,gens:[['convive6',-.86,0],['convive7',.86,0],['convive10',.02,-.8]]},{x:2.3,z:6.4,gens:[['convive8',-.86,0],['convive9',.86,0]]},{x:6,z:6,gens:[]},{x:4.9,z:8.15,gens:[]}];
   // Quelqu'un d'assis au fond de la salle : il respire, et la lumière chaude suffit.
   function assis(v,id,x,h,z){
     const box=planches.convives?.[id],m=mesures[id];if(!box||!m)return;
@@ -208,39 +207,37 @@
     ombre(v,M(x),z,.34,.3,h);v.c.save();v.c.imageSmoothingQuality='high';v.c.drawImage(images.convives,sx,sy,w,q,X-axe*s,y-H*r,w*s,H*r);v.c.restore();
   }
   function grillades(v,o){
-    const {c}=v,S=SALLE,F=ZF+S.p,A=M(o.x+S.de),B=M(o.x+S.a),l=S.a-S.de,t=S.haut-S.bas,g=vu(M(o.x+S.ouvert[0]),ZF,v.eye),d=vu(M(o.x+S.ouvert[1]),ZF,v.eye),y0=pied(S.haut,ZF),y1=pied(S.bas,ZF)+1,servi=v.monde&&!v.fermee;
+    const {c}=v,S=SALLE,g=vu(M(o.x+S.ouvert[0]),ZF,v.eye),d=vu(M(o.x+S.ouvert[1]),ZF,v.eye),y0=pied(S.haut,ZF),y1=pied(S.bas,ZF)+1,servi=v.monde&&!v.fermee;if(!planches['pig-salle'])return;
     c.save();c.beginPath();c.rect(g,y0,d-g,y1-y0);c.clip();
-    pose(v,'grill','fond',A,S.bas,F,l,{t});
-    // Le plafond de bois, ses solives et sa gaine d'acier.
-    plat(v,A,l,S.haut,ZF,F,'#4a2b1b');for(let z=F-.5;z>ZF;z-=.9){face(v,A,S.haut-.14,l,.14,z,'#6d4226');face(v,A,S.haut-.14,l,.03,z,'#2c1910');}
-    // Le plancher : des lames qui fuient toutes vers le fond, et la lumière des lampes dessus.
-    plat(v,A,l,S.bas,ZF,F,'#7a4a2e');c.save();c.strokeStyle='rgba(48,24,18,.5)';c.lineWidth=1.3;c.beginPath();for(let X=A+.18;X<B;X+=.24){c.moveTo(vu(X,ZF,v.eye),pied(S.bas,ZF));c.lineTo(vu(X,F,v.eye),pied(S.bas,F));}c.stroke();c.restore();
-    {const q=c.createLinearGradient(0,pied(S.bas,F),0,pied(S.bas,ZF));q.addColorStop(0,'rgba(255,196,116,.5)');q.addColorStop(.6,'rgba(255,170,90,.16)');q.addColorStop(1,'rgba(30,16,24,.3)');plat(v,A,l,S.bas,ZF,F,q);}
-    pan(v,'grill','cote',[A,A],S.bas,ZF,F,t,{entre:[g,d],ombre:.08});pan(v,'grill','cote',[B,B],S.bas,ZF,F,t,{face:-1,part:[1,0],entre:[g,d],ombre:.08});
-    face(v,A,S.bas,l,.06,F-.01,'#1b0f14',.35);
-    const file=[...TABLES.map(q=>[q.z,()=>table(v,o,q,servi)]),...AMPOULES.map(([x,z])=>[z,()=>{pose(v,'tables','ampoule',M(o.x+x)-.1,S.haut-.62,ZF+z,.2);eclaire(v,M(o.x+x),S.haut-.52,ZF+z,.85,'#ffbf6c',v.fermee?.12:.46);}])];
-    if(servi)file.push([5,()=>assis(v,'serveuse',o.x+6.55,S.bas,ZF+5)]);
-    for(const [,peint] of file.sort((a,b)=>b[0]-a[0]))peint();
+    for(const q of [...TABLES].sort((a,b)=>b.z-a.z))table(v,o,q,servi);
     // Toute la salle baigne dans la même lumière ; très tard, elle s'éteint presque.
-    if(v.fermee){c.globalAlpha=.5;c.fillStyle='#120f24';c.fillRect(g,y0,d-g,y1-y0);c.globalAlpha=1;}
-    else{eclaire(v,M(o.x+3.8),1.9,ZF+4.4,5.2,'#ff9c48',.2);const q=c.createLinearGradient(0,y0,0,y1);q.addColorStop(0,'rgba(24,12,20,.34)');q.addColorStop(.22,'rgba(24,12,20,0)');q.addColorStop(1,'rgba(24,12,20,0)');c.fillStyle=q;c.fillRect(g,y0,d-g,y1-y0);}
+    if(v.fermee){c.globalAlpha=.5;c.fillStyle='#120f24';c.fillRect(g,y0,d-g,y1-y0);c.globalAlpha=1;}else eclaire(v,M(o.x+3.8),1.9,ZF+4.4,5.2,'#ff9c48',.14);
     c.restore();
   }
+  // Une table ronde : le plateau d'inox, la grille et ses braises, la hotte. Les mesures sont celles de salle-pig.js.
+  const PLATEAU=.776,RAYON=.65;
+  function disque(v,X,h,z,r,encre,bord){const {c}=v,e=k(z)*METRE;c.fillStyle=encre;c.beginPath();c.ellipse(vu(X,z,v.eye),pied(h,z),r*e,max(.6,(pied(h,z-r)-pied(h,z+r))/2),0,0,7);c.fill();if(bord){c.strokeStyle=bord;c.lineWidth=1.2;c.stroke();}}
   function table(v,o,q,servi){
-    const h=SALLE.bas,z=ZF+q.z,X=M(o.x+q.x),plein=servi&&q.gens.length>0,devant=q.z<2;
-    const pose1=([id,dx,dz])=>devant?(ombre(v,X+dx,z+dz,.36,.32,h),personne(v,id,o.x+q.x+dx,z+dz,{h,atlas:'convives',assis:true,sombre:false})):assis(v,id,o.x+q.x+dx,h,z+dz);
-    if(plein)for(const p of q.gens)if(p[2]>0)pose1(p);
-    ombre(v,X,z,.62,.42,h);const id=plein?'table':'table-vide',L=mesures[id]?.[0]||1.1;pose(v,'tables',id,X-L/2,h,z,L);
+    const h=SALLE.bas,z=ZF+q.z,X=M(o.x+q.x),plein=servi&&q.gens.length>0,devant=q.z<2,A='pig-salle',met=(n,dx,dz,b,l,t)=>pose(v,A,n,X+dx-l/2,h+b,z+dz,l,{t});
+    const pose1=([id,dx,dz])=>devant?(ombre(v,X+dx,z+dz,.36,.32,h),personne(v,id,o.x+q.x+dx,z+dz,{h,atlas:'convives',assis:true,sombre:false})):assis(v,id,o.x+q.x+dx,h,z+dz),siege=(dx,dz)=>{ombre(v,X+dx,z+dz,.24,.3,h);met('tabouret',dx,dz,0,.4,.48);};
+    if(plein)for(const p of q.gens)if(p[2]>0)pose1(p);if(!plein)for(const dx of [-.42,.42])siege(dx,.8);
+    ombre(v,X,z,.62,.42,h);met('grill',0,0,0,1.3,.76);disque(v,X,h+PLATEAU,z,RAYON,ton(v,[172,174,180]),ton(v,[214,216,222]));disque(v,X,h+PLATEAU+.004,z,.31,ton(v,[64,56,58]),ton(v,[196,198,204]));disque(v,X,h+PLATEAU+.006,z,.25,plein?'#a04a26':ton(v,[88,70,64]));
+    if(plein){met('soju',-.4,.1,PLATEAU,.08,.3);met('banchan',.34,-.1,PLATEAU,.5,.08);}
     if(plein){for(const p of q.gens)if(!p[2])pose1(p);eclaire(v,X,h+.86,z,.5,'#ff7a2c',.4+.07*sin(v.t*5.1+q.x)*sin(v.t*2.3));vapeur(v,o.x+q.x,h+.95,z,.95);}
-    else for(const dx of [-.86,.86]){ombre(v,X+dx,z,.24,.3,h);pose(v,'tables','tabouret',X+dx-.21,h,z,.42);}
-    const m=mesures.hotte;if(m)pose(v,'tables','hotte',X-m[0]/2,SALLE.haut-m[1],z,m[0]);
+    else for(const dx of [-.42,.42])siege(dx,-.72);
+    // La hotte descend jusqu'au-dessus du grill ; son tube monte au plafond.
+    pose(v,A,'hotte',X-.23,h+1.42,z,.46,{t:1.3});pose(v,A,'hotte',X-.23,h+2.7,z,.46,{rang:[.02,.42],t:.5});face(v,X-.115,h+2.69,.23,.03,z,ton(v,[84,82,88]));
     if(plein)for(const p of q.gens)if(p[2]<0)pose1(p);
   }
+  // Le temps où les baies sont tirées : la salle et la rue suivent la même règle (devanture.js).
+  const baiesTirees=l=>KoreaStreetLife.present('ind-baies',l.wet>.3||!vivant(l))||!vivant(l);
   // La nuit très tard et sous la pluie, les baies vitrées sont fermées : on voit toujours la salle derrière.
   function baies(v,o){
-    if(!v.baies)return;const z=ZF+.17,n=6,x0=.56,L=(7.04-x0)/n,h=SALLE.bas,t=2.79,noir=ton(v,[44,44,54]),{c}=v;
-    for(let i=0;i<n;i++){
-      const X=M(o.x+x0+i*L),a=vu(X,z,v.eye),w=L*k(z)*METRE,y=pied(h+t,z),H=t*k(z)*METRE;
+    const z=ZF+.17,n=6,x0=.56,L=(7.04-x0)/n,h=SALLE.bas,t=2.79,noir=ton(v,[44,44,54]),{c}=v;
+    if(!v.baies){for(let i=0;i<3;i++)face(v,M(o.x+6.98-i*.09),h,.05,t,z-.1,i%2?ton(v,[58,58,70]):noir);return;}
+    const glisse=window.KoreaPieces?.pig?.course()||0;
+    for(const i of [0,1,4,5,2,3]){
+      const X=M(o.x+x0+i*L+(i===2?-glisse:i===3?glisse:0)),a=vu(X,z,v.eye),w=L*k(z)*METRE,y=pied(h+t,z),H=t*k(z)*METRE;
       c.save();c.beginPath();c.rect(a,y,w,H);c.clip();c.fillStyle='rgba(150,176,206,.1)';c.fillRect(a,y,w,H);vitre(v,a,y,w,H,1-v.h.ombre);c.restore();
       for(const [x,b,l,q] of [[0,0,.055,t],[L-.055,0,.055,t],[0,0,L,.3],[0,t-.07,L,.07],[0,1.02,L,.05]])face(v,X+x,h+b,l,q,z,noir);
       face(v,X+(i%2?.09:L-.12),h+.95,.03,.32,z-.03,ton(v,[196,170,120]));
@@ -626,10 +623,10 @@
   const sec=l=>l.wet<.25,vivant=l=>!(l.night>.5&&l.sunPath<.2),ouvert=l=>sec(l)&&vivant(l),jour=l=>l.night<.6&&sec(l),soir=l=>l.night+l.gold>.45&&vivant(l);
   const DEBOUT=[
     {id:'guitariste',x:52.35,z:2.75,quand:ouvert},{id:'rockeur',x:89.1,z:2.8,quand:ouvert},{id:'photographe',x:103.4,z:2.9,quand:jour},{id:'collectionneuse',x:67.9,z:2.8,sens:-1,quand:jour},
-    {id:'disquaire',x:90.7,z:2.85,quand:ouvert},{id:'voyageur',x:73.5,z:2.85,quand:ouvert},{id:'musicienne',x:58.85,z:2.75,sens:-1,quand:l=>soir(l)&&sec(l)},
-    // Les personnages de Nadia, là où ils ont une raison d'être : le barman devant AKMA BAR, deux tatoués devant INK TIGER, une cliente près du portant
-    // de la friperie, une habituée de la voyante, et un styliste en bas de l'escalier des ateliers. La barmaid et son client sont dans BAM SORI (COMPTOIR).
-    ...[['barman',112.8,2.95,1,ouvert],['tigre',116.35,2.9,1,ouvert],['robeNoire',117.35,2.95,-1,ouvert],['lolita',99.1,2.8,1,ouvert],['gothique',82.75,2.9,-1,ouvert],['asymetrique',63.3,3,1,ouvert]].map(([id,x,z,sens,quand])=>({id,x,z,sens,quand,atlas:'noctambules'})),
+    {id:'voyageur',x:73.5,z:2.85,quand:ouvert},{id:'musicienne',x:58.85,z:2.75,sens:-1,quand:l=>soir(l)&&sec(l)},
+    // Les personnages de Nadia, là où ils ont une raison d'être : deux tatoués devant INK TIGER, une cliente près du portant
+    // de la friperie, une habituée de la voyante, et un styliste en bas de l'escalier des ateliers. Ceux qui travaillent sont dans leur salle (COMPTOIR).
+    ...[['tigre',116.35,2.9,1,ouvert],['robeNoire',117.35,2.95,-1,ouvert],['lolita',99.1,2.8,1,ouvert],['gothique',82.75,2.9,-1,ouvert],['asymetrique',63.3,3,1,ouvert]].map(([id,x,z,sens,quand])=>({id,x,z,sens,quand,atlas:'noctambules'})),
     // Le couple de l'image de Nadia s'est arrêté devant la salle ouverte.
     {id:'curieux1',x:31.85,z:3,atlas:'convives',quand:l=>soir(l)&&sec(l)},{id:'curieux2',x:32.5,z:3.12,atlas:'convives',quand:l=>soir(l)&&sec(l)},
     ...[0,1,2,3,4,5].map(i=>({id:'file'+(i+1),x:lieu.club.x+6.75-i*1.02,z:2.95,quand:l=>soir(l)&&sec(l)})),
@@ -643,7 +640,7 @@
     if(!h&&!assis)ombre(v,M(x),z,.3,.3);else if(!h)ombre(v,M(x),z,large,.26);
     // Un peu plus fin que l'écran : le visage reste net quand le dessin est reposé.
     repose(v,atlas+id,X,y,H,c=>{
-    const forme=KoreaStreetLife.souple(c,img,[sx,sy,w,q,axe],H,{souffle:sin(t*1.7+g),tete:.005*sin(t*.63+g)+.003*sin(t*1.9+g*2),...(assis?{}:{hanche:.006*sin(t*.41+g),epaule:.004*sin(t*.41+g+.8)})});
+    const forme=KoreaStreetLife.souple(c,img,[sx,sy,w,q,axe],H,KoreaVie.debout(t,KoreaVie.graine(id),{assis}));
     const {hauteur,...reste}=forme;
     KoreaStreetLife.figure(c,'service',0,X,y,hauteur,sens,0,0,{alpha:voile||(sombre?.26*v.l.night+.07*v.l.over:0),color:teinte,...reste},false);
     },{large:max(1.2,2.2*w/q),haut:1.08,sous:v.l.damp>.015?.46:.04,decale:g,fin:1.25,rythme:12});
@@ -749,7 +746,7 @@
     // monde : des clients sont assis. fermee : le milieu de la nuit, quand les grillades ont fini de servir.
     v.monde=KoreaStreetLife.present('ind-clients',vivant(l));v.fermee=!vivant(l);
     // baies : les vitres du PIG & SOJU sont tirées quand il pleut et quand il a fermé.
-    v.baies=KoreaStreetLife.present('ind-baies',l.wet>.3||!vivant(l))||v.fermee;
+    v.baies=baiesTirees(l);
     ctx.save();ctx.translate(0,ground-LIGNE);
     // Au loin, Séoul ; puis les immeubles de Hongdae, en volume, et la vie de la ruelle du haut.
     seoul(v,500);brume(v,430,690,.3);quartier.peint(v,arrives(v));voileDuSoir(v);
@@ -776,7 +773,10 @@
     ctx.save();ctx.translate(0,ground-LIGNE);for(const x of ENTREES)plot(v,x,BORNES[1]);ctx.restore();
     HongdaeWeather.drops(ctx,camera,view,l,0);
   }
-  const industrielle={title:'Rue industrielle',indice:'Hongdae · au bout à droite',local:'공업 거리',nom:'Rue industrielle',width:LARGE,parc:true,ateliers:true,vue:'industrielle',musique:'stroll',road:route,heightAboveWalk:LIGNE,places:[],src:DOSSIER+'facades-1.webp',
+  // Les salles où l'on entre : [nom en coréen, le milieu de la porte]. L'entrée du club est la grande porte de droite.
+  const ENTRE=[['ink','잉크 타이거'],['akma','악마 바'],['back','백스트리트'],['ghost','고스트 트랙'],['bam','밤소리'],['godong','고동'],['hostel','호스텔'],['uri','우리신당'],['seven','24 세븐'],['pig','피그 앤 소주'],['club','쓰리 하우스']];
+  const places=ENTRE.map(([id,ko])=>({id:SALLE_DE[id]||id,ko,x:monde(lieu[id].x+(PORTES[id][0]+PORTES[id][1])/2)}));
+  const industrielle={title:'Rue industrielle',indice:'Hongdae · au bout à droite',local:'공업 거리',nom:'Rue industrielle',width:LARGE,parc:true,ateliers:true,vue:'industrielle',musique:'stroll',road:route,heightAboveWalk:LIGNE,places,src:DOSSIER+'facades-1.webp',
     get image(){return images['facades-1']??=new Image();},get resources(){return resources();},walkStart:52,entryX:-60,background:fond,
     ahead(ctx,l,ground,camera,view){const v=regard(ctx,ground,l.time,camera,view);for(const o of GENS)if(o.z<moteur.hana)passant(v,ground,o);KoreaTrottinette.peintGaree(ctx,'industrielle',camera,view,true);},
     foreground(ctx,time,camera,view,ground,playerX,span,walkLine){
@@ -790,5 +790,5 @@
   ];
   Object.assign(window.HongdaeStreets.scenes,{industrielle});
   window.HongdaeStreets.routes.push(...routes);
-  window.KoreaIndustrielle={BAMCHAM,LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,BAIE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,COMPTOIR,LIGNES,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
+  window.KoreaIndustrielle={moteur,images,baiesTirees,clients:l=>KoreaStreetLife.present('ind-clients',vivant(l))&&vivant(l),planches,SALLE_DE,BATIMENTS:LIEUX.filter(o=>o.H).map(o=>({id:SALLE_DE[o.id]||o.id,X:M(o.x),l:o.l,H:o.H})),BAMCHAM,LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,BAIE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,COMPTOIR,LIGNES,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
 })();

@@ -77,7 +77,7 @@
   try{const v=JSON.parse(localStorage.getItem(cle)||'{}').vitesse;if(v in vitesses)reglage.vitesse=v;}catch{}
 
   // --- Scène ----------------------------------------------------------------
-  let api=null,vue=null,actif=false,pret=false,pretA=0,auto=false,passe=false,image=0,suite=0,ordre=0;
+  let api=null,vue=null,actif=false,pret=false,pretA=0,auto=false,passe=false,image=0,suite=0,ordre=0,regard=0,visagesVus=0,parleur=null;
   let phrase='',voix=null,places=[null,null];
   const silhouettes=new Map(),connus=new Set(),journal=[];
   const $=s=>vue.querySelector(s),fiche=s=>api.sheet.querySelector(s);
@@ -92,10 +92,42 @@
       [...n.querySelectorAll('img')].forEach((img,i)=>{
         const [fichier,axe,taille]=poses[i];
         img.style.cssText='--axe:'+axe+';--taille:'+taille;img.onload=()=>img.classList.add('chargee');img.src='assets/'+fichier+'.webp';
+        // Les paupières de cette pose, à leur place exacte sur le visage.
+        const p=window.KoreaPaupieres?.[fichier];if(!p)return;
+        const [,,w,h,px,py,W,H]=p,c=document.createElement('canvas'),de=v=>'calc(var(--corps)*'+(taille*v/H).toFixed(5)+')';
+        c.width=w;c.height=h;c.hidden=true;c.className='vn-yeux';c.dataset.pose=i;c.dataset.fichier=fichier;
+        c.style.cssText='left:'+de(retourne?axe*W-px-w:px-axe*W)+';top:'+de(py)+';width:'+de(w)+';height:'+de(h);
+        n.firstElementChild.append(c);Commerce.paupieres(fichier,0);
       });
       silhouettes.set(id,n);
     }
     return silhouettes.get(id);
+  }
+  // Les yeux clignent, chacun à son moment.
+  function regarde(){
+    regard=0;if(!actif)return;regard=requestAnimationFrame(regarde);
+    for(const n of $('.vn-troupe').children){
+      n.graine??=window.KoreaVie.graine('vn'+ ++visagesVus);
+      const e=window.KoreaVie.paupiere(performance.now()/1000,n.graine),pose=[...n.querySelectorAll('img')].findIndex(i=>i.classList.contains('vue'));
+      if(n.yeux===e&&n.poseVue===pose)continue;
+      n.yeux=e;n.poseVue=pose;
+      for(const c of n.querySelectorAll('.vn-yeux')){
+        const p=+c.dataset.pose===pose&&Commerce.paupieres(c.dataset.fichier,e);c.hidden=!p;if(!p)continue;
+        const t=c.getContext('2d'),[im,x,y,w,h]=p;t.clearRect(0,0,w,h);t.drawImage(im,x,y,w,h,0,0,w,h);
+      }
+    }
+  }
+  // Un petit mouvement du corps selon le ton : il s'ajoute à la respiration et ne laisse aucune trace.
+  const GESTES={
+    parle:[300,'translateY(-.9%)'],appuie:[360,'translateY(.28%) rotate(.14deg)'],hoche:[520,'translateY(.5%) rotate(.3deg)','translateY(.1%)'],
+    joie:[780,'translateY(-1.3%) rotate(-.35deg)','none','translateY(-1%) rotate(.3deg)','none','translateY(-.4%)'],surprise:[460,'translateY(-1.7%) rotate(-.5deg)','translateY(-.4%) rotate(-.3deg)'],
+    peine:[1500,'translateY(.55%) rotate(.4deg)','translateY(.6%) rotate(.45deg)'],songe:[1700,'rotate(-.55deg)','rotate(-.6deg)'],avance:[460,'translateY(-.3%) rotate(.75deg)','translateY(0) rotate(.35deg)']
+  };
+  const gestuelle={surprise:'surprise',crie:'surprise',rire:'joie',ravie:'joie',pensive:'songe',inquiete:'peine',triste:'peine',emue:'peine',timide:'songe',fiere:'avance',determinee:'avance',colere:'avance',taquine:'avance'};
+  function geste(n,nom,delay=0){
+    if(!n||calme?.matches)return;
+    const [duration,...etapes]=GESTES[nom];
+    n.firstElementChild.animate?.(['none',...etapes,'none'].map(transform=>({transform,easing:'ease-in-out'})),{duration,delay,composite:'add'});
   }
   // Le dessin d'un personnage, pour une autre mise en scène que la conversation : le duo du karaoké.
   function dessin(nom){
@@ -135,6 +167,7 @@
   function ouvre(){
     actif=true;places=[null,null];connus.clear();$('.vn-troupe').replaceChildren();$('.vn-lieu').textContent=api.lieu();
     api.decor($('.vn-decor'));
+    if(!regard&&window.KoreaPaupieres&&window.KoreaVie&&!calme?.matches)regard=requestAnimationFrame(regarde);
   }
   function ferme(){
     if(!actif)return;
@@ -167,11 +200,12 @@
     if(parle){
       parle.ordre=++ordre;
       if(humeur&&signes[humeur]){parle.querySelector('.vn-signe').textContent=signes[humeur];parle.classList.add('signale');}
-      if(!calme?.matches)parle.firstElementChild.animate?.([{transform:'none'},{transform:'translateY(-1.1%)'},{transform:'none'}],{duration:300,easing:'ease-out'});
+      geste(parle,gestuelle[ton]||'parle');
     }
+    parleur=parle;
     api.sheet.classList.toggle('vn-recit',!nom);api.sheet.classList.remove('vn-pret');
     api.sheet.style.setProperty('--vn-couleur',nom?qui.couleur||'#eebcff':'#eebcff');
-    fiche('#sheetTitle').textContent=nom||api.lieu();fiche('#sheetTag').textContent=nom&&!hana?qui.role||'':'';
+    fiche('#sheetTitle').textContent=nom||api.lieu();fiche('#sheetTitle').classList.remove('capitales');fiche('#sheetTag').textContent=nom&&!hana?qui.role||'':'';
     const corps=fiche('#sheetBody');
     if(!corps.querySelector('.vn-texte'))corps.innerHTML='<p class="vn-texte" aria-hidden="true"><span></span><span class="vn-reste"></span></p><p class="vn-lecture" aria-live="polite"></p>';
     corps.querySelector('.vn-lecture').textContent=phrase;
@@ -192,13 +226,17 @@
       if(avant!==null)ecoule+=Math.min(.12,(now-avant)/1000);avant=now;
       const debut=n;while(n<phrase.length&&instants[n]<=ecoule)n++;
       if(n>=phrase.length){finit();return;}
-      if(n!==debut){montre(n);if(/[\p{L}\p{N}]/u.test(phrase[n-1]))window.HongdaeAudio?.lettre?.(voix);}
+      if(n!==debut){montre(n);if(/[\p{L}\p{N}]/u.test(phrase[n-1]))window.HongdaeAudio?.lettre?.(voix);
+        // La tête marque la ponctuation, comme quand on parle.
+        else if(/[,.!?;:…]/.test(phrase[n-1])&&phrase[n]===' ')geste(parleur,'appuie');}
       image=requestAnimationFrame(tour);
     };
     image=requestAnimationFrame(tour);
   }
   function finit(){
     cancelAnimationFrame(image);montre(phrase.length);pret=true;pretA=performance.now();
+    // Celui qui écoute acquiesce de temps en temps.
+    if(parleur&&!passe&&(phrase.length*7+ordre)%3===0)geste([...$('.vn-troupe').children].filter(n=>n!==parleur).sort((a,b)=>(b.ordre||0)-(a.ordre||0))[0],'hoche',180);
     api.sheet.classList.add('vn-pret');clearTimeout(suite);suite=setTimeout(apres,0);
   }
   // Une fois la réplique et ses boutons en place : le focus, puis la lecture automatique.

@@ -33,6 +33,7 @@
   const gardees=new Map();
   // Un commerçant parle avec la pose qu'il prend pour accueillir ou répondre.
   function commercant(qui,pose=1){
+    if(!window.KoreaCommercants.gens[qui].poses[pose])pose=0;
     const cle=qui+pose;if(gardees.has(cle))return gardees.get(cle);
     const C=window.KoreaCommercants,image=C.image(qui,pose),l=image.naturalWidth,h=image.naturalHeight,[tete,pieds]=C.gens[qui].poses[pose];
     const nom=window.KoreaVoisins?.gens[qui]?.nom||qui[0].toUpperCase()+qui.slice(1);

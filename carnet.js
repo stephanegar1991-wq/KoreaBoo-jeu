@@ -361,7 +361,7 @@
     ajoute('Affiche avec la photo de groupe',c.photo?(c.photo.nettete>=70?3:1):0);
     ajoute('Complicité du duo au karaoké',c.karaoke?(c.karaoke.justesse>=60?2:1):0);
     ajoute('Services rendus dans le quartier',secondaires.filter(s=>c.secondaires[s.id]==='fait').length);
-    ajoute('Voisins venus te voir danser',Math.ceil(Object.keys(c.voisins).length/7));
+    ajoute('Voisins venus te voir danser',Math.min(3,Math.ceil(Object.keys(c.voisins).length/7)));
     return liste;
   }
   const elan=liste=>curieux+liste.reduce((somme,x)=>somme+x.points,0);

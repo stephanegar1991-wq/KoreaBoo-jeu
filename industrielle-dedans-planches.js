@@ -1,0 +1,2 @@
+// Écrit par Tests/decors-industrielle-dedans.cjs. boites : la place de chaque immeuble d'en face, vu des boutiques de la Rue industrielle, [x, y, largeur, hauteur]. Tout y est à l'envers : le jeu retourne la salle.
+window.PlanchesIndustrielle={"boites":{"rue":{"biais":[0,0,264,320],"brique":[270,0,208,320],"cafe":[484,0,384,320],"club":[874,0,296,320],"enseignes":[0,326,328,320],"rond":[334,326,304,320],"tarot":[644,326,176,320],"villa":[826,326,320,320],"maison":[0,652,288,304],"arbre0":[294,652,248,258],"arbre1":[548,652,248,258]}}};

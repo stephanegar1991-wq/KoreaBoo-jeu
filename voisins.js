@@ -6,6 +6,106 @@
 (() => {
   'use strict';
   const gens={
+    // --- Rue industrielle --------------------------------------------------------
+    kangmin:{nom:'Kangmin',jours:[
+      'Trois jours avant un festival, tout le monde veut un tatouage. Je dis non à tout le monde.',
+      'J’ai dessiné une pivoine ce matin. Elle a mis deux heures à s’ouvrir.',
+      'Demain, ferme les yeux avant de danser. Moi, je fais ça avant chaque trait.',
+      'Je ferme tôt, ce soir. Je veux voir si tu danses comme tu marches.',
+      'Trois personnes m’ont demandé une danseuse. J’ai répondu qu’elle bougeait trop.'],
+      question:['Tu regardes le tigre, pas les fleurs. Pourquoi lui ?','pensive'],reponses:[
+        {id:'seul',texte:'Il a l’air d’attendre quelqu’un.',reaction:['Je l’ai dessiné comme ça. Tu es la première à le voir.','douce'],rappel:'Le tigre attend toujours. Il a l’air moins seul depuis que tu passes.'},
+        {id:'peur',texte:'Il me fait un peu peur.',reaction:['Tant mieux. Un tigre poli, c’est un chat.','rire'],rappel:'J’ai voulu adoucir le tigre. Il a refusé.'}]},
+    doyun:{nom:'Do-yun',jours:[
+      'Ici, on parle bas et on écoute fort. Tu as l’oreille pour ça.',
+      'Le juke-box a choisi une ballade tout seul. Je ne discute jamais avec lui.',
+      'La veille d’un grand jour, je sers de l’eau. C’est meilleur qu’on ne croit.',
+      'J’ai baissé le son. On t’entendra mieux depuis la scène.',
+      'Hier soir, mon bar était vide. Ils étaient tous devant toi. Je ne t’en veux pas.'],
+      question:['Si le juke-box était à toi, tu mettrais quoi en premier ?','pensive'],reponses:[
+        {id:'lent',texte:'Quelque chose de lent, pour m’asseoir.',reaction:['Le plus vieux disque de la machine, alors. Il craque, mais il prend son temps.','douce'],rappel:'J’ai remis ton morceau lent. Deux clients se sont arrêtés de parler.'},
+        {id:'danse',texte:'De quoi pousser les tables.',reaction:['Pousse, pousse. Je les remettrai après.','rire'],rappel:'J’ai vissé les tables. On ne sait jamais, avec toi.'}]},
+    rina:{nom:'Rina',jours:[
+      'Tout ce qui est ici a déjà dansé une fois. Ça aide à choisir.',
+      'J’ai retrouvé un billet de concert dans une poche. Mille neuf cent quatre-vingt-dix-neuf !',
+      'Ne change rien à ta tenue de demain. Et si tu changes, viens me voir d’abord.',
+      'J’ai sorti mon blouson argenté. Si tu me cherches dans la foule, tu me verras.',
+      'On me demande des vêtements « comme la danseuse ». Je réponds que ça dépend surtout de la danseuse.'],
+      question:['Tu gardes un vêtement que tu ne portes plus ?','sourire'],reponses:[
+        {id:'garde',texte:'Un pull. Il est trop grand, mais il reste.',reaction:['Alors il sert encore. Les vêtements n’ont pas qu’un métier.','douce'],rappel:'J’ai un pull trop grand en rayon. Je l’ai mis de côté, on ne sait jamais.'},
+        {id:'donne',texte:'Non. Je voyage léger.',reaction:['Courageuse. Moi, j’ai loué un garage.','rire'],rappel:'Mon garage est plein. J’ai pensé à toi et à ta petite valise.'}]},
+    siwoo:{nom:'Siwoo',jours:[
+      'Prends un disque au hasard. C’est souvent lui qui a raison.',
+      'J’ai classé tout le bac par couleur. Les clients sont perdus, moi je suis ravi.',
+      'Écoute ta musique une fois sans danser, ce soir. Tu entendras autre chose.',
+      'J’ai apporté un enregistreur. Une première, ça se garde.',
+      'J’ai réécouté la soirée. On t’entend rire juste avant la fin. Je n’ai pas coupé.'],
+      question:['Le silence entre deux chansons, tu en penses quoi ?','pensive'],reponses:[
+        {id:'aime',texte:'J’aime bien. On respire.',reaction:['Voilà. C’est la plus belle plage du disque, et personne ne la compte.','douce'],rappel:'J’ai laissé un silence de plus entre deux disques. Il est pour toi.'},
+        {id:'long',texte:'Trop long. Je compte les secondes.',reaction:['Une vraie danseuse. Vous comptez tout.','rire'],rappel:'Quatre secondes, le silence. J’ai compté, à cause de toi.'}]},
+    dasom:{nom:'Dasom',jours:[
+      'On répète déjà derrière le rideau. Ça sonne mieux d’ici.',
+      'Si tu as le trac, pose une main sur la scène. Le bois est toujours tiède.',
+      'Demain, c’est toi sur scène et moi dans la salle. Ça me change.',
+      'J’ai mis un mot sur la porte : « Partie applaudir. »',
+      'Viens quand tu veux. La scène est petite, mais elle a demandé de tes nouvelles.'],
+      question:['Juste avant de monter sur scène, tu fais quoi ?','sourire'],reponses:[
+        {id:'respire',texte:'Je respire quatre fois, et j’y vais.',reaction:['Quatre, c’est bien. Les musiciens s’arrêtent à deux, et ça s’entend.','sourire'],rappel:'J’ai appris tes quatre respirations au groupe de vendredi. Ils ont joué juste.'},
+        {id:'cherche',texte:'Je cherche un visage que je connais.',reaction:['Alors je me mettrai devant. Au milieu, avec les cheveux courts.','douce'],rappel:'Tu chercheras mon visage. Devant, au milieu. C’est promis.'}]},
+    heo:{nom:'Mme Heo',jours:[
+      'Chaque chose ici attend la bonne personne. Certaines attendent depuis longtemps.',
+      'J’ai remonté la pendule du fond. Elle a sonné treize heures. Je la trouve généreuse.',
+      'Demain, mets des chaussures que tu connais. Les neuves n’ont aucune mémoire.',
+      'J’ai gardé ma jolie broche pour ce soir. Elle n’était pas sortie depuis des années.',
+      'Mon petit-neveu m’a montré la vidéo. J’ai demandé à revoir les mains.'],
+      question:['Tu tiens cette boîte comme si elle pouvait se réveiller. Pourquoi ?','pensive'],reponses:[
+        {id:'histoire',texte:'Elle a sûrement une histoire.',reaction:['Deux. La vraie, et celle que je raconte aux clients pressés.','sourire'],rappel:'Je t’ai gardé la vraie histoire de la boîte. Elle est plus courte, mais plus jolie.'},
+        {id:'casser',texte:'J’ai peur de la casser.',reaction:['Elle a survécu à trois déménagements et à mon mari. Serre-la donc.','rire'],rappel:'La boîte va bien. Elle demande quand tu reviens la serrer.'}]},
+    sunwoo:{nom:'Sunwoo',jours:[
+      'Deux voyageurs sont venus pour le festival. Je leur ai dit : « Attendez de voir Hana. »',
+      'La troisième marche grince, maintenant la quatrième aussi. L’escalier apprend à chanter.',
+      'J’ai dessiné le chemin du Playground sur la carte. Avec une étoile au bout.',
+      'L’auberge est vide : ils sont tous partis te voir. J’arrive, je ferme.',
+      'Les voyageurs ont prolongé d’une nuit. C’est de ta faute, merci !'],
+      question:['Les gens écrivent d’où ils viennent sur mon tableau. Tu écrirais quoi, toi ?','sourire'],reponses:[
+        {id:'mer',texte:'Un endroit où l’on entend la mer.',reaction:['Joli. Personne n’avait encore mis un bruit.','douce'],rappel:'J’ai ajouté la mer sur le tableau. Tout le monde demande qui l’a écrite.'},
+        {id:'ici',texte:'Je laisserais une place vide.',reaction:['Alors je te la garde. Personne n’y collera rien.','douce'],rappel:'Ta place vide est toujours vide. Je surveille.'}]},
+    danbi:{nom:'Danbi',jours:[
+      'Le ruban rouge, c’est pour le courage. Le bleu, c’est pour quand on l’a perdu.',
+      'J’ai accroché un éventail neuf. Il fait le même bruit qu’une page qu’on tourne.',
+      'Noue ton ruban toi-même, demain. Un nœud fait par soi tient mieux.',
+      'Je ne lis pas l’avenir, mais je parierais sur toi ce soir.',
+      'Tu vois ? Je n’avais même pas besoin de regarder dans les rubans.'],
+      question:['On me demande toujours demain. Toi, tu demanderais quoi ?','pensive'],reponses:[
+        {id:'hier',texte:'Plutôt hier.',reaction:['Hier, je ne sais pas le lire. Mais je sais l’écouter.','douce'],rappel:'J’ai repensé à ton « hier ». J’ai mis un ruban de côté pour lui.'},
+        {id:'meteo',texte:'S’il va pleuvoir.',reaction:['Enfin une question utile ! Non. Enfin, prends un parapluie.','rire'],rappel:'Pour la pluie, j’ai regardé par la fenêtre. C’est très fiable.'}]},
+    minjae:{nom:'Minjae',jours:[
+      'L’eau chaude est à gauche. Le courage aussi, rayon café.',
+      'Cette nuit, quelqu’un a acheté quarante piles et un gâteau. Je n’ai rien demandé.',
+      'Mange quelque chose de simple, demain. Un gimbap n’a jamais trahi personne.',
+      'Je travaille, ce soir. Mais j’ai mis la radio, et la porte reste ouverte.',
+      'On entendait les applaudissements d’ici. J’ai applaudi aussi, tout seul, à la caisse.'],
+      question:['Ici, à trois heures du matin, on dit la vérité. Tu viens pour quoi, toi ?','sourire'],reponses:[
+        {id:'lumiere',texte:'Pour la lumière. C’est allumé, et il y a quelqu’un.',reaction:['C’est à ça que sert ce magasin. Les nouilles, c’est un prétexte.','douce'],rappel:'La lumière est allumée, et il y a quelqu’un. Comme tu aimes.'},
+        {id:'nouilles',texte:'Pour les nouilles, évidemment.',reaction:['Une cliente honnête. Le rayon du haut, alors. Celles qui piquent.','rire'],rappel:'Celles qui piquent sont revenues en rayon. Je t’ai prévenue.'}]},
+    gaeul:{nom:'Gaeul',jours:[
+      'Assieds-toi, debout tu gênes la fumée !',
+      'On a déjà une table de dix pour le soir du festival. Ils se sont trompés de jour. Je les garde.',
+      'Demain, tu manges ici avant ou après ? Après. Avant, tu danserais moins haut.',
+      'Je finis mon service et je cours. Garde-moi une minute de musique !',
+      'La table du fond porte ton nom, maintenant. Enfin, il est écrit à la craie.'],
+      question:['Le meilleur morceau du grill, tu le manges en premier ou en dernier ?','sourire'],reponses:[
+        {id:'dernier',texte:'En dernier. Je le surveille.',reaction:['Attention, moi je débarrasse vite.','rire'],rappel:'Ton meilleur morceau est encore sur le grill. Je n’ai rien débarrassé.'},
+        {id:'donne',texte:'Je le donne à quelqu’un.',reaction:['Toi, tu as mangé avec des gens qui t’aimaient. Ça se voit.','douce'],rappel:'Une petite fille a donné son meilleur morceau à son père. J’ai pensé à toi.'}]},
+    hajun:{nom:'Hajun',jours:[
+      'Vide, cette salle fait peur. Pleine, elle fait du bien. Il n’y a que nous entre les deux.',
+      'J’ai essayé toutes les lumières bleues. Il y en a onze, et elles sont toutes différentes.',
+      'Ne regarde pas le public tout de suite, demain. Regarde la lumière, elle est de ton côté.',
+      'J’ai prêté deux projecteurs au Playground. Prends-en soin, ils sont timides.',
+      'Si un jour notre scène te tente, elle a la même hauteur que l’autre. J’ai mesuré.'],
+      question:['Une salle de mille personnes, ou une de dix ?','pensive'],reponses:[
+        {id:'dix',texte:'Dix. On voit les yeux.',reaction:['C’est la réponse des gens qui dansent pour de vrai.','sourire'],rappel:'Dix personnes, hier, au premier service. J’ai pensé que ça te plairait.'},
+        {id:'mille',texte:'Mille. On ne voit plus personne.',reaction:['On se cache bien, derrière mille personnes. Je connais.','douce'],rappel:'Mille personnes samedi. Un bon endroit pour se cacher, si tu veux.'}]},
     // --- Hongdae ---------------------------------------------------------------
     minji:{nom:'Minji',jours:[
       'Les trois costumes sont repassés. Moi, un peu moins.',

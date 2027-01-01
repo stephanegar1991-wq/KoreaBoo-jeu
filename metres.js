@@ -187,7 +187,7 @@
   function plan(v,cle,X,[h0,h1],[z0,z1],face,peint,{entre=[-1e9,1e9],cote}={}){
     const m=monde(X),a=v.eye+k(z0)*(m-v.eye),b=v.eye+k(z1)*(m-v.eye);if((b-a)*face<.5)return;
     const g=max(a<b?a:b,v.gauche,entre[0]),d=min(a<b?b:a,v.droite,entre[1]);if(d<=g)return;
-    const {c}=v,S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+S+' '+etat();
+    const {c}=v,S=Math.ceil(min(1.6,max(.75,abs(c.getTransform().a)))*8)/8,jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+S+' '+etat();
     let q=pans.get(cle);pans.delete(cle);if(!q)q={jour:''};pans.set(cle,q);if(pans.size>400)pans.delete(pans.keys().next().value);
     const de=cote||COTE,eye=m+face*de,A=eye-face*k(z0)*de,B=eye-face*k(z1)*de,x=min(A,B),L=abs(B-A),y=min(pied(h1,z0),pied(h1,z1))-1,T=max(pied(h0,z0),pied(h0,z1))+1-y;
     // Tant que ce n'est pas son tour de changer de lumière, il garde son dessin, même si l'écran vient de changer de taille.
@@ -418,7 +418,7 @@
   const gardes=new Map();
   // rythme : combien de dessins par seconde. Pas plus de trois personnes (plein) refont le leur dans la même image, sauf celle qui attend depuis trop longtemps.
   function repose(v,cle,x,y,T,dessine,{large=1.5,haut=1.5,sous=.12,decale=0,fin=1,rythme=25,plein=3}={}){
-    const {c}=v,s=c.getTransform().a*fin,L=T*large,A=T*haut,B=T*sous,w=Math.ceil(L*s),h=Math.ceil((A+B)*s);let q=gardes.get(cle);if(!q)gardes.set(cle,q={c:document.createElement('canvas').getContext('2d'),n:-1,jour:''});
+    const {c}=v,s=abs(c.getTransform().a)*fin,L=T*large,A=T*haut,B=T*sous,w=Math.ceil(L*s),h=Math.ceil((A+B)*s);let q=gardes.get(cle);if(!q)gardes.set(cle,q={c:document.createElement('canvas').getContext('2d'),n:-1,jour:''});
     const n=calme.matches?0:floor(v.t*rythme+decale),jour=round(v.h.ombre*28)+' '+round(v.l.damp*20),g=q.c;
     // Si la lumière change, son prochain dessin suffit : il vient quelques images plus tard.
     const autre=calme.matches&&q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h;

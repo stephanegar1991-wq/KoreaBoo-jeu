@@ -26,15 +26,11 @@ button.primary,#play,#interactFloat:enabled{
   background:var(--primary);border-color:var(--rim);box-shadow:var(--neon);
   text-shadow:0 1px 3px #3a0c62,0 0 9px #ffbcff66
 }
-button[aria-pressed=true]{border-color:#e4b7ff;color:#f6daff;box-shadow:inset 0 0 15px #ae54ff63,0 0 7px #b754ff69}
+button[aria-pressed=true]{border-color:#e4b7ff;color:#f6daff}
 @media(hover:hover){
-  button:enabled:hover:not(.door-hint,#home){border-color:#f7d9ff;box-shadow:var(--neon);filter:brightness(1.16)}
+  button:where(:enabled:hover:not(.door-hint,#home)){border-color:#f7d9ff;filter:brightness(1.1)}
 }
-button:enabled:active:not(.door-hint,#home),.pad.down{
-  background:linear-gradient(#542087,#8241b8);border-color:white;
-  box-shadow:inset 0 0 10px #f2adff80,0 0 9px #c67affbf;
-  color:white;transform:translateY(1px)
-}
+button:where(:enabled:active:not(.door-hint,#home)){border-color:white;transform:translateY(1px);filter:brightness(.92)}
 :is(button,input,select):focus-visible{outline:2px solid #fbe4ff;outline-offset:3px}
 button:disabled{opacity:.62;cursor:default}
 @media(prefers-reduced-motion:reduce){button{transition:none}.pad.down,button:enabled:active:not(.door-hint,#home){transform:none}}
@@ -196,8 +192,8 @@ dialog,.card{color:var(--ink);background:linear-gradient(145deg,#39234dfa,#24153
 h1,h2{margin:0;font:550 40px/1.15 Fredoka,sans-serif}h2{font-size:26px;margin-bottom:5px}
 p{margin:8px 0;color:#eee3fa}
 .menu-grid,.fields,.mix{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));margin:18px 0}
-.menu-grid button{font-size:14px;overflow-wrap:anywhere}
-.mix{border-block:1px solid #daa6ff36;padding:13px 0;color:var(--lilac)}
+.menu-grid button{overflow-wrap:anywhere}
+.mix{color:var(--lilac)}
 .mix label,.field{display:grid;gap:5px;font-size:13px}
 input[type=range]{accent-color:var(--violet);width:95%;height:28px}
 .field input,.field select{background:#190f29;border:var(--line);width:100%;padding:10px;border-radius:6px;color:var(--ink)}
@@ -212,7 +208,7 @@ input[type=range]{accent-color:var(--violet);width:95%;height:28px}
 dialog small,.tips,.touch-help{font-size:12px;color:var(--muted)}
 .toast{position:fixed;z-index:8;bottom:22%;left:50%;transform:translateX(-50%);background:var(--glass);border:var(--line);border-radius:var(--radius);padding:10px 18px;font-size:13px;opacity:0;transition:.18s;pointer-events:none}
 .toast.show{opacity:1}
-@media(max-height:500px){dialog{width:min(680px,95vw);padding:12px 20px}.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0}.mix{margin:6px 0;padding:4px 0}.menu-top{float:right}h1{font-size:25px}dialog p{margin:4px 0}.menu-grid button{padding:4px 8px}.card{padding:15px}}
+@media(max-height:500px){dialog{width:min(680px,95vw);padding:12px 20px}.menu-top{float:right}h1{font-size:25px}dialog p{margin:4px 0}.card{padding:15px}}
 .fitting{display:grid;align-items:center;gap:12px;grid-template-columns:30% 1fr}
 .look-preview{position:sticky;top:10px;display:grid;gap:6px}
 #hanaPortrait{background:url(assets/hana/portrait.webp) 100% 0 / 200% 200%;border-radius:var(--radius);aspect-ratio:1}

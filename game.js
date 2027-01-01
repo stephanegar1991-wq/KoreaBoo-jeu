@@ -242,6 +242,7 @@
   // Geometry measured at the jambs of each painted facade, in world units.
   // Width, lintel, threshold.
   // Les portes de la grande rue sont celles de street-glass.js, relevées sur les façades.
+  const linteau=shop=>entrances[shop.id]&&(shop.street||'street')==='street'?entrances[shop.id][1]:635;
   const entrances=Object.fromEntries(Object.entries(StreetGlass.portes).map(([id,p])=>[id,[p.w,p.y,p.y+p.h]]));
   const streetLayout=window.KoreaStreetLife.roadLayout;
   const touchScreen=matchMedia('(pointer:coarse), (hover:none)');
@@ -268,6 +269,8 @@
   venues.push(Venues.create('club',10316,'street','문 애프터 다크'),
     Venues.create('respawn',6480+.203*3240,'street','리스폰 PC방'),
     Venues.create('kverse',6480+.8462*3240,'street','케이벌스'));
+  // Les salles de la Rue industrielle.
+  for(const place of streets.industrielle.places)if(KoreaPieces[place.id])venues.push(Venues.create(place.id,place.x,'industrielle',place.ko));
   // Les deux maisons du bout de la rue résidentielle : on n'y entre pas, on sonne (palier.js).
   const palier=window.KoreaPalier;
   for(const v of venues)v.sonne=palier.connait(v.id);
@@ -306,7 +309,7 @@
       if(hidden)continue;
       if(button.disabled===!!active)button.disabled=!active;
       if(shop){const mot=button.querySelector('.door-word'),dit=motDePorte(shop);if(mot.textContent!==dit){mot.textContent=dit;button.setAttribute('aria-label',dit+' · '+shop.name);}}
-      const y=shop?((shop.street==='residential'?635:entrances[shop.id][1])+34-streetTop)*stageHeight/streetSpan:stageHeight*.286;
+      const y=shop?(linteau(shop)+34-streetTop)*stageHeight/streetSpan:stageHeight*.286;
       const bob=reducedMotion.matches?0:Math.sin(t*2.35+(shop?(shop.x||0):0)*4)*(active?1.25:1.9);
       const margin=active?Math.min(78,stageWidth/2):18;
       const cx=active?clamp(x,margin,stageWidth-margin):x;
@@ -362,13 +365,15 @@
   }
   // Qui ou quoi se trouve sous ce point de la pièce : une personne d'abord, puis un signe, puis un objet, puis la porte.
   function sousLePoint(x,y){
-    const cibles=roomTargets().filter(atteint),gens=KoreaInterieurs.presents,V=enVolume();
+    const cibles=roomTargets().filter(atteint),gens=KoreaInterieurs.presents,V=enVolume(),dedans=t=>{const z=V.zone(t,camera+vuePiece/2);return z&&x>z[0]&&x<z[1]&&y>z[2]&&y<z[3];};
+    // Un objet posé devant quelqu'un (un livre sur son comptoir) le cache à cet endroit : c'est lui que l'on touche.
+    const pose=cibles.find(t=>t.type==='prop'&&V.CIBLES?.[t.prop.type]?.zone?.[4]<V.staff?.z&&dedans(t));if(pose)return pose;
     for(const t of cibles)if(t.type==='npc'){
       const p=gens.get(currentShop.id==='arcade'?t.npc.name:'commercant');
       if(p&&Math.abs(x-p.x)<Math.max(44,p.hauteur*.16)&&y>p.pied-p.hauteur*1.04&&y<p.pied+8)return t;
     }
     for(const r of reperes)if(Math.hypot(x-r.x,y-r.y)<38&&atteint(r.item))return r.item;
-    return cibles.find(t=>{const z=V.zone(t,camera+vuePiece/2);return z&&x>z[0]&&x<z[1]&&y>z[2]&&y<z[3];})||null;
+    return cibles.find(dedans)||null;
   }
   const libreDeCliquer=()=>scene==='interior'&&!!currentShop&&!transition&&!menu.open&&!sheet.classList.contains('open')&&welcome.hidden&&!scenette&&!cafeSequence&&!document.getElementById('streetLoading');
   // La place d'un point de l'écran dans la pièce, comme draw() la dessine.
@@ -457,7 +462,7 @@
     if(shop)cible={scene:shop.street||'street',shop};
     else if(mission.id==='grand-soir')cible={scene:festivalStage.from,x:festivalStage.x};
     else if(/jardin/.test(lieu))cible={scene:'residential',x:garden.x};
-    else cible={scene:/résidentielle/.test(rue)?'residential':'street'};
+    else cible={scene:/résidentielle/.test(rue)?'residential':/industrielle/.test(rue)?'industrielle':'street'};
   }
   function placeRepere(street,zoom){
     let x=null;
@@ -466,7 +471,7 @@
     // Le panneau « Entrer » prend la place du losange quand Hana est devant la porte.
     const cache=x==null||(!cote&&panneaux.some(q=>Math.abs(q.x-ecran)<90))||(!cote&&!streetLink.hidden&&Math.abs(x-player.x-player.w/2)<240);
     if(repere.hidden!==cache)repere.hidden=cache;if(cache)return;
-    const haut=cible.scene===scene&&cible.shop?Math.min(((cible.shop.street==='residential'?635:entrances[cible.shop.id][1])+34-streetTop)*stageHeight/streetSpan,stageHeight*(ground-viewH*window.KoreaStreetLife.adultHeight-streetTop)/streetSpan-26):stageHeight*.42;
+    const haut=cible.scene===scene&&cible.shop?Math.min((linteau(cible.shop)+34-streetTop)*stageHeight/streetSpan,stageHeight*(ground-viewH*window.KoreaStreetLife.adultHeight-streetTop)/streetSpan-26):stageHeight*.42;
     const y=cote?stageHeight*.5:haut,bob=reducedMotion.matches?0:Math.sin(lastFrame/1000*2.6)*3.5;
     if(repere.dataset.cote!==String(cote))repere.dataset.cote=cote;
     repere.style.transform='translate3d('+(cote<0?bord:cote>0?stageWidth-bord:ecran).toFixed(1)+'px,'+(y+(cote?0:bob)).toFixed(1)+'px,0) translate(-50%,-50%)';
@@ -536,13 +541,13 @@
     if(id===KoreaSodam.chambre.parent)roomAssets('chambre');
     if(id===KoreaSodam.chambre.id)bureau.prepare();
     if(id==='club')KoreaClub.entre({moment:momentIci(),calme:reducedMotion.matches});else KoreaClub.sort();
-    KoreaInterieurs.entre({lieu:id,qui,largeur,haut:viewH,staff,sortie:exitX(),fond:V.haut(),voie:()=>V.haut(),stature:roomHeight,porte:V.porteX,seuil:V.piedDe(0),
+    KoreaInterieurs.entre({lieu:id,qui,largeur,haut:viewH,staff,sortie:exitX(),fond:V.haut(),voie:()=>V.haut(),stature:roomHeight,porte:V.porteX,seuil:V.seuil??V.piedDe(0),
       danseuses:DreamStudio.dancers,joueur:playerLook(),calme:reducedMotion.matches,moment:momentIci(),maintenant:lastFrame/1000,
       connue:past(id)||voisin||visagesConnus.has(qui),amie:voisin||id==='cafe'&&past('cafe')});
   }
   // Les portes automatiques des boutiques en volume : dans la rue aussi, leur capteur voit Hana arriver à pied, et le livreur. Dans la salle, c'est tick qui s'en charge.
   function suitPorte(dt){
-    const quartier={street:'hongdae',residential:'calme'}[scene];if(!quartier||menu.open)return;const x=player.x+player.w/2,pied=!transition&&!T.attache(trott)&&!HongdaeBus.busy;
+    const quartier={street:'hongdae',residential:'calme',industrielle:'industrielle'}[scene];if(!quartier||menu.open)return;const x=player.x+player.w/2,pied=!transition&&!T.attache(trott)&&!HongdaeBus.busy;
     for(const [id,rue] of Object.entries(KoreaVitrines))if(rue.quartier===quartier)KoreaPieces[id].coulisse(dt,transition?.vers===id||KoreaCourier.attendu===id||KoreaCourier.chez===id||pied&&rue.devant(x),rue.milieu(),reducedMotion.matches);
   }
   // La vie continue pendant une conversation ; elle s'arrête avec le menu.
@@ -700,8 +705,11 @@
       routeProgressNode.textContent = 'Intérieur';
     }
     $('#questProgress').textContent = 'Journal';
+    capitales(title);
     $('#playerNameHud').textContent = avatar.name;
   }
+  // Un nom écrit tout en capitales (INK TIGER) se lit mal en écriture liée : il prend celle du texte.
+  function capitales(n){const t=n.textContent;n.classList.toggle('capitales',/[A-Z]{2}/.test(t)&&t===t.toUpperCase());}
 
   function completeQuest(id, message) {
     if (id && !story.completed.includes(id)) {
@@ -855,7 +863,7 @@
     for(const c of KoreaInterieurs.clients){
       const q=V.fondDe(c.foot),cx=ou(c.x,q),T=V.taille(c.foot);KoreaInterieurs.situe(c.id,cx,c.foot,T*c.taille,{key:c.key});
       const dessine=(v,g=ctx)=>KoreaInterieurs.dessineClient(g,c,cx,T,V.lumiere(c.x/V.P.METRE,q,v)),peint=v=>c.vitesse?dessine(v):V.P.repose(v,'client-'+c.id,cx,c.foot,T,g=>dessine(v,g),{large:.9,haut:1.12,sous:.06});
-      (c.x<.09*V.P.METRE?dehors:gens).push([q,peint]);doubles.push([c.x/V.P.METRE,q,v=>dessine(v)]);
+      ((V.miroir?V.large-c.x:c.x)<.09*V.P.METRE?dehors:gens).push([q,peint]);doubles.push([c.x/V.P.METRE,q,v=>dessine(v)]);
     }
     // La troupe du studio, chacune à sa place (salle-danse.js). Le miroir la montre aussi.
     if(V.troupe)for(const npc of DreamStudio.dancers){
@@ -1729,7 +1737,7 @@
       cafeSequence=null; currentShop = shop; scene = 'interior'; if(shop.id==='cafe')stage.classList.add('sakura-room'); refreshTrackedQuest();
       player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.add('inside'); resetKeys();poseNeuve();
       // Elle est tout de suite à l'intérieur, et le joueur la dirige aussitôt. La porte se referme derrière elle.
-      const V=enVolume();V.reset(true);placeDedans(...V.entree);player.dir=1;
+      const V=enVolume();V.reset(true);placeDedans(...V.entree);player.dir=V.miroir?-1:1;
       entreDans(shop);
     });
   }
@@ -1762,7 +1770,7 @@
     clearTimeout(toastTimer);$('#toast').classList.remove('show');cacheAccomplie();
     sheet.classList.remove(...sheetModes);
     resetKeys();
-    $('#sheetTitle').textContent = title;
+    $('#sheetTitle').textContent = title;capitales($('#sheetTitle'));
     $('#sheetTag').textContent = tag;
     $('#sheetBody').innerHTML = body;
     const box = $('#sheetActions'); box.innerHTML = '';
@@ -2218,7 +2226,7 @@
   function missionPlace(mission) {
     if(mission.location)return mission.location;
     const shop = shops.find(item => item.id === mission.id);
-    return `${shop.name} · ${shop.street === 'residential'?'Rue résidentielle':'Hongdae'}`;
+    return `${shop.name} · ${shop.street === 'residential'?'Rue résidentielle':shop.street==='industrielle'?'Rue industrielle':'Hongdae'}`;
   }
 
   // Le ciel avance avec les missions du jour, jamais avec la montre du joueur.
@@ -2374,7 +2382,7 @@
 
   function openCustomize(fromBoutique = false) {
     const select = (id, label, values, value) => `<label class="field">${label}<select id="${id}">${values.map((item, index) => `<option value="${index}" ${Number(value) === index ? 'selected' : ''}>${item}</option>`).join('')}</select></label>`;
-    $('#sheetTitle').textContent = 'Personnaliser mon personnage';
+    $('#sheetTitle').textContent = 'Personnaliser mon personnage';$('#sheetTitle').classList.remove('capitales');
     $('#sheetTag').textContent = fromBoutique ? 'CABINE D’ESSAYAGE' : 'TON AVATAR';
     resetKeys();
     $('#sheetBody').innerHTML = `<div class="fitting"><div class="look-preview"><div id="hanaPortrait" role="img" aria-label="Portrait original de Hana Moon"></div><canvas id="portrait" width="200" height="360" aria-label="Aperçu de la tenue"></canvas></div><div class="fields">
@@ -2691,9 +2699,9 @@
         avancement();
         showWelcome(accueil);
         const pin=venues.find(v=>v.id===lieu);
-        if(pin?.street==='residential'){
-          const district=streets.residential;
-          loading.close();startTransition({district},()=>{scene='residential';player.x=pin.world-player.w/2;resetKeys()});
+        if(streets[pin?.street]){
+          const district=streets[pin.street];
+          loading.close();startTransition({district},()=>{scene=pin.street;player.x=pin.world-player.w/2;resetKeys()});
         }else if(pin)player.x=shopWorldX(pin)-player.w/2;
         const parc=streets[lieu]?.parc&&streets[lieu];
         if(parc){loading.close();startTransition({district:parc},()=>{scene=lieu;player.x=(Number(params.get('x'))||(demande==='festival'?festivalStage.x:routes.find(r=>r.to===lieu).arrival))-player.w/2;resetKeys()});}

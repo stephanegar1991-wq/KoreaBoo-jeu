@@ -51,7 +51,7 @@
     function etale(v,atlas,nom,{X,l,h=0,z,p}){
       const box=planches[atlas]?.[nom];if(!box||h>=OEIL)return;const {c}=v,D=(OEIL-h)*METRE,m=monde(X+l/2),y0=pied(h,z+p),y1=pied(h,z),W=l*METRE*k(z),bords=[vu(X,z,v.eye),vu(X,z+p,v.eye),vu(X+l,z,v.eye),vu(X+l,z+p,v.eye)];
       if(T.loin(v,min(...bords),max(...bords)))return;
-      const S=Math.ceil(min(1.6,max(.75,c.getTransform().a))*8)/8,jour=[v.h.ombre,v.h.or].map(a=>round(a*28)).join()+' '+S+' '+T.etat(),cle=[atlas,nom,X,h,z].join();
+      const S=Math.ceil(min(1.6,max(.75,abs(c.getTransform().a)))*8)/8,jour=[v.h.ombre,v.h.or].map(a=>round(a*28)).join()+' '+S+' '+T.etat(),cle=[atlas,nom,X,h,z].join();
       let q=couches.get(cle);if(!q)couches.set(cle,q={jour:''});const tourne=T.refait(q,q.jour!==jour,'dessin',2),w=tourne||!q.w?Math.ceil(W*S)+2:q.w,n=tourne||!q.h?Math.ceil((y1-y0)*S)+2:q.h;
       if(T.casier(q,w,n)||tourne){
         q.jour=jour;const img=v.planche(atlas),[x,y,L,H]=box,ou=Y=>borne((z+p-RECUL*(D/(Y-HORIZON)-1))/p),pas=1/S;
@@ -113,11 +113,12 @@
       else{const g=bout([X,z]);pan(v,atlas,dos,[g[0],q[0]],h,g[1],q[1],t,o);}
     }
     // Une suspension : son fil part du plafond, sa lumière éclaire ce qui est dessous. h : le bas de la lampe.
-    function suspension(v,atlas,nom,{X,h,z,l,encre='#ffc98a',rayon=.8,balance=0}){
+    function suspension(v,atlas,nom,{X,h,z,l,encre='#ffc98a',rayon=.8,balance=0,force=1}){
       const box=planches[atlas]?.[nom];if(!box)return;const t=l*box[3]/box[2],d=T.calme.matches?0:balance*sin(v.t*.7+X);
       barre(v,[[X,C,z],[X+d*.6,h+t*.96,z]],teinte(v,[52,36,38]),.012);
+      if(force<1)eclaire(v,X+d,h+.02,z,rayon,encre,.62*force*v.lampes);
       pose(v,atlas,nom,X-l/2+d,h,z,l);
-      eclaire(v,X+d,h+.02,z,rayon,encre,.62*v.lampes);eclaire(v,X+d,h+.03,z,rayon*.26,'#fff0d2',.75*v.lampes);
+      if(force===1)eclaire(v,X+d,h+.02,z,rayon,encre,.62*v.lampes);eclaire(v,X+d,h+.03,z,rayon*.26,'#fff0d2',.75*force*v.lampes);
     }
     // Un spot rond, encastré dans le plafond : son verre, son bord et sa petite lueur.
     function encastre(v,X,z,{r=.07,bord=[214,176,112]}={}){

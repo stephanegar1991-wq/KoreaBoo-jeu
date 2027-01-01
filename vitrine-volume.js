@@ -2,6 +2,7 @@
 // Dans la salle, X est la distance depuis la façade et z la profondeur. Vue de la rue, la salle tourne d'un quart de tour : X devient la profondeur, z la place le long de la façade.
 //   place(z) : où se trouve ce point dans la rue. recule(X) : sa distance derrière la façade, mur compris.
 // Tout suit la règle de la rue où elle se trouve (grande-rue.js, rue-calme.js) : rien n'est peint à plat, chaque chose est à sa vraie distance.
+//   miroir : la salle est vue avec sa façade à droite (boutique-volume.js) ; ici, toute la vitrine est retournée autour du milieu du bâtiment.
 //   quartier : sa rue. sol : la hauteur de son plancher au-dessus du trottoir ; toutes les hauteurs de la salle comptent depuis lui.
 // Commun à toutes les boutiques : chacune (cafe-rue.js, style-rue.js) donne sa coque, ses meubles et ses couleurs.
 //   atlas : sa planche dans la grande rue. piece : sa salle. haut : le haut de ses ouvertures. encres : ses couleurs. colle : ce qui est collé sur sa porte. ombre : la teinte du dedans, vu en plein jour ; une liste [rouge, vert, bleu] garde ses couleurs franches, pour une salle claire.
@@ -10,22 +11,24 @@
   'use strict';
   const {min,max,abs,round,ceil}=Math;
   window.KoreaVitrines??={};
-  const RUES={hongdae:()=>window.KoreaGrandeRue,calme:()=>window.KoreaRueCalme};
-  // La même rue, comptée depuis un plancher plus haut que le trottoir.
-  const releve=(G,s)=>{
-    if(!s)return G;const p3=l=>l.map(([X,h,z])=>[X,h+s,z]);
-    return {...G,OEIL:G.OEIL-s,pied:(h,z)=>G.pied(h+s,z),pose:(v,A,n,X,h,...q)=>G.pose(v,A,n,X,h+s,...q),pan:(v,A,n,X,h,...q)=>G.pan(v,A,n,X,h+s,...q),face:(v,X,h,...q)=>G.face(v,X,h+s,...q),
-      plat:(v,X,l,h,...q)=>G.plat(v,X,l,h+s,...q),trace:(v,l,...q)=>G.trace(v,p3(l),...q),barre:(v,l,...q)=>G.barre(v,p3(l),...q),eclaire:(v,X,h,...q)=>G.eclaire(v,X,h+s,...q),plan:(v,n,X,[a,b],...q)=>G.plan(v,n,X,[a+s,b+s],...q),ombre:()=>{}};
+  const RUES={hongdae:()=>window.KoreaGrandeRue,calme:()=>window.KoreaRueCalme,industrielle:()=>window.KoreaIndustrielle};
+  // La même rue, comptée depuis un plancher plus haut que le trottoir (s), et depuis sa façade quand elle est en retrait de la règle (f : dans la Rue industrielle, les façades sont à 4,17 m).
+  const releve=(G,s,f=0)=>{
+    if(!s&&!f)return G;const p3=l=>l.map(([X,h,z])=>[X,h+s,z+f]);
+    return {...G,OEIL:G.OEIL-s,k:z=>G.k(z+f),vu:(X,z,e)=>G.vu(X,z+f,e),pied:(h,z)=>G.pied(h+s,z+f),pose:(v,A,n,X,h,z,...q)=>G.pose(v,A,n,X,h+s,z+f,...q),pan:(v,A,n,X,h,a,b,...q)=>G.pan(v,A,n,X,h+s,a+f,b+f,...q),face:(v,X,h,l,t,z,...q)=>G.face(v,X,h+s,l,t,z+f,...q),
+      plat:(v,X,l,h,a,b,...q)=>G.plat(v,X,l,h+s,a+f,b+f,...q),trace:(v,l,...q)=>G.trace(v,p3(l),...q),barre:(v,l,...q)=>G.barre(v,p3(l),...q),eclaire:(v,X,h,z,...q)=>G.eclaire(v,X,h+s,z+f,...q),plan:(v,n,X,[a,b],[c,d],...q)=>G.plan(v,n,X,[a+s,b+s],[c+f,d+f],...q),ombre:s?()=>{}:(v,X,z,...q)=>G.ombre(v,X,z+f,...q)};
   };
   // Quand on marche, une vitrine sur trois est repeinte à chaque image. Les autres gardent leur dessin, glissé comme le milieu de leur salle : au pas, l'écart reste sous un point ; en courant, sous trois.
-  const TOUR=3,LOIN=24;let regard=null,image=0,rang=0;
-  const attend=v=>{if(regard!==v){regard=v;image++;rang=0;}return (image+rang++)%TOUR>0;};
-  window.KoreaVitrine=({id,atlas:A,piece,haut,encres,colle,ombre='44,16,30',coque,meuble,cadre:devanture,vivants=()=>'',quartier='hongdae',sol=0})=>{
+  const TOURS={industrielle:[4,34]},TOUR=[3,24];let regard=null,image=0,rang=0;
+  const attend=(v,tour)=>{if(regard!==v){regard=v;image++;rang=0;}return (image+rang++)%tour>0;};
+  window.KoreaVitrine=({id,atlas:A,piece,haut,encres,colle,ombre='44,16,30',coque,meuble,cadre:devanture,vivants=()=>'',quartier='hongdae',sol=0,miroir=false})=>{
+    // Dans la Rue industrielle, sombre et pleine de monde, une salle glisse une image de plus avant d'être refaite : le jeu reste fluide sous la pluie.
+    const [tour,LOIN]=TOURS[quartier]||TOUR;
     const {laiton,cadre,sombre,seuil=[150,120,96]}=encres;
     let G,C,P,B,R,glisse; // glisse : de combien le milieu de la salle suit l'œil.
     function relie(){
       if(G)return true;R=RUES[quartier]();if(!R||!piece())return false;
-      G=releve(R.moteur,sol);C=piece();P=C.PLAN;B=R.BATIMENTS.find(b=>b.id===id);glisse=1-(G.k(recule(.4))+G.k(recule(P.L)))/2;Object.assign(t,{G,C,P,B});return true;
+      G=releve(R.moteur,sol,R.ZF);C=piece();P=C.PLAN;B=R.BATIMENTS.find(b=>b.id===id);glisse=1-(G.k(recule(.4))+G.k(recule(P.L)))/2;Object.assign(t,{G,C,P,B});return true;
     }
     const place=z=>B.X+P.AXE-z,recule=X=>X+P.FACADE.mur;
     const teinte=(v,rvb,f=1)=>{const n=v.h.ombre,o=v.h.or*.36,S=KoreaPiece.SOIR;return 'rgb('+rvb.map((c,i)=>round(min(255,c*f*(1-n*(1-S[i]))*(1-o*[0,.31,.45][i])))).join()+')';};
@@ -86,7 +89,7 @@
 
     // La porte automatique, vue de la rue. Les battants glissent derrière le mur : ouverts, on les voit à travers les vitrines, comme dans la vraie vie.
     function porte(v){
-      const {haut:H,rail:R,battant:l,coffre:[b,h],verre:[marge,bas,sommet]=[.07,.17,2.5],seul}=P.PORTE,q=C.course(),z=recule(R),e=G.k(z)*G.METRE,{c}=v,axe=seul?-P.PORTE.course/2:0;
+      const {haut:H,rail:R,battant:l,coffre:[b,h],verre:[marge,bas,sommet]=[.07,.17,2.5],seul,z:AXEZ=0}=P.PORTE,q=C.course(),z=recule(R),e=G.k(z)*G.METRE,{c}=v,axe=AXEZ+(seul?-P.PORTE.course/2:0);
       for(const [,z1,cote] of KoreaDevanture.battants(P.PORTE,q)){
         const X=place(z1),sens=cote>60;G.pose(v,A,'battant',X,.02,z,l,{t:H-.02,miroir:sens});
         if(colle)G.pose(v,A,colle.nom,X+colle.marge,colle.h,z-.002,l-2*colle.marge,{t:colle.t,miroir:!sens});
@@ -102,14 +105,18 @@
 
     // Tout ce que l'on voit par les ouvertures. La salle garde son dessin tant que l'œil et la lumière ne changent pas.
     const garde={eye:NaN,cle:''};
+    // vrai : la vue de la rue, avant d'être retournée. Chaque vitrine y reconnaît l'image en cours.
     function peint(v){
+      if(!miroir||!relie())return montre(v,v);const m=2*G.monde(B.X+B.l/2),{c}=v;c.save();c.translate(m,0);c.scale(-1,1);montre({...v,eye:m-v.eye,gauche:m-v.droite,droite:m-v.gauche},v);c.restore();
+    }
+    function montre(v,vrai){
       if(!relie()||!boites())return;range();
       const {loin,porte:entree,pres}=P.FACADE,d=(pres||entree)[1],g=(loin||entree)[0],
         // Un peu plus large que ses ouvertures, sans sortir de sa façade : quand le dessin gardé glisse, son bord ne se voit pas.
         marge=ceil(LOIN*glisse)+1,x0=max(G.vu(B.X,0,v.eye),G.vu(B.X+g-.04,0,v.eye)-marge),x1=min(G.vu(B.X+B.l,0,v.eye),G.vu(B.X+d+.04,0,v.eye)+marge),y0=G.pied(haut+.04,0),y1=G.pied(0,0);if(G.loin(v,x0,x1))return;
-      const {c}=v,S=c.getTransform().a,w=ceil((x1-x0)*S),h=ceil((y1-y0)*S),cle=w+' '+h+' '+vivants(v),jour=round(v.h.ombre*40)+' '+round(v.h.or*40)+' '+G.etat();
+      const {c}=v,S=abs(c.getTransform().a),w=ceil((x1-x0)*S),h=ceil((y1-y0)*S),cle=w+' '+h+' '+vivants(v),jour=round(v.h.ombre*40)+' '+round(v.h.or*40)+' '+G.etat();
       const p=garde.c??=document.createElement('canvas').getContext('2d'),ecart=abs(garde.eye-v.eye);
-      if(G.refait(garde,garde.jour!==jour,'vitrine')||garde.cle!==cle||!(ecart<.35)&&!(ecart<LOIN&&attend(v))){
+      if(G.refait(garde,garde.jour!==jour,'vitrine')||garde.cle!==cle||!(ecart<.35)&&!(ecart<LOIN&&attend(vrai,tour))){
         if(p.canvas.width!==w||p.canvas.height!==h){p.canvas.width=w;p.canvas.height=h;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,h);}
         p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(S,0,0,S,-x0*S,-y0*S);const r={...v,c:p};
         coque(r,t);for(const [,f] of MEUBLES)f(r);
@@ -121,10 +128,10 @@
         else{o.addColorStop(0,`rgba(${ombre},${(.12+.26*j).toFixed(3)})`);o.addColorStop(.5,`rgba(${ombre},${(.02+.2*j).toFixed(3)})`);o.addColorStop(1,`rgba(${ombre},${(.06+.2*j).toFixed(3)})`);p.fillStyle=o;p.fillRect(x0,y0,x1-x0,y1-y0);}
         garde.cle=cle;garde.jour=jour;garde.eye=v.eye;
       }
-      c.drawImage(p.canvas,x0+(v.eye-garde.eye)*glisse,y0,w/S,h/S);if(!P.PORTE.fixe)porte(v);devanture?.(v,t);
+      c.drawImage(p.canvas,x0+(v.eye-garde.eye)*glisse,y0,w/S,h/S);if(!P.PORTE.fixe&&!P.PORTE.baies)porte(v);devanture?.(v,t);
     }
     // Où est la porte dans la rue, et le capteur : il voit Hana à un mètre de part et d'autre.
-    const milieu=()=>relie()?G.monde(place(0)):0;
+    const milieu=()=>{if(!relie())return 0;const x=G.monde(place(P.PORTE.z||0));return miroir?2*G.monde(B.X+B.l/2)-x:x;};
     return window.KoreaVitrines[id]={id,quartier,peint,place:z=>relie()?place(z):0,recule:X=>relie()?recule(X):0,milieu,MEUBLES,devant:x=>relie()&&abs(x-milieu())<G.METRE*1.05,relie,meuble:range,outils:t};
   };
 })();
