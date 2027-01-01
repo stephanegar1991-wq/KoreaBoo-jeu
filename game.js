@@ -2201,7 +2201,7 @@
       const libres=new Set(availableJournalMissions().map(m=>m.id)),jourDe=id=>Number(Object.keys(KoreaCarnet.journees).find(j=>KoreaCarnet.journees[j].etapes.includes(id))),eclairs=chapitre.fini?null:chapitre.eclairs();
       const missions=hanaJournalMissions.filter(m=>past(m.id)||libres.has(m.id)).map(m=>({jour:jourDe(m.id),nom:m.name,lieu:missionPlace(m),fait:past(m.id)}));
       if(festival.rehearsed||libres.has('rehearsal-return'))missions.push({jour:2,nom:'Répéter avec la troupe',lieu:'Dream Dance Studio · Hongdae',fait:festival.rehearsed});
-      return {fait:past,jour:festival.day,fini:chapitre.fini,repete:festival.rehearsed,missions,eclairs,eclairsHtml:eclairs===null?'':KoreaBoutique.eclairsHtml(eclairs),inseparables:chapitre.amities().inseparables,moment:chapitre.fini?'Après le festival':festival.day>festivalDays?'Le grand soir':'J-'+daysBeforeFestival()};
+      return {fait:past,jour:festival.day,fini:chapitre.fini,repete:festival.rehearsed,missions,eclairs,eclairsHtml:eclairs===null?'':KoreaBoutique.eclairsHtml(eclairs),inseparables:chapitre.amities().inseparables};
     }});
 
   // Quest journal: narrative visibility is separate from the existing completion mechanics.
