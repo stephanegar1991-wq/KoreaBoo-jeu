@@ -2594,7 +2594,7 @@
   let prologueVu=loadJson(prologueKey,{vu:false}).vu===true;
   function montrerPrologue(fin){
     resetKeys();
-    KoreaRecit.jouer({diapos:KoreaRecit.prologue,nom:'Prologue de Hana',fin});
+    KoreaRecit.projeter({nom:'Prologue de Hana',fin,muet:soundChosen&&!soundPending&&!audio.enabled});
   }
   // La rue se dessine seulement quand toutes ses images sont là. Si le joueur va plus vite
   // que le téléchargement, l'écran de chargement prend le relais.
@@ -2671,10 +2671,10 @@
     const dt=Math.min(.066,transportDt);
     previousFrame=time;
     if(!welcome.hidden){
-      drawWelcome(dt);
+      if(!KoreaRecit.actif)drawWelcome(dt);
       requestAnimationFrame(frame);return;
     }
-    // Pendant le premier prologue, la musique du titre continue.
+    // Le premier prologue a sa propre musique : celle du titre attend la fin du film (silence, dans soundscape.js).
     if(!ruePrete){audio.titleAudio();requestAnimationFrame(frame);return;}
     if(!menu.open&&!document.hidden&&!(transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready))lastFrame+=dt*1000;
     // Keep the fully opaque layer responsive without redrawing the hidden
@@ -2715,7 +2715,7 @@
         requestAnimationFrame(frame);
         if(parc||pin?.street==="residential")return;
         devoiler(loading,()=>{if(!welcome.hidden)$('#play').focus({preventScroll:true})});
-        if(accueil)loader.prepare(nouvelleHistoire()?KoreaRecit.precharge(KoreaRecit.prologue[0]):null);
+        if(accueil)loader.prepare(nouvelleHistoire()?KoreaRecit.precharge():null);
       },accueil);
   });
 })();

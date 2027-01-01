@@ -5,7 +5,7 @@
   // Fond : les ambiances qui tournent sans fin. Monde : un bruit placé quelque part. Proche : Hana et l'écran.
   const {sons,boucles,mix,creux,ecran,echos,pieces,timbre}=window.KoreaBanque;
   const levels={music:.47,effects:.57},buses={};
-  let ctx,master,enabled=false,loading=null,image=0;
+  let ctx,master,enabled=false,loading=null,image=0,tait=false;
   try{
     const saved=JSON.parse(localStorage.getItem('hongdae-mix')||'{}');
     for(const key of Object.keys(levels))if(saved[key]>=0&&saved[key]<=1)levels[key]=+saved[key];
@@ -27,12 +27,15 @@
     try{localStorage.setItem('hongdae-mix',JSON.stringify(levels));}catch{}
   }
 
+  // Le film du prologue a sa propre bande-son : pendant ce temps, tout le jeu se tait.
+  function silence(oui){tait=oui;if(ctx)master.gain.setTargetAtTime(oui?0:.8,ctx.currentTime,.12);}
+
   // --- La table de mixage ------------------------------------------------------------
   let partition,creuse,fond,monde,proche,envoi,convolution,retour,plateau;
   function monteTable(){
     const Contexte=window.AudioContext||window.webkitAudioContext;
     ctx=new Contexte();
-    master=gain(ctx.destination,.8);
+    master=gain(ctx.destination,tait?0:.8);
     const ceiling=ctx.createDynamicsCompressor();
     ceiling.threshold.value=-6;ceiling.knee.value=3;ceiling.ratio.value=12;
     ceiling.attack.value=.003;ceiling.release.value=.19;ceiling.connect(master);
@@ -633,5 +636,5 @@
     if(active)gain.setValueAtTime(0,now);
     else gain.setTargetAtTime(levels.music,now,.08);
   }
-  window.HongdaeAudio={rehearsal,position,prepareChanson,chanson,get enabled(){return enabled},joue,touche,lettre,marcheur,animal,metier,geste,bus,prepareMusic,door,porte,sonnette,crossing,landing,cafe,note,titleAudio,toggleAudio,updateAudio,levels,volume};
+  window.HongdaeAudio={rehearsal,position,prepareChanson,chanson,get enabled(){return enabled},joue,touche,lettre,marcheur,animal,metier,geste,bus,prepareMusic,door,porte,sonnette,crossing,landing,cafe,note,titleAudio,toggleAudio,updateAudio,levels,volume,silence};
 })();

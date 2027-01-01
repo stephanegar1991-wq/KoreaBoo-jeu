@@ -210,6 +210,18 @@ html{-webkit-tap-highlight-color:transparent}
 .recit-commandes button:disabled{opacity:.35;cursor:default}
 .recit-avance{flex:1;height:3px;border-radius:3px;background:#ffffff2b;overflow:hidden}
 .recit-avance i{display:block;height:100%;width:0;background:var(--nacre) 0 0/260px 100%;transition:width .4s}
+.recit.seul :is([data-recit=retour],[data-recit=passer],.recit-avance){display:none}.recit.seul .recit-commandes{justify-content:center}
+/* Le film du prologue : l'image entière, jamais rognée, et des boutons qui s'effacent. */
+.recit.film{background:#000;cursor:default}.recit.film.veille{cursor:none}
+.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.film .recit-commandes{background:linear-gradient(0deg,#07040de0,#07040d80 62%,transparent);transition:opacity .35s}
+.film.veille .recit-commandes{opacity:0;pointer-events:none}
+.film [data-film=pause]{min-width:118px}
+.film .recit-avance{height:5px;cursor:pointer;overflow:visible;position:relative}.film .recit-avance:before{content:"";position:absolute;inset:-16px 0}.film .recit-avance i{border-radius:inherit;transition:none}
+.film-texte{position:absolute;left:50%;bottom:max(84px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);width:min(940px,88vw);text-align:center;white-space:pre-line;pointer-events:none;font:400 clamp(18px,2.35vw,29px)/1.5 Georgia,'Times New Roman',serif;text-shadow:0 1px 4px #000,0 0 14px #000;transition:bottom .35s}
+.film-texte span{padding:.14em .5em .18em;border-radius:7px;background:#07040d8a;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.film.veille .film-texte{bottom:max(5vh,calc(env(safe-area-inset-bottom) + 12px))}
+.film-etat{position:absolute;inset:auto 0 50%;margin:0;padding:0 8vw;text-align:center;pointer-events:none;font:700 clamp(16px,2vw,21px)/1.4 Nunito,sans-serif;text-shadow:0 1px 4px #000,0 0 16px #000}
 
 /* --- Écrans étroits --- */
 @media(max-width:760px) and (orientation:portrait){
@@ -282,6 +294,7 @@ html{-webkit-tap-highlight-color:transparent}
 .bilan-amies{margin-bottom:5px;font-size:12px}.bilan-amies .studio-portrait{height:28px;border-radius:7px}.bilan ul{font-size:12.5px}.bilan li{padding:2px 0}
  .recit-texte{font-size:clamp(14px,2vw,18px);line-height:1.36;bottom:max(62px,calc(env(safe-area-inset-bottom) + 58px))}
  .recit-commandes{padding-block:7px max(8px,env(safe-area-inset-bottom))}
+ .film-texte{font-size:clamp(15px,2.2vw,19px);line-height:1.42;bottom:max(62px,calc(env(safe-area-inset-bottom) + 58px))}
  .recit-commandes button{min-height:44px;padding-block:6px}
 }
 /* Petits achats : une ligne par article, avec son prix. */
@@ -310,7 +323,7 @@ html{-webkit-tap-highlight-color:transparent}
 #nuit span{font-size:clamp(14px,1.8vw,18px);color:#ffd9a8;font-weight:650}
 #nuit.passe{animation:nuit 3.1s ease both}
 @keyframes nuit{0%{opacity:0;visibility:visible}13%,64%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){.ka-lunes .gagnee{animation:none}.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i,#accomplie{transition:none}}
+@media(prefers-reduced-motion:reduce){.ka-lunes .gagnee{animation:none}.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i,#accomplie,.film .recit-commandes,.film-texte{transition:none}}
 
 /* --- Énergie, aides des amies et conseils --- */
 #aideButton{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23ffd0e7'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M9.300%209.500a2.700%202.700%200%201%201%204%202.400c-1%20.6-1.300%201.100-1.300%202.100M12%2017v.2'/%3E%3C/svg%3E")}
