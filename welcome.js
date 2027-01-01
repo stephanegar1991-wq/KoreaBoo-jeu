@@ -192,6 +192,28 @@
     }
   }
 
+  // Chaque héroïne a la lumière de sa pierre : blanche, verte, noire veinée d'or. part va de 0 à 1 : combien l'image est tournée vers elle.
+  const auras={
+    sira:{x:800,y:330,rx:300,ry:330,ton:'#2fe08a',visage:[752,360,120,150],corps:[770,640,170,230],grains:'#b9ffc4',part:0},
+    hana:{x:1135,y:300,rx:330,ry:330,ton:'#ff7fb0',visage:[1115,330,110,130],corps:[1120,620,190,200],grains:'#ffe3ee',part:0},
+    naia:{x:1470,y:270,rx:300,ry:320,ton:'#8ea4ff',visage:[1535,240,100,120],corps:[1500,560,170,240],grains:'#ffdf9c',part:0}
+  };
+  let lumiere=null;
+  function aura(t,dt){
+    for(const [id,a] of Object.entries(auras)){
+      a.part+=((id===lumiere?1:0)-a.part)*(1-Math.exp(-4.2*dt));if(a.part<.004)continue;
+      const bat=.82+.18*sin(t*1.3),k=a.part*(1+choix*.5);
+      c.save();c.clip(background);halo(a.x,a.y,a.rx,a.ry,a.ton,.34*bat*k);c.restore();
+      const [x,y,rx,ry]=a.visage,[u,v,ru,rv]=a.corps;halo(x,y,rx,ry,a.ton,.07*bat*k);halo(u,v,ru,rv,a.ton,.06*bat*k);
+      c.save();c.globalCompositeOperation='screen';c.fillStyle=a.grains;
+      for(let i=0;i<16;i++){
+        const vie=3.1+(i%5)*.62,f=(t/vie+i*.381)%1,cote=i%2?1:-1;
+        c.globalAlpha=k*.75*sin(f*PI)**2;c.beginPath();c.arc(a.x+cote*(90+(i*47)%130)+18*sin(t*.9+i*2.1),820-f*(430+(i*31)%160),.9+i%4*.5,0,PI*2);c.fill();
+      }
+      c.restore();
+    }
+  }
+
   let previous=-1,previousWidth=0,previousHeight=0,ratio=0;
   function stopMotion(){
     cast=null;
@@ -229,9 +251,9 @@
     const pulse=min(1.3,(.5+.5*cos(t*1.49+.42*sin(t*.71)))**2+choix*.75);
     moon(t,pulse);ripples(t);
     const pose=cast(t);
-    expressions(t);
+    expressions(t);aura(t,dt);
     rain(t);light(t,pulse,pose);petals(t);
   }
   let frameStill=false;
-  window.HanaWelcome={image,draw,release,regarde(x,y){camera.vx=max(-1,min(1,x));camera.vy=max(-1,min(1,y));},eclat(){choix=1;}};
+  window.HanaWelcome={image,draw,release,regarde(x,y){camera.vx=max(-1,min(1,x));camera.vy=max(-1,min(1,y));},eclat(){choix=1;},heroine(id){lumiere=id;}};
 })();

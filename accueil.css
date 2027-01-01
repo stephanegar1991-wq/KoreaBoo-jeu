@@ -22,7 +22,16 @@
 /* La pierre blanche, celle que Hana tient sur l'image du titre. */
 .pinceau u{position:absolute;left:.42em;top:-.17em;width:.4em;height:.34em;border-radius:52% 48% 50% 50%;transform:translate(var(--x),calc(var(--y) + var(--h)*.5));transition:transform .24s cubic-bezier(.2,.85,.25,1);
  background:radial-gradient(circle at 36% 28%,#fff 0 20%,#fbf3ff 42%,#dccdf0 74%,#b49cd2);box-shadow:0 0 .22em #ffe9cf,0 0 .55em #ffab7ec9}
-@media(prefers-reduced-motion:reduce){.liste button,.pinceau u{transition:none}}
+@media(prefers-reduced-motion:reduce){.liste button,.pinceau u,.key-art,.voile,.pierres *{transition:none!important}}
+
+/* Chaque héroïne a la couleur de sa pierre : le pinceau et la pierre qui désigne le choix. */
+.pierre{display:inline-block;flex:none;width:.75em;height:1em;background:var(--de) center/contain no-repeat;filter:drop-shadow(0 1px 2px #12071f) drop-shadow(0 0 .22em var(--halo,#ffd9ee90))}
+#welcome[data-heroine=sira]{--pinceau:var(--pinceau-verte);--halo:#5dffa8b0}
+#welcome[data-heroine=naia]{--pinceau:var(--pinceau-noire);--halo:#9fb3ffb0}
+#welcome[data-heroine=sira] .pinceau u,#welcome[data-heroine=naia] .pinceau u{left:.38em;top:-.3em;width:.45em;height:.6em;border-radius:0;box-shadow:none;background:var(--pierre-verte) center/contain no-repeat;filter:drop-shadow(0 0 .16em var(--halo))}
+#welcome[data-heroine=naia] .pinceau u{background-image:var(--pierre-noire)}
+#welcome[data-heroine=sira] .liste .au-choix{text-shadow:0 1px 3px #06281ccc,0 0 12px #b9ffd680}
+#welcome[data-heroine=naia] .liste .au-choix{text-shadow:0 1px 3px #0c1030cc,0 0 12px #c6d2ff80}
 
 /* --- La carte : une image, le jour, ce qui attend --- */
 .carte{display:grid;grid-template-columns:36% minmax(0,1fr);gap:1.1em;align-items:center;border:1.5px solid transparent;border-radius:12px;padding:.75em;color:var(--ink);
@@ -44,13 +53,28 @@
 
 /* --- Le menu principal --- */
 #welcome{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#130f21;container-type:size}
-.key-art{position:absolute;right:0;top:min(0px,calc(12cqh - 6.762cqw));width:100%;aspect-ratio:1670/941;pointer-events:none;transform-origin:56% 40%}
+/* --la est la largeur de l'image : les noms des héroïnes s'en servent pour se placer sous elles. */
+.key-art,#vies{--la:100cqw}
+.key-art{position:absolute;right:0;top:min(0px,calc(12cqh - 6.762cqw));width:var(--la);aspect-ratio:1670/941;pointer-events:none;transform-origin:56% 40%;
+ /* L'image avance un peu vers celle que l'on choisit. --fx et --fy disent où est son visage ; aucun bord ne se découvre. */
+ --s:1;scale:var(--s);translate:calc((var(--fx,.56) - .56)*(1 - var(--s))*100%) calc((var(--fy,.4) - .4)*(1 - var(--s))*100%);transition:scale .9s cubic-bezier(.3,.05,.2,1),translate .9s cubic-bezier(.3,.05,.2,1)}
 .key-art>*{position:absolute;inset:0;display:block;width:100%;height:100%}
+#welcome[data-heroine=sira]{--fx:.455;--fy:.34}
+#welcome[data-heroine=hana]{--fx:.672;--fy:.32}
+#welcome[data-heroine=naia]{--fx:.9;--fy:.25}
+#welcome:is([data-heroine=sira],[data-heroine=hana],[data-heroine=naia]) .key-art{--s:1.045}
+#welcome.montre-heroine{cursor:pointer}
+/* Le voile d'une héroïne assombrit tout ce qui n'est pas elle. */
+.voile{opacity:0;will-change:opacity;transition:opacity .45s ease-out}
+#welcome[data-heroine=sira] .voile[data-de=sira],#welcome[data-heroine=hana] .voile[data-de=hana],#welcome[data-heroine=naia] .voile[data-de=naia]{opacity:1}
+#welcome.montre-heroine[data-ecran=menu] .voile[data-de]{opacity:0}
+#welcome.montre-heroine[data-ecran=menu][data-heroine=sira] .voile[data-de=sira],#welcome.montre-heroine[data-ecran=menu][data-heroine=hana] .voile[data-de=hana],#welcome.montre-heroine[data-ecran=menu][data-heroine=naia] .voile[data-de=naia]{opacity:.62}
 /* Le côté de la rue s'assombrit pour que la liste se lise, les trois héroïnes gardent leur lumière. */
 #welcome:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0f081dea,#130b22c4 17%,#170d2878 31%,transparent 46%),linear-gradient(0deg,#0f081db8,transparent 26%)}
+#welcome[data-ecran=choix]:after{background:linear-gradient(90deg,#0f081dea,#130b22c4 17%,#170d2878 31%,transparent 46%),linear-gradient(0deg,#0f081df2,#120a22c9 15%,transparent 37%)}
 .titre-cadre{
  --u:min(1cqw,1.77cqh);position:absolute;inset:0;z-index:1;display:grid;
- grid-template:"marque outils" auto "liste apercu" minmax(0,1fr) "pied pied" auto/minmax(0,38cqw) minmax(0,1fr);column-gap:2cqw;
+ grid-template:"marque outils" auto "heroine apercu" minmax(0,1fr) "liste apercu" auto "pied pied" auto/minmax(0,38cqw) minmax(0,1fr);column-gap:2cqw;
  padding:max(4cqh,env(safe-area-inset-top)) max(3cqw,env(safe-area-inset-right)) max(2.4cqh,env(safe-area-inset-bottom)) max(4cqw,env(safe-area-inset-left))
 }
 .marque{grid-area:marque;margin:0;width:min(33cqw,62cqh);justify-self:start}
@@ -59,6 +83,44 @@
 .chapter span{color:var(--gold);letter-spacing:.14em}
 .chapter:after{content:"";flex:none;width:5.5em;height:1px;background:linear-gradient(90deg,#ffd699,transparent)}
 #titreListe{grid-area:liste;align-self:end;margin-bottom:2.2cqh}
+/* Celle que l'on suit : ses voisines à portée de flèche, puis son nom au-dessus de ses choix. */
+#heroine{grid-area:heroine;align-self:end;display:flex;flex-direction:column-reverse;align-items:flex-start;margin-bottom:.4cqh;min-width:0}
+#heroine[hidden],#question[hidden],#vies[hidden]{display:none!important}
+.ensemble{white-space:nowrap}
+#heroineNom{margin:0 0 0 .12em;font:400 clamp(31px,calc(var(--u)*3.7),96px)/1.16 var(--script);color:#fff7ee;white-space:nowrap;text-shadow:0 2px 5px #12071f,0 0 22px var(--halo,#ffb7dc80)}
+.pierres{display:flex;align-items:center;margin-left:-8px;font-size:clamp(22px,calc(var(--u)*1.9),48px)}
+.pierres>span{display:flex}
+.pierres button{display:grid;place-items:center;min-width:44px;min-height:44px;width:1.7em;height:1.7em;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;filter:none;color:#ffe2b0;transition:opacity .2s}
+.pierres button>svg{width:.72em;height:.72em;stroke-width:2.4;filter:drop-shadow(0 1px 3px #12071f)}
+.pierres button .pierre{opacity:.78;scale:.76;transition:scale .25s cubic-bezier(.2,.8,.3,1),opacity .2s}
+.pierres button[aria-pressed=true]{background:radial-gradient(circle,#2b1840b8 0 52%,transparent 54%);box-shadow:inset 0 0 0 1.5px #ffd6a0b0}
+.pierres button[aria-pressed=true] .pierre{opacity:1;scale:.94}
+@media(hover:hover){.pierres button:hover .pierre{opacity:1}.pierres button:hover{color:#fff}}
+.pierres button:focus-visible{outline:2px solid #ffe2b0;outline-offset:-3px}
+#bientot:not(.au-choix){color:#efe0f0b8}
+/* Le premier écran : une question à gauche, trois noms sous trois femmes. */
+#question{grid-area:heroine;grid-row-end:span 2;align-self:end;width:min(29cqw,660px);margin-bottom:3cqh;color:var(--ink)}
+#question h2{margin:0;font:400 clamp(28px,calc(var(--u)*3.3),88px)/1.12 var(--script);color:#fff7ee;text-shadow:0 2px 6px #12071f,0 0 20px #ff9bd06b;text-wrap:balance}
+#question>p{margin:.6em 0 0;font:650 clamp(13.5px,calc(var(--u)*1.12),27px)/1.4 var(--text);color:#eadaf0}
+#presentation{min-height:7.6em;margin-top:1.1em;padding-top:1em;border-top:1px solid #ffc9ee3d;font-size:clamp(13.5px,calc(var(--u)*1.12),27px)}
+#presentation strong{display:block;font:400 1.9em/1.15 var(--script);color:#fff7ee}
+#presentation b{display:block;margin-top:.2em;font-weight:800;color:var(--gold)}
+#presentation p{margin:.35em 0 0;font-weight:620;line-height:1.4;color:#f0e1f3;text-wrap:pretty}
+#vies{position:absolute;inset:0;display:block;pointer-events:none;font-size:clamp(25px,calc(var(--u)*2.8),74px)}
+#vies button{position:absolute;bottom:7.6cqh;left:min(calc(100cqw - var(--la) + var(--ou)*var(--la) - 3.6em),calc(100cqw - 7.3em));width:7.2em;height:auto;padding:.1em 0;pointer-events:auto;translate:none;
+ display:grid;grid-template:"pierre pierre" auto "nom nom" auto "coreen lieu" auto/auto auto;justify-items:center;justify-content:center;align-items:center;gap:.08em .28em;transition:color .15s,scale .25s cubic-bezier(.2,.8,.3,1)}
+#vies button:nth-of-type(1){--ou:.447;--halo:#5dffa8b0}
+#vies button:nth-of-type(2){--ou:.672;--halo:#ffc2e0b0}
+#vies button:nth-of-type(3){--ou:.898;--halo:#9fb3ffb0}
+#vies .au-choix{scale:1.06}
+#vies .pierre{grid-area:pierre;font-size:.86em}
+.nom-vie{grid-area:nom;padding:.06em .62em .1em}
+#vies small{grid-area:coreen;justify-self:end;opacity:1;padding:0}
+#vies em{grid-area:lieu;justify-self:start;font:750 max(11.5px,.36em)/1.2 var(--text);color:#f3e6f6;white-space:normal;text-align:left}
+#vies q{display:none;quotes:none}
+#vies .pinceau u{display:none}
+#vies .pinceau b{width:calc(var(--l) + .3em);transform:translate(calc(var(--x) - .1em),calc(var(--y) + var(--h)*.04))}
+#welcome[data-ecran=choix] .pour-liste{display:none}
 #apercu{grid-area:apercu;align-self:end;justify-self:end;width:clamp(290px,calc(var(--u)*30),760px);max-width:100%;margin-bottom:2.2cqh}
 .titre-outils{grid-area:outils;justify-self:end;align-self:start;display:flex;gap:10px}
 .titre-outils button[hidden]{display:none}
@@ -71,6 +133,7 @@
 .titre-pied kbd,.menu-aide kbd,.touches kbd{display:inline-grid;place-items:center;min-width:1.85em;height:1.75em;padding:0 .5em;border-radius:5px;font:800 .92em/1 var(--text);color:#4b204e;background:linear-gradient(#fff9fd,#f3d3f2);box-shadow:0 2px 0 #b58fc4,0 3px 4px #1d0a2a80;text-shadow:none}
 .titre-pied kbd svg,.touches kbd svg{width:.95em;height:.95em;stroke-width:2.6;filter:none}
 .titre-pied kbd+span{margin-right:.8em}
+#apercu .carte-lune .pierre{font-size:1.5em}
 @media(pointer:coarse),(hover:none){.titre-pied .clavier,.menu-aide{display:none}}
 .lueur{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 64% 60%,#fff0dc 0%,#ffb9a0cc 12%,#a84b86c9 34%,#1a0e29f5 78%)}
 
@@ -79,6 +142,22 @@
  .titre-cadre{padding-block:max(7px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
  .marque{width:min(31cqw,56cqh)}
  .chapter,.titre-pied{display:none}
+ /* Le nom et les pierres sur une seule ligne, sans les deux flèches : on glisse le doigt. */
+ #heroine{flex-direction:row;align-items:center;gap:4px;margin:0}
+ #heroineNom{font-size:clamp(19px,6.4cqh,27px)}
+ .pierres{font-size:19px;margin:0}
+ .pierres>button{display:none}
+ .pierres button{min-width:40px;min-height:34px;height:34px;width:40px}
+ .pierres button[aria-pressed=true]{background-size:34px 34px;box-shadow:none}
+ #question{width:min(33cqw,300px);margin-bottom:6px}
+ #question h2{font-size:clamp(23px,7.2cqh,29px)}
+ #question>p{display:none}
+ #presentation{min-height:7.2em;margin-top:.5em;padding-top:.5em;font-size:12.5px}
+ #vies{font-size:clamp(22px,6.8cqh,28px)}
+ #vies button{bottom:8px;width:6.4em;left:min(calc(100cqw - var(--la) + var(--ou)*var(--la) - 3.2em),calc(100cqw - 6.5em))}
+ /* Trop étroit pour deux écritures : le pays seul, au milieu. */
+ #vies small{display:none}
+ #vies em{grid-column:1/-1;justify-self:center;white-space:nowrap;font-size:12px}
  #titreListe{margin-bottom:0;font-size:clamp(22px,6.7cqh,30px)}
  #titreListe button{min-height:min(44px,12.9cqh);height:min(44px,12.9cqh)}
  /* Sans image : la pierre blanche reste visible dans la main de Hana. */
@@ -87,25 +166,48 @@
  #apercu .carte-texte{padding:0}
 }
 /* Moins large que l'illustration : elle s'efface vers le bas, le trio reste entier. */
-@container (aspect-ratio < 1.77){.key-art{width:min(111%,177.47cqh);mask-image:linear-gradient(#000 77%,transparent)}}
-@container (1.15 <= aspect-ratio < 1.6){.key-art{top:calc(44cqh - 27.5cqw);mask-image:linear-gradient(transparent,#000 7%,#000 79%,transparent)}}
-/* Un écran tenu debout : le trio en haut, puis le logo, la carte et la liste. */
+@container (aspect-ratio < 1.77){.key-art,#vies{--la:min(111cqw,177.47cqh)}.key-art{mask-image:linear-gradient(#000 77%,transparent)}}
+@container (1.15 <= aspect-ratio < 1.6){#question{width:25cqw}.key-art{top:calc(44cqh - 27.5cqw);mask-image:linear-gradient(transparent,#000 7%,#000 79%,transparent)}}
+/* Un écran tenu debout : l'héroïne en haut, puis le logo, son nom, sa carte et la liste. */
 @container (aspect-ratio < 1.15){
- .key-art{--la:min(186cqw,104cqh);width:var(--la);right:auto;top:0;left:max(calc(50cqw - .677*var(--la)),calc(100cqw - var(--la)));mask-image:linear-gradient(#000 70%,transparent 98%)}
+ /* Une héroïne à la fois, en grand, au milieu de l'écran. Au premier écran, l'image recule pour les montrer toutes les trois. */
+ .key-art{--la:min(250cqw,116cqh);right:auto;left:0;top:0;mask-image:linear-gradient(#000 58%,transparent 86%)}
+ #welcome:is([data-heroine=sira],[data-heroine=hana],[data-heroine=naia]) .key-art{--s:1;translate:clamp(calc(100cqw - var(--la)),calc(50cqw - var(--fx)*var(--la)),0px) 0}
+ #welcome[data-ecran=choix] .key-art{--s:.65;translate:calc(100cqw - .56*var(--la) - .65*.44*var(--la)) calc(max(64px,7.5cqh) - .35*.4*.5635*var(--la));mask-image:linear-gradient(transparent,#000 13%,#000 74%,transparent 99%),linear-gradient(90deg,transparent,#000 16%);-webkit-mask-composite:source-in;mask-composite:intersect}
  #welcome:before{content:"";position:absolute;inset:38% -2% -2%;background:linear-gradient(#130f21 0%,#180f29b8 40%,#120c20b0),url(assets/hana/lune-rouge.webp) left bottom/326% auto no-repeat;filter:blur(4px)}
- #welcome:after{background:linear-gradient(0deg,#120a1fd9,#150c2599 42%,transparent 62%)}
- .titre-cadre{--u:min(2.2cqw,1.2cqh);grid-template:"outils" auto "." minmax(0,1fr) "marque" auto "apercu" auto "liste" auto "pied" auto/minmax(0,1fr);row-gap:1.5cqh;
+ #welcome:after,#welcome[data-ecran=choix]:after{background:linear-gradient(0deg,#120a1fd9,#150c2599 42%,transparent 62%)}
+ .titre-cadre{--u:min(2.2cqw,1.2cqh);grid-template:"outils" auto "." minmax(0,1fr) "marque" auto "heroine" auto "apercu" auto "liste" auto "pied" auto/minmax(0,1fr);row-gap:1.1cqh;
   padding-inline:max(6.5cqw,calc(50cqw - 300px));padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(2.5cqh,env(safe-area-inset-bottom))}
- .marque{width:min(76cqw,40cqh)}
- .chapter{margin-top:0}
+ .chapter{display:none}
+ .marque{width:min(66cqw,34cqh)}
+ #heroine{flex-direction:row;align-items:center;justify-content:space-between;margin:0;width:100%}
+ #heroineNom{font-size:clamp(25px,min(7.6cqw,3.8cqh),50px)}
+ .pierres{font-size:clamp(21px,min(6cqw,3cqh),38px);margin:0 -6px 0 0}
+ .pierres>button{display:none}
+ /* Les trois vies l'une sous l'autre, chacune avec sa phrase. */
+ #welcome[data-ecran=choix] .titre-cadre{grid-template:"outils" auto "." minmax(0,1fr) "marque" auto "heroine" auto "liste" auto/minmax(0,1fr)}
+ #question{width:100%;margin:0;grid-row-end:auto}
+ #question h2{font-size:clamp(25px,min(7.4cqw,3.6cqh),48px)}
+ #question>p,#presentation{display:none}
+ #vies{position:relative;inset:auto;grid-area:liste;display:grid;gap:max(4px,.6cqh);width:100%;font-size:clamp(24px,min(6.8cqw,3.3cqh),44px)}
+ #vies button,#vies button:nth-of-type(n){position:relative;left:auto;bottom:auto;width:100%;min-height:max(76px,9.6cqh);padding:.3em 0 .35em;grid-template:"pierre nom coreen" auto "pierre lieu lieu" auto "pierre phrase phrase" auto/1.5em auto minmax(0,1fr);justify-items:start;justify-content:start;gap:.04em .2em;text-align:left}
+ #vies button+button{border-top:1px solid #ffc9ee2b}
+ #vies .au-choix{scale:none}
+ #vies .pierre{font-size:1.1em;justify-self:center}
+ .nom-vie{padding:.04em .5em .08em .25em}
+ #vies small{justify-self:start}
+ #vies em{font-size:max(12px,.46em);padding-left:.55em;color:var(--gold)}
+ #vies q{display:block;grid-area:phrase;font:620 max(13px,.5em)/1.35 var(--text);letter-spacing:0;color:#efe0f2;white-space:normal;padding-left:.5em;text-wrap:pretty}
  #apercu{width:100%;margin:0}
  #titreListe{margin:0;font-size:clamp(25px,min(7.4cqw,3.5cqh),46px)}
  .titre-pied{display:none}
 }
 @media(prefers-reduced-motion:no-preference){
- .marque,.titre-outils,#apercu,.titre-pied,#titreListe button,#titreListe .pinceau{animation:arrive .7s cubic-bezier(.2,.75,.3,1) both}
+ .marque,.titre-outils,#heroine,#question,#apercu,.titre-pied,#titreListe button,#titreListe .pinceau{animation:arrive .7s cubic-bezier(.2,.75,.3,1) both}
  #titreListe button:nth-of-type(2){animation-delay:.06s}#titreListe button:nth-of-type(3){animation-delay:.1s}#titreListe button:nth-of-type(4){animation-delay:.14s}
  #titreListe button:nth-of-type(5){animation-delay:.18s}#titreListe button:nth-of-type(6){animation-delay:.22s}#apercu{animation-delay:.24s}.titre-outils,.titre-pied{animation-delay:.3s}
+ #vies button{animation:monte .8s cubic-bezier(.2,.75,.3,1) both}#vies button:nth-of-type(2){animation-delay:.14s}#vies button:nth-of-type(3){animation-delay:.28s}
+ @keyframes monte{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
  @keyframes arrive{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
 }
 

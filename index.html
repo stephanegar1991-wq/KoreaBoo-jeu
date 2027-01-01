@@ -9,9 +9,9 @@
   <link rel="preload" href="assets/fonts/nunito.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="hongdae.css?v=99">
   <link rel="stylesheet" href="loading.css?v=97">
-  <link rel="stylesheet" href="nacre.css?v=99">
+  <link rel="stylesheet" href="nacre.css?v=100">
   <link rel="stylesheet" href="clair-de-lune.css?v=99">
-  <link rel="stylesheet" href="accueil.css?v=99">
+  <link rel="stylesheet" href="accueil.css?v=100">
   <link rel="stylesheet" href="aventure.css?v=99">
 <link rel="stylesheet" href="bureau.css?v=97">
   <link rel="stylesheet" href="dialogue.css?v=97">
@@ -110,13 +110,33 @@
         <div class="key-art">
           <img id="hanaIntro" width="1670" height="941" src="assets/hana/lune-rouge.webp" alt="Sous la lune rouge de Hongdae, Hana tient la pierre blanche entre Sira et Naïa.">
           <canvas id="introPetals" aria-hidden="true"></canvas>
+          <!-- Quand une héroïne est choisie, son voile assombrit le reste de l'image. -->
+          <img class="voile" data-de="sira" src="assets/hana/voile-sira.webp" alt="" decoding="sync">
+          <img class="voile" data-de="hana" src="assets/hana/voile-hana.webp" alt="" decoding="sync">
+          <img class="voile" data-de="naia" src="assets/hana/voile-naia.webp" alt="" decoding="sync">
         </div>
         <div class="titre-cadre">
           <h1 class="marque">
             <img class="wordmark" width="2172" height="724" src="assets/hana/logo.webp" alt="Korea-boo !">
-            <span class="chapter"><span lang="ko">홍대</span>Hongdae</span>
+            <span class="chapter"><span lang="ko" id="titreCoreen">서울</span><span id="titreLieu">Séoul</span></span>
           </h1>
+          <!-- Le premier écran : quelle vie veux-tu suivre ? Les noms sont remplis par accueil.js. -->
+          <div id="question" hidden>
+            <h2>Quelle vie <span class="ensemble">veux-tu</span> suivre ?</h2>
+            <p>Trois femmes, trois pierres, trois histoires.</p>
+            <div id="presentation" aria-live="polite"></div>
+          </div>
+          <nav class="liste" id="vies" aria-label="Les trois héroïnes" hidden></nav>
+          <div id="heroine">
+            <h2 id="heroineNom"></h2>
+            <div class="pierres" role="group" aria-label="Changer d’héroïne">
+              <button type="button" id="heroineAvant" aria-label="Héroïne précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+              <span id="pierres"></span>
+              <button type="button" id="heroineApres" aria-label="Héroïne suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+            </div>
+          </div>
           <nav class="liste" id="titreListe" aria-label="Menu principal">
+            <button type="button" id="bientot" aria-disabled="true" hidden><span>Bientôt</span><small lang="ko" aria-hidden="true">곧 만나요</small></button>
             <button type="button" id="play"><span>Continuer</span><small lang="ko" aria-hidden="true">이어하기</small></button>
             <button type="button" id="partiePrecedente" hidden><span>Partie précédente</span><small lang="ko" aria-hidden="true">이전 이야기</small></button>
             <button type="button" id="newGameButton"><span>Nouvelle partie</span><small lang="ko" aria-hidden="true">새 이야기</small></button>
@@ -129,7 +149,7 @@
             <button type="button" id="titreSon" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
             <button type="button" id="titreEcran" aria-label="Plein écran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M4 15v5h5M15 4h5v5m0 6v5h-5"/></svg></button>
           </div>
-          <p class="titre-pied"><span class="clavier"><kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></kbd> <kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></kbd></span><span class="clavier">Choisir</span> <kbd class="clavier">Entrée</kbd><span class="clavier">Valider</span><span id="version"></span></p>
+          <p class="titre-pied"><span class="clavier pour-liste"><kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></kbd> <kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></kbd></span><span class="clavier pour-liste">Choisir</span> <span class="clavier"><kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></kbd> <kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></kbd></span><span class="clavier" id="motHeroine">Héroïne</span> <kbd class="clavier">Entrée</kbd><span class="clavier">Valider</span><span id="version"></span></p>
         </div>
       </section>
       <section id="streetLoading" aria-label="Chargement" aria-labelledby="loadPlace">
@@ -240,9 +260,10 @@
 <script src="walkers.js?v=97"></script>
 <script src="noctambules-planches.js?v=93"></script>
 <script src="noctambules.js?v=97"></script>
-  <script src="accueil.js?v=99"></script>
+  <script src="heroines.js?v=100"></script>
+  <script src="accueil.js?v=100"></script>
   <script src="title-breeze.js?v=40"></script>
-  <script src="welcome.js?v=99"></script>
+  <script src="welcome.js?v=100"></script>
   <script src="street-life.js?v=97"></script>
   <script src="weather.js?v=95"></script>
   <script src="street-atmosphere.js?v=81"></script>
@@ -382,7 +403,7 @@
 <script src="bureau.js?v=91"></script>
   <script src="conseils.js?v=95"></script>
   <script src="zoom.js?v=59"></script>
-  <script src="game.js?v=99"></script>
+  <script src="game.js?v=100"></script>
 </body>
 </html>
 

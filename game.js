@@ -2468,7 +2468,7 @@
     if(!welcome.hidden){
       if(event.key==='Escape'){event.preventDefault();openMenu();}
       // Le clavier retrouve la liste, même après un clic à côté.
-      else if(event.target===document.body&&['Enter','ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();titre.reprend();}
+      else if(event.target===document.body&&['Enter','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(event.key))titre.touche(event);
       return;
     }
     // Prevent this same Escape from dismissing the modal it just opened.
