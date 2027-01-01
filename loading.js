@@ -103,15 +103,16 @@
       launch(onReady,menu){
         return show({...home,images:menu?[window.HanaWelcome.image]:[window.HanaWelcome.image,...rue],onReady});
       },
-      async prepare(avant){
+      // dabord : ce qu'il faut en premier, quand l'histoire ne s'ouvre pas dans la grande rue.
+      async prepare(avant,dabord){
         await avant;
-        const queue=[...rue];
+        const queue=[...new Set([...(dabord?.()||[]),...rue])];
         const worker=async()=>{while(queue.length)await decode(queue.shift()).catch(()=>{})};
         return Promise.all([worker(),worker(),worker()]);
       },
       get rueLa(){return rue.every(ready)},
       rue(onReady){return show({...home,images:rue,onReady})},
-      travel({district,shop,room,extra=[]},onCancel){
+      travel({district,shop,room,extra=[]},onCancel,onReady){
         let target=home;
         if(district){
           if(!district.image.src)district.image.src=district.src;
@@ -122,7 +123,7 @@
           const sign=window.KoreaSigns.byId[shop.id];
           target={title:shop.name,local:shop.ko||sign?.ko||shop.name,images:[room,...extra,...characters,...life.props]};
         }
-        return show({...target,onCancel});
+        return show({...target,onCancel,onReady});
       }
     };
   }

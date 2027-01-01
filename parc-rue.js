@@ -64,17 +64,21 @@
 
   // --- Le ciel ------------------------------------------------------------------------------
   // Le même que dans la grande rue : soleil, lune, étoiles et nuages. Ici, il descend jusqu'aux arbres.
+  // azur : le bleu du jour, le même pour tous les quartiers, grande rue comprise (street-atmosphere.js).
+  function azur(ctx,haut,bas){
+    const g=ctx.createLinearGradient(0,haut,0,bas);
+    for(const [at,ink] of [[0,'#86bdf0'],[.45,'#b3d8f8'],[.8,'#dcedfa'],[1,'#eef5f6']])g.addColorStop(at,ink);
+    return g;
+  }
   function ciel(ctx,camera,view,l,bas){
     const m=ctx.getTransform(),haut=-m.f/m.d;
     ctx.save();ctx.translate(camera,0);
-    const g=ctx.createLinearGradient(0,haut,0,bas);
-    for(const [at,ink] of [[0,'#86bdf0'],[.45,'#b3d8f8'],[.8,'#dcedfa'],[1,'#eef5f6']])g.addColorStop(at,ink);
-    ctx.fillStyle=g;ctx.fillRect(-2,haut-4,view+4,bas-haut+70);
+    ctx.fillStyle=azur(ctx,haut,bas);ctx.fillRect(-2,haut-4,view+4,bas-haut+70);
     HongdaeWeather.sky(ctx,camera*.2,view,l.time,l,KoreaDreamsAtmosphere.nuage,{haut,bas});
     ctx.restore();
   }
 
   // La part d'ombre, la même pour les maisons, le parc et les fenêtres de Sodam.
   const penombre=({night,day,morning,over})=>night+(1-night)*(.36*(1-day)*(1-.5*morning)+.21*over);
-  window.KoreaParc={HORIZON,PIED,METRE,AXE,planches,f,sol,vu,portee,resources,pret,dans,ciel,moment,penombre};
+  window.KoreaParc={HORIZON,PIED,METRE,AXE,planches,f,sol,vu,portee,resources,pret,dans,azur,ciel,moment,penombre};
 })();

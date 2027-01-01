@@ -156,7 +156,12 @@
   if(!cafeTutorial.order)cafeTutorial={order:null,stage:'order',line:0};
   const cafePending = () => !story.completed.includes('cafe');
   function cafeObjective() {
-    if(scene!=='interior'||currentShop?.id!=='cafe')return cafeTutorial.stage==='order'?'Retrouver Yuna au Sakura Café.':'Retourner au Sakura Café.';
+    if(scene!=='interior'||currentShop?.id!=='cafe'){
+      if(cafeTutorial.stage!=='order')return 'Retourner au Sakura Café.';
+      // Le premier matin, elle dit l'étape suivante : la porte, la rue, puis le bus ou la marche.
+      const ici=scene==='interior'?currentShop?.id:scene;
+      return {chambre:'Sortir et retrouver Yuna au Sakura Café.',gosiwon:'Rejoindre la rue, puis le Sakura Café.',residential:'Aller à Hongdae, en bus 01 ou à pied.'}[ici]||'Retrouver Yuna au Sakura Café.';
+    }
     if(cafeTutorial.stage==='order')return 'Commander son petit-déjeuner auprès de Yuna.';
     return cafeTutorial.stage==='table'?'S’installer à la table sous la fresque.':'Reprendre la conversation à la table.';
   }
@@ -459,19 +464,38 @@
   function viseMission(){
     const mission=trackedMission();cible=null;if(!mission)return;
     const [lieu,rue=lieu]=missionPlace(mission).split(' · '),shop=venues.find(v=>v.name===lieu);
-    if(shop)cible={scene:shop.street||'street',shop};
+    if(shop)cible={scene:shop.street||'street',shop,dort:mission.id==='festival-rest'};
     else if(mission.id==='grand-soir')cible={scene:festivalStage.from,x:festivalStage.x};
     else if(/jardin/.test(lieu))cible={scene:'residential',x:garden.x};
     else cible={scene:/résidentielle/.test(rue)?'residential':/industrielle/.test(rue)?'industrielle':'street'};
   }
+  // Le premier matin, l'arrêt du bus est tout près de la résidence et le café est loin : le losange mène au bus.
+  // Si Hana part de l'autre côté, vers la flèche, il la suit : on peut aussi y aller à pied.
+  const parLeBus=()=>scene==='residential'&&cible.scene!==scene&&auReveil()&&!T.attache(trott)&&player.x>shopWorldX(venues.find(v=>v.id===KoreaSodam.chambre.parent))-700;
+  // Dans une pièce, quand la mission est ailleurs, il montre la porte. Le soir, à Sodam Residence, il mène à la chambre 104, puis au lit.
+  function repereDedans(){
+    if(!currentShop||scenette||cafeSequence||!enVolume().pret())return null;
+    const V=enVolume(),lit=cible.dort&&{[KoreaSodam.chambre.parent]:'porte',[KoreaSodam.chambre.id]:'lit'}[currentShop.id];
+    if(lit){const t=roomTargets().find(q=>q.prop?.type===lit);return t?V.repere(t,camera+vuePiece/2):null;}
+    if(cible.shop===currentShop||[...doorButtons].some(([shop,bouton])=>!shop&&!bouton.hidden))return null;
+    const porte=V.zone({type:'exit'},camera+vuePiece/2);return {x:(porte[0]+porte[1])/2,y:porte[2]};
+  }
   function placeRepere(street,zoom){
-    let x=null;
-    if(cible&&street&&!transition&&!HongdaeBus.busy&&!palier.etat.lieu)x=cible.scene===scene?cible.shop?shopWorldX(cible.shop):cible.x:cheminVers(scene,cible.scene)?.x;
+    let x=null,dedans=null;
+    if(cible&&!transition&&!HongdaeBus.busy&&!palier.etat.lieu){
+      if(street)x=cible.scene===scene?cible.shop?shopWorldX(cible.shop):cible.x:parLeBus()?HongdaeBus.stops[scene].x:cheminVers(scene,cible.scene)?.x;
+      else x=(dedans=repereDedans())?.x??null;
+    }
     const ecran=x==null?0:(x-camera)*zoom/viewW*stageWidth,bord=24,cote=ecran<bord?-1:ecran>stageWidth-bord?1:0;
     // Le panneau « Entrer » prend la place du losange quand Hana est devant la porte.
     const cache=x==null||(!cote&&panneaux.some(q=>Math.abs(q.x-ecran)<90))||(!cote&&!streetLink.hidden&&Math.abs(x-player.x-player.w/2)<240);
     if(repere.hidden!==cache)repere.hidden=cache;if(cache)return;
-    const haut=cible.scene===scene&&cible.shop?Math.min((linteau(cible.shop)+34-streetTop)*stageHeight/streetSpan,stageHeight*(ground-viewH*window.KoreaStreetLife.adultHeight-streetTop)/streetSpan-26):stageHeight*.42;
+    let haut=cible.scene===scene&&cible.shop?Math.min((linteau(cible.shop)+34-streetTop)*stageHeight/streetSpan,stageHeight*(ground-viewH*window.KoreaStreetLife.adultHeight-streetTop)/streetSpan-26):stageHeight*.42;
+    if(!street){
+      // Au-dessus de la porte ou du lit, et sous le nom du lieu et la mission.
+      haut=Math.max(40,(dedans.y-hautPiece)*zoom/viewH*stageHeight-24);
+      for(const r of coinsHud())if(r.y<stageHeight*.4&&Math.abs(ecran-r.x)<r.w/2+26)haut=Math.max(haut,r.y+r.h/2+30);
+    }
     const y=cote?stageHeight*.5:haut,bob=reducedMotion.matches?0:Math.sin(lastFrame/1000*2.6)*3.5;
     if(repere.dataset.cote!==String(cote))repere.dataset.cote=cote;
     repere.style.transform='translate3d('+(cote<0?bord:cote>0?stageWidth-bord:ecran).toFixed(1)+'px,'+(y+(cote?0:bob)).toFixed(1)+'px,0) translate(-50%,-50%)';
@@ -1401,7 +1425,7 @@
     if(!menu.open&&!sheet.classList.contains('open')&&!transition?.bus){
       HongdaeBus.advance(dt,scene,player,movement,(to,arrive)=>{
         resetKeys();
-        startTransition({district:streets[to],bus:true},()=>{scene=to;arrive();canvas.setAttribute('aria-label',streets[to]?.title||'Rue de Hongdae explorable')});
+        startTransition({district:streets[to],bus:true},()=>{scene=to;arrive();if(cafePending())refreshTrackedQuest();canvas.setAttribute('aria-label',streets[to]?.title||'Rue de Hongdae explorable')});
         transition.bus=true;
       },ground,!!transition?.crossing,trafficNow());
     }
@@ -1679,7 +1703,7 @@
       player.vy=0;player.onGround=true;player.dir=next?1:-1;
       if(!next)audio.crossing();
       canvas.setAttribute('aria-label',next?.title||'Rue de Hongdae explorable');
-      resetKeys(seule);poseNeuve();
+      resetKeys(seule);poseNeuve();if(cafePending())refreshTrackedQuest();
     },walk);
   }
 
@@ -1745,19 +1769,22 @@
   function changePiece(shop,sens){
     const V=enVolume(shop);
     KoreaDialogue.prepare(shop.room.npc?[shop.room.npc.name]:[],clerkOf(shop));
-    startTransition({shop,room:V.P.image('murs'),extra:roomAssets(shop.id)},()=>{
-      KoreaInterieurs.sort(lastFrame/1000);currentShop=shop;refreshTrackedQuest();
-      player.dir=sens;player.vx=player.vy=0;player.onGround=true;
-      V.reset(false);placeDedans(V.chambre||V.entree[0],V.entree[1]);
-      resetKeys();poseNeuve();entreDans(shop);
-    });
+    startTransition({shop,room:V.P.image('murs'),extra:roomAssets(shop.id)},()=>{KoreaInterieurs.sort(lastFrame/1000);poseDans(shop,V.chambre||V.entree[0],sens);});
   }
+  function poseDans(shop,X,sens){
+    const V=enVolume(shop);currentShop=shop;refreshTrackedQuest();
+    player.dir=sens;player.vx=player.vy=0;player.onGround=true;
+    V.reset(false);placeDedans(X,V.entree[1]);
+    resetKeys();poseNeuve();entreDans(shop);
+  }
+  let premierBus=false;
   function exitShop() {
     if(currentShop?.parent){changePiece(venues.find(v=>v.id===currentShop.parent),-1);return;}
     startTransition({district:streets[returnScene]}, () => {
       KoreaInterieurs.sort(lastFrame/1000);videEtiquettes();cafeSequence=null; scene = returnScene; currentShop = null; stage.classList.remove('sakura-room'); refreshTrackedQuest(); player.x = returnStreetX; player.y = ground - player.h;
       player.vx = 0; player.vy = 0; player.onGround = true; stage.classList.remove('inside'); resetKeys();poseNeuve();
-
+      // Le premier matin, le bus arrive pendant que Hana marche vers l'arrêt, et il l'attend un peu.
+      if(scene==='residential'&&auReveil()&&!premierBus){premierBus=true;HongdaeBus.rendezvous(9,24);}
     });
   }
 
@@ -1810,13 +1837,14 @@
     if(palier.etat.lieu){palier.etat.presse=true;return;}
     if(HongdaeBus.busy)return;
     if(agitTrottinette())return;
-    if(HongdaeBus.board(scene,player)){resetKeys();return}
+    if(HongdaeBus.board(scene,player)){conseils.acquis('bus');resetKeys();return}
     const route=crossingHere();
     if(route?.stage)return chapitre.entrer();
     if(route?.cat)return chapitre.approcher();
     if(route)return changeStreet(route);
     if (scene !== 'interior') {
       const shop = nearestStreetShop();
+      if(shop)conseils.utilise();
       if(shop?.sonne)sonne(shop);
       else if (shop) {const absent=porteClose(shop);if(absent)toast(absent);else enterShop(shop);} else toast('Approche-toi de l’un des commerces pour entrer.');
       return;
@@ -1829,6 +1857,7 @@
   function utilise(target){
     // Chez Minji et chez Jun, la caisse, c'est la personne qui s'en occupe : l'étiquette dit déjà « Parler à ».
     if(auComptoir(target)&&currentShop.id!=='cafe')target=pourEtiquette(target);
+    conseils.utilise();
     if (target.type === 'exit') { exitShop(); return; }
     if(target.type==='npc')faitConnaissance();
     if(currentShop.id==='cafe'&&(interactCafeTutorial(target)||interactSakuraExtra(target)))return;
@@ -2166,7 +2195,7 @@
     mission:id=>hanaJournalMissions.find(m=>m.id===id),disponible:id=>availableJournalMissions().some(m=>m.id===id)});
 
   // Le bureau de Hana, vu de près : voir bureau.js. Il montre où en est l'histoire, sans jamais la changer.
-  const bureau=KoreaBureau.creer({sheet,ouvre:(titre,etiquette,corps)=>openSheet(titre,etiquette,corps,[],'assise'),ferme:closeSheet,journal:()=>{showJournal();},
+  const bureau=KoreaBureau.creer({sheet,ouvre:(titre,etiquette,corps)=>openSheet(titre,etiquette,corps,[],'assise'),
     lumiere:()=>HongdaeWeather.evening(lastFrame/1000),
     situation:()=>{
       const libres=new Set(availableJournalMissions().map(m=>m.id)),jourDe=id=>Number(Object.keys(KoreaCarnet.journees).find(j=>KoreaCarnet.journees[j].etapes.includes(id))),eclairs=chapitre.fini?null:chapitre.eclairs();
@@ -2234,10 +2263,10 @@
   function suisLeRecit(){HongdaeWeather.histoire(heureDuRecit());}
   // Où en est l'histoire, pour la carte du menu principal et de la pause : dix missions, la répétition, puis le spectacle.
   function situation(){
-    const h=heureDuRecit(),rue=scene==='interior'?currentShop.street||'street':scene,m=chapitre.fini?null:trackedMission()||availableJournalMissions()[0],e=chapitre.fini?null:chapitre.eclairs();
+    const lit=!enJeu&&auReveil()&&KoreaSodam.chambre,h=heureDuRecit(),rue=lit?lit.street:scene==='interior'?currentShop.street||'street':scene,m=chapitre.fini?null:trackedMission()||availableJournalMissions()[0],e=chapitre.fini?null:chapitre.eclairs();
     let ancienne=false;try{ancienne=!!KoreaCarnet.ancienne(localStorage);}catch{}
     return {nouvelle:nouvelleHistoire(),ancienne,nom:avatar.name,moment:chapitre.fini?'Après le festival':festival.day>festivalDays?'Le grand soir':'J-'+daysBeforeFestival(),heure:h.libre?null:h.heure,
-      lieu:scene==='interior'?currentShop.name:streets[scene]?.nom||(streets[scene]?.parc?'Playground':scene==='street'?'Hongdae':streets[scene].title),
+      lieu:lit?lit.name:scene==='interior'?currentShop.name:streets[scene]?.nom||(streets[scene]?.parc?'Playground':scene==='street'?'Hongdae':streets[scene].title),
       vue:{residential:'residential',industrielle:'industrielle'}[rue]||(streets[rue]?.parc?'playground':'hongdae'),
       titre:m?m.name:chapitre.fini?'Un beau souvenir':'Une pause dans le quartier',suite:m?missionObjective(m):'Promène-toi librement dans Hongdae.',
       faites:hanaJournalMissions.filter(x=>past(x.id)).length+(festival.rehearsed?1:0)+(chapitre.fini?1:0),total:hanaJournalMissions.length+2,
@@ -2291,7 +2320,8 @@
   const conseils=KoreaConseils({loadJson,saveJson,
     libre:()=>welcome.hidden&&!transition&&!menu.open&&!sheet.classList.contains('open')&&!scenette&&!cafeSequence&&!HongdaeBus.busy&&!KoreaRecit.actif&&!$('#accomplie.show')&&!$('#nuit').getAnimations().some(a=>a.playState==='running'),
     situation:()=>({fait:past,dehors:scene!=='interior',jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,eclairs:chapitre.eclairs(),repos:festivalRestReady(),suivie:!!trackedMission(),missions:availableJournalMissions().length,
-      services:chapitre.annexes().length,lieu:scene,borne:!!T.bornes[scene]&&portraitIndex()===4&&Math.abs(T.bornes[scene].x-player.x)<700,roule:trott.mode!=='pied',sonnette:scene!=='interior'&&!palier.etat.lieu&&!!nearestStreetShop()?.sonne,fleche:scene!=='interior'&&routes.filter(r=>r.from===scene&&r.bout&&Math.abs(player.x-r.x)<620).map(r=>r.bout===player.dir?'vers':'pres')[0],...chapitre.amities()})});
+      services:chapitre.annexes().length,lieu:scene,maison:scene==='interior'&&{[KoreaSodam.chambre.id]:'chambre',[KoreaSodam.chambre.parent]:'couloir'}[currentShop?.id]||null,
+      prise:scene==='interior'&&!!nearestInteriorTarget(),arret:!$('#busBoard').hidden,pose:player.anim==='idle',borne:!!T.bornes[scene]&&portraitIndex()===4&&Math.abs(T.bornes[scene].x-player.x)<700,roule:trott.mode!=='pied',sonnette:scene!=='interior'&&!palier.etat.lieu&&!!nearestStreetShop()?.sonne,fleche:scene!=='interior'&&routes.filter(r=>r.from===scene&&r.bout&&Math.abs(player.x-r.x)<620).map(r=>r.bout===player.dir?'vers':'pres')[0],...chapitre.amities()})});
   // Deux doigts grossissent le décor dans la rue et les pièces, ou toute la fiche pendant une conversation.
   zoomDoigts=KoreaZoom({
     quoi:()=>!welcome.hidden||menu.open||transition||document.getElementById('streetLoading')?null:sheet.classList.contains('open')?{id:'fiche',noeuds:[sheet]}:
@@ -2610,7 +2640,7 @@
     resetKeys();
     KoreaRecit.projeter({nom:'Prologue de Hana',fin,muet:soundChosen&&!soundPending&&!audio.enabled});
   }
-  // La rue se dessine seulement quand toutes ses images sont là. Si le joueur va plus vite
+  // Le jeu se dessine seulement quand toutes les images du lieu sont là. Si le joueur va plus vite
   // que le téléchargement, l'écran de chargement prend le relais.
   let ruePrete=false;
   function devoiler(loading,fin){
@@ -2626,14 +2656,40 @@
   }
   const nouvelleHistoire=()=>!prologueVu&&!story.completed.length&&!cafeTutorial.order;
   const retientPrologue=()=>{if(!prologueVu){prologueVu=true;saveJson(prologueKey,{vu:true});}};
-  let debut=nouvelleHistoire();
-  const arrivee=()=>{if(debut){debut=false;toast('Trois jours avant le festival · Retrouve Yuna au Sakura Café');}};
+  let debut=nouvelleHistoire(),enJeu=false;
+  // Tant que Hana n'a pas commandé son petit-déjeuner, l'histoire commence chez elle, dans la chambre 104.
+  const auReveil=()=>cafePending()&&!cafeTutorial.order;
+  const LEVER=3.05;
+  // Ce qu'il faut pour le premier matin, dans l'ordre : sa chambre, le couloir, puis la rue devant la résidence.
+  function pourLeReveil(){
+    const rue=streets[KoreaSodam.chambre.street];if(!rue.image.src)rue.image.src=rue.src;
+    return [...KoreaStreetLife.people,...KoreaStreetLife.props,...roomAssets(KoreaSodam.chambre.id),...roomAssets(KoreaSodam.chambre.parent),rue.image,...(rue.resources||[])];
+  }
+  // Hana est debout devant son lit, et elle lit le message de Yuna. Le joueur la dirige dès que la chambre s'éclaire.
+  function reveille(){
+    const chambre=KoreaSodam.chambre,residence=venues.find(v=>v.id===chambre.parent);let attendu=false;
+    resetKeys();audio.prepareMusic(chambre.id);
+    loader.travel({shop:chambre,room:enVolume(chambre).P.image('murs'),extra:roomAssets(chambre.id)},null,loading=>{
+      enJeu=ruePrete=true;resize();
+      scene='interior';returnScene=residence.street;returnStreetX=shopWorldX(residence)-player.w/2;stage.classList.add('inside');
+      poseDans(chambre,LEVER,-1);updateHud();
+      if(enGestes())KoreaGestes.joue(geste,'telephone');
+      if(debut){
+        debut=false;const voile=$('#nuit');
+        voile.firstElementChild.textContent=KoreaCarnet.typo('J-'+daysBeforeFestival()+' · 8 h du matin');voile.lastElementChild.textContent='Yuna t’attend au Sakura Café';
+        voile.classList.remove('passe');voile.classList.add('reveil');voile.addEventListener('animationend',()=>voile.classList.remove('reveil'),{once:true});
+      }
+      draw();
+      if(attendu)devoiler(loading);else loading.close();
+    });
+    attendu=true;
+  }
   function startGame(){
     showWelcome(false);
+    const entre=()=>{startSound();if(!enJeu&&auReveil())reveille();else avecLaRue(()=>{enJeu=true;});};
     // Une nouvelle histoire s'ouvre sur le prologue. Les parties déjà commencées reprennent directement.
-    if(nouvelleHistoire()){
-      montrerPrologue(()=>{retientPrologue();startSound();avecLaRue(arrivee);});
-    }else{startSound();avecLaRue(arrivee);}
+    if(nouvelleHistoire())montrerPrologue(()=>{retientPrologue();entre();});
+    else entre();
   }
   function relancer(action){
     // La page repart d'un état propre, sans les raccourcis d'essai de l'adresse.
@@ -2690,7 +2746,7 @@
     // Keep the fully opaque layer responsive without redrawing the hidden
     // street on every frame during a download or a network error.
     const covered=transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready;
-    update(dt);conseils.tic(dt,player.x);
+    update(dt);conseils.tic(dt,player.x,player.anim==='run');
     zoomDoigts.veille();if(dt>0)rythme+=(dt-rythme)*.05;
     if(!covered&&!document.hidden)allege(dt);
     if(finesse!==finesseVoulue){finesse=finesseVoulue;resize();}
@@ -2704,7 +2760,7 @@
     if(!$('#streetLoading .load-failure').hidden)return;
     const demande=params.get('lieu'),lieu=demande==='festival'?festivalStage.from:demande,accueil=!lieu&&!params.has('meteo')&&!params.has('jouer');
     loader.launch(loading=>{
-        ruePrete=!accueil;
+        ruePrete=enJeu=!accueil;
         resize();
         avancement();
         showWelcome(accueil);
@@ -2725,7 +2781,7 @@
         requestAnimationFrame(frame);
         if(parc||pin?.street==="residential")return;
         devoiler(loading,()=>{if(!welcome.hidden)titre.reprend();});
-        if(accueil)loader.prepare(nouvelleHistoire()?KoreaRecit.precharge():null);
+        if(accueil)loader.prepare(nouvelleHistoire()?KoreaRecit.precharge():null,auReveil()?pourLeReveil:null);
       },accueil);
   });
 })();

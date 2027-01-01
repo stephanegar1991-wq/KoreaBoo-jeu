@@ -319,6 +319,9 @@ html{-webkit-tap-highlight-color:transparent}
 #nuit strong{font-size:clamp(24px,4.4vw,40px);font-weight:750;line-height:1.15}
 #nuit span{font-size:clamp(14px,1.8vw,18px);color:#ffd9a8;font-weight:650}
 #nuit.passe{animation:nuit 3.1s ease both}
+/* Le premier matin : l'écran est déjà noir, puis la chambre s'éclaire. */
+#nuit.reveil{animation:reveil 3.2s ease both}
+@keyframes reveil{0%,56%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 @keyframes nuit{0%{opacity:0;visibility:visible}13%,64%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.ka-lunes .gagnee{animation:none}.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i,#accomplie,.film .recit-commandes,.film-texte{transition:none}}
 

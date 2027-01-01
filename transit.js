@@ -10,7 +10,7 @@ window.HongdaeBus=(()=>{
   const scale=layout.metres*layout.far.scale*9.67/981,px=981*scale/2152;
   const body={front:321*px,rear:1831*px,height:319*scale,scale,px};
   let elapsed=1,ride=null,previous='',delayed=false,clock=0,sway=0;
-  let run=0,returning=false,exitClock=0;
+  let run=0,returning=false,exitClock=0,patience=0;
   // Un tour dure 52 secondes. À la 32e, le bus est loin après le bout gauche de la rue : il repart de loin avant le bout droit.
   const TOUR=52,LOIN=32;
   // Sa vraie vitesse, freinages compris, et ses feux stop.
@@ -70,6 +70,8 @@ window.HongdaeBus=(()=>{
     }
     p.vx=p.vy=0;return true;
   };
+  // Le premier matin, le bus ouvre ses portes dans tant de secondes, et le chauffeur attend Hana encore un moment avant de repartir.
+  state.rendezvous=(secondes,attente=0)=>{if(!ride){elapsed=(5.83-secondes+TOUR)%TOUR;patience=attente;reelle=null;}};
   state.cancel=()=>{ride=null;elapsed=10;sway=appui=reelle=0;allure=1;auFeu={}};
   Object.defineProperty(state,'cover',{get:()=>ride?.shade??1});
   // Le bus croise le passage piéton avant son arrêt. Il attend derrière la ligne quand le feu est rouge, ou quand il n'aurait
@@ -185,7 +187,8 @@ window.HongdaeBus=(()=>{
     }else allure=1;
     delayed=dt<requested*.95||hold&&elapsed===14;
     if(!ride){
-      const next=elapsed+dt;
+      let next=elapsed+dt;
+      if(elapsed>=5.83&&next>13.1&&patience>0){patience-=requested;next=elapsed;}
       if(elapsed<=LOIN&&next>LOIN){manifest=passengers(++run);returning=false;decisions[scene]={}}
       elapsed=hold&&elapsed<=14&&next>=14?14:next%TOUR;
     }else{

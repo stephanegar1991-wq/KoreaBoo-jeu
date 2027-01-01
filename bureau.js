@@ -1,5 +1,6 @@
-// Le bureau de Hana, vu de près, comme dans les anciens jeux d'enquête : on clique sur la table, on se penche dessus,
-// et chaque objet se regarde ensuite de tout près. Les objets sont les mêmes que dans la chambre (salle-chambre.js), aux mêmes places.
+// Le bureau de Hana, vu de près, comme dans les anciens jeux d'enquête : on clique sur la table et on se penche dessus.
+// Deux choses se regardent ensuite de tout près : la photo et l'ordinateur. Le reste est du décor, sans point ni texte :
+// les mêmes objets que dans la chambre (salle-chambre.js), aux mêmes places. Le journal a déjà son bouton dans le jeu.
 // Une seule photo dans toute la chambre : Hana avec ses parents.
 // Rien ici ne rapporte ni ne coûte quoi que ce soit : on regarde, on apprend à connaître Hana, on relit ce qui aide à danser.
 // Les textes sont une proposition à valider par Stefyuki et Nadia.
@@ -11,20 +12,9 @@
   // --- Ce que l'on regarde ------------------------------------------------------------------
   // Toutes les places sont en points de l'image (1536 x 1024) : [x, y, largeur, hauteur].
   // point : où poser le petit repère clair, en parts de la place ; sinon au pied de l'objet, pour ne cacher aucun visage.
-  // centre : la hauteur à garder à l'écran quand l'image dépasse. lampe : d'où vient sa lumière. bruit : ce que l'on entend en prenant l'objet.
+  // centre : la hauteur à garder à l'écran quand l'image dépasse. lampe : d'où vient sa lumière, allumée d'elle-même le soir. bruit : ce que l'on entend en prenant l'objet.
   const TABLE={image:'table',centre:500,lampe:[440,290],ampoule:[440,276,34],ecran:[552,330,378,232]};
   const OBJETS=[
-    {id:'fleurs',nom:'Les branches de cerisier',place:[92,155,220,340],bruit:'bouquet',centre:520,lampe:[1300,420],
-      texte:'Des branches tombées après le vent. Je n’en ai coupé aucune.',details:[
-      {nom:'Les boutons',place:[300,190,320,170],texte:s=>s.fini?'Les derniers boutons se sont ouverts la nuit du festival.':'Ceux-là sont encore fermés. Je parie qu’ils s’ouvriront pour le festival.'},
-      {nom:'Les pétales tombés',place:[136,764,306,112],point:[.5,.3],texte:'Trois pétales depuis ce matin. Je les laisse là, c’est plus joli.'},
-      {nom:'Le vase',place:[562,650,420,330],point:[.5,.42],texte:'Je change l’eau chaque matin. Elles tiennent plus longtemps.'}]},
-    {id:'lampe',nom:'La lampe',place:[328,178,198,288],bruit:'declic',interrupteur:true},
-    {id:'plateau',nom:'La montre et la bague',place:[108,608,346,180],bruit:'poudrier',centre:530,lampe:[820,60],
-      texte:'Je pose tout ici avant de danser. Comme ça, je n’accroche personne.',details:[
-      {nom:'La montre',place:[326,330,744,324],point:[.62,.66],texte:'Elle retarde de cinq minutes. Je ne l’ai jamais réglée : je pars juste un peu plus tôt.'},
-      {nom:'La bague',place:[890,512,180,146],texte:'Une bague toute simple. Je la remets avant de sortir, sinon il me manque quelque chose.'},
-      {nom:'Le plateau',place:[560,740,420,130],texte:'Trouvé chez un brocanteur, un peu cabossé dessous. Personne n’en voulait. Moi, si.'}]},
     {id:'ordinateur',nom:'L’ordinateur',place:[530,312,444,452],bruit:'declic',centre:400,lampe:[120,120],ordinateur:true},
     {id:'photo',nom:'Mes parents et moi',place:[984,218,236,176],bruit:'feuille',centre:470,lampe:[200,60],
       texte:'Papa, maman et moi, à Busan, devant la mer. C’est la seule photo que j’ai gardée.',details:[
@@ -32,17 +22,7 @@
       {nom:'L’éventail',place:[330,486,210,310],texte:'Son éventail de danse. Mes premiers pas, je les ai appris avec lui. Il était trop grand pour mes mains.'},
       {nom:'Moi, à seize ans',place:[690,290,210,330],texte:'J’avais seize ans. Papa venait de dire une bêtise, et j’ai ri juste au mauvais moment. Ou au bon.'},
       {nom:'Papa',place:[850,205,250,360],texte:'Il avait réglé le retardateur, puis il a couru. On ne dirait pas, mais il est tout essoufflé.'},
-      {nom:'Le pont de Gwangan',place:[1080,190,420,220],texte:'La plage de Gwangalli. Le soir, le pont s’allumait, et papa comptait les lumières à voix haute.'}]},
-    {id:'carnet',nom:'Le carnet de danse',place:[1036,604,378,182],bruit:'page',centre:515,lampe:[120,40],journal:true,
-      texte:'Mes notes de danse. Personne d’autre ne peut les relire, et c’est très bien comme ça.',details:[
-      {nom:'Les cinq pas',place:[272,176,500,470],texte:'Un seul pas, dessiné cinq fois. Au troisième, le poids passe sur l’autre jambe. C’est là que je me trompe.'},
-      {nom:'L’éventail',place:[896,358,310,184],texte:'L’angle du poignet, pour ouvrir l’éventail d’un seul coup. Maman le faisait sans regarder.'},
-      {nom:'La fleur séchée',place:[1074,548,204,300],point:[.5,.5],texte:'La première fleur que j’ai ramassée en arrivant dans le quartier.'}]},
-    {id:'maquillage',nom:'Le maquillage',place:[1244,196,226,356],bruit:'poudrier',centre:510,lampe:[60,120],
-      texte:'De quoi être prête en dix minutes. Cinq, si Seo-jin attend.',details:[
-      {nom:'Les flacons',place:[238,414,310,316],texte:'Une huile pour les cheveux, un soin pour la peau. Après trois heures de danse, il faut bien les deux.'},
-      {nom:'Les pinceaux',place:[624,204,248,540],texte:'Du dernier rang, on ne voit que les yeux. Je commence toujours par eux.'},
-      {nom:'La trousse',place:[940,356,428,370],texte:'Un rouge bordeaux, comme mon haut. Je n’ai jamais su en choisir un autre.'}]}
+      {nom:'Le pont de Gwangan',place:[1080,190,420,220],texte:'La plage de Gwangalli. Le soir, le pont s’allumait, et papa comptait les lumières à voix haute.'}]}
   ];
   const objet=id=>OBJETS.find(o=>o.id===id);
 
@@ -90,11 +70,11 @@
   }
 
   // --- La vue -------------------------------------------------------------------------------
-  // situation() : où en est l'histoire. lumiere() : le ciel du jeu, à cette seconde. ouvre(titre, étiquette, corps) : la fiche du jeu. journal() : le journal de Hana.
-  function creer({sheet,ouvre,ferme,situation,lumiere,journal}){
-    let racine=null,vue=null,occupe=false,allumee=null,app='messages',minuteur=0;const vus=new Set(),images=new Map(),$=s=>racine.querySelector(s);
+  // situation() : où en est l'histoire. lumiere() : le ciel du jeu, à cette seconde. ouvre(titre, étiquette, corps) : la fiche du jeu.
+  function creer({sheet,ouvre,situation,lumiere}){
+    let racine=null,vue=null,occupe=false,app='messages',minuteur=0;const vus=new Set(),images=new Map(),$=s=>racine.querySelector(s);
     const image=n=>{if(!images.has(n)){const i=new Image();i.decoding='async';i.alt='';i.draggable=false;i.onerror=()=>images.delete(n);i.src=DOSSIER+n+'.webp';images.set(n,i);}return images.get(n);};
-    const vues=()=>{for(const o of OBJETS)if(!o.interrupteur)image(o.id);};
+    const vues=()=>{for(const o of OBJETS)image(o.id);};
     const prete=n=>Promise.race([image(n).decode().catch(()=>{}),new Promise(r=>setTimeout(r,9000))]);
     const actif=()=>!!racine&&sheet.classList.contains('bureau-ouvert');
     // Où poser l'image : elle remplit l'écran sur un ordinateur ; sur un téléphone, on la voit entière et le texte se met à côté ou dessous.
@@ -110,11 +90,10 @@
     }
     // La lumière du jeu, posée sur le dessin : la nuit, la lampe éclaire la table ; sous la pluie, tout devient gris.
     function eclaire(){
-      if(!actif())return;const l=lumiere(),nuit=1-window.KoreaLumiere.jour(l),soir=borne((max(l.night,l.gold*.55)-.12)/.6,0,1),on=allumee??soir>.4,o=vue&&objet(vue)||TABLE,[a,b]=o.lampe,c=$('.bureau-cadre').style;
+      if(!actif())return;const l=lumiere(),nuit=1-window.KoreaLumiere.jour(l),soir=borne((max(l.night,l.gold*.55)-.12)/.6,0,1),on=soir>.4,o=vue&&objet(vue)||TABLE,[a,b]=o.lampe,c=$('.bureau-cadre').style;
       c.setProperty('--soir',soir.toFixed(3));c.setProperty('--gris',(borne(l.over*(1-soir),0,1)*.8).toFixed(3));c.setProperty('--or',(borne(l.gold*(1-l.night),0,1)*.7).toFixed(3));
       c.setProperty('--soleil',borne(l.direct*(1-l.over)*(1-soir*.6),0,1).toFixed(3));c.setProperty('--angle',(l.angle*14).toFixed(1)+'deg');
       c.setProperty('--lampe',on?1:0);c.setProperty('--halo',on?(.35+.5*nuit).toFixed(3):0);c.setProperty('--lx',a/L*100+'%');c.setProperty('--ly',b/H*100+'%');
-      racine.classList.toggle('lampe-allumee',on);const bouton=racine.querySelector('[data-objet="lampe"]');if(bouton){bouton.setAttribute('aria-pressed',on);bouton.querySelector('span').textContent=on?'Éteindre la lampe':'Allumer la lampe';}
     }
     const place=([x,y,w,h],pt)=>`left:${x/L*100}%;top:${y/H*100}%;width:${w/L*100}%;height:${h/H*100}%${pt?`;--px:${pt[0]*100}%;--py:${pt[1]*100}%`:''}`;
     function peint(){
@@ -123,7 +102,7 @@
       $('.bureau-cadre').innerHTML=`<div class="bureau-jour" aria-hidden="true"></div><div class="bureau-soleil" aria-hidden="true"></div><div class="bureau-lumiere" aria-hidden="true"></div><div class="bureau-chaud" aria-hidden="true"></div>${o?'':`<div class="bureau-ampoule" aria-hidden="true" style="${place([TABLE.ampoule[0]-TABLE.ampoule[2]*2.4,TABLE.ampoule[1]-TABLE.ampoule[2]*2.4,TABLE.ampoule[2]*4.8,TABLE.ampoule[2]*4.8])}"></div><div class="bureau-lueur" aria-hidden="true" style="${place([TABLE.ecran[0]-160,TABLE.ecran[1]-120,TABLE.ecran[2]+320,TABLE.ecran[3]+330])}"></div>`}${o?.ordinateur?`<div class="pc" style="${place(ECRAN)}"></div>`:''}`
         +points.map(([id,nom,p,attr,pt])=>`<button type="button" class="bureau-point${vus.has(id)?' vu':''}${p[1]<170?' dessous':''}" ${attr} style="${place(p,pt)}"><i aria-hidden="true"></i><span>${typo(nom)}</span></button>`).join('');
       $('.bureau-cadre').prepend(image(o?o.id:TABLE.image));$('.bureau-retour').hidden=!o;
-      $('.bureau-texte').innerHTML=o?.ordinateur?'':o?`<h3>${typo(o.nom)}</h3><p aria-live="polite">${typo(o.texte)}</p>${o.journal?'<button type="button" class="bureau-journal">Ouvrir le journal</button>':''}`:`<p>${matchMedia('(pointer:coarse)').matches?'Touche un objet pour le regarder de près.':'Clique sur un objet pour le regarder de près.'}</p>`;
+      $('.bureau-texte').innerHTML=o?.ordinateur?'':o?`<h3>${typo(o.nom)}</h3><p aria-live="polite">${typo(o.texte)}</p>`:`<p>${matchMedia('(pointer:coarse)').matches?'Touche la photo ou l’ordinateur.':'Clique sur la photo ou sur l’ordinateur.'}</p>`;
       // Sur un téléphone tenu droit, la table est petite : les mêmes objets sont aussi en boutons, dessous.
       $('.bureau-liste').innerHTML=o?(o.details||[]).map((d,i)=>`<button type="button" data-detail="${i}">${typo(d.nom)}</button>`).join(''):OBJETS.map(q=>`<button type="button" data-objet="${q.id}">${typo(q.nom)}</button>`).join('');
       if(o?.ordinateur)peintEcran(s);
@@ -153,17 +132,15 @@
     function clic(e){
       const b=e.target.closest('button');if(!b||occupe)return;
       if(b.classList.contains('bureau-retour'))return void recule();
-      if(b.classList.contains('bureau-journal'))return void journal();
       if(b.dataset.app){app=b.dataset.app;window.HongdaeAudio?.touche('tape');peintEcran();racine.querySelector(`[data-app="${app}"]`).focus({preventScroll:true});return;}
       if(b.dataset.objet){
         const o=objet(b.dataset.objet);window.HongdaeAudio?.touche(o.bruit);
-        if(o.interrupteur){allumee=!racine.classList.contains('lampe-allumee');eclaire();return;}
         vus.add(o.id);va(o.id);return;
       }
       if(b.dataset.detail!==undefined){
-        const o=objet(vue),d=o.details[+b.dataset.detail],s=situation();window.HongdaeAudio?.touche('tape');vus.add(o.id+'-'+b.dataset.detail);
+        const o=objet(vue),d=o.details[+b.dataset.detail];window.HongdaeAudio?.touche('tape');vus.add(o.id+'-'+b.dataset.detail);
         for(const q of racine.querySelectorAll('[data-detail]')){const moi=q.dataset.detail===b.dataset.detail;q.classList.toggle('choisi',moi);if(moi)q.classList.add('vu');}
-        $('.bureau-texte h3').textContent=C.typo(d.nom);$('.bureau-texte p').textContent=C.typo(typeof d.texte==='function'?d.texte(s):d.texte);range();
+        $('.bureau-texte h3').textContent=C.typo(d.nom);$('.bureau-texte p').textContent=C.typo(d.texte);range();
       }
     }
     // Revenir à la table. Faux si on y est déjà : la fiche peut alors se fermer.
@@ -180,7 +157,7 @@
       prepare(){prete(TABLE.image).then(vues);},
       ouvre(){
         ouvre('Le bureau de Hana','CHAMBRE 104','<div class="bureau"><div class="bureau-cadre"></div><button type="button" class="bureau-retour" hidden>Revenir au bureau</button><div class="bureau-texte"></div><div class="bureau-liste"></div></div>');
-        sheet.classList.add('bureau-ouvert');racine=sheet.querySelector('.bureau');vue=null;occupe=false;app='messages';allumee=null;
+        sheet.classList.add('bureau-ouvert');racine=sheet.querySelector('.bureau');vue=null;occupe=false;app='messages';
         racine.addEventListener('click',clic);racine.addEventListener('keydown',clavier);addEventListener('resize',range);
         peint();clearInterval(minuteur);minuteur=setInterval(eclaire,500);
         // Rien ne se montre avant l'image : ni points ni lumière sur un fond vide.

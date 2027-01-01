@@ -202,7 +202,7 @@
     if(day+morning>0){
       const mist=ctx.createLinearGradient(0,-180,0,h);
       mist.addColorStop(0,'#dbf6ff05');mist.addColorStop(.58,'#ffe9c83a');mist.addColorStop(1,'#bccdd400');
-      ctx.globalAlpha=Math.min(1,morning+.22*day);ctx.fillStyle=mist;ctx.fillRect(0,-180,view,h+180);
+      ctx.globalAlpha=.24*morning+.22*day;ctx.fillStyle=mist;ctx.fillRect(0,-180,view,h+180);
     }
     if(wet>0){
       ctx.globalAlpha=wet;ctx.fillStyle='#15394b32';ctx.fillRect(0,-180,view,h+180);
@@ -347,19 +347,18 @@
     ctx.save();ctx.translate(camera,0);
     // Keep the Namsan summit unique for the entire walk.
     ctx.drawImage(grade(art.seoul,'sky'),-camera*.112,-h*.51,Math.max(3.33*h,view+((3.4+window.HongdaeDistrict.extra)*3*h-view)*.112+6),1.11*h);
-    // À midi, le ciel est la plus grande source de lumière : bleu franc en haut, presque blanc vers les toits.
+    // Le jour, le même ciel que dans les autres quartiers : Hana passe de l'un à l'autre, à pied ou en bus. Il descend alors jusqu'au pied
+    // des façades, et l'orange du matin reste près de l'horizon, sans griser le bleu.
     const clair=jour(light)*(1-light.over)*(1-light.gold);
     if(clair>.01){
-      const bleu=ctx.createLinearGradient(0,-h*.3,0,430);
-      bleu.addColorStop(0,'#3d95e2');bleu.addColorStop(.42,'#84c9f7');bleu.addColorStop(.72,'#cfeafbb0');bleu.addColorStop(1,'#eef6fb00');
-      ctx.globalAlpha=.72*clair;ctx.fillStyle=bleu;ctx.fillRect(0,-h*.51,view,h*.51+430);ctx.globalAlpha=1;
+      ctx.globalAlpha=clair;ctx.fillStyle=window.KoreaParc.azur(ctx,-layout.sky,eye);ctx.fillRect(0,-h*.51,view,h*.51+front);ctx.globalAlpha=1;
     }
-    weather.sky(ctx,camera,view,t,light,cloud);
+    weather.sky(ctx,camera,view,t,light,cloud,{haut:-170,bas:415+(front-415)*clair});
     aircraft(ctx,t,camera,view,light);
     flock(ctx,t,camera,view,light);
     const haze=ctx.createLinearGradient(0,55,0,580);
     haze.addColorStop(0,'#b0d1db00');haze.addColorStop(1,'#869ebd91');
-    ctx.globalAlpha=1-.78*night;
+    ctx.globalAlpha=(1-.78*night)*(1-.85*clair);
     ctx.fillStyle=haze;ctx.fillRect(0,55,view,525);ctx.globalAlpha=1;
     const distance=ctx.createLinearGradient(0,15,0,690);
     distance.addColorStop(0,'rgba(11,37,54,'+(.04*(1-night))+')');

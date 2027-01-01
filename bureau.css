@@ -29,9 +29,6 @@
 /* Le soleil entre par la fenêtre, à droite, seulement quand il brille dehors : il éclaire le bois selon sa couleur. */
 .bureau-soleil{position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;opacity:var(--soleil,0);transition:opacity .6s;background:repeating-linear-gradient(calc(128deg + var(--angle,0deg)),transparent 0 5.2%,rgb(76 64 48) 7% 11.6%,transparent 13.4% 15.5%);-webkit-mask-image:radial-gradient(ellipse 62% 105% at 104% 46%,#000 34%,transparent 96%);mask-image:radial-gradient(ellipse 62% 105% at 104% 46%,#000 34%,transparent 96%);filter:blur(5px)}
 .bureau[data-vue="photo"] .bureau-soleil{opacity:calc(var(--soleil,0)*.3)}
-/* Le papier blanc renvoie déjà beaucoup de lumière : le dessin doit rester lisible. */
-.bureau[data-vue="carnet"] .bureau-soleil{opacity:calc(var(--soleil,0)*.5)}
-.bureau[data-vue="carnet"] .bureau-point:before{backdrop-filter:brightness(1.05) saturate(1.45)}
 .bureau[data-vue="ordinateur"] .bureau-soleil{opacity:calc(var(--soleil,0)*.7)}
 .bureau[data-vue="photo"] .bureau-jour{opacity:0}
 .bureau-ampoule{border-radius:50%;background:radial-gradient(closest-side,#fff6d8 0,#ffdf9ecc 16%,#ffc46a66 42%,transparent);mix-blend-mode:screen;opacity:var(--halo,0);transition:opacity .25s}
@@ -39,7 +36,6 @@
 
 /* Les objets : une loupe sous la souris, un point clair pour savoir où regarder, le nom quand on passe dessus. */
 .bureau .bureau-point{position:absolute;padding:0;min-width:0;min-height:0;border:0!important;background:none!important;box-shadow:none!important;transform:none!important;filter:none!important;border-radius:26px;outline-offset:2px;cursor:zoom-in!important;-webkit-tap-highlight-color:transparent}
-.bureau-point[data-objet="lampe"]{cursor:pointer!important}
 .bureau-point:before{content:"";position:absolute;inset:-12%;backdrop-filter:brightness(1.22) saturate(1.08);-webkit-mask-image:radial-gradient(closest-side,#000 58%,transparent);mask-image:radial-gradient(closest-side,#000 58%,transparent);opacity:0;transition:opacity .18s}
 .bureau-point i{position:absolute;left:var(--px,50%);top:var(--py,calc(100% - 8px));width:13px;height:13px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff8e8;box-shadow:0 0 0 4px #fff8e84d,0 1px 7px #0009;animation:bureau-appel 2.6s ease-in-out infinite}
 .bureau-point.vu i{background:#fff8e866;box-shadow:0 0 0 2px #fff8e859,0 1px 5px #0007;animation:none}
@@ -55,16 +51,13 @@
 
 .bureau-retour{position:absolute;z-index:5;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));min-height:44px;padding:8px 20px 8px 42px;font-weight:800!important;font-size:15px!important}
 .bureau-retour:before{content:"";position:absolute;left:21px;top:50%;width:10px;height:10px;border:solid #ffdcae;border-width:0 0 2.5px 2.5px;transform:translateY(-50%) rotate(45deg)}
-.bureau-retour:focus-visible,.bureau-journal:focus-visible,.bureau-liste button:focus-visible{outline:2px solid #ffe4c5;outline-offset:2px}
+.bureau-retour:focus-visible,.bureau-liste button:focus-visible{outline:2px solid #ffe4c5;outline-offset:2px}
 
 /* Ce que Hana en pense. */
 .bureau-texte{position:absolute;z-index:4;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(820px,calc(100vw - 40px));padding:14px 26px 16px;border-radius:11px;background:var(--laque) padding-box,var(--nacre) border-box;border:1.5px solid transparent;box-shadow:0 12px 34px #0007}
 .bureau-texte:empty{display:none}
 .bureau-texte h3{margin:0 0 3px;font-size:16px;line-height:1.25;color:#ffd9a8}
 #sheetBody .bureau-texte p{margin:0;font-size:18px;line-height:1.42;font-weight:650;color:#fff6ec;text-wrap:pretty}
-.bureau-texte:has(.bureau-journal){min-height:74px;padding-right:200px}
-.bureau-journal{position:absolute;right:16px;top:50%;margin-top:-22px;min-height:44px;padding:6px 17px;font-weight:800!important;font-size:14px!important}
-.bureau-journal:hover{background:#a5678fcc}
 .bureau[data-vue="table"] .bureau-texte{width:max-content;max-width:calc(100vw - 40px);padding:8px 19px;border-radius:13px;pointer-events:none}
 #sheetBody .bureau[data-vue="table"] .bureau-texte p{font-size:15px}
 .bureau-liste{display:none}
@@ -104,7 +97,6 @@
 .bureau[data-forme="cote"]:not([data-vue="table"],[data-vue="ordinateur"]) .bureau-texte{left:calc(var(--image) + 10px);right:max(10px,env(safe-area-inset-right));top:66px;bottom:max(10px,env(safe-area-inset-bottom));width:auto;transform:none;padding:12px 15px;overflow:auto;background:none;border:0;box-shadow:none}
 .bureau[data-forme="cote"] .bureau-texte h3{font-size:15px}
 #sheetBody .bureau[data-forme="cote"] .bureau-texte p{font-size:15px}
-.bureau[data-forme="cote"] .bureau-journal{position:static;margin-top:12px}
 /* L'écran de l'ordinateur monte jusqu'en haut : il ne reste que la flèche. */
 .bureau[data-forme="cote"][data-vue="ordinateur"] .bureau-retour{width:46px;padding:0;font-size:0!important}
 .bureau[data-forme="cote"][data-vue="ordinateur"] .bureau-retour:before{left:20px}
@@ -114,8 +106,6 @@
 /* Téléphone droit : l'image en haut, le texte et les boutons dessous. */
 .bureau[data-forme="haut"] .bureau-texte{top:calc(var(--bas) + 14px);bottom:auto;padding:12px 17px 14px}
 .bureau[data-forme="haut"][data-vue="table"] .bureau-texte{background:none;border:0;box-shadow:none}
-.bureau[data-forme="haut"] .bureau-texte:has(.bureau-journal){padding-right:17px}
-.bureau[data-forme="haut"] .bureau-journal{position:static;margin-top:10px}
 .bureau[data-forme="haut"] .bureau-point span{display:none}
 .bureau[data-forme="haut"] .bureau-liste{position:absolute;left:14px;right:14px;bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .bureau[data-forme="haut"][data-vue="ordinateur"] .bureau-liste,.bureau[data-forme="haut"] .pc nav svg{display:none}

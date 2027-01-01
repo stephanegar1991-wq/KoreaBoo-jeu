@@ -573,7 +573,7 @@
       const power=l.strength*(.25+.75*clamp(1-Math.abs(x-cam-sx)/1200));
       for(let j=0;j<3;j++){
         const dx=rand(x+j)*275-138,r=108+rand(x+j*5)*152;
-        shaft(c,dx,skyTop-131,0,1210,r,'#ffe4a9',power*(.093+.084*l.gold+.096*l.morning));
+        shaft(c,dx,skyTop-131,0,1210,r,'#ffe4a9',power*(.093+.084*l.gold+.03*l.morning));
       }
       for(let j=0;j<31;j++){
         const id=x+j,xx=rand(id)*420-210+24*sin(id+l.time*.77),y=(rand(id+40)*890+l.time*(7+rand(id+12)*12))%890;
