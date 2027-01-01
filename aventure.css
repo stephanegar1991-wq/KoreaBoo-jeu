@@ -1,6 +1,4 @@
 /* Activités jouables, carnet, soir du festival et récits illustrés. */
-#prologueButton{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23ffd0e7'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%205h18v14H3zM10%209l5%203-5%203z'/%3E%3C/svg%3E")}
-#newGameButton{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23ffd0e7'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M20%2012a8%208%200%201%201-2.5-5.8M20%203v4h-4'/%3E%3C/svg%3E")}
 
 /* --- Fiches des activités --- */
 .sheet.atelier-ouvert .card,.sheet.bilan-ouvert .card{width:min(900px,96vw);max-height:95dvh;padding:18px 22px;display:flex;flex-direction:column;overflow:hidden}
@@ -109,7 +107,6 @@
 .atelier .at-gestes button:not(:disabled){filter:brightness(.9)}
 .atelier .at-gestes .vif{filter:brightness(1.12)!important;transform:translateY(-5px) scale(1.03);box-shadow:0 0 28px #ffe7bd99}
 .at-memoire .at-reponse{text-align:center}
-
 
 /* --- Carnet --- */
 .journal-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -326,7 +323,6 @@ html{-webkit-tap-highlight-color:transparent}
 @media(prefers-reduced-motion:reduce){.ka-lunes .gagnee{animation:none}.recit-vue,.recit-texte p,.recit-voile,.at-jauge i,.recit-avance i,#accomplie,.film .recit-commandes,.film-texte{transition:none}}
 
 /* --- Énergie, aides des amies et conseils --- */
-#aideButton{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23ffd0e7'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M9.300%209.500a2.700%202.700%200%201%201%204%202.400c-1%20.6-1.300%201.100-1.300%202.100M12%2017v.2'/%3E%3C/svg%3E")}
 /* L'éclair d'énergie : plein et lumineux, ou vide. Sa taille suit celle du texte. */
 svg.eclair.eclair{height:1.12em;width:auto;vertical-align:-.17em;fill:#ffd84d;stroke:#7c4313;stroke-width:1.1;stroke-linejoin:round;paint-order:stroke;overflow:visible}
 .eclairs{display:inline-flex;align-items:center;gap:.14em;white-space:nowrap;filter:drop-shadow(0 0 4px #ffc23d73)}

@@ -1,0 +1,142 @@
+(() => {
+  'use strict';
+  // Le menu principal, la pause et les options : une même liste, un même pinceau, une même carte qui dit où en est l'histoire.
+  // Ce fichier montre. Les actions des boutons et l'état de la partie sont dans game.js.
+  const $=q=>document.querySelector(q),calme=matchMedia('(prefers-reduced-motion: reduce)');
+  const propre=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const bruit=(nom,o)=>window.HongdaeAudio?.joue(nom,o);
+
+  // --- La liste. Le pinceau repeint le choix, la pierre blanche glisse jusqu'à lui. Souris, flèches et doigt passent par le même chemin. ---
+  // onglets : la liste choisit une page. Passer la souris dessus ne suffit alors pas, il faut cliquer ou utiliser les flèches.
+  function liste(nav,{onglets=false,change}={}){
+    const trait=document.createElement('i');trait.className='pinceau';trait.setAttribute('aria-hidden','true');trait.innerHTML='<b></b><u></u>';nav.prepend(trait);
+    const boutons=()=>[...nav.querySelectorAll('button')].filter(b=>!b.hidden&&!b.disabled);
+    let choisi=null;
+    function pose(){
+      if(!choisi?.offsetHeight)return;
+      for(const [k,v] of [['--x',choisi.offsetLeft],['--y',choisi.offsetTop],['--l',choisi.offsetWidth],['--h',choisi.offsetHeight]])trait.style.setProperty(k,v+'px');
+    }
+    function vise(b,{muet=false,focus=true}={}){
+      if(!b)return;
+      const change_=b!==choisi,premier=!choisi;
+      if(change_){
+        choisi?.classList.remove('au-choix');choisi=b;b.classList.add('au-choix');
+        if(onglets)for(const x of nav.querySelectorAll('button')){x.setAttribute('aria-selected',String(x===b));x.tabIndex=x===b?0:-1;}
+      }
+      pose();
+      if(focus&&document.activeElement!==b)b.focus({preventScroll:true});
+      if(!change_)return;
+      if(!calme.matches)trait.firstChild.animate([{clipPath:'inset(-30% 100% -30% -5%)'},{clipPath:'inset(-30% -10% -30% -5%)'}],{duration:premier?420:240,easing:'cubic-bezier(.2,.7,.3,1)'});
+      if(!muet&&!premier)bruit('pinceau-doux',{vol:.8});
+      change?.(b,premier);
+    }
+    nav.addEventListener('focusin',e=>{const b=e.target.closest('button');if(b&&boutons().includes(b))vise(b);});
+    // Safari ne donne pas le focus au bouton que l'on touche : le clic choisit aussi.
+    nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&boutons().includes(b))vise(b,{focus:false});},true);
+    if(!onglets)nav.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest('button');if(b&&b!==choisi&&boutons().includes(b))vise(b);});
+    nav.addEventListener('keydown',e=>{
+      const l=boutons(),i=l.indexOf(choisi),vers={ArrowDown:(i+1)%l.length,ArrowUp:(i-1+l.length)%l.length,Home:0,End:l.length-1}[e.key];
+      if(vers===undefined||!l.length)return;
+      e.preventDefault();vise(l[vers]);
+    });
+    if('ResizeObserver' in window)new ResizeObserver(pose).observe(nav);
+    document.fonts?.ready.then(pose);
+    return {vise,pose,boutons,get choisi(){return choisi;},reprend:()=>vise(boutons().includes(choisi)?choisi:boutons()[0])};
+  }
+
+  // --- La lune se remplit avec l'histoire : nouvelle au début, pleine et rouge après le spectacle. f va de 0 à 1. ---
+  function lune(f){
+    f=Math.max(0,Math.min(1,f));
+    const rx=(9*Math.abs(1-2*f)).toFixed(2),pleine=f>=1,clair=pleine?'#ff6a55':'#ffe9c6';
+    return `<svg class="lune" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="#3b2150"/>${f>.01?`<path d="M0-9A9 9 0 0 1 0 9A${rx} 9 0 0 ${f>.5?1:0} 0-9Z" fill="${clair}"/>`:''}<circle r="9.700" fill="none" stroke="${pleine?'#ffb39c':'#f1cfff'}" stroke-width=".8" opacity=".7"/></svg>`;
+  }
+  const heure=h=>{const m=Math.round(h*60);return Math.floor(m/60)+'\u00a0h'+(m%60?'\u00a0'+String(m%60).padStart(2,'0'):'');};
+  // Où en est l'histoire : le lieu en image, le jour et l'heure, la mission suivie, et la lune qui se remplit.
+  function carte(s,grande=false){
+    const temps=[`<b>${propre(s.moment)}</b>`,...(s.heure===null?[]:[heure(s.heure)]),propre(s.lieu)].join(' <i>·</i> ');
+    return `<div class="carte-vue" style="background-image:url(assets/loading/${s.vue}.webp)"></div><div class="carte-texte"><p class="carte-temps">${temps}</p>
+<strong>${propre(s.titre)}</strong><p class="carte-suite">${propre(s.suite)}</p><p class="carte-lune">${lune(s.faites/s.total)}<span>${s.faites} étape${s.faites>1?'s':''} sur ${s.total}</span></p>${grande&&s.poche?`<p class="carte-poche">${s.poche}</p>`:''}</div>`;
+  }
+  const fiche=(image,temps,titre,suite)=>`<div class="carte-vue ${image.classe||''}" style="background-image:url(${image.url})"></div><div class="carte-texte"><p class="carte-temps"><b>${propre(temps)}</b></p><strong>${propre(titre)}</strong><p class="carte-suite">${propre(suite)}</p></div>`;
+
+  // --- Le menu principal ---
+  function titre(situation){
+    const welcome=$('#welcome'),apercu=$('#apercu'),art=window.HanaWelcome;
+    let etat=null,montre=null;
+    // À côté de la liste, une carte montre ce que le choix va ouvrir.
+    const vues={
+      play:()=>etat.nouvelle?fiche({url:'assets/prologue/hana-nuit.webp'},'Séoul · Hongdae','L’histoire de Hana','Un film d’ouverture, puis trois jours pour préparer le festival.'):carte(etat),
+      partiePrecedente:()=>fiche({url:'assets/loading/hongdae.webp'},'Gardée de côté','Ta partie précédente','Reprends l’histoire là où tu l’avais laissée.'),
+      newGameButton:()=>fiche({url:'assets/prologue/hana-nuit.webp'},'Depuis le début','Nouvelle partie','L’histoire repart du prologue. Ta partie actuelle reste gardée de côté.'),
+      prologueButton:()=>fiche({url:'assets/prologue/affiche.webp'},'Film · 5 min','Le prologue de Hana','Revois l’ouverture de l’histoire.'),
+      titrePersonnage:()=>fiche({url:'assets/hana/hero-jacket.webp',classe:'buste'},etat.nom,'Ton personnage','Nom, tenue, coiffure et teint.'),
+      setup:()=>fiche({url:'assets/hana/lune-rouge.webp',classe:'astre'},'Réglages','Options','Son, image, texte et commandes.')
+    };
+    const choix=liste($('#titreListe'),{change(b,premier){art?.eclat?.();affiche(b.id,premier);}});
+    function affiche(id,direct){
+      const html=vues[id]?.();if(!html||html===montre)return;
+      montre=html;apercu.innerHTML=html;
+      if(!direct&&!calme.matches)for(const n of apercu.children)n.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});
+    }
+    function met(id,texte,coreen){const b=$('#'+id);b.querySelector('span').textContent=texte;b.querySelector('small').textContent=coreen;}
+    function rafraichit(){
+      etat=situation();
+      met('play',etat.nouvelle?'Commencer':'Continuer',etat.nouvelle?'시작하기':'이어하기');
+      $('#newGameButton').hidden=$('#prologueButton').hidden=etat.nouvelle;
+      $('#partiePrecedente').hidden=!(etat.nouvelle&&etat.ancienne);
+      // Le numéro de la version, lu dans la page : utile pour savoir si l'on joue bien à la dernière.
+      $('#version').textContent='Version '+Math.max(0,...[...document.querySelectorAll('script[src*="?v="],link[href*="?v="]')].map(n=>+(n.src||n.href).split('?v=')[1]||0));
+      if(choix.choisi)affiche(choix.choisi.id,true);
+    }
+    // La caméra suit un peu la souris : les pétales proches bougent plus que le décor.
+    welcome.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=welcome.getBoundingClientRect();art?.regarde?.((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1);});
+    welcome.addEventListener('pointerleave',()=>art?.regarde?.(0,0));
+    return {
+      montre(){rafraichit();choix.vise($('#play'),{muet:true});},
+      rafraichit,reprend:choix.reprend,
+      // La lumière de la pierre s'ouvre sur la rue. Le joueur peut déjà marcher.
+      lueur(){
+        if(calme.matches)return;
+        const n=document.createElement('div');n.className='lueur';n.setAttribute('aria-hidden','true');$('.stage').append(n);
+        n.animate([{opacity:1},{opacity:.72,offset:.25},{opacity:0}],{duration:900,easing:'ease-out'}).finished.then(()=>n.remove(),()=>n.remove());
+      }
+    };
+  }
+
+  // --- La pause et les options ---
+  const pages={ongletSon:'optionsSon',ongletImage:'optionsImage',ongletJeu:'optionsJeu',ongletCommandes:'optionsCommandes'};
+  function pause(situation){
+    const menu=$('#menu'),panneau=$('#optionsPanneau'),boite=$('#pauseCarte');
+    const choix=liste($('#pauseListe')),onglets=liste($('#optionsListe'),{onglets:true,change(b){for(const [o,p] of Object.entries(pages))$('#'+p).hidden=o!==b.id;panneau.scrollTop=0;}});
+    let options=false,duTitre=false;
+    function va(oui,muet){
+      options=oui;menu.classList.toggle('en-options',oui);
+      $('#pauseListe').hidden=boite.hidden=oui;$('#optionsListe').hidden=panneau.hidden=$('#optionsRetour').hidden=!oui;
+      $('#menuTitre').textContent=oui?'Options':'Pause';$('#menuCoreen').textContent=oui?'설정':'잠시 멈춤';
+      if(oui)onglets.vise(onglets.choisi||$('#ongletSon'),{muet});else choix.vise(muet?$('#resume'):$('#optionsButton'),{muet:true});
+    }
+    // Échap et Retour remontent d'un cran : des options à la pause, puis au jeu.
+    function recule(){window.HongdaeAudio?.touche('clic');if(options&&!duTitre)va(false);else menu.close();}
+    $('#optionsButton').onclick=()=>va(true);$('#optionsRetour').onclick=recule;
+    menu.addEventListener('keydown',e=>{
+      // La touche s'arrête ici : sinon le jeu la recevrait aussi, et rouvrirait le menu aussitôt fermé.
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!e.repeat)recule();}
+      else if(e.key==='ArrowRight'&&e.target.closest('#optionsListe')){e.preventDefault();panneau.querySelector('section:not([hidden]) :is(button,input,select):not([hidden])')?.focus();}
+    });
+    menu.addEventListener('cancel',e=>{e.preventDefault();recule();});
+    // Une valeur se change aussi avec deux flèches : plus simple qu'une liste à dérouler.
+    for(const c of menu.querySelectorAll('.pas-a-pas')){
+      const s=c.querySelector('select');
+      for(const b of c.querySelectorAll('button'))b.onclick=()=>{const n=s.options.length;s.selectedIndex=(s.selectedIndex+(b.className==='moins'?-1:1)+n)%n;s.dispatchEvent(new Event('change'));};
+    }
+    return {
+      ouvre(titre){
+        duTitre=titre;menu.classList.toggle('du-titre',titre);
+        if(!titre)boite.innerHTML=carte(situation(),true);
+        menu.showModal();va(titre,true);
+      },
+      recule,get options(){return options;}
+    };
+  }
+  window.KoreaAccueil={liste,lune,heure,carte,titre,pause,pages};
+})();

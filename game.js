@@ -706,7 +706,6 @@
     }
     $('#questProgress').textContent = 'Journal';
     capitales(title);
-    $('#playerNameHud').textContent = avatar.name;
   }
   // Un nom écrit tout en capitales (INK TIGER) se lit mal en écriture liée : il prend celle du texte.
   function capitales(n){const t=n.textContent;n.classList.toggle('capitales',/[A-Z]{2}/.test(t)&&t===t.toUpperCase());}
@@ -1800,6 +1799,7 @@
   function closeSheet() {
     if(sheet.classList.contains('open')&&$('#journal-panel'))HongdaeAudio.touche('carnet-ferme');
     DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();bureau.ferme();sheet.classList.remove('open',...sheetModes);stage.inert=false;afficheEtat();
+    if(!welcome.hidden){titre.rafraichit();titre.reprend();}
   }
 
   function interact() {
@@ -2230,7 +2230,19 @@
   }
 
   // Le ciel avance avec les missions du jour, jamais avec la montre du joueur.
-  function suisLeRecit(){HongdaeWeather.histoire(KoreaCarnet.heure({jour:festival.day,fini:chapitre.fini,fait:id=>id==='repetition'?festival.rehearsed:past(id)}));}
+  const heureDuRecit=()=>KoreaCarnet.heure({jour:festival.day,fini:chapitre.fini,fait:id=>id==='repetition'?festival.rehearsed:past(id)});
+  function suisLeRecit(){HongdaeWeather.histoire(heureDuRecit());}
+  // Où en est l'histoire, pour la carte du menu principal et de la pause : dix missions, la répétition, puis le spectacle.
+  function situation(){
+    const h=heureDuRecit(),rue=scene==='interior'?currentShop.street||'street':scene,m=chapitre.fini?null:trackedMission()||availableJournalMissions()[0],e=chapitre.fini?null:chapitre.eclairs();
+    let ancienne=false;try{ancienne=!!KoreaCarnet.ancienne(localStorage);}catch{}
+    return {nouvelle:nouvelleHistoire(),ancienne,nom:avatar.name,moment:chapitre.fini?'Après le festival':festival.day>festivalDays?'Le grand soir':'J-'+daysBeforeFestival(),heure:h.libre?null:h.heure,
+      lieu:scene==='interior'?currentShop.name:streets[scene]?.nom||(streets[scene]?.parc?'Playground':scene==='street'?'Hongdae':streets[scene].title),
+      vue:{residential:'residential',industrielle:'industrielle'}[rue]||(streets[rue]?.parc?'playground':'hongdae'),
+      titre:m?m.name:chapitre.fini?'Un beau souvenir':'Une pause dans le quartier',suite:m?missionObjective(m):'Promène-toi librement dans Hongdae.',
+      faites:hanaJournalMissions.filter(x=>past(x.id)).length+(festival.rehearsed?1:0)+(chapitre.fini?1:0),total:hanaJournalMissions.length+2,
+      poche:past('cafe')?(e===null?'<span>Porte-monnaie</span>':KoreaBoutique.eclairsHtml(e))+'<span>'+KoreaCarnet.typo(KoreaCarnet.wons(chapitre.bourse()))+'</span>':''};
+  }
   // L'énergie et l'argent de Hana, toujours sous les yeux dès que l'histoire a vraiment commencé.
   let etatVu=null;
   function afficheEtat(){
@@ -2455,7 +2467,8 @@
     }
     if(!welcome.hidden){
       if(event.key==='Escape'){event.preventDefault();openMenu();}
-      else if(event.key==='Enter'&&event.target===document.body)startGame();
+      // Le clavier retrouve la liste, même après un clic à côté.
+      else if(event.target===document.body&&['Enter','ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();titre.reprend();}
       return;
     }
     // Prevent this same Escape from dismissing the modal it just opened.
@@ -2539,19 +2552,18 @@
   sheet.addEventListener('click', event => { if (event.target === sheet&&surLeFond) closeSheet(); });
   // Une touche encore tenue ne valide pas le bouton qui vient d'apparaître.
   sheet.addEventListener('keydown', event => { if(event.repeat&&(event.key==='Enter'||event.key===' ')&&event.target.closest('button'))event.preventDefault(); });
-  $('#playerNameHud').textContent = avatar.name;
 
   const menu=$('#menu'),audio=window.HongdaeAudio;
-  const soundButton=$('#soundButton');
+  const soundButton=$('#soundButton'),titreSon=$('#titreSon');
+  const titre=KoreaAccueil.titre(situation),pause=KoreaAccueil.pause(situation);
   let soundChosen=false,soundPending=false;
   async function toggleSound(){
     if(soundPending)return;
     soundPending=soundChosen=true;
     try{
       const enabled=await audio.toggleAudio();
-      soundButton.setAttribute('aria-pressed',String(enabled));
       const label=enabled?'Couper le son':'Activer le son';
-      soundButton.setAttribute('aria-label',label);
+      for(const b of [soundButton,titreSon]){b.setAttribute('aria-pressed',String(enabled));b.setAttribute('aria-label',label);}
       $('#mixButton').textContent=label;
     }catch{toast('Son indisponible · Appuie sur le bouton du son pour réessayer.');}
     finally{soundPending=false;}
@@ -2560,34 +2572,36 @@
   stage.addEventListener('pointerdown',e=>{
     if(welcome.hidden&&!e.target.closest('.utility,#missionTracker,#streetLoading'))startSound();
   });
+  // Sur le menu principal, la musique commence au premier clic ou à la première touche : le navigateur l'interdit avant.
+  welcome.addEventListener('click',e=>{if(!e.target.closest('#titreSon'))startSound();},true);
+  welcome.addEventListener('keydown',e=>{if(/^(Arrow|Enter$| $)/.test(e.key)&&!e.target.closest('#titreSon'))startSound();});
   document.addEventListener('keydown',e=>{
     if(!document.getElementById('streetLoading')&&welcome.hidden&&!sheet.classList.contains('open')&&!menu.open&&/^(arrow|[qzwasde]$| )/i.test(e.key))startSound();
   });
-  soundButton.onclick=$('#mixButton').onclick=toggleSound;
+  soundButton.onclick=titreSon.onclick=$('#mixButton').onclick=toggleSound;
   for(const name of ['music','effects']){
     const slider=$('#'+name);
     slider.value=audio.levels[name]*100;
     const paintLevel=()=>{
       slider.style.setProperty('--level',slider.value+'%');
       slider.setAttribute('aria-valuetext',slider.value+' %');
+      slider.nextElementSibling.textContent=slider.value+' %';
     };
     paintLevel();
     slider.oninput=()=>{paintLevel();audio.volume(name,+slider.value/100);startSound();};
   }
   function openMenu(){
     if(transition||sheet.classList.contains('open')||menu.open)return;
-    audio.touche('clic');resetKeys();menu.showModal();$('#resume').focus({preventScroll:true});
+    audio.touche('clic');resetKeys();pause.ouvre(!welcome.hidden);
   }
   function showWelcome(show){
     resetKeys();
     welcome.hidden=!show;
     stage.classList.toggle('title',show);
     resize();
-    $('#home').disabled=show;
-    $('#resume').textContent=show?'Jouer':'Reprendre';
     if(show){
       drawWelcome(0);
-      $('#play').focus({preventScroll:true});
+      titre.montre();
     }else window.HanaWelcome.release();
   }
   const prologueKey='koreaboo-hana-prologue';
@@ -2633,30 +2647,26 @@
     studioButton('Recommencer l’histoire',()=>relancer(KoreaCarnet.recommencer),false);
     if(ancienne)studioButton('Reprendre la partie précédente',()=>relancer(KoreaCarnet.reprendre),false);
   }
-  $('#play').onclick=startGame;
+  $('#play').onclick=()=>{audio.touche('energie',{vol:.6});startGame();if(!KoreaRecit.actif)titre.lueur();};
   $('#setup').onclick=$('#menuButton').onclick=openMenu;
-  $('#home').onclick=()=>{menu.close();$('#play span').textContent='Reprendre';showWelcome(true);};
+  $('#home').onclick=()=>{menu.close();showWelcome(true);};
   $('#resume').onclick=()=>{menu.close();startGame();};
   $('#dismiss').onclick=()=>menu.close();
-  menu.addEventListener('click',e=>{
-    if(e.target!==menu)return;
-    const r=menu.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();
-  });
   $('#journal').onclick=()=>{menu.close();showJournal();};
-  $('#customButton').onclick=()=>{menu.close();avecLaRue(()=>openCustomize(false));};
-  $('#prologueButton').onclick=()=>{menu.close();montrerPrologue(retientPrologue);};
-  $('#newGameButton').onclick=()=>{menu.close();openNewGame();};
-  const screenButton=$('#screenButton');
-  screenButton.hidden=!document.fullscreenEnabled;
-  screenButton.onclick=async()=>{
+  $('#customButton').onclick=$('#titrePersonnage').onclick=()=>{menu.close();avecLaRue(()=>openCustomize(false));};
+  $('#prologueButton').onclick=()=>montrerPrologue(retientPrologue);
+  $('#newGameButton').onclick=openNewGame;
+  $('#partiePrecedente').onclick=()=>relancer(KoreaCarnet.reprendre);
+  const screenButton=$('#screenButton'),titreEcran=$('#titreEcran');
+  screenButton.hidden=titreEcran.hidden=!document.fullscreenEnabled;
+  screenButton.onclick=titreEcran.onclick=async()=>{
     try{
       if(document.fullscreenElement)await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     }catch{toast('Plein écran indisponible.');}
   };
   document.addEventListener('fullscreenchange',()=>{
-    screenButton.textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran';
+    const mot=document.fullscreenElement?'Quitter le plein écran':'Plein écran';screenButton.textContent=mot;titreEcran.setAttribute('aria-label',mot);
     resize();
   });
   document.addEventListener('visibilitychange',()=>{
@@ -2714,7 +2724,7 @@
         if(welcome.hidden)draw();else drawWelcome(0);
         requestAnimationFrame(frame);
         if(parc||pin?.street==="residential")return;
-        devoiler(loading,()=>{if(!welcome.hidden)$('#play').focus({preventScroll:true})});
+        devoiler(loading,()=>{if(!welcome.hidden)titre.reprend();});
         if(accueil)loader.prepare(nouvelleHistoire()?KoreaRecit.precharge():null);
       },accueil);
   });

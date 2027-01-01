@@ -1,0 +1,231 @@
+/* Le menu principal, la pause et les options. Une même liste partout : le pinceau de nacre souligne le choix, la pierre blanche le désigne.
+   --u vaut un centième de la largeur de l'écran, limité par sa hauteur : les tailles en dépendent toutes. */
+
+/* --- La liste --- */
+.liste{position:relative;display:grid;justify-items:start;align-content:start;min-width:0;font-size:clamp(25px,calc(var(--u)*2.7),70px)}
+.liste[hidden]{display:none}
+.liste button{
+ position:relative;display:flex;align-items:center;gap:.5em;min-height:44px;height:1.42em;padding:0 1.25em 0 1.05em;
+ border:0;border-radius:0;background:none;box-shadow:none;filter:none;transform:none;white-space:nowrap;
+ font:400 1em/1 var(--script);letter-spacing:0;color:#f8ebf8e0;text-shadow:0 1px 3px #12071f,0 0 14px #12071fcc;
+ transition:translate .2s cubic-bezier(.2,.8,.3,1),color .15s
+}
+.liste button[aria-selected=true]{background:none;border:0;box-shadow:none}
+.liste button[hidden]{display:none}
+.liste button:focus-visible{outline:none}
+.liste button.au-choix{color:#fffdf6;translate:.2em 0;text-shadow:0 1px 3px #3a0c3ccc,0 0 12px #ffc0e380}
+.liste button:active{translate:.1em 0}
+.liste small{font:800 max(11px,.33em)/1 var(--text);letter-spacing:.09em;color:#ffe2b0;opacity:0;transition:opacity .2s;padding-top:.3em}
+.liste .au-choix small{opacity:1}
+.pinceau{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.pinceau b{position:absolute;left:0;top:0;width:calc(var(--l) + .5em);height:calc(var(--h)*.94);transform:translate(calc(var(--x) - .08em),calc(var(--y) + var(--h)*.05));background:var(--pinceau) 0 0/100% 100% no-repeat;opacity:.94}
+/* La pierre blanche, celle que Hana tient sur l'image du titre. */
+.pinceau u{position:absolute;left:.42em;top:-.17em;width:.4em;height:.34em;border-radius:52% 48% 50% 50%;transform:translate(var(--x),calc(var(--y) + var(--h)*.5));transition:transform .24s cubic-bezier(.2,.85,.25,1);
+ background:radial-gradient(circle at 36% 28%,#fff 0 20%,#fbf3ff 42%,#dccdf0 74%,#b49cd2);box-shadow:0 0 .22em #ffe9cf,0 0 .55em #ffab7ec9}
+@media(prefers-reduced-motion:reduce){.liste button,.pinceau u{transition:none}}
+
+/* --- La carte : une image, le jour, ce qui attend --- */
+.carte{display:grid;grid-template-columns:36% minmax(0,1fr);gap:1.1em;align-items:center;border:1.5px solid transparent;border-radius:12px;padding:.75em;color:var(--ink);
+ background:linear-gradient(150deg,#3b2450,#221431 62%,#2a183b) padding-box,var(--nacre) border-box;box-shadow:0 14px 44px #0d0518b3;font-size:clamp(13px,calc(var(--u)*1.02),25px)}
+.carte[hidden]{display:none}
+.carte-vue{align-self:stretch;min-height:6.6em;border-radius:7px;background-position:50% 60%;background-size:cover;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px #ffdcf238,inset 0 -2em 2em -1em #160a2280}
+.carte-vue.buste{background-color:#70406f;background-position:50% 4%;background-size:118%}
+/* La lune rouge de l'image du titre, de près. */
+.carte-vue.astre{background-position:35.5% 1%;background-size:490%}
+.carte p{margin:0;line-height:1.36}
+.carte-texte{min-width:0;display:grid;gap:.24em;padding:.15em .5em .15em 0}
+.carte-temps{font-weight:750;font-size:.92em;color:#f3dcf3}
+.carte-temps b{font-weight:850;color:var(--gold)}
+.carte-temps i{font-style:normal;margin:0 .2em;color:#ff9fcd}
+.carte strong{font:400 1.78em/1.14 var(--script);color:#fffaf3;text-shadow:0 1px 3px #1c0b2a;text-wrap:balance}
+.carte-suite{color:#ecdcf2;font-weight:620}
+.carte-lune{display:flex;align-items:center;gap:.5em;font-weight:750;font-size:.92em;color:#ffdcec;padding-top:.15em}
+.lune{width:1.75em;height:1.75em;stroke:none;filter:drop-shadow(0 0 4px #ffcf9a8c)}
+
+/* --- Le menu principal --- */
+#welcome{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#130f21;container-type:size}
+.key-art{position:absolute;right:0;top:min(0px,calc(12cqh - 6.762cqw));width:100%;aspect-ratio:1670/941;pointer-events:none;transform-origin:56% 40%}
+.key-art>*{position:absolute;inset:0;display:block;width:100%;height:100%}
+/* Le côté de la rue s'assombrit pour que la liste se lise, les trois héroïnes gardent leur lumière. */
+#welcome:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0f081dea,#130b22c4 17%,#170d2878 31%,transparent 46%),linear-gradient(0deg,#0f081db8,transparent 26%)}
+.titre-cadre{
+ --u:min(1cqw,1.77cqh);position:absolute;inset:0;z-index:1;display:grid;
+ grid-template:"marque outils" auto "liste apercu" minmax(0,1fr) "pied pied" auto/minmax(0,38cqw) minmax(0,1fr);column-gap:2cqw;
+ padding:max(4cqh,env(safe-area-inset-top)) max(3cqw,env(safe-area-inset-right)) max(2.4cqh,env(safe-area-inset-bottom)) max(4cqw,env(safe-area-inset-left))
+}
+.marque{grid-area:marque;margin:0;width:min(33cqw,62cqh);justify-self:start}
+.wordmark{display:block;width:109%;height:auto;max-width:none;margin:-4% 0 -3% -8%;filter:drop-shadow(0 4px 9px #120720d9)}
+.chapter{display:flex;align-items:center;gap:.8em;margin:.35em 0 0 .3em;font:800 clamp(12px,calc(var(--u)*1.12),26px)/1.3 var(--text);letter-spacing:.24em;text-transform:uppercase;color:#ffe5ef;text-shadow:0 1px 4px #12071f}
+.chapter span{color:var(--gold);letter-spacing:.14em}
+.chapter:after{content:"";flex:none;width:5.5em;height:1px;background:linear-gradient(90deg,#ffd699,transparent)}
+#titreListe{grid-area:liste;align-self:end;margin-bottom:2.2cqh}
+#apercu{grid-area:apercu;align-self:end;justify-self:end;width:clamp(290px,calc(var(--u)*30),760px);max-width:100%;margin-bottom:2.2cqh}
+.titre-outils{grid-area:outils;justify-self:end;align-self:start;display:flex;gap:10px}
+.titre-outils button[hidden]{display:none}
+.titre-outils button{display:grid;place-items:center}
+#titreSon[aria-pressed=true]{color:#fff0d9;--medaillon:radial-gradient(circle at 50% 8%,#96586f,#5b2f5f 58%,#3c2146)}
+#titreSon[aria-pressed=true] .off,#titreSon[aria-pressed=false] .on{display:none}
+.titre-pied,.menu-aide{display:flex;align-items:center;gap:.55em;margin:0;min-height:1.9em;font:700 clamp(12px,calc(var(--u)*.92),21px)/1.3 var(--text);color:#e9d8efb8;text-shadow:0 1px 3px #12071f}
+.titre-pied{grid-area:pied}
+.titre-pied span:last-child{margin-left:auto}
+.titre-pied kbd,.menu-aide kbd,.touches kbd{display:inline-grid;place-items:center;min-width:1.85em;height:1.75em;padding:0 .5em;border-radius:5px;font:800 .92em/1 var(--text);color:#4b204e;background:linear-gradient(#fff9fd,#f3d3f2);box-shadow:0 2px 0 #b58fc4,0 3px 4px #1d0a2a80;text-shadow:none}
+.titre-pied kbd svg,.touches kbd svg{width:.95em;height:.95em;stroke-width:2.6;filter:none}
+.titre-pied kbd+span{margin-right:.8em}
+@media(pointer:coarse),(hover:none){.titre-pied .clavier,.menu-aide{display:none}}
+.lueur{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 64% 60%,#fff0dc 0%,#ffb9a0cc 12%,#a84b86c9 34%,#1a0e29f5 78%)}
+
+/* Un téléphone tenu en large : peu de hauteur, chaque ligne garde la taille d'un doigt. */
+@container (height < 470px){
+ .titre-cadre{padding-block:max(7px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+ .marque{width:min(31cqw,56cqh)}
+ .chapter,.titre-pied{display:none}
+ #titreListe{margin-bottom:0;font-size:clamp(22px,6.7cqh,30px)}
+ #titreListe button{min-height:min(44px,12.9cqh);height:min(44px,12.9cqh)}
+ /* Sans image : la pierre blanche reste visible dans la main de Hana. */
+ #apercu{margin-bottom:6px;width:clamp(190px,26cqw,250px);font-size:12.5px;grid-template-columns:minmax(0,1fr);padding:.7em 1em}
+ #apercu .carte-vue{display:none}
+ #apercu .carte-texte{padding:0}
+}
+/* Moins large que l'illustration : elle s'efface vers le bas, le trio reste entier. */
+@container (aspect-ratio < 1.77){.key-art{width:min(111%,177.47cqh);mask-image:linear-gradient(#000 77%,transparent)}}
+@container (1.15 <= aspect-ratio < 1.6){.key-art{top:calc(44cqh - 27.5cqw);mask-image:linear-gradient(transparent,#000 7%,#000 79%,transparent)}}
+/* Un écran tenu debout : le trio en haut, puis le logo, la carte et la liste. */
+@container (aspect-ratio < 1.15){
+ .key-art{--la:min(186cqw,104cqh);width:var(--la);right:auto;top:0;left:max(calc(50cqw - .677*var(--la)),calc(100cqw - var(--la)));mask-image:linear-gradient(#000 70%,transparent 98%)}
+ #welcome:before{content:"";position:absolute;inset:38% -2% -2%;background:linear-gradient(#130f21 0%,#180f29b8 40%,#120c20b0),url(assets/hana/lune-rouge.webp) left bottom/326% auto no-repeat;filter:blur(4px)}
+ #welcome:after{background:linear-gradient(0deg,#120a1fd9,#150c2599 42%,transparent 62%)}
+ .titre-cadre{--u:min(2.2cqw,1.2cqh);grid-template:"outils" auto "." minmax(0,1fr) "marque" auto "apercu" auto "liste" auto "pied" auto/minmax(0,1fr);row-gap:1.5cqh;
+  padding-inline:max(6.5cqw,calc(50cqw - 300px));padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(2.5cqh,env(safe-area-inset-bottom))}
+ .marque{width:min(76cqw,40cqh)}
+ .chapter{margin-top:0}
+ #apercu{width:100%;margin:0}
+ #titreListe{margin:0;font-size:clamp(25px,min(7.4cqw,3.5cqh),46px)}
+ .titre-pied{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .marque,.titre-outils,#apercu,.titre-pied,#titreListe button,#titreListe .pinceau{animation:arrive .7s cubic-bezier(.2,.75,.3,1) both}
+ #titreListe button:nth-of-type(2){animation-delay:.06s}#titreListe button:nth-of-type(3){animation-delay:.1s}#titreListe button:nth-of-type(4){animation-delay:.14s}
+ #titreListe button:nth-of-type(5){animation-delay:.18s}#titreListe button:nth-of-type(6){animation-delay:.22s}#apercu{animation-delay:.24s}.titre-outils,.titre-pied{animation-delay:.3s}
+ @keyframes arrive{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+}
+
+/* --- La pause et les options : tout l'écran, le jeu reste visible derrière --- */
+#menu{--u:min(1vw,1.77vh);color:var(--ink)}
+#menu[open]{
+ position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;overflow:hidden;
+ display:grid;grid-template:"gauche droite" minmax(0,1fr)/clamp(232px,28vw,780px) minmax(0,1fr);column-gap:clamp(14px,2.4vw,60px);
+ padding:max(4.5vh,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(3.5vh,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));
+ background:linear-gradient(90deg,#110920f2,#170d28e0 32%,#1d1231b5 62%,#1d12318f)
+}
+#menu::backdrop{background:none;backdrop-filter:blur(9px) saturate(1.1)}
+#menu:before{content:"";position:absolute;right:-2.5vw;top:5dvh;height:106dvh;aspect-ratio:2/3;pointer-events:none;background:url(assets/hana/hero-jacket.webp) 50% 0/100% auto no-repeat,radial-gradient(ellipse at 52% 42%,#d276a266,transparent 62%);transition:translate .3s ease-out,opacity .3s}
+#menu.en-options:before{translate:9vw 0;opacity:.85}
+#menu.du-titre:before{display:none}
+#menu.du-titre[open]{background:linear-gradient(90deg,#110920f5,#170d28e8 40%,#1d1231a6 78%,#1d123166)}
+.menu-gauche{grid-area:gauche;position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.menu-tete{margin-bottom:auto}
+#menuTitre{margin:0;font:400 clamp(34px,calc(var(--u)*4.1),104px)/1.1 var(--script);color:#fff6fb;text-shadow:0 0 18px #ff8ed870,0 2px 4px #12071f}
+.menu-tete small{display:flex;align-items:center;gap:.8em;font:800 clamp(12px,calc(var(--u)*1.05),25px)/1.4 var(--text);letter-spacing:.16em;color:var(--gold)}
+.menu-tete small:after{content:"";width:6em;height:1px;background:linear-gradient(90deg,#ffd699,transparent)}
+#sceneHint{margin:.7em 0 0;font:650 clamp(13px,calc(var(--u)*1.06),25px)/1.35 var(--text);color:#eedcf4}
+.en-options #sceneHint{display:none}
+#menu .liste{font-size:clamp(24px,calc(var(--u)*2.5),64px);margin-block:2vh auto}
+#optionsRetour{align-self:start;display:flex;align-items:center;gap:.5em;min-height:44px;padding:0 1.1em 0 .8em;margin-bottom:.4em;border:1px solid transparent;border-radius:9px;border-image:var(--plaque) 16 fill/12px;background:none;box-shadow:none;font:750 clamp(14px,calc(var(--u)*1.08),25px)/1 var(--text)}
+#optionsRetour[hidden]{display:none}
+#optionsRetour svg{width:1.1em;height:1.1em;stroke-width:2.4}
+@media(hover:hover){#optionsRetour:hover{border-image-source:var(--plaque-survol)}}
+.menu-droite{grid-area:droite;position:relative;z-index:1;display:grid;align-items:center;min-width:0;min-height:0}
+#menu .close{position:absolute;z-index:2;right:max(2vw,env(safe-area-inset-right));top:max(2.6vh,env(safe-area-inset-top))}
+/* En pause, la même carte que sur le menu principal, en plus grand. */
+#pauseCarte{width:min(100%,clamp(270px,calc(var(--u)*33),860px));grid-template-columns:minmax(0,1fr);gap:0;padding:0;overflow:hidden;font-size:clamp(13.5px,calc(var(--u)*1.14),29px)}
+#pauseCarte .carte-vue{min-height:0;aspect-ratio:2.05;border-radius:10px 10px 0 0;background-position:50% 72%}
+#pauseCarte .carte-texte{gap:.4em;padding:1em 1.35em 1.25em}
+.carte-poche{display:flex;align-items:center;justify-content:space-between;gap:1em;margin-top:.5em!important;padding-top:.75em;border-top:1px solid #ffc9ee2e;font-weight:800;color:#ffe9c9}
+/* Les options : une ligne par réglage, le mot à gauche, la commande à droite. */
+#optionsPanneau{--coin:clamp(40px,calc(var(--u)*4.4),90px);width:min(100%,clamp(420px,calc(var(--u)*47),1200px));max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b77cab #2f203c;
+ border:1.5px solid transparent;border-radius:12px;padding:clamp(20px,calc(var(--u)*2.3),58px) clamp(22px,calc(var(--u)*2.9),74px);font-size:clamp(14px,calc(var(--u)*1.14),28px);
+ background:var(--coin-hg) 0 0/var(--coin) no-repeat padding-box,var(--coin-hd) 100% 0/var(--coin) no-repeat padding-box,var(--coin-bg) 0 100%/var(--coin) no-repeat padding-box,var(--coin-bd) 100% 100%/var(--coin) no-repeat padding-box,linear-gradient(150deg,#3b2349,#221431 62%,#281737) padding-box,var(--nacre) border-box;box-shadow:0 20px 70px #10071eb3}
+#optionsPanneau[hidden],#optionsPanneau section[hidden]{display:none}
+.reglage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,17.5em);align-items:center;gap:.5em 1.4em;min-height:4.3em;padding:.5em .2em}
+.reglage+.reglage{border-top:1px solid #ffc9ee26}
+.reglage:has([data-commande][hidden]){display:none}
+.reglage label,.reglage b{display:block;font-weight:800;color:#fff4fb}
+.reglage small{display:block;margin-top:.15em;font-size:.86em;font-weight:620;line-height:1.35;color:#d9c8ea}
+.reglage>button{width:100%;min-height:max(44px,2.9em)}
+.reglage input{min-height:44px;background-size:100% 6px}
+.reglage .jauge{display:grid;grid-template-columns:minmax(0,1fr) 3.1em;align-items:center;gap:.8em}
+.reglage output{font-weight:800;text-align:right;color:#ffe2b0;font-variant-numeric:tabular-nums}
+.pas-a-pas{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px}
+.pas-a-pas select{min-height:44px;padding-inline:8px;background-image:none;text-align-last:center;font-size:max(13px,.96em);font-weight:700}
+.pas-a-pas button{padding:0;min-height:44px;display:grid;place-items:center}
+.pas-a-pas svg{width:1.05em;height:1.05em;stroke-width:2.4}
+.options-note{margin:1em .2em 0!important;font-size:.86em;color:#cdb9dd}
+.touches{display:grid;grid-template-columns:minmax(6.5em,max-content) minmax(0,1fr);gap:0 1.3em;margin:0}
+.touches>*{margin:0;min-height:3em;display:flex;align-items:center;gap:.4em;padding:.35em .2em}
+.touches>:nth-child(n+3){border-top:1px solid #ffc9ee21}
+.touches dd{font-weight:650;color:#f4e7f8;line-height:1.35}
+.touches dt{font-weight:800;color:#ffe2b0}
+.au-doigt{display:none}
+@media(pointer:coarse),(hover:none){.au-clavier{display:none}.au-doigt{display:grid}}
+
+/* Un téléphone tenu en large. */
+@media(orientation:landscape) and (max-height:500px){
+ #menu[open]{grid-template-columns:clamp(196px,28vw,262px) minmax(0,1fr);padding-block:8px;column-gap:14px}
+ #menuTitre{font-size:27px;line-height:1.05}
+ .menu-tete{display:flex;align-items:baseline;gap:10px}
+ .menu-tete small:after,#sceneHint{display:none}
+ .menu-tete small{font-size:11px;letter-spacing:.06em}
+ #menu .liste{font-size:clamp(21px,6.3vh,27px);margin-block:auto}
+ #menu .liste button{min-height:min(44px,13.3vh);height:min(44px,13.3vh)}
+ #optionsRetour{min-height:40px;margin-bottom:0}
+ #pauseCarte{width:min(100%,300px);font-size:12.5px}
+ #pauseCarte .carte-vue{aspect-ratio:3.1}
+ #pauseCarte .carte-texte{padding:.6em 1.1em .7em;gap:.2em}
+ #pauseCarte .carte-poche{margin-top:.2em!important;padding-top:.4em}
+ #menu:before{right:max(-1vw,env(safe-area-inset-right))}
+ #menu.en-options:before{display:none}
+ #optionsPanneau{width:calc(100% - 50px);padding:12px 20px;font-size:13.5px}
+ .reglage{min-height:52px;padding-block:4px;grid-template-columns:minmax(0,1fr) minmax(0,15.5em)}
+ .reglage>button,.pas-a-pas select,.pas-a-pas button{min-height:42px}
+ .touches>*{min-height:2.5em}
+}
+/* Les plus petits téléphones : la carte laisse voir le visage de Hana, les réglages vont à l'essentiel. */
+@media(orientation:landscape) and (max-height:500px) and (max-width:740px){
+ #pauseCarte{width:min(100%,246px)}
+ #menu:before{right:-54px}
+ .reglage{grid-template-columns:minmax(0,1fr) minmax(0,13.5em)}
+ .reglage small{display:none}
+ .pas-a-pas{grid-template-columns:38px minmax(0,1fr) 38px}
+ .pas-a-pas select{font-size:12px;padding-inline:3px}
+}
+/* Un écran tenu debout, ou une fenêtre étroite. */
+@media(orientation:portrait),(max-width:700px) and (min-height:501px){
+ #menu{--u:min(1.9vw,1.1vh)}
+ #menu[open]{grid-template:"gauche" auto "droite" minmax(0,1fr)/minmax(0,1fr);row-gap:16px;padding-inline:max(6.5vw,calc(50vw - 340px));padding-top:max(20px,env(safe-area-inset-top));background:linear-gradient(0deg,#110920f2,#170d28e6 46%,#1d1231bd)}
+ #menu:before{right:max(-27vw,calc(50vw - 560px));top:max(5dvh,44px);height:min(66dvh,118vw);opacity:.94;mask-image:linear-gradient(#000 66%,transparent 92%)}
+ #menu.en-options:before{display:none}
+ .menu-droite{align-items:start}
+ #menu .liste{font-size:clamp(26px,min(7.2vw,3.8vh),48px);margin-block:14px 0}
+ .menu-aide{display:none}
+ #pauseCarte{width:100%;grid-template-columns:38% minmax(0,1fr);font-size:clamp(13px,3.5vw,20px)}
+ #pauseCarte .carte-vue{aspect-ratio:auto;border-radius:10px 0 0 10px;background-position:50% 50%}
+ #pauseCarte .carte-texte{padding:.9em 1em}
+ #menu .close{right:max(4vw,calc(50vw - 360px));top:max(16px,env(safe-area-inset-top))}
+ #optionsPanneau{width:100%;padding:16px 20px;font-size:clamp(14px,3.7vw,19px)}
+ /* Les pages des options passent sur une ligne, au-dessus du panneau. */
+ #menu #optionsListe{display:flex;justify-content:space-between;font-size:clamp(19px,min(5.4vw,3.2vh),34px)}
+ #menu #optionsListe[hidden]{display:none}
+ #optionsListe button{padding:0 .5em 0 .55em}
+ #optionsListe small,#optionsListe .pinceau u{display:none}
+ #optionsListe .au-choix{translate:none}
+ #optionsListe .pinceau b{width:calc(var(--l) + .1em)}
+ #optionsRetour{order:-1;margin-bottom:8px}
+ .reglage{grid-template-columns:minmax(0,1fr);padding-block:.8em}
+}
+@media(prefers-reduced-motion:no-preference){
+ #menu[open]{animation:ouvre .2s ease-out}
+ #menu[open] :is(#pauseCarte,#optionsPanneau){animation:pose .28s cubic-bezier(.2,.8,.3,1)}
+ #menu[open]:before{animation:pose .36s cubic-bezier(.2,.8,.3,1)}
+ @keyframes ouvre{from{opacity:0}}
+ @keyframes pose{from{opacity:0;transform:translateX(18px)}}
+}

@@ -7,15 +7,16 @@
   <title>Korea-boo! — Hongdae</title>
   <link rel="preload" href="assets/fonts/playball.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/fonts/nunito.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="hongdae.css?v=97">
+  <link rel="stylesheet" href="hongdae.css?v=99">
   <link rel="stylesheet" href="loading.css?v=97">
-  <link rel="stylesheet" href="nacre.css?v=97">
-  <link rel="stylesheet" href="clair-de-lune.css?v=97">
-  <link rel="stylesheet" href="aventure.css?v=98">
+  <link rel="stylesheet" href="nacre.css?v=99">
+  <link rel="stylesheet" href="clair-de-lune.css?v=99">
+  <link rel="stylesheet" href="accueil.css?v=99">
+  <link rel="stylesheet" href="aventure.css?v=99">
 <link rel="stylesheet" href="bureau.css?v=97">
   <link rel="stylesheet" href="dialogue.css?v=97">
   <link rel="stylesheet" href="bulle.css?v=60">
-  <link rel="stylesheet" href="grand-ecran.css?v=90">
+  <link rel="stylesheet" href="grand-ecran.css?v=99">
   <link rel="preload" href="assets/loading/hongdae.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/hana/logo.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/hana/lune-rouge.webp" as="image" fetchpriority="high">
@@ -110,13 +111,25 @@
           <img id="hanaIntro" width="1670" height="941" src="assets/hana/lune-rouge.webp" alt="Sous la lune rouge de Hongdae, Hana tient la pierre blanche entre Sira et Naïa.">
           <canvas id="introPetals" aria-hidden="true"></canvas>
         </div>
-        <div class="opening">
-          <img class="wordmark" src="assets/hana/logo.webp" alt="Korea-boo !">
-          <div class="chapter"><span>홍대</span>Hongdae</div>
-          <div class="launch-actions">
-            <button type="button" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L20 12 7 20Z" fill="currentColor"/></svg><span>Jouer</span></button>
-            <button type="button" id="setup" aria-label="Réglages et personnage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>
+        <div class="titre-cadre">
+          <h1 class="marque">
+            <img class="wordmark" width="2172" height="724" src="assets/hana/logo.webp" alt="Korea-boo !">
+            <span class="chapter"><span lang="ko">홍대</span>Hongdae</span>
+          </h1>
+          <nav class="liste" id="titreListe" aria-label="Menu principal">
+            <button type="button" id="play"><span>Continuer</span><small lang="ko" aria-hidden="true">이어하기</small></button>
+            <button type="button" id="partiePrecedente" hidden><span>Partie précédente</span><small lang="ko" aria-hidden="true">이전 이야기</small></button>
+            <button type="button" id="newGameButton"><span>Nouvelle partie</span><small lang="ko" aria-hidden="true">새 이야기</small></button>
+            <button type="button" id="prologueButton"><span>Prologue</span><small lang="ko" aria-hidden="true">프롤로그</small></button>
+            <button type="button" id="titrePersonnage"><span>Personnage</span><small lang="ko" aria-hidden="true">꾸미기</small></button>
+            <button type="button" id="setup"><span>Options</span><small lang="ko" aria-hidden="true">설정</small></button>
+          </nav>
+          <div class="carte" id="apercu" aria-live="polite"></div>
+          <div class="titre-outils">
+            <button type="button" id="titreSon" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+            <button type="button" id="titreEcran" aria-label="Plein écran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M4 15v5h5M15 4h5v5m0 6v5h-5"/></svg></button>
           </div>
+          <p class="titre-pied"><span class="clavier"><kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></kbd> <kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></kbd></span><span class="clavier">Choisir</span> <kbd class="clavier">Entrée</kbd><span class="clavier">Valider</span><span id="version"></span></p>
         </div>
       </section>
       <section id="streetLoading" aria-label="Chargement" aria-labelledby="loadPlace">
@@ -146,69 +159,62 @@
   <div id="accomplie" role="status"></div>
   <div id="conseil" role="status" hidden><strong></strong><p></p><button type="button">Compris</button></div>
   <div id="nuit" role="status"><strong></strong><span></span></div>
-  <dialog id="menu" aria-label="Menu de la promenade">
-    <div class="menu-top"><div class="menu-heading"><span>Menu</span><small>홍대 &nbsp; ✦ &nbsp; SEOUL</small></div><button class="close" id="dismiss" aria-label="Fermer le menu">×</button></div>
-    <h1><button type="button" id="home" aria-label="Revenir au menu principal"><img src="assets/hana/logo.webp" alt="Korea-boo !"></button></h1>
-    <p id="sceneHint">Prépare la fête du quartier</p>
-    <div class="menu-grid menu-jeu">
-      <button class="primary" id="resume">Reprendre</button>
-      <button id="journal">Journal du festival</button>
-      <button id="customButton">Personnage · <span id="playerNameHud"></span></button>
-      <button id="aideButton">Comment jouer</button>
-      <button id="prologueButton">Revoir le prologue</button>
+  <dialog id="menu" aria-labelledby="menuTitre">
+    <div class="menu-gauche">
+      <header class="menu-tete"><h1 id="menuTitre">Pause</h1><small lang="ko" id="menuCoreen" aria-hidden="true">잠시 멈춤</small><p id="sceneHint">Prépare la fête du quartier</p></header>
+      <nav class="liste" id="pauseListe" aria-label="Pause">
+        <button type="button" id="resume"><span>Reprendre</span><small lang="ko" aria-hidden="true">계속하기</small></button>
+        <button type="button" id="journal"><span>Journal</span><small lang="ko" aria-hidden="true">축제 수첩</small></button>
+        <button type="button" id="customButton"><span>Personnage</span><small lang="ko" aria-hidden="true">꾸미기</small></button>
+        <button type="button" id="aideButton"><span>Comment jouer</span><small lang="ko" aria-hidden="true">도움말</small></button>
+        <button type="button" id="optionsButton"><span>Options</span><small lang="ko" aria-hidden="true">설정</small></button>
+        <button type="button" id="home"><span>Menu principal</span><small lang="ko" aria-hidden="true">메인 화면</small></button>
+      </nav>
+      <div class="liste" id="optionsListe" role="tablist" aria-label="Options" aria-orientation="vertical" hidden>
+        <button type="button" role="tab" id="ongletSon" aria-controls="optionsSon" aria-selected="false" tabindex="-1"><span>Son</span><small lang="ko" aria-hidden="true">소리</small></button>
+        <button type="button" role="tab" id="ongletImage" aria-controls="optionsImage" aria-selected="false" tabindex="-1"><span>Image</span><small lang="ko" aria-hidden="true">화면</small></button>
+        <button type="button" role="tab" id="ongletJeu" aria-controls="optionsJeu" aria-selected="false" tabindex="-1"><span>Jeu</span><small lang="ko" aria-hidden="true">게임</small></button>
+        <button type="button" role="tab" id="ongletCommandes" aria-controls="optionsCommandes" aria-selected="false" tabindex="-1"><span>Commandes</span><small lang="ko" aria-hidden="true">조작</small></button>
+      </div>
+      <button type="button" id="optionsRetour" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>Retour</button>
+      <p class="menu-aide"><kbd>Échap</kbd><span>Revenir</span></p>
     </div>
-    <h2 class="menu-titre">Réglages</h2>
-    <div class="menu-grid menu-reglages">
-      <button id="lightButton" aria-pressed="false">Lumières</button>
-      <button id="mixButton">Activer le son</button>
-      <button id="screenButton">Plein écran</button>
+    <div class="menu-droite">
+      <div class="carte" id="pauseCarte"></div>
+      <div id="optionsPanneau" hidden>
+        <section id="optionsSon" role="tabpanel" aria-labelledby="ongletSon">
+          <div class="reglage"><div><b>Son du jeu</b><small>Musique, voix et bruits du quartier.</small></div><button type="button" id="mixButton">Activer le son</button></div>
+          <div class="reglage"><div><label for="music">Musique</label></div><div class="jauge"><input id="music" type="range" min="0" max="100"><output for="music"></output></div></div>
+          <div class="reglage"><div><label for="effects">Ambiance et pas</label></div><div class="jauge"><input id="effects" type="range" min="0" max="100"><output for="effects"></output></div></div>
+          <p class="options-note">Musique : Pixel Seoul Stroll. Bruitages : <a href="https://elevenlabs.io/sound-effects" target="_blank" rel="noopener">ElevenLabs</a>.</p>
+        </section>
+        <section id="optionsImage" role="tabpanel" aria-labelledby="ongletImage" hidden>
+          <div class="reglage"><div><b>Plein écran</b><small>Le jeu prend tout l’écran.</small></div><button type="button" id="screenButton" data-commande>Plein écran</button></div>
+          <div class="reglage"><div><label for="weather">Ciel</label><small>Il suit l’heure de l’histoire, ou reste comme tu l’aimes.</small></div><div class="pas-a-pas"><button type="button" class="moins" aria-label="Valeur précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><select id="weather"><option value="histoire">Suivre l’histoire</option><optgroup label="Toujours pareil"><option value="dawn">Petit matin</option><option value="sun">Journée</option><option value="gold">Heure dorée</option><option value="sunset">Crépuscule</option><option value="night">Nuit</option><option value="drizzle">Bruine</option><option value="lightRain">Pluie légère du matin</option><option value="rain">Averse du soir</option><option value="storm">Orage lointain</option><option value="after">Après la pluie</option></optgroup></select><button type="button" class="plus" aria-label="Valeur suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button></div></div>
+          <div class="reglage"><div><b>Enseignes</b><small>Douces, elles ne clignotent pas.</small></div><button type="button" id="lightButton" aria-pressed="false">Lumières</button></div>
+        </section>
+        <section id="optionsJeu" role="tabpanel" aria-labelledby="ongletJeu" hidden>
+          <div class="reglage"><div><label for="textSpeed">Texte des dialogues</label><small>La vitesse à laquelle les phrases s’écrivent.</small></div><div class="pas-a-pas"><button type="button" class="moins" aria-label="Valeur précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><select id="textSpeed"><option value="lente">Lent</option><option value="normale">Normal</option><option value="rapide">Rapide</option><option value="directe">Immédiat</option></select><button type="button" class="plus" aria-label="Valeur suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button></div></div>
+          <div class="reglage"><div><label for="umbrella">Parapluie</label><small>Hana l’ouvre toute seule quand il pleut.</small></div><div class="pas-a-pas"><button type="button" class="moins" aria-label="Valeur précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><select id="umbrella"><option value="0">Auto · Jade</option><option value="1">Auto · Miel</option><option value="2">Auto · Bordeaux</option><option value="3">Auto · Bleu nuit</option><option value="-1">Rangé</option></select><button type="button" class="plus" aria-label="Valeur suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button></div></div>
+        </section>
+        <section id="optionsCommandes" role="tabpanel" aria-labelledby="ongletCommandes" hidden>
+          <dl class="touches au-clavier">
+            <dt><kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></kbd><kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></kbd></dt><dd>Marcher, ou avec Q et D</dd>
+            <dt><kbd>Maj</kbd></dt><dd>Courir, ou appuie deux fois sur la flèche et tiens-la</dd>
+            <dt><kbd>E</kbd></dt><dd>Parler, entrer, utiliser</dd>
+            <dt>Souris</dt><dd>Clique sur une porte, une personne ou un objet</dd>
+            <dt><kbd>Échap</kbd></dt><dd>Pause et retour</dd>
+          </dl>
+          <dl class="touches au-doigt">
+            <dt>Flèches</dt><dd>Tiens-en une pour marcher</dd>
+            <dt>Courir</dt><dd>Touche deux fois la même flèche et tiens-la</dd>
+            <dt>Toucher</dt><dd>Une porte, une personne ou un objet</dd>
+            <dt>Deux doigts</dt><dd>Écarte-les pour voir de plus près</dd>
+          </dl>
+        </section>
+      </div>
     </div>
-    <div class="weather-options">
-      <label class="climate">Ambiance
-        <select id="weather">
-          <option value="histoire">Suivre l’histoire</option>
-          <optgroup label="Toujours pareil">
-          <option value="dawn">Petit matin</option>
-          <option value="sun">Journée</option>
-          <option value="gold">Heure dorée</option>
-          <option value="sunset">Crépuscule</option>
-          <option value="night">Nuit</option>
-          <option value="drizzle">Bruine</option>
-          <option value="lightRain">Pluie légère du matin</option>
-          <option value="rain">Averse du soir</option>
-          <option value="storm">Orage lointain</option>
-          <option value="after">Après la pluie</option>
-          </optgroup>
-        </select>
-      </label>
-      <label class="climate">Parapluie
-        <select id="umbrella" aria-label="Parapluie sous la pluie">
-          <option value="0">Auto · Jade</option>
-          <option value="1">Auto · Miel</option>
-          <option value="2">Auto · Bordeaux</option>
-          <option value="3">Auto · Bleu nuit</option>
-          <option value="-1">Rangé</option>
-        </select>
-      </label>
-      <label class="climate">Texte des dialogues
-        <select id="textSpeed">
-          <option value="lente">Lent</option>
-          <option value="normale">Normal</option>
-          <option value="rapide">Rapide</option>
-          <option value="directe">Immédiat</option>
-        </select>
-      </label>
-    </div>
-    <div class="mix">
-      <label>Musique<input id="music" type="range" min="0" max="100"></label>
-      <label>Ambiance et pas<input id="effects" type="range" min="0" max="100"></label>
-    </div>
-    <p class="tips">Flèches ou ZQSD pour marcher · Double appui maintenu ou Maj pour courir · E pour interagir</p>
-    <p class="touch-help">Maintiens une flèche pour marcher. Pour courir, touche deux fois la même flèche et maintiens le deuxième appui.</p>
-    <div class="menu-pied">
-      <small>Pixel Seoul Stroll &nbsp; · &nbsp; Bruitages <a href="https://elevenlabs.io/sound-effects" target="_blank" rel="noopener">ElevenLabs</a></small>
-      <button id="newGameButton">Nouvelle partie</button>
-    </div>
+    <button type="button" class="close" id="dismiss" aria-label="Fermer le menu">×</button>
   </dialog>
   <script>
     window.addEventListener('error',event=>{
@@ -234,8 +240,9 @@
 <script src="walkers.js?v=97"></script>
 <script src="noctambules-planches.js?v=93"></script>
 <script src="noctambules.js?v=97"></script>
+  <script src="accueil.js?v=99"></script>
   <script src="title-breeze.js?v=40"></script>
-  <script src="welcome.js?v=40"></script>
+  <script src="welcome.js?v=99"></script>
   <script src="street-life.js?v=97"></script>
   <script src="weather.js?v=95"></script>
   <script src="street-atmosphere.js?v=81"></script>
@@ -375,7 +382,7 @@
 <script src="bureau.js?v=91"></script>
   <script src="conseils.js?v=95"></script>
   <script src="zoom.js?v=59"></script>
-  <script src="game.js?v=98"></script>
+  <script src="game.js?v=99"></script>
 </body>
 </html>
 

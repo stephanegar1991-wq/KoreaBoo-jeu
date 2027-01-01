@@ -149,15 +149,18 @@
     }
     c.restore();
   }
+  // La caméra suit un peu la souris, et la pierre s'éclaire quand le joueur change de choix dans le menu.
+  const camera={x:0,y:0,vx:0,vy:0};let temps=0,choix=0;
   function petals(t){
     // Blossoms originate at the branch above. Wind carries them towards the street.
     for(let i=0;i<15;i++){
       const life=6.7+(i%5)*1.15,time=t/life+i*.437,age=time%1;
       const phi=i*8.9+t*(1.15+.16*(i%4));
       const x0=790+((i*.618+Math.floor(time)*.29)%1)*970;
-      const x=x0-age*(490+32*(i%6))+36*sin(phi)-41*drift(t-.23,x0,age*life);
-      const y=-18+age*1020+18*sin(phi*1.6+i);
       const size=i%4===0?10:4+i%4;
+      // Plus un pétale est grand, plus il est proche : il glisse davantage quand la caméra bouge.
+      const x=x0-age*(490+32*(i%6))+36*sin(phi)-41*drift(t-.23,x0,age*life)-camera.x*size*3.1;
+      const y=-18+age*1020+18*sin(phi*1.6+i)-camera.y*size*1.8;
       const fade=unit((Math.min(Math.hypot(x-1090,y-315),Math.hypot(x-1515,y-239),Math.hypot(x-772,y-299))-35)/74);
       c.save();c.translate(x,y);c.rotate(phi*.55+.68*sin(phi));
       c.scale(size,size*(.13+.87*abs(cos(phi*.95))));
@@ -219,13 +222,16 @@
       cast=portraits(c,image);
     }
     const push=.5-.5*cos(.245*t);
-    frame.style.transform='scale('+(1+.018*push)+')';
-    const pulse=(.5+.5*cos(t*1.49+.42*sin(t*.71)))**2;
+    const dt=min(.1,max(0,t-temps)),suit=1-Math.exp(-3.2*dt);temps=t;
+    camera.x+=(camera.vx-camera.x)*suit;camera.y+=(camera.vy-camera.y)*suit;choix*=Math.exp(-2.6*dt);
+    // L'image est toujours un peu plus grande que l'écran : aucun bord ne se découvre.
+    frame.style.transform='translate('+(-.5*camera.x).toFixed(3)+'%,'+(-.42*camera.y).toFixed(3)+'%) scale('+(1.0155+.018*push).toFixed(5)+')';
+    const pulse=min(1.3,(.5+.5*cos(t*1.49+.42*sin(t*.71)))**2+choix*.75);
     moon(t,pulse);ripples(t);
     const pose=cast(t);
     expressions(t);
     rain(t);light(t,pulse,pose);petals(t);
   }
   let frameStill=false;
-  window.HanaWelcome={image,draw,release};
+  window.HanaWelcome={image,draw,release,regarde(x,y){camera.vx=max(-1,min(1,x));camera.vy=max(-1,min(1,y));},eclat(){choix=1;}};
 })();
