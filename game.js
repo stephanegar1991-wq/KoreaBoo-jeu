@@ -647,8 +647,10 @@
   // Une finesse qui n'aide pas est rendue. Ce qu'il a fallu alléger est retenu trois jours : la partie suivante commence tout de suite fluide.
   const MARCHES=['leger','pixels','leger','pixels','leger','pixels'],APPAREIL='koreaboo-appareil';let marche=0;
   const surTelephone=()=>!!window.KoreaCalques?.telephone();
+  // L'essai de la puce graphique (puce.js) part toujours de la pleine finesse, et ne laisse aucun souvenir au jeu normal.
+  const souvenir=!/[?&](?:puce|essai)=/.test(location.search);
   {
-    const vu=surTelephone()?loadJson(APPAREIL,{}):{};
+    const vu=souvenir&&surTelephone()?loadJson(APPAREIL,{}):{};
     if(surTelephone())pixelsMax=1.05e6;
     if(Date.now()-vu.le<2592e5&&vu.marche>0){marche=Math.min(MARCHES.length,vu.marche);KoreaCalques.leger=Math.min(3,vu.leger||0);pixelsMax=Math.min(pixelsMax,Math.max(.5e6,vu.pixels||pixelsMax));}
   }
@@ -656,7 +658,7 @@
     if(essai){
       if((essai.temps+=dt)<2.5)return;
       if(essai.quoi==='pixels'&&rythme>essai.rythme*.94){pixelsMax=essai.pixels;resize();}
-      essai=null;peine=0;saveJson(APPAREIL,{marche,leger:KoreaCalques.leger,pixels:pixelsMax,le:Date.now()});return;
+      essai=null;peine=0;if(souvenir)saveJson(APPAREIL,{marche,leger:KoreaCalques.leger,pixels:pixelsMax,le:Date.now()});return;
     }
     peine=rythme>.024?peine+dt:0;if(peine<1.2)return;
     // Une image déjà petite garde sa finesse : on passe à la marche suivante.

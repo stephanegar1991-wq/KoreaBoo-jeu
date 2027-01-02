@@ -1,4 +1,5 @@
 // La page de mesure : ajouter ?mesure=1&meteo=sun au lien du jeu. Hana court toute seule pendant une minute, puis un tableau dit ce qui ralentit l'appareil.
+// Avec &essai=puce en plus, il compare le pinceau actuel et celui de la puce graphique (puce.js), sur la grande rue seulement : la page se rouvre une fois au milieu.
 // game.js ne charge ce fichier que pour ce lien. Rien n'est envoyé : le résultat reste à l'écran, on le montre avec une capture.
 (() => {
   'use strict';
@@ -9,13 +10,16 @@
 
   // Le temps de calcul de chaque image : ce que dure l'appel du navigateur au jeu.
   let calcul=0;const demande=window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame=f=>demande(t=>{const a=performance.now();f(t);calcul+=performance.now()-a;});
+  window.requestAnimationFrame=f=>demande(t=>{const a=performance.now();f(t);window.KoreaPuce?.presente();calcul+=performance.now()-a;});
   // Compte les images pendant tant de secondes.
   function compte(secondes){return new Promise(fin=>{const ecarts=[];let debut=0,avant=0;calcul=0;const tic=t=>{if(!debut){debut=t;calcul=0;}else ecarts.push(t-avant);avant=t;if(t-debut<secondes*1000){demande(tic);return;}
     const tri=[...ecarts].sort((a,b)=>a-b);fin({images:1000/moyenne(ecarts),calcul:calcul/Math.max(1,ecarts.length),pire:tri[Math.floor(tri.length*.95)]||0});};demande(tic);});}
 
   const LIEUX={street:5600,residential:3200,industrielle:7000};
   const rien=()=>{};
+  const adresse=new URLSearchParams(location.search),compare=adresse.get('essai')==='puce',deuxieme=!!window.KoreaPuce,CARNET='koreaboo-essai-puce';
+  // Les deux moitiés se jouent avec la même finesse : rien ne s'allège en route.
+  if(compare)J.fige(true);
   const ESSAIS=[
     ['Grande rue, premier passage','street'],
     ['Grande rue, deuxième passage','street'],
@@ -24,7 +28,7 @@
     ['… allégée au plus','street',()=>{const n=KoreaCalques.leger;KoreaCalques.leger=3;return ()=>{KoreaCalques.leger=n;};}],
     ['Rue résidentielle','residential'],
     ['Rue industrielle','industrielle']
-  ];
+  ].slice(0,compare?3:7);
 
   // Combien de petits dessins l'appareil pose par image sans ralentir : comme le jeu le fait aujourd'hui (2D), puis en parlant directement à la puce graphique (WebGL).
   function planche(){
@@ -65,22 +69,29 @@
   async function mesure(){
     const lignes=[];J.fige(true);
     for(const [i,[nom,lieu,prepare]] of ESSAIS.entries()){
-      dit(`Mesure ${i+1} sur ${ESSAIS.length+1} · ne touche pas l'écran`);
+      dit(compare?`${deuxieme?'Nouveau':'Ancien'} pinceau · mesure ${i+1+(deuxieme?ESSAIS.length:0)} sur ${2*ESSAIS.length} · ne touche pas l'écran`:`Mesure ${i+1} sur ${ESSAIS.length+1} · ne touche pas l'écran`);
       await J.va(lieu,LIEUX[lieu]);const rend=prepare?.();J.court(true);await attends(1.5);
       lignes.push([nom,await compte(4.5)]);J.court(false);rend?.();
+    }
+    if(compare){
+      J.fige(false);
+      if(!deuxieme){sessionStorage[CARNET]=JSON.stringify(lignes);adresse.set('puce','1');location.search=adresse;return;}
+      let avant=[];try{avant=JSON.parse(sessionStorage[CARNET]||'[]');}catch{}montre(lignes,0,0,avant);return;
     }
     dit(`Mesure ${ESSAIS.length+1} sur ${ESSAIS.length+1} · encore quelques secondes`);J.pause=true;await attends(.3);
     const a=await dessins(en2d),b=await dessins(surPuce);J.fige(false);montre(lignes,a,b);
   }
-  function montre(lignes,a,b){
+  function montre(lignes,a,b,avant){
     const [W,H]=J.taille(),n=v=>v.toFixed(0),fois=b/Math.max(1,a);
     const infos=[`${puce()}`,`écran ${screen.width}×${screen.height} ×${devicePixelRatio} · image ${W}×${H} · ${navigator.hardwareConcurrency||'?'} cœurs${navigator.deviceMemory?' · '+navigator.deviceMemory+' Go':''}`,navigator.userAgent.replace(/Mozilla\/5\.0 |\(KHTML, like Gecko\) |AppleWebKit\/\S+ /g,'')];
     bandeau.remove();const f=boite('position:fixed;inset:0;z-index:9999;overflow:auto;background:#1b1230;color:#f4ecff;font:15px/1.35 system-ui;padding:12px max(16px,env(safe-area-inset-left));display:grid;align-content:start;gap:7px');
     const ligne=(texte,style='')=>{boite(style,f).textContent=texte;};
     ligne('Résultat : fais une capture de cet écran','font-weight:700;font-size:18px;color:#ffd98a');
     const t=document.createElement('table');t.style.cssText='border-collapse:collapse;width:min(100%,560px)';f.append(t);
-    for(const [k,l] of [['',{titre:['images/s','calcul','les pires']}],...lignes].entries()){const r=t.insertRow(),v=l[1].titre||[n(l[1].images),n(l[1].calcul)+' ms',n(l[1].pire)+' ms'];for(const [i,q] of [l[0],...v].entries()){const c=r.insertCell();c.textContent=q;c.style.cssText=`padding:2px 10px 2px 0;text-align:${i?'right':'left'};border-bottom:1px solid #ffffff22;${k?i===1?'font-weight:700':'':'opacity:.7;font-size:13px'}`;}}
-    ligne(`Petits dessins par image : ${a} comme aujourd'hui · ${b} avec la puce graphique (${fois.toFixed(1)} fois plus)`,'font-weight:600');
+    const rangs=avant?[['',{titre:['images/s','calcul','les pires']}],...avant.map(([n,v])=>['Ancien · '+n,v]),...lignes.map(([n,v])=>['Nouveau · '+n,v])]:[['',{titre:['images/s','calcul','les pires']}],...lignes];
+    for(const [k,l] of rangs.entries()){const r=t.insertRow(),v=l[1].titre||[n(l[1].images),n(l[1].calcul)+' ms',n(l[1].pire)+' ms'];for(const [i,q] of [l[0],...v].entries()){const c=r.insertCell();c.textContent=q;c.style.cssText=`padding:2px 10px 2px 0;text-align:${i?'right':'left'};border-bottom:1px solid #ffffff22;${k?i===1?'font-weight:700':'':'opacity:.7;font-size:13px'}`;}}
+    if(avant){const s=KoreaPuce.stats,t=Math.max(1,KoreaPuce.tour);ligne(avant.length?`Deuxième passage : ${n(avant[1][1].images)} images par seconde avant, ${n(lignes[1][1].images)} avec la puce graphique`:'La première moitié manque : rouvre le lien depuis le début','font-weight:600');ligne(`par image : ${n(s.passes/t)} passes · ${n(s.lots/t)} lots · ${n(s.sommets/t)} sommets · ${n(KoreaPuce.octets/1e6)} Mo${s.inconnus.size?' · '+[...s.inconnus].join(', '):''}`,'font-size:12px;opacity:.75');}
+    else ligne(`Petits dessins par image : ${a} comme aujourd'hui · ${b} avec la puce graphique (${fois.toFixed(1)} fois plus)`,'font-weight:600');
     for(const i of infos)ligne(i,'font-size:12px;opacity:.75;overflow-wrap:anywhere');
     const b0=document.createElement('button');b0.type='button';b0.textContent='Revenir au jeu';b0.style.cssText='justify-self:start;padding:9px 18px;border:0;border-radius:10px;background:#ffd98a;color:#1b1230;font:600 15px system-ui';b0.onclick=()=>{location.href=location.pathname;};f.append(b0);
     J.resultat={lignes,a,b};
