@@ -34,7 +34,7 @@
     lampe:{haut:4.2,mat:.5,tete:0,tetes:[-.42,.42],ampoule:3.46,verre:[.5,.168,.5,.045]},
     place:(o,x,X,y)=>KoreaTrottinette.ecarte('industrielle',x,y)});
   const {HORIZON,LIGNE,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,vu,images,image,feuillage,pret,ton,regard,loin,pose,pan,perle,trace,plat,face,barre,ombre,socle,ombrage,
-    eclaire,nappe,lampadaire,seoul,brume,sol,mouille,passant,derriere,lumieres,soleil,premierPlan,repose,casier,dansSaCase,refait,etat,plan}=moteur;
+    eclaire,nappe,lampadaire,seoul,brume,sol,mouille,passant,derriere,lumieres,soleil,premierPlan,repose,casier,dansSaCase,refait,etat,plan,etale}=moteur;
   // Tout ce qui est accroché aux murs est en relief : relief.js, mesuré dans Tests/relief-rue-industrielle.cjs.
   const relief=KoreaRelief(moteur,window.IndustriellePlanches?.reliefs||{},window.IndustriellePlanches?.boites||{}),{cadre,mur:enRelief}=relief;
   // Le moteur compte depuis le milieu du lieu, le plan depuis le bout gauche.
@@ -54,7 +54,12 @@
     pres('fin',2,-.42,{tronc:'tronc3',haut:5.1,bas:2.35,rx:1.5,rz:1.3,droite:lieu.fin.x+4,devant:ZF-.56,mur:[ZF,3.45]});}
   const foret=KoreaArbres(moteur,planches,mesures),PLANTES=ARBRES.map(({x,gauche=-1e9,droite=1e9,...o})=>foret.plante({...o,X:M(x),gauche:M(gauche),droite:M(droite)}));
   // Ceux du fond d'abord ; ceux des cours attendent leur tour, du plus loin au plus proche.
-  const arbresLoin=v=>PLANTES.forEach(o=>{if(o.z>ZF+6)foret.dessine(v,o);}),arbresPres=v=>PLANTES.forEach(o=>{if(o.z<ZF+6)plusTard(v,o.z,()=>foret.dessine(v,o));});
+  // Sur téléphone, chaque arbre garde son dessin, refait quelques fois par seconde pour le vent.
+  const feuillu=(v,o)=>{
+    if(!window.KoreaCalques?.actif){foret.dessine(v,o);return;}const x=vu(o.X,o.z,v.eye),r=(o.rayon+.3)*k(o.z)*METRE;
+    etale(v,'arbre '+o.X,{a:[o.X,o.z],b:[o.X+1,o.z],h:[0,o.haut+.5],bouts:[x-r,x+r],marge:4,pas:14,rythme:o.z<ZF+4?4:0,genre:'arbre'},w=>foret.dessine(w,o));
+  };
+  const arbresLoin=v=>PLANTES.forEach(o=>{if(o.z>ZF+6)feuillu(v,o);}),arbresPres=v=>PLANTES.forEach(o=>{if(o.z<ZF+6)plusTard(v,o.z,()=>feuillu(v,o));});
   // Un arbre a son carré de terre et l'ombre de ses feuilles.
   const terre=(v,i,l=1.1)=>{const o=ARBRES.filter(o=>o.z<ZF+6)[i];plat(v,M(o.x)-l/2,l,.02,o.z-.48,min(o.z+.48,o.z<ZF?ZF-.03:99),ton(v,[96,72,60]));ombrage(v,M(o.x+.3),max(1.6,o.z-1.4),o.rx+.9);};
   const resources=()=>[...NOMS.map(image),...window.KoreaNoctambules?[KoreaNoctambules.image()]:[],KoreaTrottinette.image(),feuillage(),KoreaPanneaux.image(),window.ResidentialRoad.velo(),...KoreaParc.resources()];
@@ -163,11 +168,13 @@
     // Au fond d'une cour étroite, on choisit le bout du mur où les objets sont entiers.
     const x=suite?o.cote==='beton'?[L-r-long,L-r]:[3.05,3.05+long]:p<4?o.cote==='beton'?[L-long,L]:[0,min(long,3.05)]:[0,long];
     // Au-dessus du premier étage, le haut du mur se répète : les tuyaux droits continuent, sans second coude ni second climatiseur.
-    const rang=o.cote==='beton'?1.42:1.65;
+    const rang=o.cote==='beton'?1.42:1.65,peint=v=>{
     // Tout le mur d'abord, puis tout ce qu'il porte : aucun étage ne coupe le tuyau de celui d'en dessous.
     for(const quoi of suite?['mur']:['mur','objets'])for(let bas=0,i=0;bas<H-.1;i++){
       const fin=min(H,bas+(i?rang:T)),d=max(bas,de),haut=i?T-.2:fin;if(fin-d>.05)deBiais(v,'murs',o.cote,A,B,d,fin-d,{x,y:[haut-(fin-d),haut],etage:!!i,nu:suite,quoi});bas=fin;
-    }
+    }};
+    // Sur téléphone, le mur garde son dessin et s'étire (etale, dans metres.js) : il ne se décolle jamais de sa façade.
+    if(window.KoreaCalques?.actif)etale(v,'cote '+[o.id,X,suite],{a:pres,b:fond,h:[de,H],face:gauche?-1:1,marge:64,genre:'flanc'},peint);else peint(v);
   }
   const SALLE_DE={club:'iii-house'};
   function batiment(v,o){
@@ -341,7 +348,7 @@
     if(!montee||v.t-montee.vu>1||v.t<montee.t)montee=KoreaStreetLife.present('ind-monte',ouvert(v.l))?{t:v.t,vu:v.t}:null;if(montee)montee.vu=v.t;
     const X=M(o.x),H=HAUT,entre=[vu(X,ZF,v.eye)-1,vu(X+o.l,ZF,v.eye)+1];
     const {c}=v,coupe=()=>{c.save();c.beginPath();c.rect(entre[0],-900,entre[1]-entre[0],2600);c.clip();};
-    const paroi=([cote,z0,z1,nom,h,t,part,ombre],quoi)=>{const pres=[X+rive(cote,z0),ZF+z0],loin=[X+rive(cote,z1),ZF+z1],L=mesures[nom]?.[0]||5;deBiais(v,'ruelle',nom,...(cote<0?[pres,loin]:[loin,pres]),h,t,{x:part.map(u=>u*L),ombre,entre,quoi});};
+    const paroi=([cote,z0,z1,nom,h,t,part,ombre],quoi,w=v)=>{const pres=[X+rive(cote,z0),ZF+z0],loin=[X+rive(cote,z1),ZF+z1],L=mesures[nom]?.[0]||5;deBiais(w,'ruelle',nom,...(cote<0?[pres,loin]:[loin,pres]),h,t,{x:part.map(u=>u*L),ombre,entre:w===v?entre:undefined,quoi});};
     // Un tuyau dépasse du mur : il passe devant les marches qui sont plus loin que lui.
     const tuyau=nom=>{coupe();paroi(MURS.find(m=>m[3]===nom),q=>q.v);c.restore();};
     coupe();
@@ -349,7 +356,7 @@
       const [cote,z0,,nom,h,t]=mur,a=rive(cote,z0);
       // La face de la maison du dessus, derrière le mur le plus proche.
       if(z0){const l=cote<0?a+.4:o.l+.4-a,x=cote<0?X-.4:X+a;deFace(v,'ruelle',nom,x,h+t*.4,ZF+z0,l,{t:t*.6,part:cote<0?[.62-l/5,.62]:[.02,.02+l/5],bas:mesures[nom][1]*.4});pose(v,'ruelle',cote<0?'peint':'face',x-.05,h+t-.05,ZF+z0-.02,l+.1,{t:.17,part:[.1,.1+(l+.1)/6.5],rang:[0,.026]});face(v,x,h+t*.4,l,t*.6,ZF+z0,'#1c2340',.24);}
-      paroi(mur);
+      if(window.KoreaCalques?.actif)etale(v,'paroi '+nom,{a:[X+a,ZF+z0],b:[X+rive(cote,mur[2]),ZF+mur[2]],h:[h,h+t],face:-cote,marge:64,pas:24,genre:'flanc'},w=>paroi(mur,undefined,w));else paroi(mur);
     }
     c.restore();
     // Le limon de pierre, contre chaque mur : sa tranche, puis son dessus. Les marches, dessinées après, s'arrêtent contre lui.
@@ -776,8 +783,8 @@
       devantures(v);KoreaTrottinette.peintBorne(v.c,'industrielle',v.camera,v.view,l);
     };
     if(calques){
-      const a=k(ZF+8),b=k(ZF);
-      moteur.calque(v,'ind-cours',{k:(a+b)/2,ecart:(b-a)/2+.01,repos:.12,a:pied(0,ZF)+30},entre);
+      // Les cours sont posées à chaque image, à leur vraie distance ; seules les façades ont leur calque.
+      const b=k(ZF);entre(v);
       for(const o of LIEUX)if(o.H)dedans(v,o,true);
       moteur.calque(v,'ind-facades',{k:b,ecart:.05,repos:.09},w=>{for(const o of LIEUX)if(o.H)devant1(w,o);avant(w);});
     }else{entre(v);for(const o of LIEUX)if(o.H)batiment(v,o);avant(v);}
@@ -807,5 +814,5 @@
   ];
   Object.assign(window.HongdaeStreets.scenes,{industrielle});
   window.HongdaeStreets.routes.push(...routes);
-  window.KoreaIndustrielle={moteur,images,baiesTirees,clients:l=>KoreaStreetLife.present('ind-clients',vivant(l))&&vivant(l),planches,SALLE_DE,BATIMENTS:LIEUX.filter(o=>o.H).map(o=>({id:SALLE_DE[o.id]||o.id,X:M(o.x),l:o.l,H:o.H})),BAMCHAM,LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,BAIE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,COMPTOIR,LIGNES,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
+  window.KoreaIndustrielle={moteur,images,baiesTirees,clients:l=>KoreaStreetLife.present('ind-clients',vivant(l))&&vivant(l),planches,SALLE_DE,BATIMENTS:LIEUX.filter(o=>o.H).map(o=>({id:SALLE_DE[o.id]||o.id,X:M(o.x),l:o.l,H:o.H,atlas:o.atlas})),BAMCHAM,LIEUX,lieu,ARBRES,PLANTES,LONG,LARGE,ZF,METRE,HORIZON,OEIL:moteur.OEIL,PIECES,LAMPES,POTEAUX,OBJETS,PORTES,RANGS,quartier,HAUT,AXE,COURS,mesures,ENTREES,BORNES,PIETONS,SALLE,BAIE,TABLES,MURS,rive,NEZ,niveau,LIMON,PERRON,APPUIS,DEBOUT,COMPTOIR,LIGNES,GENS,ENSEIGNES,ROULEURS,TOURNEE,BOUT,FILES,place,pousse,ESCALIER,FLECHES,NOMS_FLECHES,routes,monde,vu,k,pied,pret,resources,enseigne,route,set hana(z){moteur.hana=z;}};
 })();

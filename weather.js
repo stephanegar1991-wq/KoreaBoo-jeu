@@ -498,8 +498,24 @@
   // Composite articulated animals, couriers and riders as one opaque pose.
   // Local coordinates can be in the residential artwork or the road atlas.
   // Only worldX is sampled against the street's light registry.
-  const poseTiles=new Map();
+  const poseTiles=new Map(),poses=new Map();
+  // Sur téléphone, quelqu'un qui reste à sa place garde son dessin, ombre et lumière comprises, un dixième de seconde.
+  // On le reconnaît à sa place : elle n'a pas changé depuis trois images.
   function litPose(c,x,y,w,h,paint,worldX=x,road=false,cast=1){
+    const Q=window.KoreaCalques;if(!Q?.actif||c.canvas.id!=='game'||worldX<0||soft()){poseEclairee(c,x,y,w,h,paint,worldX,road,cast);return;}
+    // Un moineau est trop petit pour que sa lumière se voie.
+    if(w<60){c.save();paint(c);c.restore();return;}
+    const m=c.getTransform(),nom=[w,h,x,y,worldX].map(v=>Math.round(v)).join(),t=cache?.time||0;let q=poses.get(nom);poses.delete(nom);
+    if(!q||Q.tour-q.vu>1){if(!q&&poses.size>=14){const [n,o]=poses.entries().next().value;poses.delete(n);q=o;}q={c:q?.c,n:0};}
+    q.vu=Q.tour;q.n++;poses.set(nom,q);if(q.n<4||Math.abs(m.b)>.001){poseEclairee(c,x,y,w,h,paint,worldX,road,cast);return;}
+    const S=Math.abs(m.a),g=w/2+h*.62,haut=h*1.04,bas=h*.06+2,W=Math.ceil(2*g*S),H=Math.ceil((haut+bas)*S);
+    if(!q.fait||t<q.t||q.S!==S||t-q.t>.1*Q.lenteur&&Q.accorde(t-q.t>.6)){
+      q.c??=canvas(W,H).getContext('2d');const p=q.c;if(p.canvas.width!==W||p.canvas.height!==H){p.canvas.width=W;p.canvas.height=H;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,W,H);}
+      p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(S,0,0,S,(g-x)*S,(haut-y)*S);poseEclairee(p,x,y,w,h,paint,worldX,road,cast);Object.assign(q,{fait:true,t,S});
+    }
+    c.drawImage(q.c.canvas,0,0,W,H,x-g,y-haut,W/S,H/S);
+  }
+  function poseEclairee(c,x,y,w,h,paint,worldX=x,road=false,cast=1){
     const l=cache;
     if(!l){paint(c);return;}
     const field=window.HongdaeDistrict?.illumination(worldX,road);
@@ -601,14 +617,17 @@
   p.imageSmoothingQuality='medium';
   // simple : sur téléphone, un passant garde son ombre, sans le fin liseré de lumière que l'on ne verrait pas.
   // glow: 0 for everyone, up to 1 for Hana at night. A second, softer edge then closes her outline.
-  function silhouette(c,src,crop,x,foot,w,h,pivot,dir,tilt,lift,l,onGround=true,local=null,glow=0,simple=false){
+  function silhouette(c,src,crop,x,foot,w,h,pivot,dir,tilt,lift,l,onGround=true,local=null,glow=0,simple=false,encre=null){
     if(!l||h<24||h>410||foot>1230||foot<540)return;
     const beam=lighting(l,x,local),a=beam.amount;
     if(a<.03)return;
     const W=Math.min(319,Math.ceil(w)),H=Math.min(351,Math.ceil(h)),d=beam.direction;
-    p.globalCompositeOperation='source-over';p.clearRect(0,0,320,352);
+    // encre : sa silhouette est déjà prête (street-life.js). Elle se pose au sol sans passer par une autre feuille.
+    if(simple&&!(onGround&&foot>815))return;
+    const noir=encre?[encre.toile,...encre.boite]:[cut,0,0,W,H];
+    if(!encre){p.globalCompositeOperation='source-over';p.clearRect(0,0,320,352);
     p.drawImage(src,...crop,0,0,W,H);
-    p.globalCompositeOperation='source-in';p.fillStyle='#152038';p.fillRect(0,0,W,H);
+    p.globalCompositeOperation='source-in';p.fillStyle='#152038';p.fillRect(0,0,W,H);}
     if(onGround&&foot>815){
       c.save();
       if(foot<layout.kerb&&beam.elevation>0)
@@ -619,12 +638,13 @@
       const shade=c.globalAlpha;
       if(!simple)for(const sign of [-1,1]){
         c.save();c.globalAlpha=shade*.25;c.transform(1,0,sign*.044,1,0,0);
-        c.drawImage(cut,0,0,W,H,-pivot,-h-lift,w,h);c.restore();
+        c.drawImage(...noir,-pivot,-h-lift,w,h);c.restore();
       }
       c.globalAlpha=shade*(simple?.8:.55);
-      c.drawImage(cut,0,0,W,H,-pivot,-h-lift,w,h);c.restore();
+      c.drawImage(...noir,-pivot,-h-lift,w,h);c.restore();
     }
     if(soft()||simple)return;
+    if(encre){p.globalCompositeOperation='source-over';p.clearRect(0,0,320,352);p.drawImage(src,...crop,0,0,W,H);}
     p.globalCompositeOperation='destination-out';
     p.drawImage(src,...crop,d*dir*2.7,2.1,W,H);
     p.globalCompositeOperation='source-in';
@@ -633,7 +653,7 @@
     c.save();c.translate(x,foot);c.scale(dir,1);c.rotate(tilt);c.globalCompositeOperation='screen';
     const alpha=c.globalAlpha;
     c.globalAlpha=alpha*Math.min(1,(h<100?.30:.49)*a+.2*glow);c.drawImage(cut,0,0,W,H,-pivot,-h-lift,w,h);
-    if(glow>.01){
+    if(glow>.01&&!encre){
       p.globalCompositeOperation='source-over';p.clearRect(0,0,320,352);p.drawImage(src,...crop,0,0,W,H);
       p.globalCompositeOperation='destination-out';p.drawImage(src,...crop,-d*dir*2,1.6,W,H);
       p.globalCompositeOperation='source-in';p.fillStyle='#c4b4ff';p.fillRect(0,0,W,H);

@@ -256,6 +256,7 @@ window.KoreaGrandeRue=(() => {
   const LARGEUR={cart:1.07,terrace:.95,books:1.1,bed:1.49,rail:1.83,bikes:1.77,lamp:.4};
   function objet(v,[X,z,quoi,haut]){
     const e=k(z)*M,x=vu(X,z,v.eye),r=haut*e*(LARGEUR[quoi]*.6+.2);if(loin(v,x-r,x+r)||z>P&&ville.cache(v,x-r,x+r,pied(haut+.3,z),z))return;
+    if(z<P&&quoi!=='cart'&&window.KoreaCalques?.actif){const R=r/e+.5;fige(v,'objet'+quoi+X,X-R,z,-.5,2*R,haut*1.25+.6,w=>v.objet(quoi,vu(X,z,w.eye),pied(0,z),haut*e,w.c),0,{genre:'objet'});return;}
     // Le vendeur bouge à peine : son stand garde son dessin un court instant.
     if(quoi==='cart')repose(v,'gr-stand'+X,x,pied(0,z),haut*e,g=>v.objet(quoi,x,pied(0,z),haut*e,g),{large:2.2,haut:1.25,sous:.3,decale:X*.37,rythme:15});
     else v.objet(quoi,x,pied(0,z),haut*e,v.c);
@@ -295,7 +296,7 @@ window.KoreaGrandeRue=(() => {
     const e=k(o.z)*M,x=vu(o.X,o.z,v.eye),r=(o.rayon+.5)*e;if(loin(v,x-r,x+r)||o.z>P&&ville.cache(v,x-r,x+r,pied(o.haut,o.z),o.z))return;
     const peint=v=>{ombre(v,o.X,o.z,.5,.3);ombrage(v,o.X,max(.6,o.z-.4),o.rx+.7);o.foret.dessine(v,o);};
     // Au fond, les feuilles ne bougent que d'un point : l'arbre garde son dessin un court instant.
-    if(o.z>P||window.KoreaCalques?.actif)fige(v,'arbre'+o.X,o.X-o.rayon-.6,o.z,-.5,2*o.rayon+1.2,o.haut+1,peint,calme.matches?0:10);else peint(v);
+    if(o.z>P||window.KoreaCalques?.actif)fige(v,'arbre'+o.X,o.X-o.rayon-.6,o.z,-.5,2*o.rayon+1.2,o.haut+1,peint,calme.matches?0:10,{genre:o.z>9?'arbre':'mur'});else peint(v);
     v.cime(x,pied((o.haut+o.bas)/2,o.z),(o.rx+.5)*e,(o.haut-o.bas)/2*e+8);
   }
   // La guirlande tendue entre K-Verse et le Moon After Dark, au-dessus du passage.
@@ -311,11 +312,8 @@ window.KoreaGrandeRue=(() => {
     for(const b of l){DERNIER[b.id]?.(v,b);habille(v,b,false);}
   }
   // Les murs de côté, puis tout ce qui est entre eux, du plus loin au plus proche.
-  // Sur téléphone, tout cela a son calque.
-  function ruelles(v){moteur.calque(v,'gr-cours',{k:.83,ecart:.2,repos:.12,a:pied(0,0)+24},cours);}
-  function cours(v){
-    // La tranche de chaque mur passe un peu sous sa façade : aucune fente ne s'ouvre quand le calque glisse.
-    if(v.calque)for(const b of BATIMENTS)if(!loin(v,...volume(v,b)))for(const [X,h] of [[b.X+b.bords[0],b.gauche||b.H],[b.X+b.l-.09-b.bords[1],b.droite||b.H]])face(v,X,0,.09,h-.1,0,ton(v,[58,48,56]));
+  // Sur téléphone aussi, tout cela est posé à chaque image, à sa vraie distance : chaque mur, chaque arbre et chaque objet garde son dessin.
+  function ruelles(v){
     flancs(v);etages(v);
     const file=[...HongdaeDistrict.place(v,v.shade),[.7,()=>guirlande(v)]];
     for(const o of OBJETS)if(o[1]<P)file.push([o[1],()=>objet(v,o)]);

@@ -147,7 +147,7 @@
   // De trois quarts à la borne, de profil au bord du trottoir.
   function objet(c,nom,x,y,sens=1){
     const t=toile(nom);if(!t)return;
-    window.KoreaStreetLife.figure(c,'hana',0,x,y,t.height*PX*taille(y),sens,0,0,{portrait:t,poseBox:[0,0,t.width,t.height,t.pied],assise:assise(nom,y)});
+    window.KoreaStreetLife.figure(c,'hana',0,x,y,t.height*PX*taille(y),sens,0,0,{portrait:t,fixe:'trottinette '+nom,poseBox:[0,0,t.width,t.height,t.pied],assise:assise(nom,y)});
   }
 
   // --- La borne --------------------------------------------------------------------------------------------------------------

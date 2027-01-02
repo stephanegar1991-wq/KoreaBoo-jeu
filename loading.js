@@ -22,8 +22,10 @@
       image.decode(),
       // A stalled connection is a failure, never permission to show a partial scene.
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Timeout')),90000)})
-    ]).then(()=>{
+    ]).then(async()=>{
       if(!image.complete||!image.naturalWidth)throw new Error('Empty image');
+      // Sur téléphone, la planche est déballée maintenant, pas au milieu de la rue (deballe.js).
+      await window.KoreaDeballe?.prepare(image);
       decoded.set(image,image.src);
       failed.delete(image);
     }).catch(error=>{failed.add(image);throw error})
@@ -67,8 +69,8 @@
       function finish(){
         if(job.closed)return;
         if(done===resources.length){
-          job.ready=true;
-          onReady?.(job);
+          const ouvre=()=>{if(job.closed)return;job.ready=true;onReady?.(job);},reste=window.KoreaDeballe?.echauffe();
+          if(reste)reste.then(ouvre);else ouvre();
         }else{
           failure.hidden=false;
           retry.focus({preventScroll:true});
@@ -113,6 +115,7 @@
         const worker=async()=>{while(queue.length)await decode(queue.shift()).catch(()=>{})};
         await Promise.all([worker(),worker(),worker()]);
         if(!avant)window.KoreaPriorite?.ouvre();
+        await window.KoreaDeballe?.echauffe(120);
       },
       get rueLa(){return rue.every(ready)},
       rue(onReady){window.KoreaPriorite?.ouvre(rue);return show({...home,images:rue,onReady})},

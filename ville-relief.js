@@ -214,8 +214,9 @@
       const pas=window.HanaMoon?.stride?.(0)??.92,u=X*o.dir/(o.taille*pas),n=floor((u-floor(u))*POSES)%POSES;let i=n;
       if(q.poses[n]!==jour){
         // Trois dessins par image au plus : en attendant son tour, il garde la pose d'avant.
-        if((v.refaits||0)>=3)for(let j=0;j<4&&!q.poses[i];j++)i=(n-j-1+POSES)%POSES;
-        if((v.refaits||0)<3||!q.poses[i]){
+        const tel=window.KoreaCalques?.actif,plein=tel?!window.KoreaCalques.accorde():(v.refaits||0)>=3;
+        if(plein)for(let j=0;j<4&&!q.poses[i];j++)i=(n-j-1+POSES)%POSES;
+        if(!plein||!q.poses[i]){
           const g=q.c,a=n%6*w,b=floor(n/6)*h;v.refaits=(v.refaits||0)+1;i=n;q.poses[n]=jour;
           g.setTransform(1,0,0,1,0,0);g.clearRect(a,b,w,h);g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(S,0,0,S,a+LP/2*S,b+(SOLP-700)*S);
           KoreaStreetLife.walk(g,o.qui,0,700,TP,o.dir,(n+.5)/POSES*TP*pas,{rain:pluie?{id:o.n,amount:1}:null,alpha:max(.13*v.l.night,.1),color:'#383c69'});

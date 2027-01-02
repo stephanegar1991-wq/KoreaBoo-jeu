@@ -52,6 +52,8 @@
     q.f=f;q.age=f.age;q.c=f.c;q.x=r.x;q.y=r.y;r.x+=w+VIDE;f.vu=tour();return true;
   }
   // Peint q dans sa place, sans jamais déborder sur ses voisins. [a, b, c, d, e, f] : l'échelle et la place du dessin, comptées depuis le coin de sa place.
+  // Sur un téléphone, peu de dessins sont refaits dans la même image (calques.js).
+  const tel=()=>!!window.KoreaCalques?.actif,accorde=presse=>!tel()||window.KoreaCalques.accorde(presse),reposee=(c,...reste)=>tel()?window.KoreaCalques.pose(c,...reste):c.drawImage(...reste);
   function dansSaCase(q,[a,b,c,d,e,f],qualite,peint){
     const p=q.c;p.save();p.setTransform(1,0,0,1,0,0);p.clearRect(q.x,q.y,q.w,q.h);p.beginPath();p.rect(q.x,q.y,q.w,q.h);p.clip();p.imageSmoothingQuality=qualite;p.setTransform(a,b,c,d,e+q.x,f+q.y);peint(p);p.restore();
   }
@@ -122,6 +124,8 @@
     pose('destination-in',1,src);
     return c.canvas;
   }
+  // Hana arrive bientôt devant ce dessin : sur téléphone, il est déballé maintenant, à côté du jeu (deballe.js). Une planche déjà à la lumière du moment n'en a plus besoin.
+  function approche(v,nom){const D=window.KoreaDeballe,m=moments[nom];if(!D||!images[nom]||m?.c&&m.cle!=='0,0,0')return;D.avance(images[nom]);if(v.h.ombre>0)D.avance(images[nom+'-soir']);}
   const allumage=l=>min(1,l.night*1.5+.75*l.gold+.55*l.over);
   const vent=(x,t,l)=>{const a=t-x*.0017;return (.53+.62*l.wind+.38*l.gust)*(.75*sin(1.43*a)+.35*sin(2.07*a+.3)+.19*sin(3.67*a+1));};
   // Une couleur de pierre, de bois ou de métal posée par le code, dans la lumière du moment.
@@ -424,10 +428,35 @@
   };
   // Un dessin gardé (q.eye : d'où il a été peint) est-il à refaire ? Pas avant que l'œil ait avancé de pas. genre : les murs, les façades, les pièces.
   // Quand Hana court (v.vit : de combien l'œil avance par image), un seul de chaque genre refait son dessin par image, chacun à son tour, sauf celui qui a trop attendu.
+  // TENUE : sur un petit écran, le relief d'une façade lointaine ou d'une pièce ne glisse d'un point qu'après un long chemin.
+  const TENUE={facade:8,piece:7,objet:30,arbre:7,lointain:20};
   function perime(v,q,genre,pas,voisins=4){
     // Sur téléphone, tout est deux fois plus petit à l'écran : un dessin peut servir deux fois plus longtemps.
-    if(window.KoreaCalques?.actif)pas*=2;
-    const d=abs(v.eye-q.eye),p=max(pas,(v.vit||0)*voisins);if(!(d<=p)){const t=v.travaux??={};if(!(t[genre]>=(v.lot||1))||!(d<=2.2*p)){t[genre]=(t[genre]||0)+1;return true;}}return false;
+    // S'il peine, chaque dessin sert encore un peu plus longtemps.
+    if(window.KoreaCalques?.actif)pas*=(TENUE[genre]||3)*Math.sqrt(window.KoreaCalques.lenteur||1);
+    const d=abs(v.eye-q.eye),p=max(pas,(v.vit||0)*voisins);if(tel())return !(d<=p)&&accorde(!(d<=2.6*p));
+    if(!(d<=p)){const t=v.travaux??={};if(!(t[genre]>=(v.lot||1))||!(d<=2.2*p)){t[genre]=(t[genre]||0)+1;return true;}}return false;
+  }
+  // Un volume gardé en un seul dessin, remis à sa place exacte à chaque image (téléphone). a, b : deux de ses points, [X, z] ; le dessin est étiré de l'un à l'autre.
+  // Un mur qui s'enfonce droit devant nous, de son bord proche à son bord lointain, reste donc juste à chaque image et ne se décolle jamais de sa façade.
+  // h : [bas, haut], en mètres. face : 1 ou -1, le côté où regarde un mur ; vu par derrière, il n'existe pas. bouts : ce que le dessin couvre à l'écran, s'il dépasse de a et b.
+  // pas : de combien l'œil avance avant qu'il soit repeint, pour ce qui dépasse du mur. rythme : combien de dessins par seconde, pour ce qui bouge.
+  const etales=new Map();
+  function etale(v,cle,{a:[Xa,za],b:[Xb,zb],h:[h0,h1],face=0,bouts,marge=26,pas=40,genre='etale',rythme=0},peint){
+    const xa=vu(Xa,za,v.eye),xb=vu(Xb,zb,v.eye),L=xb-xa,[g,d]=bouts||[min(xa,xb),max(xa,xb)];if(loin(v,g-marge,d+marge))return;
+    // Presque de profil, le mur est une ligne : on ne voit que ce qui en dépasse. Il est peint directement, pour si peu.
+    if(face&&L*face<24){if(abs(v.eye-monde(Xa))<3.5*METRE)peint(v);return;}
+    const {c}=v,S=Math.ceil(abs(c.getTransform().a)*1.1*8)/8,z=[za,zb],y=min(...z.map(z=>pied(h1,z)))-marge,T=max(...z.map(z=>pied(h0,z)))+marge-y,q=etales.get(cle)||{eye:1e9,jour:''};etales.delete(cle);etales.set(cle,q);
+    if(etales.size>120){const [n,o]=etales.entries().next().value;if(!o.f&&o.c)o.c.canvas.width=o.c.canvas.height=1;etales.delete(n);}
+    const jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+etat(),bat=rythme?floor(v.t*rythme+Xa)+' '+round(v.lueur*28):'',r=q.L?L/q.L:0;
+    const tourne=refait(q,q.jour!==jour,'dessin',2),W=d-g+2*marge,w=Math.ceil(W*S),n=Math.ceil(T*S);
+    // Sa place garde la même largeur tant que le dessin y tient : rien n'est déplacé dans la feuille commune.
+    if(!q.w||tourne||q.S!==S||face&&(r<.6||r>1.7)||(q.bat!==bat||face&&(r<.78||r>1.28))&&accorde()||perime(v,q,genre,pas)){
+      casier(q,q.w>=w&&q.w<w*2.2?q.w:Math.ceil(w*1.12/32)*32,n);
+      Object.assign(q,{eye:v.eye,jour,bat,S,L,xa,g:g-marge,W});
+      dansSaCase(q,[S,0,0,S,-q.g*S,-y*S],c.imageSmoothingQuality,p=>peint({...v,c:p,gauche:-1e9,droite:1e9,garde:false,fixe:true}));
+    }else if(casier(q,q.w,q.h)){q.L=0;q.w=0;return etale(v,cle,{a:[Xa,za],b:[Xb,zb],h:[h0,h1],face,bouts,marge,pas,genre,rythme},peint);}
+    const e=face?L/q.L:1;reposee(c,q.c.canvas,q.x,q.y,q.W*S,q.h,xa+(q.g-q.xa)*e,y,q.W*e,q.h/S);
   }
   // Une partie du décor, peinte sur son calque quand le jeu tourne sur un téléphone (calques.js). Ailleurs, elle est peinte tout de suite. peint(w) : w est la vue à suivre, avec le pinceau du calque.
   // lot : depuis combien d'images ce calque n'a pas été repeint ; il refait autant de dessins gardés d'un coup.
@@ -440,16 +469,18 @@
   const gardes=new Map();
   // rythme : combien de dessins par seconde. Pas plus de trois personnes (plein) refont le leur dans la même image, sauf celle qui attend depuis trop longtemps.
   function repose(v,cle,x,y,T,dessine,{large=1.5,haut=1.5,sous=.12,decale=0,fin=1,rythme=25,plein=3}={}){
+    // Sur téléphone, un dessin sur deux suffit, et un seul par image.
+    if(tel())rythme/=2*window.KoreaCalques.lenteur**.5;
     const {c}=v,s=abs(c.getTransform().a)*fin,L=T*large,A=T*haut,B=T*sous,w=Math.ceil(L*s),h=Math.ceil((A+B)*s);let q=gardes.get(cle);if(!q)gardes.set(cle,q={c:document.createElement('canvas').getContext('2d'),n:-1,jour:''});
     const n=calme.matches?0:floor(v.t*rythme+decale),jour=round(v.h.ombre*28)+' '+round(v.l.damp*20),g=q.c;
     // Si la lumière change, son prochain dessin suffit : il vient quelques images plus tard.
     const autre=calme.matches&&q.jour!==jour||g.canvas.width!==w||g.canvas.height!==h;
-    if(autre||q.n!==n&&((v.refaits||0)<plein||abs(n-q.n)>2)){
+    if(autre||q.n!==n&&(tel()?accorde(abs(n-q.n)>8):(v.refaits||0)<plein||abs(n-q.n)>2)){
       v.refaits=(v.refaits||0)+1;
       if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
       g.imageSmoothingQuality=c.imageSmoothingQuality;g.setTransform(s,0,0,s,(L/2-x)*s,(A-y)*s);q.n=n;q.jour=jour;dessine(g);
     }
-    c.drawImage(g.canvas,x-L/2,y-A,w/s,h/s);
+    reposee(c,g.canvas,x-L/2,y-A,w/s,h/s);
   }
   // Les lampes proches éclairent aussi les passants et Hana.
   function lumieres(v,liste,allume=v.lueur){const f=.35*v.l.over+allume;if(f>.02)for(const [X,encre,force,rayon] of liste)HongdaeDistrict.registerLight(monde(X),encre,force*f,rayon);}
@@ -484,9 +515,9 @@
     m.globalCompositeOperation='copy';m.globalAlpha=1;m.drawImage(img,0,0);m.globalCompositeOperation='source-atop';m.globalAlpha=cle/20*.74;m.fillStyle='#141c3c';m.fillRect(0,0,w,h);m.globalAlpha=1;
     sombres.cle=cle;return m.canvas;
   }
-  const outils={HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,images,image,feuillage,pret,toile,encres,ajoute,nuit,planches,moment,allumage,vent,ton,
+  const outils={HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,images,image,feuillage,pret,toile,encres,ajoute,nuit,planches,moment,approche,allumage,vent,ton,
     regard,loin,pose,flanc,pan,bande,trace,plat,face,barre,barres,ombre,socle,ombrage,arbre,plantes,cypres,garde,perle,eclaire,nappe,lampadaire,TETE,seoul,brume,verdure,sol,mouille,petalesAuSol,petales,
-    tour,passant,derriere,debout,calque,repose,perime,plan,casier,dansSaCase,refait,etat,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
+    tour,passant,derriere,debout,calque,etale,repose,perime,plan,casier,dansSaCase,refait,etat,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
   // Les hélices des climatiseurs, des toits et des ordinateurs (helices.js).
   outils.helices=window.KoreaHelices?.(outils,nom=>ailleurs[nom]||DOSSIER+nom);return outils;
   };

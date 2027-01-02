@@ -453,6 +453,7 @@ window.KoreaRueCalme=(() => {
     }
     const o=DESSUS[b.id];if(o)toiture(v,o(b));
   }
+  // Un toit est peint à chaque image, sur téléphone aussi : gardé, son débord flotterait à côté de la maison.
   function hanok(v){
     const o=MAISON;if(loin(v,vu(o.X-1,o.z,v.eye),vu(o.X+o.l+1,o.z,v.eye)))return;
     for(const s of [-1,1])flanc(v,o.cote,s<0?o.X+.02:o.X+o.l-.02,s,o.z,P,0,o.H);
@@ -519,9 +520,9 @@ window.KoreaRueCalme=(() => {
     const fond=w=>{flancs(w);for(const b of BATIMENTS.filter(b=>!loin(w,...place(w,b))).sort(pres))dessus(w,b);entre(w);},maisons=w=>BATIMENTS.filter(b=>visible(w,b)).sort(pres);
     sol(v);
     if(!window.KoreaCalques?.actif){fond(v);for(const b of maisons(v))maison(v,b);return;}
-    // Sur téléphone : ce qui est entre les maisons, puis les pièces, puis les façades. Quand une porte s'ouvre, sa façade suit à chaque image.
+    // Sur téléphone : ce qui est entre les maisons et les pièces sont posés à chaque image, puis les façades ont leur calque. Quand une porte s'ouvre, sa façade suit à chaque image.
     const ouvre=window.KoreaPalier?.etat.lieu;
-    moteur.calque(v,'rc-cours',{k:.83,ecart:.2,repos:.12,a:pied(0,0)+24},w=>{habite?.(w);fond(w);});
+    fond(v);
     for(const b of maisons(v))dedans(v,b,true);
     moteur.calque(v,'rc-facades',{k:1,ecart:.05,repos:.09,cle:ouvre?'porte'+window.KoreaCalques.tour:''},w=>{habite?.(w);for(const b of maisons(w))devant(w,b);apres?.(w);});
   }

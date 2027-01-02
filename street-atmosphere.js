@@ -741,5 +741,5 @@
     }
     ctx.restore();
   }
-  window.KoreaDreamsAtmosphere = {nuage:cloud,floristBike:(ctx,x,y,h)=>{if(ready(art.objects))prop(ctx,1,x,y,h)},evening,drawScenery, drawPetals, skyline:()=>grade(art.buildings,'brick'), finish, images:[...window.HongdaeDistrict.images,...Object.values(art),...Object.values(plein),pavement,trottoir,lamp,bench,cloud,flagSprite]};
+  window.KoreaDreamsAtmosphere = {echauffe:()=>[{pret:()=>ready(art.objects),fait:cutObjects}],nuage:cloud,floristBike:(ctx,x,y,h)=>{if(ready(art.objects))prop(ctx,1,x,y,h)},evening,drawScenery, drawPetals, skyline:()=>grade(art.buildings,'brick'), finish, images:[...window.HongdaeDistrict.images,...Object.values(art),...Object.values(plein),pavement,trottoir,lamp,bench,cloud,flagSprite]};
 })();

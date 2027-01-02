@@ -442,7 +442,7 @@
         }
         const {key,dir,distance,i,pos:x,foot:y,size:h}=a;
         if(x<left-132||x>right+132||x< -145||x>width+145)return;
-        if(i>1&&!present('walker'+i,l.late<(i===2?.38:.5)))return;
+        if(i>1&&!present('walker'+i,l.late<(i===2?.38:.5)&&!(window.KoreaCalques?.leger>1&&i%2)))return;
         c.save();
         if(!i){
           const lead=62+4*sin(distance/54)+1.4*sin(distance/22)-7*l.wet;

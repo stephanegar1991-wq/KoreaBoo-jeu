@@ -642,11 +642,33 @@
   let zoomDoigts=null,finesse=1,finesseVoulue=1,rythme=.016;
   // Sur un grand écran, la toile garde un nombre de pixels raisonnable. Si l'appareil peine plus de trois secondes,
   // elle perd un peu de finesse, sans changer de taille ; si cela n'aide pas, elle la reprend et n'essaie plus.
-  // Un téléphone réagit plus vite et peut descendre plus bas : sur son petit écran, la différence se voit à peine.
   let pixelsMax=4.7e6,peine=0,essai=null,regle=false;
+  // Un téléphone descend des marches, une à la fois, tant qu'il peine : d'abord ce qui vit au loin, puis la finesse, puis quelques passants.
+  // Une finesse qui n'aide pas est rendue. Ce qu'il a fallu alléger est retenu trois jours : la partie suivante commence tout de suite fluide.
+  const MARCHES=['leger','pixels','leger','pixels','leger','pixels'],APPAREIL='koreaboo-appareil';let marche=0;
+  const surTelephone=()=>!!window.KoreaCalques?.telephone();
+  {
+    const vu=surTelephone()?loadJson(APPAREIL,{}):{};
+    if(surTelephone())pixelsMax=1.05e6;
+    if(Date.now()-vu.le<2592e5&&vu.marche>0){marche=Math.min(MARCHES.length,vu.marche);KoreaCalques.leger=Math.min(3,vu.leger||0);pixelsMax=Math.min(pixelsMax,Math.max(.5e6,vu.pixels||pixelsMax));}
+  }
+  function descend(dt){
+    if(essai){
+      if((essai.temps+=dt)<2.5)return;
+      if(essai.quoi==='pixels'&&rythme>essai.rythme*.94){pixelsMax=essai.pixels;resize();}
+      essai=null;peine=0;saveJson(APPAREIL,{marche,leger:KoreaCalques.leger,pixels:pixelsMax,le:Date.now()});return;
+    }
+    peine=rythme>.024?peine+dt:0;if(peine<1.2)return;
+    // Une image déjà petite garde sa finesse : on passe à la marche suivante.
+    const pixels=canvas.width*canvas.height;while(pixels<=.55e6&&MARCHES[marche]==='pixels')marche++;if(marche>=MARCHES.length)return;
+    const quoi=MARCHES[marche++];essai={temps:0,rythme,pixels:pixelsMax,quoi};
+    if(quoi==='leger')KoreaCalques.leger++;else{pixelsMax=Math.max(.5e6,pixels*.72);resize();}
+  }
   function allege(dt){
     if(regle||finesse!==1)return;
-    const T=window.KoreaCalques?.telephone()?{attend:1.5,essaie:2.5,pas:.74,bas:.62e6}:{attend:3,essaie:4,pas:.68,bas:1.1e6};
+    // Dans une pièce, rien n'est rangé sur des calques : on ne juge que la rue.
+    if(surTelephone()){if(window.KoreaCalques.actif)descend(dt);return;}
+    const T={attend:3,essaie:4,pas:.68,bas:1.1e6};
     if(essai){
       if((essai.temps+=dt)<T.essaie)return;
       if(rythme>essai.rythme*.88){pixelsMax=essai.pixels;regle=true;resize();}
@@ -967,7 +989,7 @@
   const adoucit=(d,s=170)=>d>=s?d:d<=-s?0:(d+s)**2/(4*s);
   const borde=(vise,fond)=>fond<700?clamp(vise,0,fond):vise<fond/2?adoucit(vise):fond-adoucit(fond-vise);
   function draw() {
-    KoreaCalques.debut(canvas.width,scene!=='interior',camera);KoreaLumiere.debut();palier.etat.cache=decorSeul;
+    KoreaCalques.debut(canvas.width,scene!=='interior',camera,rythme);window.KoreaDeballe?.tic();KoreaLumiere.debut();palier.etat.cache=decorSeul;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, viewW, viewH);
     const width = activeWorldWidth();
@@ -2701,7 +2723,13 @@
 
   let previousFrame=0;
   let hiddenFrames=0;
+  // ?mesure=1&meteo=sun : Hana court toute seule et un tableau dit ce qui ralentit cet appareil (mesure.js).
+  const mesure=params.has('mesure')&&{pause:false,pret:()=>ruePrete&&!transition&&!$('#streetLoading'),taille:()=>[canvas.width,canvas.height],fige:oui=>{regle=oui;},
+    pixels:n=>{const avant=pixelsMax;pixelsMax=n;resize();return avant;},court:oui=>{resetKeys();keys.run=keys.right=oui;},
+    va:async(lieu,x)=>{const pose=()=>{scene=lieu;currentShop=null;player.x=x-player.w/2;player.y=ground-player.h;};if(scene===lieu)pose();else startTransition({district:streets[lieu]},pose);do await new Promise(r=>setTimeout(r,250));while(!mesure.pret());}};
+  if(mesure){window.KoreaMesure=mesure;document.head.append(Object.assign(document.createElement('script'),{src:'mesure.js?v='+Date.now()}));}
   function frame(time) {
+    if(mesure.pause){previousFrame=0;requestAnimationFrame(frame);return;}
     const transportDt=previousFrame?Math.min(.5,(time-previousFrame)/1000):0;
     const dt=Math.min(.066,transportDt);
     previousFrame=time;

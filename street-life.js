@@ -184,6 +184,26 @@
   let tintCanvas;
   // Combien de points de l'écran fait une unité du décor, là où l'on dessine.
   const nettete=ctx=>{const m=ctx.getTransform();return Math.hypot(m.a,m.b);};
+  // Sur téléphone, la silhouette de chacun est gardée deux fois, en sombre et en clair : elle sert d'ombre au sol, puis de teinte sur la personne, la nuit ou sous une lampe.
+  // Passer par une feuille intermédiaire à chaque image et pour chaque passant coûte très cher à un petit appareil.
+  // vivant : la pose change, la silhouette est donc refaite de temps en temps.
+  const ENCRE='#152038',CLAIR='#ffdfb0',encres=new Map();
+  // ecran : une personne peinte dans un dessin gardé (une salle, un passant au loin) garde l'ancien chemin, car ce dessin est rarement refait.
+  const aTelephone=()=>!!window.KoreaCalques?.actif,ecran=ctx=>aTelephone()&&ctx.canvas.id==='game',lent=()=>window.KoreaCalques?.lenteur||1,accorde=presse=>window.KoreaCalques.accorde(presse);
+  function teinteEncre(g,source,box,x,y,w,h,ecart){
+    for(const [i,couleur] of [ENCRE,CLAIR].entries()){g.drawImage(source,...box,x+i*ecart,y,w,h);g.globalCompositeOperation='source-atop';g.fillStyle=couleur;g.fillRect(x+i*ecart,y,w,h);g.globalCompositeOperation='source-over';}
+  }
+  function encreDe(nom,source,box,vivant){
+    const Q=window.KoreaCalques;let q=encres.get(nom);encres.delete(nom);
+    if(!q||vivant&&Q.tour-q.tour>=vivant&&(vivant<3||accorde())){
+      if(!q&&encres.size>=44){const [n,o]=encres.entries().next().value;encres.delete(n);q=o;}
+      q??={c:document.createElement('canvas').getContext('2d')};
+      const H=Math.min(200,Math.ceil(box[3])),W=Math.ceil(box[2]*H/box[3]),g=q.c;
+      if(g.canvas.width!==2*W+2||g.canvas.height!==H){g.canvas.width=2*W+2;g.canvas.height=H;}else g.clearRect(0,0,2*W+2,H);
+      teinteEncre(g,source,box.slice(0,4),0,0,W,H,W+2);Object.assign(q,{tour:Q.tour,toile:g.canvas,boite:[0,0,W,H],clair:[W+2,0,W,H]});
+    }
+    encres.set(nom,q);return q;
+  }
   function figure(ctx,key,frame,x,foot,height,dir=1,tilt=0,lift=0,light=null,shadow=true){
     if(!ready(sheets[key]))return false;
     const street=!light?.room&&key!=='details'&&height<320&&(height>90||key==='cat');
@@ -215,7 +235,10 @@
     }
     if(outside&&climate&&wetness>.02&&!light?.alpha)light={...light,alpha:.052*wetness,color:'#132536'};
     // Dans une pièce, la lumière se pose après le dessin (lumiere.js) : la personne reste aussi nette que son original.
-    if(light?.alpha>.002&&!light.room){
+    // fixe : un dessin qui ne change jamais, comme une trottinette garée. Hana, elle, change de pose à chaque image.
+    const bouge=!light?.fixe&&(light?.portrait||source!==texture(key)),hero=key==='hana'&&bouge;
+    const encre=outside&&shadow&&!light?.room&&(light?.fixe?aTelephone():ecran(ctx))?light?.encre||encreDe(bouge?(hero?'hana':light?.qui||light?.nom||key+'@'+Math.round(x/8))+' '+!!light?.rain:light?.fixe||key+'/'+frame,source,[sx,sy,sw,sh],hero?2:bouge?light?.qui?5:14:0):null;
+    if(!encre&&light?.alpha>.002&&!light.room){
       tintCanvas??=document.createElement('canvas');
       // Shade tiny figures above display resolution. Downsampling a cat
       // twice at 32 px softens even its paws and tail into the pavement.
@@ -236,7 +259,7 @@
     }
     // At night, the signs catch Hana's hair and jacket: her dark clothes stay readable against the street.
     const glow=key==='hana'&&outside?unit(climate?.night||0):0;
-    const rim=outside&&shadow&&climate&&weather()?.silhouette(ctx,source,[sx,sy,sw,sh],x,foot,sw*height/sh,height,pivot*height/sh,dir,tilt,lift,climate,!light?.airborne,light?.pool,glow,key!=='hana'&&!!window.KoreaCalques?.actif);
+    const rim=outside&&shadow&&climate&&weather()?.silhouette(ctx,source,[sx,sy,sw,sh],x,foot,sw*height/sh,height,pivot*height/sh,dir,tilt,lift,climate,!light?.airborne,light?.pool,glow,aTelephone()&&(key!=='hana'||glow<.01),encre);
     // Ground reflections only. No figures are composited onto glass.
     if(outside&&foot>=846&&climate?.damp>.015&&!light?.airborne){
       // Project the same posed image, including hand, canopy, lean and lift.
@@ -265,6 +288,12 @@
     }
     ctx.rotate(tilt);ctx.imageSmoothingQuality='high';
     ctx.drawImage(source,sx,sy,sw,sh,-pivot*height/sh,-height-lift,sw*height/sh,height);
+    // Le même dessin en sombre ou en clair, à peine posé par-dessus : c'est la nuit, la pluie ou la lumière d'une lampe.
+    if(encre&&light?.alpha>.002){
+      const clair=light.pool?.alpha||0,fond=ctx.globalAlpha;
+      for(const [part,b] of [[light.alpha-clair,encre.boite],[clair,encre.clair]])if(part>.004){ctx.globalAlpha=fond*Math.min(.6,part*1.1);ctx.drawImage(encre.toile,...b,-pivot*height/sh,-height-lift,sw*height/sh,height);}
+      ctx.globalAlpha=fond;
+    }
     if(light?.room)window.KoreaLumiere?.relief(ctx,source,[sx,sy,sw,sh],-pivot*height/sh,-height-lift,sw*height/sh,height,dir<0?-1:1,light,x);
     if(glow>.01){
       // Brighter on the hair and the jacket, fading down to the hips. The trousers keep their depth.
@@ -324,7 +353,7 @@
   function foulee(ctx,{id,weight,sol,cadre=0},source,key,h,dir,phase,light,rain,pose){
     const Q=window.KoreaCalques;if(!Q?.actif||!(weight>.67)||light?.groceries||light?.running)return null;
     const pluie=rain?Math.min(1,(climate?.umbrellaWet||0)*(light.rain.amount??1)):0;if(rain&&pluie<.5)return null;
-    if(Q.tour-menage>60){menage=Q.tour;for(const [nom,q] of foulees)if(Q.tour-q.vu>90){foulees.delete(nom);if(libres.length<4)libres.push(q.c);else q.c.canvas.width=q.c.canvas.height=1;}}
+    if(Q.tour-menage>60){menage=Q.tour;for(const [nom,q] of foulees)if(Q.tour-q.vu>90){foulees.delete(nom);if(q.o)q.o.canvas.width=q.o.canvas.height=1;if(libres.length<4)libres.push(q.c);else q.c.canvas.width=q.c.canvas.height=1;}}
     const boite=window.HongdaeWalkers.box,haut=rain?560:400,large=rain?0:boite[2];
     let q=foulees.get(id);const H=Math.min(haut,Math.max(96,Math.ceil(h*haut/400*nettete(ctx)*1.1/12)*12));
     if(!q){q={c:libres.pop()||document.createElement('canvas').getContext('2d'),poses:[]};foulees.set(id,q);}
@@ -342,10 +371,13 @@
       if(rain){image=weather().carry(image,boite,key,0,light.rain,climate,dir);if(!image)return null;bw=image.width;pivot=bw/2;}
       const W=Math.ceil(bw*q.H/haut);
       if(q.W!==W){q.W=W;q.poses=[];const w=5*W,l=4*q.H;if(q.c.canvas.width!==w||q.c.canvas.height!==l){q.c.canvas.width=w;q.c.canvas.height=l;}}
+      // Sa silhouette, deux fois plus petite, sur une seconde feuille.
+      q.o??=document.createElement('canvas').getContext('2d');const ow=5*W,oh=2*q.H;if(q.o.canvas.width!==ow||q.o.canvas.height!==oh){q.o.canvas.width=ow;q.o.canvas.height=oh;q.poses=[];}
       const g=q.c,a=n%5*W,b=Math.floor(n/5)*q.H;g.imageSmoothingQuality='high';g.clearRect(a,b,W,q.H);g.drawImage(image,0,0,bw,haut,a,b,W,q.H);
-      q.poses[n]={boite:[a,b,W,q.H,pivot*q.H/haut],u};
+      const m=Math.floor(a/2),e=b/2,lw=Math.floor(W/2),saut=Math.floor(ow/2);q.o.clearRect(m,e,lw,q.H/2);q.o.clearRect(m+saut,e,lw,q.H/2);teinteEncre(q.o,image,[0,0,bw,haut],m,e,lw,q.H/2,saut);
+      q.poses[n]={boite:[a,b,W,q.H,pivot*q.H/haut],u,encre:{toile:q.o.canvas,boite:[m,e,lw,q.H/2],clair:[m+saut,e,lw,q.H/2]}};
     }
-    const p=q.poses[n];return {toile:q.c.canvas,boite:p.boite,recul:(p.u-u)*q.tour};
+    const p=q.poses[n];return {toile:q.c.canvas,encre:p.encre,boite:p.boite,recul:(p.u-u)*q.tour};
   }
   function gait(ctx,key,x,y,h,dir,phase,light,movement){
     const walkers=window.HongdaeWalkers;
@@ -353,10 +385,12 @@
       const rain=light?.rain?{...light.rain,articulated:true}:null;
       const pose=(rain)=>walkers.pose(light?.portrait||texture(key),atlas[key][movement?.cadre||0],key,phase*tau,0,rain,movement?.weight,light?.groceries,movement?.pieds,movement?.vie);
       const garde=movement?.id&&foulee(ctx,movement,light?.portrait||texture(key),key,h,dir,phase,light,rain,pose);
-      if(garde)return figure(ctx,key,0,x+garde.recul,y,h,dir,movement.tilt||0,0,{...light,rain,portrait:garde.toile,poseBox:garde.boite,porte:!!rain});
-      const portrait=pose(rain);
+      if(garde)return figure(ctx,key,0,x+garde.recul,y,h,dir,movement.tilt||0,0,{...light,rain,portrait:garde.toile,encre:garde.encre,poseBox:garde.boite,porte:!!rain});
+      // Quelqu'un qui s'est arrêté garde sa pose un dixième de seconde.
+      const arret=movement?.id&&movement.weight<.05&&!rain&&ecran(ctx);let portrait=arret&&tient(movement.id+key,()=>pose(rain));
+      portrait||=pose(rain);
       if(wetness>.02&&!light?.room&&y>=852&&y<946&&h>153&&!(movement?.weight<.3))weather()?.splash(ctx,x+dir*h*.17,y,loop(phase*2,1),h*.139,wetness);
-      return figure(ctx,key,0,x,y,h,dir,movement?.tilt||0,0,{...light,rain,portrait,poseBox:walkers.box});
+      return figure(ctx,key,0,x,y,h,dir,movement?.tilt||0,0,{...light,rain,portrait,poseBox:walkers.box,qui:movement?.id});
     }
     const next='move_'+key;
     if(sheets[next]?.naturalWidth)key=next;
@@ -370,6 +404,28 @@
     // Tilt and vertical movement still use the continuous stride phase.
     return figure(ctx,key,frames[Math.round(p)%frames.length],x,y,h,dir,tilt,lift,light);
   }
+  // Une pose gardée un court instant sur sa propre feuille, deux au plus refaites par image. Les pieds ne bougent pas, et chacun respire encore.
+  const tenus=new Map();
+  function tient(nom,peint){
+    const Q=window.KoreaCalques;let s=tenus.get(nom);tenus.delete(nom);
+    if(!s||lastShot<s.t||lastShot-s.t>.1*lent()&&accorde(lastShot-s.t>.6)){
+      if(!s&&tenus.size>=18){const [n,o]=tenus.entries().next().value;tenus.delete(n);s=o;}
+      s??={c:document.createElement('canvas').getContext('2d')};const image=peint(),g=s.c;
+      if(g.canvas.width!==image.width||g.canvas.height!==image.height){g.canvas.width=image.width;g.canvas.height=image.height;}else g.clearRect(0,0,image.width,image.height);
+      g.drawImage(image,0,0);s.t=lastShot;
+    }
+    tenus.set(nom,s);return s.c.canvas;
+  }
+  // La même chose pour un dessin immobile découpé en bandes (souple) : il est peint tout de suite sur sa feuille.
+  const debouts=new Map();
+  function souplesse(ctx,nom,...reste){
+    let s=debouts.get(nom);debouts.delete(nom);
+    if(!s||lastShot<s.t||lastShot-s.t>.1*lent()&&accorde(lastShot-s.t>.6)){
+      if(!s&&debouts.size>=14){const [n,o]=debouts.entries().next().value;debouts.delete(n);s=o;}
+      s??={toile:document.createElement('canvas')};const commune=toile;toile=s.toile;s.forme=souple(ctx,...reste);toile=commune;s.t=lastShot;
+    }
+    debouts.set(nom,s);return s.forme;
+  }
   function walk(ctx,key,x,y,h,dir,distance,light=null,baseHeight=h){
     gait(ctx,key,x,y,h,dir,distance/(baseHeight*(hana?.stride(0)??.92)),light);
   }
@@ -379,7 +435,7 @@
     if(guests.includes(key)&&window.HongdaeWalkers)return guestPose(ctx,key,x,foot,height,dir,lean,light,0,0,V?.attente(t,g,key));
     const frame=avatars.includes(key)?4:0;
     if(V&&!motion.matches&&!light?.rain&&!light?.portrait&&ready(sheets[key])&&(avatars.includes(key)||key==='family')){
-      const {hauteur,...forme}=souple(ctx,texture(key),atlas[key][frame],height,V.debout(t,g));
+      const nom=!light?.room&&ecran(ctx)&&key+Math.round(x/4)+' '+Math.round(foot/4),{hauteur,...forme}=nom?souplesse(ctx,nom,texture(key),atlas[key][frame],height,V.debout(t,g)):souple(ctx,texture(key),atlas[key][frame],height,V.debout(t,g));
       return figure(ctx,key,frame,x,foot,hauteur,dir,lean,0,{...light,...forme});
     }
     return figure(ctx,key,frame,x,foot,height*(1+.0035*Math.sin(t*1.78+g)),dir,lean+.006*Math.sin(t*1.17+g),0,light);
@@ -414,12 +470,13 @@
   // nom : un spectateur garde son dessin un vingt-cinquième de seconde. Il se penche et respire quand même à chaque image.
   const spectateurs=new Map();
   function guestPose(ctx,key,x,foot,height,dir,tilt,light,phase,weight,vie=null){
-    const walkers=window.HongdaeWalkers,source=light?.portrait||texture(key),nom=light?.nom;
+    const walkers=window.HongdaeWalkers,source=light?.portrait||texture(key),tel=!light?.room&&ecran(ctx),nom=light?.nom||tel&&key+Math.round(x/4)+' '+Math.round(foot/4),pause=tel?.1*lent():.04;
     let portrait,s=nom&&spectateurs.get(nom);
-    if(s&&s.source===source&&lastShot>=s.t&&lastShot-s.t<.04)portrait=s.toile;
+    if(s&&s.source===source&&lastShot>=s.t&&(lastShot-s.t<pause||tel&&!accorde(lastShot-s.t>.6)))portrait=s.toile;
     else{
       portrait=walkers.pose(source,atlas[key][0],key,phase,0,false,weight,false,null,vie);
       if(nom){
+        if(tel&&!s&&spectateurs.size>40)spectateurs.delete(spectateurs.keys().next().value);
         if(!s||s.toile.height!==portrait.height){s={toile:document.createElement('canvas')};s.toile.width=portrait.width;s.toile.height=portrait.height;spectateurs.set(nom,s);}
         const c=s.toile.getContext('2d');c.clearRect(0,0,s.toile.width,s.toile.height);c.drawImage(portrait,0,0);
         s.source=source;s.t=lastShot;portrait=s.toile;
@@ -1224,6 +1281,8 @@
         if(!paths[i])continue;
         const {key,dir,speed,distance,weight,x:raw,tenue:look}=paths[i];
         if(raw<camera-310||raw>camera+view+310)continue;
+        // Un téléphone qui peine montre un passant sur deux. Cela se décide hors de l'écran : personne ne disparaît.
+        if(!present('passant'+i,!(window.KoreaCalques?.leger>1&&i%2)))continue;
         // Reserve the four club outfits for the queue when passing it.
         const club=3.184*h*3;
         const bypass=ease((raw-club+270)/250)*ease((club+755-raw)/248);
@@ -1251,9 +1310,8 @@
           let clothing=light;
           if(look)clothing={...manche(light,look),portrait:tenue(key,look)};
           else if((key===playerLook||duplicate) && ready(sheets[key])){
-            const cacheKey=key+duplicate,habit={dye:duplicate?4:3,hair:1,skin:0};
-            if(!pedestrianLooks.has(cacheKey))pedestrianLooks.set(cacheKey,outfit(key,habit,false,true));
-            clothing={...manche(light,habit),portrait:pedestrianLooks.get(cacheKey)};
+            const cacheKey=key+duplicate,habit=duplicate?DOUBLE:{dye:3,hair:1,skin:0};
+            clothing={...manche(light,habit),portrait:veste(cacheKey,key,habit)};
           }
           // Two of them stop: one listens to the music, the other looks at a window.
           const listening=i>=footTraffic.length||key==='coal'&&S?.guitare()===S?.COIN,lean=weight>.2?0:(1-weight*5)*(listening?.029+.017*Math.sin(t*5.34):-.031+.009*Math.sin(t*1.3));
@@ -1269,10 +1327,13 @@
   // A distinct coat for the passenger, retained on both sides of the
   // curb door even when another walker uses the same base sheet.
   function commuterLook(key){
-    const id='01-'+key;
-    if(!pedestrianLooks.has(id))pedestrianLooks.set(id,outfit(key,{dye:4,hair:1,skin:0},false,true));
-    return pedestrianLooks.get(id);
+    return veste('01-'+key,key,DOUBLE);
   }
+  // Une veste reteinte, faite une seule fois. Un passant marche toujours avec la première pose ; sans animation, il lui faut les autres.
+  const DOUBLE={dye:4,hair:1,skin:0};
+  function veste(id,key,habit){if(!pedestrianLooks.has(id))pedestrianLooks.set(id,outfit(key,habit,!motion.matches,true));return pedestrianLooks.get(id);}
+  // Ce qui demande un long calcul la première fois : deballe.js le fait faire pendant le chargement.
+  const echauffe=()=>[...['rose','coal','pal'].map(k=>[k,()=>texture(k)]),...guests.map(k=>[k,()=>veste(k+true,k,DOUBLE)]),...['tan','sage','coat'].map(k=>[k,()=>commuterLook(k)])].map(([k,fait])=>({pret:()=>!sheets[k]||ready(sheets[k]),fait:()=>sheets[k]&&fait()}));
   const furnishings={plant:load('prop-3'),table:terrace};
   // Le dessin d'un passant de profil, bras le long du corps : tetes.js y découpe son visage.
   // Une tenue du soir n'a que la première pose : le visage vient alors de celle-ci.
@@ -1280,6 +1341,6 @@
   window.KoreaStreetLife={ people, dessin, furnishings, props:[stylist,furnishings.plant,...(hana?.angles?[hana.angles]:[]),riders,...Object.values(garage),...Object.values(sheets).filter(sheet=>!people.includes(sheet)&&sheet!==window.KoreaNoctambules?.feuille),terrace,photographer],
     balcon, vitrine, photoRoute, admission, traffic, rouleurs, vehicles, figure, roadLayout, dimensions, placement,
     beginFrame, present, enqueue, parked, walk, marcheur, abri:shelter, manche, contourne, souple, vire, stand, groove, repete, automobile, riders,
-    drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook, tenue,
+    drawPerson, drawShopLife, drawNightclub, pedestrians, commuterLook, tenue, echauffe,
     adultHeight, extraStreet:() => extension+(window.HongdaeDistrict?.extra||0) };
 })();

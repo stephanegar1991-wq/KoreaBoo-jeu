@@ -21,6 +21,9 @@
   // Quand on marche, une vitrine sur trois est repeinte à chaque image. Les autres gardent leur dessin, glissé comme le milieu de leur salle : au pas, l'écart reste sous un point ; en courant, sous trois.
   const TOURS={industrielle:[4,34]},TOUR=[3,24];let regard=null,image=0,rang=0;
   const attend=(v,tour)=>{if(regard!==v){regard=v;image++;rang=0;}return (image+rang++)%tour>0;};
+  // Les boutiques que l'on va bientôt voir se préparent un peu avant (metres.js, approche). BIENTOT : à quelle distance du bord de l'écran.
+  const BIENTOT=700;let vue=null;
+  const arrive=(v,quartier)=>{if(vue===v||!window.KoreaDeballe)return;vue=v;for(const s of Object.values(window.KoreaVitrines))if(s.quartier===quartier)s.approche?.(v);};
   window.KoreaVitrine=({id,atlas:A,piece,haut,encres,colle,ombre='44,16,30',coque,meuble,cadre:devanture,vivants=()=>'',quartier='hongdae',sol=0,miroir=false})=>{
     // Dans la Rue industrielle, sombre et pleine de monde, une salle glisse une image de plus avant d'être refaite : le jeu reste fluide sous la pluie.
     const [tour,COURT]=TOURS[quartier]||TOUR;
@@ -108,6 +111,7 @@
     // vrai : la vue de la rue, avant d'être retournée. Chaque vitrine y reconnaît l'image en cours.
     // quoi : 'salle' (ce qui est derrière la vitre, et la porte), 'cadre' (les montants), ou rien pour tout peindre.
     function peint(v,quoi){
+      arrive(v,quartier);
       if(!miroir||!relie())return montre(v,v,quoi);const m=2*G.monde(B.X+B.l/2),{c}=v;c.save();c.translate(m,0);c.scale(-1,1);montre({...v,eye:m-v.eye,gauche:m-v.droite,droite:m-v.gauche},v,quoi);c.restore();
     }
     function montre(v,vrai,quoi){
@@ -119,7 +123,7 @@
         marge=ceil(LOIN*glisse)+1,x0=max(G.vu(B.X,0,v.eye),G.vu(B.X+g-.04,0,v.eye)-marge),x1=min(G.vu(B.X+B.l,0,v.eye),G.vu(B.X+d+.04,0,v.eye)+marge),y0=G.pied(haut+.04,0),y1=G.pied(0,0);if(G.loin(v,x0,x1))return;
       const {c}=v,S=abs(c.getTransform().a),w=ceil((x1-x0)*S),h=ceil((y1-y0)*S),cle=w+' '+h+' '+vivants(v),jour=round(v.h.ombre*40)+' '+round(v.h.or*40)+' '+G.etat();
       const p=garde.c??=document.createElement('canvas').getContext('2d'),ecart=abs(garde.eye-v.eye);
-      if(G.refait(garde,garde.jour!==jour,'vitrine')||garde.cle!==cle||!(ecart<.35)&&!(ecart<LOIN&&attend(vrai,tel?tour*3:tour))){
+      if(G.refait(garde,garde.jour!==jour,'vitrine')||garde.cle!==cle||!(ecart<.35)&&(tel?attend(vrai,tour*3)?!(ecart<LOIN):Q.accorde(!(ecart<LOIN)):!(ecart<LOIN&&attend(vrai,tour)))){
         const devant=tel?max(-LOIN*.45,min(LOIN*.45,Q.elan*4)):0;
         if(p.canvas.width!==w||p.canvas.height!==h){p.canvas.width=w;p.canvas.height=h;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,h);}
         p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(S,0,0,S,-x0*S,-y0*S);const r=devant?{...v,c:p,eye:v.eye+devant,gauche:v.gauche-LOIN,droite:v.droite+LOIN}:{...v,c:p};
@@ -132,10 +136,11 @@
         else{o.addColorStop(0,`rgba(${ombre},${(.12+.26*j).toFixed(3)})`);o.addColorStop(.5,`rgba(${ombre},${(.02+.2*j).toFixed(3)})`);o.addColorStop(1,`rgba(${ombre},${(.06+.2*j).toFixed(3)})`);p.fillStyle=o;p.fillRect(x0,y0,x1-x0,y1-y0);}
         garde.cle=cle;garde.jour=jour;garde.eye=r.eye;
       }
-      c.drawImage(p.canvas,x0+(v.eye-garde.eye)*glisse,y0,w/S,h/S);if(!P.PORTE.fixe&&!P.PORTE.baies)porte(v);if(quoi!=='salle')devanture?.(v,t);
+      (tel?Q.pose:(c,...o)=>c.drawImage(...o))(c,p.canvas,x0+(v.eye-garde.eye)*glisse,y0,w/S,h/S);if(!P.PORTE.fixe&&!P.PORTE.baies)porte(v);if(quoi!=='salle')devanture?.(v,t);
     }
     // Où est la porte dans la rue, et le capteur : il voit Hana à un mètre de part et d'autre.
     const milieu=()=>{if(!relie())return 0;const x=G.monde(place(P.PORTE.z||0));return miroir?2*G.monde(B.X+B.l/2)-x:x;};
-    return window.KoreaVitrines[id]={id,quartier,peint,place:z=>relie()?place(z):0,recule:X=>relie()?recule(X):0,milieu,MEUBLES,devant:x=>relie()&&abs(x-milieu())<G.METRE*1.05,relie,meuble:range,outils:t};
+    function approche(v){if(!relie()||G.vu(B.X+B.l,0,v.eye)<v.gauche-BIENTOT||G.vu(B.X,0,v.eye)>v.droite+BIENTOT)return;for(const nom of [A,B.atlas])if(nom)R.moteur.approche?.(v,nom);}
+    return window.KoreaVitrines[id]={id,quartier,peint,approche,place:z=>relie()?place(z):0,recule:X=>relie()?recule(X):0,milieu,MEUBLES,devant:x=>relie()&&abs(x-milieu())<G.METRE*1.05,relie,meuble:range,outils:t};
   };
 })();

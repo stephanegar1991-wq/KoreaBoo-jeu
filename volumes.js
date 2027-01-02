@@ -9,7 +9,7 @@
   'use strict';
   const {min,max,abs,floor,round,sin,ceil}=Math;
   window.KoreaVolumes=(moteur,relief,{planches,mesures,reliefs,cotes:[COTES,LONG,HAUT]=['flancs',12,8],echelles={},eclats={},vivant=()=>0,pendant=()=>false})=>{
-    const {HORIZON,METRE:M,k,pied,vu,loin,pose,pan,barre,barres,ombre,eclaire,ton,vent,calme,perime,casier,dansSaCase,refait,etat}=moteur;
+    const {HORIZON,METRE:M,k,pied,vu,loin,pose,pan,barre,barres,ombre,eclaire,ton,vent,calme,perime,casier,dansSaCase,refait,etat,etale}=moteur;
     // Tout ce qui est au plan z se dessine comme la façade, réduit ou agrandi autour du point que l'on regarde.
     function auPlan(v,z,dessine){const {c}=v,q=k(z);c.save();c.translate(v.eye*(1-q),HORIZON*(1-q));c.scale(q,q);dessine(c);c.restore();}
     // Un mur dessiné par Codex, avec tous ses objets. Les objets peuvent dépasser un peu du mur : corniche, toit, enseigne.
@@ -22,13 +22,13 @@
     // peint(w) : comme s'il peignait la rue. rythme : combien de dessins par seconde, pour ce qui bouge un peu.
     // pas, genre, voisins : un volume profond glisse davantage qu'un mur, il refait son dessin plus souvent (playground.js).
     function fige(v,nom,X,z,bas,l,haut,peint,rythme=0,{pas=PAS,genre='mur',voisins=5}={}){
-      // Quand Hana court, personne ne voit frémir une feuille : elle bouge deux fois moins souvent.
-      if(v.vit>3)rythme/=2;if(window.KoreaCalques?.actif)rythme/=2;
+      // Quand Hana court, personne ne voit frémir une feuille : elle bouge deux fois moins souvent. Sur téléphone, les arbres du fond ne bougent pas.
+      if(v.vit>3)rythme/=2;if(window.KoreaCalques?.actif)rythme=z>4||window.KoreaCalques.leger>2?0:rythme/2;
       const e=k(z)*M,x=vu(X,z,v.eye)-BORD,y=pied(bas+haut,z)-BORD,L=l*e+2*BORD,T=haut*e+2*BORD;if(loin(v,x,x+L))return;
       const {c}=v,a=c.getTransform().a,S=ceil((FIN?a*1.1:min(a*1.5,max(a*1.1,1.5)))*8)/8,w=ceil(L*S),h=ceil(T*S),q=figes.get(nom)||{eye:1e9,jour:''},jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+etat(),bat=rythme?round(v.lueur*28)+' '+floor(v.t*rythme+X):'';figes.set(nom,q);
       const tourne=refait(q,q.jour!==jour,'dessin',2),neuf=casier(q,w,h);
-      if(tourne||neuf||q.bat!==bat||perime(v,q,genre,pas,voisins)){q.eye=v.eye;q.jour=jour;q.bat=bat;dansSaCase(q,[S,0,0,S,-x*S,-y*S],c.imageSmoothingQuality,g=>peint({...v,c:g,gauche:-1e9,droite:1e9}));}
-      c.drawImage(q.c.canvas,q.x,q.y,w,h,x,y,w/S,h/S);
+      if(tourne||neuf||q.bat!==bat&&(!window.KoreaCalques?.actif||window.KoreaCalques.accorde())||perime(v,q,genre,pas,voisins)){q.eye=v.eye;q.jour=jour;q.bat=bat;dansSaCase(q,[S,0,0,S,-x*S,-y*S],c.imageSmoothingQuality,g=>peint({...v,c:g,gauche:-1e9,droite:1e9}));}
+      if(window.KoreaCalques?.actif)window.KoreaCalques.pose(c,q.c.canvas,q.x,q.y,w,h,x,y,w/S,h/S);else c.drawImage(q.c.canvas,q.x,q.y,w,h,x,y,w/S,h/S);
     }
     function peintMur(v,atlas,nom,X,z,bas,l,haut){
       const m=mesures[nom];
@@ -36,7 +36,12 @@
       relief.mur(v,F,atlas,nom,()=>pose(v,atlas,nom,X+m[0],bas+m[1],z,m[2],{t:m[3]}));
     }
     // Un mur de côté, de z0 à z1. On montre le bas du dessin, ou ce qui commence à la hauteur « de ». Au bout, le même mur nu continue jusqu'à la ruelle.
-    function flanc(v,nom,X,s,z0,z1,h,t,{entre,de=h,ombre=.12,e=echelles[nom]||1}={}){
+    // Sur téléphone, il garde son dessin et s'étire (etale, dans metres.js) : la façade, peinte ensuite, cache ce qu'il faut.
+    function flanc(v,nom,X,s,z0,z1,h,t,o={}){
+      if(window.KoreaCalques?.actif&&!v.fixe&&v.calque===undefined)etale(v,'flanc '+[nom,X,z0,h],{a:[X,z0],b:[X,z1],h:[h,h+t],face:s,genre:'flanc'},w=>peintFlanc(w,nom,X,s,z0,z1,h,t,{...o,entre:undefined}));
+      else peintFlanc(v,nom,X,s,z0,z1,h,t,o);
+    }
+    function peintFlanc(v,nom,X,s,z0,z1,h,t,{entre,de=h,ombre=.12,e=echelles[nom]||1}={}){
       const L=LONG*e,fin=min(z1,L),u0=z0/L,u1=fin/L,rang=[max(0,1-(de+t)/HAUT/e),max(.05,1-de/HAUT/e)];
       if(z1>L+.05)pan(v,COTES,nom,[X,X],h,L-.02,z1,t,{face:s,part:s<0?[0,.13]:[1,.87],rang,entre,ombre});
       const F=relief.cadre({A:s>0?[X,z0]:[X,fin],B:s>0?[X,fin]:[X,z0],x:s>0?[z0/e,fin/e]:[LONG-fin/e,LONG-z0/e],h:[de/e,(de+t)/e],bas:h,haut:t,dessin:[0,0,LONG,HAUT],

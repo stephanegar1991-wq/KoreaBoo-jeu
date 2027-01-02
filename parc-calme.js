@@ -119,7 +119,7 @@ window.KoreaParcCalme=(() => {
     const e=k(o.z)*M,x=vu(o.X,o.z,v.eye),r=(o.rayon+.5)*e;if(loin(v,x-r,x+r)||ville.cache(v,x-r,x+r,pied(o.haut+.3,o.z),o.z-1))return;
     const peint=v=>{ombre(v,o.X,o.z,.5,.3);ombrage(v,o.X,o.z-.4,o.rx+.7);o.foret.dessine(v,o);};
     // Au loin, les feuilles ne bougent que d'un point : l'arbre garde son dessin un court instant.
-    fige(v,o.cle,o.X-o.rayon-.6,o.z,-.5,2*o.rayon+1.2,o.haut+1,peint,calme.matches?0:o.z<12?10:5);
+    fige(v,o.cle,o.X-o.rayon-.6,o.z,-.5,2*o.rayon+1.2,o.haut+1,peint,calme.matches?0:o.z<12?10:5,{genre:o.z>20?'lointain':o.z>9?'arbre':'mur'});
   }
 
   // --- Les objets du parc -------------------------------------------------------------------------------------------
