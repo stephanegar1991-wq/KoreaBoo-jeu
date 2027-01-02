@@ -23,8 +23,20 @@
   // casier(q, w, h) : la place de q, w × h points, à [q.x, q.y] sur la toile q.c. Vrai : la place est neuve, il faut peindre. Un grand dessin garde sa toile à lui.
   // VIDE : l'espace entre deux dessins. Plus serré, le navigateur mélange leurs bords en les réduisant : on voit des pointillés clairs le long des murs.
   // Une feuille que l'on n'a pas regardée depuis deux secondes est effacée d'un coup et resservie : les dessins d'un même endroit sont voisins, ils partent ensemble.
-  const COTE_FEUILLE=(window.innerWidth||0)*(window.devicePixelRatio||1)>1700?2048:1024,GRAND=COTE_FEUILLE/2,FEUILLES=6,VIDE=8,feuilles=[];
-  const tour=()=>window.KoreaLumiere?.tour||0;
+  // Un téléphone a peu de mémoire : au-delà, son navigateur ne dessine plus rien. Ses feuilles sont plus petites, et ce qu'il ne regarde plus est rendu (menage).
+  const petit=!!window.KoreaCalques?.telephone?.();
+  const COTE_FEUILLE=!petit&&(window.innerWidth||0)*(window.devicePixelRatio||1)>1700?2048:1024,GRAND=COTE_FEUILLE/2,FEUILLES=petit?10:6,VIDE=8,feuilles=[];
+  // numero : le même compte, pour l'intérieur de KoreaMetres où « tour » est déjà pris.
+  const tour=()=>window.KoreaLumiere?.tour||0,numero=tour;
+  // Une planche repeinte à la lumière du moment pèse autant que toute la rue. Quand on ne l'a pas regardée depuis ATTEND images, elle rend sa place ; elle sera refaite en revenant.
+  const ATTEND=90,eclairees=[];let range=0;
+  function menage(){
+    if(!petit||tour()-range<30)return;range=tour();
+    for(const {moments,nuits,faites} of eclairees){
+      for(const [nom,m] of Object.entries(moments))if(range-m.vu>ATTEND){if(m.c)m.c.canvas.width=m.c.canvas.height=1;delete moments[nom];}
+      for(const [nom,vu] of faites)if(range-vu>20){nuits[nom].width=nuits[nom].height=1;delete nuits[nom];faites.delete(nom);}
+    }
+  }
   function vierge(){
     let f=feuilles.length>=FEUILLES&&feuilles.filter(f=>tour()-f.vu>120).sort((a,b)=>a.vu-b.vu)[0];
     // Toute la feuille est effacée, même entre les places : sinon un reste d'un autre lieu borde les nouveaux dessins d'un trait.
@@ -64,9 +76,10 @@
   const pret=()=>noms.every(n=>images[n]?.naturalWidth)&&KoreaParc.pret();
   const toile=(w,h)=>{const a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d');};
   // Le soir : les bâtiments ont leur propre dessin, fenêtres allumées. Le reste passe dans l'ombre bleue.
-  const nuits={};
+  // faites : celles que le jeu a peintes lui-même, et quand elles ont servi.
+  const nuits={},faites=new Map();
   function nuit(nom){
-    if(nuits[nom])return nuits[nom];
+    if(nuits[nom]){if(faites.has(nom))faites.set(nom,numero());return nuits[nom];}
     if(images[nom+'-soir'])return nuits[nom]=images[nom+'-soir'];
     const src=images[nom],c=toile(src.naturalWidth,src.naturalHeight),{width:w,height:h}=c.canvas;
     c.drawImage(src,0,0);c.globalCompositeOperation='multiply';
@@ -84,19 +97,20 @@
       // Le verre du lampadaire allumé garde toute sa lumière.
       const [x,y,l,t]=allume;c.save();c.beginPath();c.ellipse(x+l*lampe.verre[0],y+t*lampe.verre[1],l*lampe.verre[2],t*lampe.verre[3],0,0,7);c.clip();c.globalAlpha=.86;c.drawImage(src,x,y,l,t,x,y,l,t);c.restore();
     }
-    return nuits[nom]=c.canvas;
+    faites.set(nom,numero());return nuits[nom]=c.canvas;
   }
   // L'image du moment : le jour, l'ombre qui monte, l'or du couchant et le gris de la pluie sur une seule toile.
   // Elle n'est refaite que lorsque la lumière change. Le même calcul que dans parc-rue.js.
-  const moments={},refait=(q,vieux,...reste)=>window.KoreaLumiere?.refait?window.KoreaLumiere.refait(q,vieux,...reste):vieux,lue=s=>window.KoreaLumiere?.lue?window.KoreaLumiere.lue(s):s,etat=()=>window.KoreaLumiere?.etat||0;
+  const moments={};eclairees.push({moments,nuits,faites});
+  const refait=(q,vieux,...reste)=>window.KoreaLumiere?.refait?window.KoreaLumiere.refait(q,vieux,...reste):vieux,lue=s=>window.KoreaLumiere?.lue?window.KoreaLumiere.lue(s):s,etat=()=>window.KoreaLumiere?.etat||0;
   // Une planche assemblée par le jeu, comme celle de la fête, suit la même lumière que les autres. soir : sa version de nuit.
   function ajoute(nom,toile,boites,soir){
     images[nom]=Object.assign(toile,{naturalWidth:toile.width,naturalHeight:toile.height});planches[nom]=boites;delete moments[nom];
-    if(typeof soir==='string'){encres[nom]=soir;delete nuits[nom];}else nuits[nom]=soir;
+    faites.delete(nom);if(typeof soir==='string'){encres[nom]=soir;delete nuits[nom];}else nuits[nom]=soir;
   }
   function moment(nom,{ombre,or,gris}){
     const cle=[ombre,or,gris].map(v=>round(v*28)).join();
-    const src=images[nom],m=moments[nom]??={c:null,cle:''};
+    const src=images[nom],m=moments[nom]??={c:null,cle:''};m.vu=numero();
     // Une seule planche change de lumière par image (lumiere.js) : en attendant son tour, elle garde celle d'avant.
     if(!refait(m,m.cle!==cle,'planche',1,[src,images[nom+'-soir']]))return m.cle==='0,0,0'?src:m.c.canvas;
     m.cle=cle;if(cle==='0,0,0')return src;
@@ -118,7 +132,7 @@
   // --- Poser les choses --------------------------------------------------------------------------
   // v : tout ce qu'il faut savoir de l'image en cours. Un élément hors de l'écran n'est jamais dessiné.
   function regard(c,ground,time,camera,view){
-    const l=HongdaeWeather.evening(time),h={ombre:abri+(1-abri)*penombre(l),or:l.gold,gris:l.over};
+    menage();const l=HongdaeWeather.evening(time),h={ombre:abri+(1-abri)*penombre(l),or:l.gold,gris:l.over};
     return {c,l,h,t:calme.matches?0:time,camera,view,eye:camera+view/2,gauche:camera-4,droite:camera+view+4,lueur:allumage(l),neon:max(neons,allumage(l)),
       planche:nom=>moment(nom,h)};
   }
@@ -411,8 +425,16 @@
   // Un dessin gardé (q.eye : d'où il a été peint) est-il à refaire ? Pas avant que l'œil ait avancé de pas. genre : les murs, les façades, les pièces.
   // Quand Hana court (v.vit : de combien l'œil avance par image), un seul de chaque genre refait son dessin par image, chacun à son tour, sauf celui qui a trop attendu.
   function perime(v,q,genre,pas,voisins=4){
-    const d=abs(v.eye-q.eye),p=max(pas,(v.vit||0)*voisins);if(!(d<=p)){const t=v.travaux??={};if(!t[genre]||!(d<=2.2*p)){t[genre]=1;return true;}}return false;
+    // Sur téléphone, tout est deux fois plus petit à l'écran : un dessin peut servir deux fois plus longtemps.
+    if(window.KoreaCalques?.actif)pas*=2;
+    const d=abs(v.eye-q.eye),p=max(pas,(v.vit||0)*voisins);if(!(d<=p)){const t=v.travaux??={};if(!(t[genre]>=(v.lot||1))||!(d<=2.2*p)){t[genre]=(t[genre]||0)+1;return true;}}return false;
   }
+  // Une partie du décor, peinte sur son calque quand le jeu tourne sur un téléphone (calques.js). Ailleurs, elle est peinte tout de suite. peint(w) : w est la vue à suivre, avec le pinceau du calque.
+  // lot : depuis combien d'images ce calque n'a pas été repeint ; il refait autant de dessins gardés d'un coup.
+  // v.cime : ce que cachent les arbres (street-atmosphere.js). Le calque s'en souvient, et l'ombre des cimes glisse avec lui.
+  const calque=(v,nom,o,peint)=>window.KoreaCalques?.actif?window.KoreaCalques.calque(nom,v.c,v.camera,v.view,{temps:v.t,...o},
+    (c,camera,view,lot,carnet)=>peint({...v,c,camera,view,eye:camera+view/2,gauche:camera-4,droite:camera+view+4,calque:o.k??1,lot:min(3,lot),cime:(...a)=>carnet.push(a)}),
+    (glisse,carnet)=>{if(v.cime)for(const [x,...q] of carnet)v.cime(x+glisse,...q);}):peint(v);
   // Quelqu'un qui bouge à peine garde son dessin un court instant ; il reste pourtant à sa place exacte à chaque image, et le jeu reste fluide.
   // cle : qui. (x, y) : ses pieds. T : sa taille. dessine(g) le peint comme s'il peignait la rue. sous : ce qu'il faut garder sous ses pieds, en part de sa taille.
   const gardes=new Map();
@@ -464,7 +486,7 @@
   }
   const outils={HORIZON,LIGNE,RECUL,OEIL,METRE,LARGE,MILIEU,calme,borne,ease,hasard,k,pied,monde,vu,images,image,feuillage,pret,toile,encres,ajoute,nuit,planches,moment,allumage,vent,ton,
     regard,loin,pose,flanc,pan,bande,trace,plat,face,barre,barres,ombre,socle,ombrage,arbre,plantes,cypres,garde,perle,eclaire,nappe,lampadaire,TETE,seoul,brume,verdure,sol,mouille,petalesAuSol,petales,
-    tour,passant,derriere,debout,repose,perime,plan,casier,dansSaCase,refait,etat,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
+    tour,passant,derriere,debout,calque,repose,perime,plan,casier,dansSaCase,refait,etat,lumieres,soleil,premierPlan,get hana(){return hana;},set hana(z){hana=z;}};
   // Les hélices des climatiseurs, des toits et des ordinateurs (helices.js).
   outils.helices=window.KoreaHelices?.(outils,nom=>ailleurs[nom]||DOSSIER+nom);return outils;
   };

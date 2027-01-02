@@ -23,7 +23,7 @@
   const attend=(v,tour)=>{if(regard!==v){regard=v;image++;rang=0;}return (image+rang++)%tour>0;};
   window.KoreaVitrine=({id,atlas:A,piece,haut,encres,colle,ombre='44,16,30',coque,meuble,cadre:devanture,vivants=()=>'',quartier='hongdae',sol=0,miroir=false})=>{
     // Dans la Rue industrielle, sombre et pleine de monde, une salle glisse une image de plus avant d'être refaite : le jeu reste fluide sous la pluie.
-    const [tour,LOIN]=TOURS[quartier]||TOUR;
+    const [tour,COURT]=TOURS[quartier]||TOUR;
     const {laiton,cadre,sombre,seuil=[150,120,96]}=encres;
     let G,C,P,B,R,glisse; // glisse : de combien le milieu de la salle suit l'œil.
     function relie(){
@@ -106,19 +106,23 @@
     // Tout ce que l'on voit par les ouvertures. La salle garde son dessin tant que l'œil et la lumière ne changent pas.
     const garde={eye:NaN,cle:''};
     // vrai : la vue de la rue, avant d'être retournée. Chaque vitrine y reconnaît l'image en cours.
-    function peint(v){
-      if(!miroir||!relie())return montre(v,v);const m=2*G.monde(B.X+B.l/2),{c}=v;c.save();c.translate(m,0);c.scale(-1,1);montre({...v,eye:m-v.eye,gauche:m-v.droite,droite:m-v.gauche},v);c.restore();
+    // quoi : 'salle' (ce qui est derrière la vitre, et la porte), 'cadre' (les montants), ou rien pour tout peindre.
+    function peint(v,quoi){
+      if(!miroir||!relie())return montre(v,v,quoi);const m=2*G.monde(B.X+B.l/2),{c}=v;c.save();c.translate(m,0);c.scale(-1,1);montre({...v,eye:m-v.eye,gauche:m-v.droite,droite:m-v.gauche},v,quoi);c.restore();
     }
-    function montre(v,vrai){
+    function montre(v,vrai,quoi){
       if(!relie()||!boites())return;range();
-      const {loin,porte:entree,pres}=P.FACADE,d=(pres||entree)[1],g=(loin||entree)[0],
+      if(quoi==='cadre'){devanture?.(v,t);return;}
+      // Sur téléphone, l'écran est petit : une salle glisse trois fois plus longtemps, et elle est peinte pour l'endroit où Hana arrive.
+      const Q=window.KoreaCalques,tel=!!Q?.actif,LOIN=tel?COURT*3:COURT,{loin,porte:entree,pres}=P.FACADE,d=(pres||entree)[1],g=(loin||entree)[0],
         // Un peu plus large que ses ouvertures, sans sortir de sa façade : quand le dessin gardé glisse, son bord ne se voit pas.
         marge=ceil(LOIN*glisse)+1,x0=max(G.vu(B.X,0,v.eye),G.vu(B.X+g-.04,0,v.eye)-marge),x1=min(G.vu(B.X+B.l,0,v.eye),G.vu(B.X+d+.04,0,v.eye)+marge),y0=G.pied(haut+.04,0),y1=G.pied(0,0);if(G.loin(v,x0,x1))return;
       const {c}=v,S=abs(c.getTransform().a),w=ceil((x1-x0)*S),h=ceil((y1-y0)*S),cle=w+' '+h+' '+vivants(v),jour=round(v.h.ombre*40)+' '+round(v.h.or*40)+' '+G.etat();
       const p=garde.c??=document.createElement('canvas').getContext('2d'),ecart=abs(garde.eye-v.eye);
-      if(G.refait(garde,garde.jour!==jour,'vitrine')||garde.cle!==cle||!(ecart<.35)&&!(ecart<LOIN&&attend(vrai,tour))){
+      if(G.refait(garde,garde.jour!==jour,'vitrine')||garde.cle!==cle||!(ecart<.35)&&!(ecart<LOIN&&attend(vrai,tel?tour*3:tour))){
+        const devant=tel?max(-LOIN*.45,min(LOIN*.45,Q.elan*4)):0;
         if(p.canvas.width!==w||p.canvas.height!==h){p.canvas.width=w;p.canvas.height=h;}else{p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,h);}
-        p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(S,0,0,S,-x0*S,-y0*S);const r={...v,c:p};
+        p.imageSmoothingQuality=c.imageSmoothingQuality;p.setTransform(S,0,0,S,-x0*S,-y0*S);const r=devant?{...v,c:p,eye:v.eye+devant,gauche:v.gauche-LOIN,droite:v.droite+LOIN}:{...v,c:p};
         coque(r,t);for(const [,f] of MEUBLES)f(r);
         // Ce que la salle ne couvre pas (l'épaisseur du mur, au ras du sol) reste sombre : l'ombre qui suit, posée sur du vide, y ferait une ligne blanche.
         p.globalCompositeOperation='destination-over';p.fillStyle=teinte(r,sombre||cadre,.7);p.fillRect(x0,y0,x1-x0,y1-y0);p.globalCompositeOperation='source-over';
@@ -126,9 +130,9 @@
         const j=1-v.h.ombre,o=p.createLinearGradient(0,y0,0,y1);
         if(typeof ombre!=='string'){for(const [at,f] of [[0,.1+.34*j],[.45,.02+.2*j],[1,.05+.16*j]])o.addColorStop(at,'rgb('+ombre.map(a=>round(255*(1-f*(1-a)))).join()+')');p.globalCompositeOperation='multiply';p.fillStyle=o;p.fillRect(x0,y0,x1-x0,y1-y0);p.globalCompositeOperation='source-over';}
         else{o.addColorStop(0,`rgba(${ombre},${(.12+.26*j).toFixed(3)})`);o.addColorStop(.5,`rgba(${ombre},${(.02+.2*j).toFixed(3)})`);o.addColorStop(1,`rgba(${ombre},${(.06+.2*j).toFixed(3)})`);p.fillStyle=o;p.fillRect(x0,y0,x1-x0,y1-y0);}
-        garde.cle=cle;garde.jour=jour;garde.eye=v.eye;
+        garde.cle=cle;garde.jour=jour;garde.eye=r.eye;
       }
-      c.drawImage(p.canvas,x0+(v.eye-garde.eye)*glisse,y0,w/S,h/S);if(!P.PORTE.fixe&&!P.PORTE.baies)porte(v);devanture?.(v,t);
+      c.drawImage(p.canvas,x0+(v.eye-garde.eye)*glisse,y0,w/S,h/S);if(!P.PORTE.fixe&&!P.PORTE.baies)porte(v);if(quoi!=='salle')devanture?.(v,t);
     }
     // Où est la porte dans la rue, et le capteur : il voit Hana à un mètre de part et d'autre.
     const milieu=()=>{if(!relie())return 0;const x=G.monde(place(P.PORTE.z||0));return miroir?2*G.monde(B.X+B.l/2)-x:x;};

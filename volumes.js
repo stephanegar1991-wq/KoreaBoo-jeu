@@ -17,13 +17,15 @@
     // Un mur de face garde son dessin tant que l'œil n'a pas avancé de PAS : d'ici là, son relief glisserait de moins d'un quart de point. Il reste pourtant à sa place exacte à chaque image, et le jeu reste fluide.
     const figes=new Map(),PAS=14,BORD=26;
     function mur(v,atlas,nom,X,z,bas,l,haut){if(mesures[nom])fige(v,nom,X-DEBORD,z,bas,l+2*DEBORD,haut,w=>peintMur(w,atlas,nom,X,z,bas,l,haut));}
+    // Sur téléphone (FIN), un dessin gardé n'est pas plus fin que l'écran : il pèse deux fois moins.
+    const FIN=!!window.KoreaCalques?.telephone?.();
     // peint(w) : comme s'il peignait la rue. rythme : combien de dessins par seconde, pour ce qui bouge un peu.
     // pas, genre, voisins : un volume profond glisse davantage qu'un mur, il refait son dessin plus souvent (playground.js).
     function fige(v,nom,X,z,bas,l,haut,peint,rythme=0,{pas=PAS,genre='mur',voisins=5}={}){
       // Quand Hana court, personne ne voit frémir une feuille : elle bouge deux fois moins souvent.
-      if(v.vit>3)rythme/=2;
+      if(v.vit>3)rythme/=2;if(window.KoreaCalques?.actif)rythme/=2;
       const e=k(z)*M,x=vu(X,z,v.eye)-BORD,y=pied(bas+haut,z)-BORD,L=l*e+2*BORD,T=haut*e+2*BORD;if(loin(v,x,x+L))return;
-      const {c}=v,a=c.getTransform().a,S=ceil(min(a*1.5,max(a*1.1,1.5))*8)/8,w=ceil(L*S),h=ceil(T*S),q=figes.get(nom)||{eye:1e9,jour:''},jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+etat(),bat=rythme?round(v.lueur*28)+' '+floor(v.t*rythme+X):'';figes.set(nom,q);
+      const {c}=v,a=c.getTransform().a,S=ceil((FIN?a*1.1:min(a*1.5,max(a*1.1,1.5)))*8)/8,w=ceil(L*S),h=ceil(T*S),q=figes.get(nom)||{eye:1e9,jour:''},jour=[v.h.ombre,v.h.or,v.h.gris].map(a=>round(a*28)).join()+' '+etat(),bat=rythme?round(v.lueur*28)+' '+floor(v.t*rythme+X):'';figes.set(nom,q);
       const tourne=refait(q,q.jour!==jour,'dessin',2),neuf=casier(q,w,h);
       if(tourne||neuf||q.bat!==bat||perime(v,q,genre,pas,voisins)){q.eye=v.eye;q.jour=jour;q.bat=bat;dansSaCase(q,[S,0,0,S,-x*S,-y*S],c.imageSmoothingQuality,g=>peint({...v,c:g,gauche:-1e9,droite:1e9}));}
       c.drawImage(q.c.canvas,q.x,q.y,w,h,x,y,w/S,h/S);

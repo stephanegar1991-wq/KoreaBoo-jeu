@@ -578,11 +578,13 @@
       c.transform(1,0,skew,1,0,0);
       // Narrow shafts are broken up by the boughs and the spaces between roofs.
       const power=l.strength*(.25+.75*clamp(1-Math.abs(x-cam-sx)/1200));
+      // Sur téléphone, moins de poussières dans la lumière : on ne les y verrait pas.
+      const tel=!!window.KoreaCalques?.actif;
       for(let j=0;j<3;j++){
         const dx=rand(x+j)*275-138,r=108+rand(x+j*5)*152;
         shaft(c,dx,skyTop-131,0,1210,r,'#ffe4a9',power*(.093+.084*l.gold+.03*l.morning));
       }
-      for(let j=0;j<31;j++){
+      for(let j=0;j<(tel?9:31);j++){
         const id=x+j,xx=rand(id)*420-210+24*sin(id+l.time*.77),y=(rand(id+40)*890+l.time*(7+rand(id+12)*12))%890;
         c.globalAlpha=power*(.25+.24*sin(j+l.time*1.6))*sin(PI*y/890);
         orb(c,xx,y,.8+rand(id+9)*2.1,'#fff2bb');
@@ -597,8 +599,9 @@
   // Même lissage que la rue (resize, dans game.js). Un dessin demandé avec deux lissages différents dans la même image
   // est décodé à nouveau à chaque fois par le navigateur : 90 ms par personnage, et le jeu tombe à 4 images par seconde.
   p.imageSmoothingQuality='medium';
+  // simple : sur téléphone, un passant garde son ombre, sans le fin liseré de lumière que l'on ne verrait pas.
   // glow: 0 for everyone, up to 1 for Hana at night. A second, softer edge then closes her outline.
-  function silhouette(c,src,crop,x,foot,w,h,pivot,dir,tilt,lift,l,onGround=true,local=null,glow=0){
+  function silhouette(c,src,crop,x,foot,w,h,pivot,dir,tilt,lift,l,onGround=true,local=null,glow=0,simple=false){
     if(!l||h<24||h>410||foot>1230||foot<540)return;
     const beam=lighting(l,x,local),a=beam.amount;
     if(a<.03)return;
@@ -614,14 +617,14 @@
       c.scale(dir,1);c.rotate(tilt);
       // A widening penumbra retains the exact ankle contact.
       const shade=c.globalAlpha;
-      for(const sign of [-1,1]){
+      if(!simple)for(const sign of [-1,1]){
         c.save();c.globalAlpha=shade*.25;c.transform(1,0,sign*.044,1,0,0);
         c.drawImage(cut,0,0,W,H,-pivot,-h-lift,w,h);c.restore();
       }
-      c.globalAlpha=shade*.55;
+      c.globalAlpha=shade*(simple?.8:.55);
       c.drawImage(cut,0,0,W,H,-pivot,-h-lift,w,h);c.restore();
     }
-    if(soft())return;
+    if(soft()||simple)return;
     p.globalCompositeOperation='destination-out';
     p.drawImage(src,...crop,d*dir*2.7,2.1,W,H);
     p.globalCompositeOperation='source-in';

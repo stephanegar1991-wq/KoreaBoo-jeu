@@ -86,7 +86,7 @@ window.KoreaGrandeRue=(() => {
   const HALOS={'g-maison':[[.5,4,'#ffb860',2.2],[.5,1.7,'#ffc070',2.4]],'g-rond':[[.5,2,'#ffc070',2.4]],'g-villa':[[.68,1.8,'#ffb860',2.4]],'g-enseignes':[[.5,10,'#ff5a4a',2.4],[.5,6.6,'#ffd050',2.4],[.5,3.6,'#ff6ab8',2.4],[.5,1.6,'#ffe0b0',2.4]],
     'g-tarot':[[.62,1.6,'#ffb050',1.6]],'g-verre':[[.5,2,'#ffc070',2.6]],'g-cube':[[.6,1.8,'#ffc88a',2.6],[.6,5.8,'#ffc88a',2.4]],'g-brique':[[.85,7,'#ff5a4a',2.8],[.5,1.7,'#e070ff',2]],'g-dessin':[[.5,1.9,'#6a8cff',2.8]],'g-bureaux':[[.5,1.8,'#ffb860',2.8]],
     'd-bowling':[[.5,10,'#ff5a50',3]],'d-hotel':[[.5,18,'#ff5050',3]],'d-cinema':[[.5,9,'#ffb040',3.4]],'d-art':[[.5,6,'#ffc070',3.6]]};
-  const ville=KoreaVille(moteur,relief,{boites:planches,mesures,ZF:0,H:0,axe:26,maisons:BATIMENTS.map(b=>[b.X+.05,b.X+b.l-.05,b.H]),plan:{rue:RUE,rangs,halos:HALOS,gens:GENS,chambres:{},lampes:[],poteaux:tous(-26,180,24,2)}});
+  const ville=KoreaVille(moteur,relief,{boites:planches,mesures,ZF:0,H:0,axe:26,maisons:BATIMENTS.map(b=>[b.X+.05,b.X+b.l-.05,b.H]),plan:{nom:'gr',rue:RUE,rangs,halos:HALOS,gens:GENS,chambres:{},lampes:[],poteaux:tous(-26,180,24,2)}});
 
   // --- Les morceaux d'un bâtiment ------------------------------------------------------------------------------
   // ECHELLE : la taille du dessin d'un mur de côté, pour que chaque porte ait la hauteur d'une vraie porte.
@@ -222,16 +222,23 @@ window.KoreaGrandeRue=(() => {
   function habille(v,b,devant){const l=b.habits??=(HABITS[b.id]||[]).map((o,i)=>[o,i]).sort((a,b)=>b[0][4]-a[0][4]);for(const [o,i] of l)if(devant?o[4]<=.1:o[4]>.1&&o[3]>4)habit(v,b,o,i);}
 
   // --- Tout un bâtiment, du fond vers nous --------------------------------------------------------------------------
-  function batiment(v,b){
+  // Sur téléphone, ce qui est derrière les vitres glisse à sa vitesse à chaque image (dedans), et la façade a son calque (devant).
+  function batiment(v,b){dedans(v,b);devant(v,b);}
+  function dedans(v,b,coupe){
     if(loin(v,vu(b.X-1.2,0,v.eye),vu(b.X+b.l+1.2,0,v.eye)))return;
     const {c}=v,left=b.panneau*PANNEAU,vitres=(quoi,...plus)=>StreetGlass[quoi](c,b.panneau,left,PANNEAU,1080,v.camera,v.view,v.l,...plus,b.id);
     // L'ombre du dedans : aucun jour ne passe entre une vitre et son cadre. Elle ne dépasse jamais de la façade.
     face(v,b.X+.06+b.bords[0],.02,b.l-.12-b.bords[0]-b.bords[1],min(b.H,b.id==='cafe'?4.6:9)-.1,0,'#17111a');if(b.id==='cafe')face(v,b.X+1.3,5.4,1.9,1.5,0,'#17111a');
     socle(v,b.X,b.l,0,.4,.9);
-    window.KoreaVitrines?.[b.id]?.peint(v);
+    window.KoreaVitrines?.[b.id]?.peint(v,coupe&&'salle');
     const e=ETAGES[b.id];if(e)ville.chambre(v,{z:e[0]},b.etage??={X:b.X,bas:0,l:b.l},e[1]);
+    if(coupe)return;
     vitrine(v,b);
     vitres('shops',v.ciel);
+  }
+  function devant(v,b){
+    if(loin(v,vu(b.X-1.2,0,v.eye),vu(b.X+b.l+1.2,0,v.eye)))return;const left=b.panneau*PANNEAU;
+    if(v.calque){window.KoreaVitrines?.[b.id]?.peint(v,'cadre');vitrine(v,b);StreetGlass.shops(v.c,b.panneau,left,PANNEAU,1080,v.camera,v.view,v.l,v.ciel,b.id);}
     mur(v,b.atlas,b.mur,b.X,0,0,b.l,9);
     auPlan(v,-b.avance-.005,c=>KoreaSigns.enseigne(c,b.id,left,PANNEAU,1080,v.t));
     v.lune?.(b);store(v,b);if(b.id==='karaoke')neons(v,b);habille(v,b,true);
@@ -251,7 +258,7 @@ window.KoreaGrandeRue=(() => {
     const e=k(z)*M,x=vu(X,z,v.eye),r=haut*e*(LARGEUR[quoi]*.6+.2);if(loin(v,x-r,x+r)||z>P&&ville.cache(v,x-r,x+r,pied(haut+.3,z),z))return;
     // Le vendeur bouge à peine : son stand garde son dessin un court instant.
     if(quoi==='cart')repose(v,'gr-stand'+X,x,pied(0,z),haut*e,g=>v.objet(quoi,x,pied(0,z),haut*e,g),{large:2.2,haut:1.25,sous:.3,decale:X*.37,rythme:15});
-    else v.objet(quoi,x,pied(0,z),haut*e);
+    else v.objet(quoi,x,pied(0,z),haut*e,v.c);
   }
   // Un passant s'arrête au stand, commande, puis repart. Il continue sa route même quand on ne le voit pas.
   const CLIENTS=OBJETS.filter(o=>o[2]==='cart').map(([X,z],i)=>[X,z-.75,i]);
@@ -288,7 +295,7 @@ window.KoreaGrandeRue=(() => {
     const e=k(o.z)*M,x=vu(o.X,o.z,v.eye),r=(o.rayon+.5)*e;if(loin(v,x-r,x+r)||o.z>P&&ville.cache(v,x-r,x+r,pied(o.haut,o.z),o.z))return;
     const peint=v=>{ombre(v,o.X,o.z,.5,.3);ombrage(v,o.X,max(.6,o.z-.4),o.rx+.7);o.foret.dessine(v,o);};
     // Au fond, les feuilles ne bougent que d'un point : l'arbre garde son dessin un court instant.
-    if(o.z>P)fige(v,'arbre'+o.X,o.X-o.rayon-.6,o.z,-.5,2*o.rayon+1.2,o.haut+1,peint,calme.matches?0:10);else peint(v);
+    if(o.z>P||window.KoreaCalques?.actif)fige(v,'arbre'+o.X,o.X-o.rayon-.6,o.z,-.5,2*o.rayon+1.2,o.haut+1,peint,calme.matches?0:10);else peint(v);
     v.cime(x,pied((o.haut+o.bas)/2,o.z),(o.rx+.5)*e,(o.haut-o.bas)/2*e+8);
   }
   // La guirlande tendue entre K-Verse et le Moon After Dark, au-dessus du passage.
@@ -304,7 +311,11 @@ window.KoreaGrandeRue=(() => {
     for(const b of l){DERNIER[b.id]?.(v,b);habille(v,b,false);}
   }
   // Les murs de côté, puis tout ce qui est entre eux, du plus loin au plus proche.
-  function ruelles(v){
+  // Sur téléphone, tout cela a son calque.
+  function ruelles(v){moteur.calque(v,'gr-cours',{k:.83,ecart:.2,repos:.12,a:pied(0,0)+24},cours);}
+  function cours(v){
+    // La tranche de chaque mur passe un peu sous sa façade : aucune fente ne s'ouvre quand le calque glisse.
+    if(v.calque)for(const b of BATIMENTS)if(!loin(v,...volume(v,b)))for(const [X,h] of [[b.X+b.bords[0],b.gauche||b.H],[b.X+b.l-.09-b.bords[1],b.droite||b.H]])face(v,X,0,.09,h-.1,0,ton(v,[58,48,56]));
     flancs(v);etages(v);
     const file=[...HongdaeDistrict.place(v,v.shade),[.7,()=>guirlande(v)]];
     for(const o of OBJETS)if(o[1]<P)file.push([o[1],()=>objet(v,o)]);
@@ -341,5 +352,5 @@ window.KoreaGrandeRue=(() => {
   // Les façades, puis ce qu'il faut pour la nuit : la silhouette de chaque bâtiment visible.
   const visibles=v=>BATIMENTS.filter(b=>!loin(v,vu(b.X-1.2,0,v.eye),vu(b.X+b.l+1.2,0,v.eye)));
   return {BATIMENTS,lieu,RUE,RUELLE,DERRIERE,SUITE,GENS,ETAGES,moteur,relief,ville,planches,mesures,reliefs,NOMS,M,P,
-    images:NOMS.map(image),pret,regard:(c,time,camera,view)=>{const v=regard(c,842.8,time,camera,view);v.garde=true;v.vit=min(14,abs(v.eye-dernier));dernier=v.eye;return v;},OBJETS,ARBRES,PLANTES,LARGEUR,fond:v=>ville.peint(v,derriere(v)),ruelles,batiment,visibles,contour,place,auPlan,mur,flanc,rampe};
+    images:NOMS.map(image),pret,regard:(c,time,camera,view)=>{const v=regard(c,842.8,time,camera,view);v.garde=true;v.vit=min(14,abs(v.eye-dernier));dernier=v.eye;return v;},OBJETS,ARBRES,PLANTES,LARGEUR,fond:v=>ville.peint(v,derriere),ruelles,batiment,dedans,devant,visibles,contour,place,auPlan,mur,flanc,rampe};
 })();

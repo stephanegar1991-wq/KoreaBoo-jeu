@@ -387,15 +387,19 @@ window.KoreaRueCalme=(() => {
   };
 
   // --- Toute une maison, du fond vers nous -------------------------------------------------------------------------------------
-  function maison(v,b){
-    if(!visible(v,b))return;const {c}=v;
+  function maison(v,b){if(!visible(v,b))return;dedans(v,b);devant(v,b);}
+  // coupe : les montants de la vitrine viendront avec la façade (sur téléphone, les pièces glissent derrière leur vitre, la façade a son calque).
+  function dedans(v,b,coupe){
     // L'ombre du dedans : aucun jour ne passe entre une vitre et son cadre.
     if(!b.bas)face(v,b.X+.06,.02,b.l-.12,b.H-.12,0,'#1a1218');
     socle(v,b.X,b.l,0,.36,.8);
     // La vraie salle du rez-de-chaussée, vue par ses vitrines et sa porte.
-    window.KoreaVitrines?.[b.id]?.peint(v);
+    window.KoreaVitrines?.[b.id]?.peint(v,coupe&&'salle');
     const o=b.piece??={X:b.X,bas:0,l:b.l};for(const [z,q] of PIECES[b.id]||[])ville.chambre(v,{z},o,q);
     v.dedans?.(b);rideaux(v,b);
+  }
+  function devant(v,b){
+    const {c}=v;if(v.calque)window.KoreaVitrines?.[b.id]?.peint(v,'cadre');
     pose1(v,b,'v-'+b.id,VITRINES[b.id]);v.vitrine?.(b);SEUIL[b.id]?.(v,b);
     enArt(v,c=>StreetGlass.calme.vitres(c,b.id,reflet(),v.gauche/ART,(v.droite-v.gauche)/ART,v.l));
     const murs=()=>{for(const [atlas,id,u,l] of b.murs)mur(v,atlas,id,b.X+u,0,0,l,9);},portail=b.id==='house'&&!v.anonyme&&window.KoreaPalier?.ouverture('house')||0;
@@ -509,12 +513,17 @@ window.KoreaRueCalme=(() => {
   }
 
   // --- Toute la rue --------------------------------------------------------------------------------------------------------------------
-  function peint(v){
+  // apres(w) : ce que la rue pose devant les maisons sans que cela bouge (lampes, arrêt du bus, bornes). habite(w) : rend les habitants à une vue.
+  function peint(v,{apres,habite}={}){
     const pres=(a,b)=>abs(monde(b.X+b.l/2)-v.eye)-abs(monde(a.X+a.l/2)-v.eye);
-    sol(v);flancs(v);
-    for(const b of BATIMENTS.filter(b=>!loin(v,...place(v,b))).sort(pres))dessus(v,b);
-    entre(v);
-    for(const b of BATIMENTS.filter(b=>visible(v,b)).sort(pres))maison(v,b);
+    const fond=w=>{flancs(w);for(const b of BATIMENTS.filter(b=>!loin(w,...place(w,b))).sort(pres))dessus(w,b);entre(w);},maisons=w=>BATIMENTS.filter(b=>visible(w,b)).sort(pres);
+    sol(v);
+    if(!window.KoreaCalques?.actif){fond(v);for(const b of maisons(v))maison(v,b);return;}
+    // Sur téléphone : ce qui est entre les maisons, puis les pièces, puis les façades. Quand une porte s'ouvre, sa façade suit à chaque image.
+    const ouvre=window.KoreaPalier?.etat.lieu;
+    moteur.calque(v,'rc-cours',{k:.83,ecart:.2,repos:.12,a:pied(0,0)+24},w=>{habite?.(w);fond(w);});
+    for(const b of maisons(v))dedans(v,b,true);
+    moteur.calque(v,'rc-facades',{k:1,ecart:.05,repos:.09,cle:ouvre?'porte'+window.KoreaCalques.tour:''},w=>{habite?.(w);for(const b of maisons(w))devant(w,b);apres?.(w);});
   }
   return {moteur,planches,BATIMENTS,lieu,MAISON,VITRES,PIECES,HABITS,VITRINES,BALCONS,ENTRE,ARBRES,NOMS,POINT,P,RANGS,pret,resources,peint,portrait,poteau,sol,enArt,auSol};
 })();

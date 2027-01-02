@@ -82,7 +82,8 @@
 
     // --- Une vue : sa ville, ses arbres ----------------------------------------------------------------------------------------
     // H : la hauteur du terrain derrière. z : les façades. tour : [X, z] de la tour. files : où marchent les passants.
-    function vue(lieu,{H,z,tour:[TX,TZ],files,lampes,graine}){
+    // bandes, a : comment le parc se partage entre les calques d'un téléphone (ville-relief.js).
+    function vue(lieu,{H,z,tour:[TX,TZ],files,lampes,graine,bandes,a}){
       const {l,t}=volumes.TOUR,T={X:TX,l,t,bas:H},depart=TX+l+1.4,serre=(liste,a,b)=>liste.filter(o=>o.X<b&&o.X+o.l>a);
       const rangs=({aligne})=>[
         {atlas:'ville-loin',z:124,bas:H-4,voile:.3,liste:serre(aligne(['loin-1','loin-3','loin-2','loin-4'],[9,-6,7,12],-30+20*graine,150),-120,120)},
@@ -91,11 +92,15 @@
       ];
       // Entre deux immeubles, une ruelle : sombre en bas, puis l'air de la ville.
       const ruelles=v=>{const {c}=v,Z=z+6.7,y0=pied(H+10,Z),y1=pied(0,Z),g=c.createLinearGradient(0,y0,0,y1),e=ton(v,[112,108,122]),q=/\d+,\d+,\d+/.exec(e)[0];g.addColorStop(0,`rgba(${q},0)`);g.addColorStop(.6,`rgba(${q},.9)`);g.addColorStop(.72,e);g.addColorStop(1,ton(v,[84,80,94]));c.fillStyle=g;c.fillRect(v.gauche,y0,v.droite-v.gauche,y1-y0);};
-      const ville=KoreaVille(moteur,relief,{boites:planches,mesures,ZF:0,H,axe:0,plan:{rue:{h:H,bord:99,gens:files,lampes,facades:z},rangs,halos:HALOS,gens:passants(lieu,files,graine),chambres:CHAMBRES,lampes:[-44,-31,-17,-4,10,23,37,50],poteaux:[],tranche:true,fente:[104,100,112]}});
+      const ville=KoreaVille(moteur,relief,{boites:planches,mesures,ZF:0,H,axe:0,plan:{nom:'pg-'+lieu,bandes,a,rue:{h:H,bord:99,gens:files,lampes,facades:z},rangs,halos:HALOS,gens:passants(lieu,files,graine),chambres:CHAMBRES,lampes:[-44,-31,-17,-4,10,23,37,50],poteaux:[],tranche:true,fente:[104,100,112]}});
       // Le bas de la tour : un socle de verre, plus sombre, jusqu'au trottoir.
       const tourPeinte=v=>{if(loin(v,min(vu(TX,TZ,v.eye),vu(TX,TZ+13,v.eye)),max(vu(TX+l,TZ,v.eye),vu(TX+l,TZ+13,v.eye))))return;volumes.flancTour(v,{z:TZ},T);volumes.faceTour(v,{z:TZ},T);};
       // autres : [z, peint], ce que la vue ajoute derrière le parc, du sol aux arbres.
-      return {ville,peint(v,autres=[]){seoul(v,300+600*graine);brume(v,420,690,.3);ville.peint(v,[...autres,[TZ,()=>tourPeinte(v)]]);}};
+      // autres(w) : la même liste, pour la vue w.
+      return {ville,peint(v,autres){
+        const ciel=v.ciel0;v.ciel0=w=>{ciel?.(w);seoul(w,300+600*graine);brume(w,420,690,.3);};
+        ville.peint(v,w=>[...autres(w),[TZ,()=>tourPeinte(w)]]);
+      }};
     }
 
     // --- Les arbres -------------------------------------------------------------------------------------------------------------------
@@ -146,8 +151,8 @@
 
     return {
       SUITE,IMMEUBLES,CHAMBRES,GENRES,HALOS,plante,arbre,touffe,parterre,dehors,haie,
-      basse:vue('b',{H:HAUT,z:40,tour:[-37,30],files:[27.6,30.4],lampes:36.6,graine:0}),
-      haute:vue('h',{H:0,z:43,tour:[19,40],files:[30.6,33.6],lampes:39.6,graine:1})
+      basse:vue('b',{H:HAUT,z:40,tour:[-37,30],files:[27.6,30.4],lampes:36.6,graine:0,bandes:[25.5,15.4,10.5]}),
+      haute:vue('h',{H:0,z:43,tour:[19,40],files:[30.6,33.6],lampes:39.6,graine:1,bandes:[25.5,13.9],a:pied(0,13.5)})
     };
   };
 })();

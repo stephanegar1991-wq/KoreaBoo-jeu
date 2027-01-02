@@ -119,7 +119,10 @@
     if(sceneLight.night||sceneLight.wet)registerLight(x+dir*(half+123),'#ffda90',.065*sceneLight.night+.045*sceneLight.wet,236,true);
   }
 
-  function pavement(c,camera,view,t,l,glow,shade){
+  function poteaux(c,camera,view,l){
+    if(crossing+380>=camera&&crossing-380<=camera+view)window.KoreaStreetLife.enqueue(949,()=>window.KoreaCrossing.poles(c,crossing,949,false,l));
+  }
+  function marquage(c,camera,view,t,l,shade){
     c.save();
     const inFrame=(x,r)=>x+r>=camera&&x-r<=camera+view;
     for(let i=0;i<30;i++){
@@ -149,9 +152,7 @@
       }
     }
     if(inFrame(crossing,380)){
-      const x=crossing;
-      window.KoreaCrossing.road(c,x,981,false,l);
-      window.KoreaStreetLife.enqueue(949,()=>window.KoreaCrossing.poles(c,x,949,false,l));
+      window.KoreaCrossing.road(c,crossing,981,false,l);
     }
     for(const u of [2250,4870,8120,13950]){
       if(!inFrame(u,640))continue;
@@ -395,6 +396,6 @@
     }
     c.restore();
   }
-  window.HongdaeDistrict={florist,extra,images:[...Object.values(art)],progress,stageArt:()=>art.fest.naturalWidth?rig():null,ouvre,place,activities,pavement,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
+  window.HongdaeDistrict={florist,extra,images:[...Object.values(art)],progress,stageArt:()=>art.fest.naturalWidth?rig():null,ouvre,place,activities,marquage,poteaux,illumination,resetLights,registerLight,roadLight,travel,crossing,phase,
     courier:{art,cell:cells.work[7]}};
 })();

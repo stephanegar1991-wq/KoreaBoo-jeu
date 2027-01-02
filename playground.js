@@ -87,13 +87,20 @@
     V.terre(v,s,C);range([...fleurs(1),...boites(.9)]);V.terrasse(v,s,C);
     V.terre(v,s,E);range([...fleurs(2),...arbres(.52)]);V.terrasse(v,s,E);
   }
+  // Le ciel. Sur téléphone, il est sur le calque des immeubles les plus lointains (calques.js). Rend faux tant que le décor n'est pas là.
+  function ciel(v,ground){
+    const {c,l}=v,plein=pret(),peint=w=>KoreaParc.ciel(w.c,w.camera,w.view,l,ground+HORIZON-LIGNE);
+    if(!plein||!window.KoreaCalques?.actif)peint({c,camera:v.camera,view:v.view});else v.ciel0=w=>{w.c.save();w.c.translate(0,LIGNE-ground);peint(w);w.c.restore();};
+    return plein;
+  }
+  // Un calque pour ce qui est entre loin et pres, en mètres. Sur ordinateur, c'est peint tout de suite.
+  const tranche=(v,nom,loin,pres,repos,peint)=>moteur.calque(v,nom,{k:(k(loin)+k(pres))/2,ecart:(k(pres)-k(loin))/2+.01,repos,a:pied(0,pres)+24},peint);
   function fondRue(ctx,ground,time,camera,view,playerX,montre){
     const v=regard(ctx,ground,time,camera,view),{l}=v;HongdaeDistrict.resetLights(l);
-    KoreaParc.ciel(ctx,camera,view,l,ground+HORIZON-LIGNE);
-    if(!pret())return;
+    if(!ciel(v,ground))return;
     ctx.save();ctx.translate(0,ground-LIGNE);
     // Hongdae derrière le parc, puis la place vue d'en bas : ses arbres, la scène et sa toile, les deux maisonnettes.
-    N.basse.peint(v,[...BASSE.map(o=>[o.z,()=>N.arbre(v,o)]),[toileA.z+5.9,()=>V.haubans(v,toileA,HAUT)],[toileA.z+4.5,()=>V.estrade(v,{...toileA,bas:scene.bas,haut:scene.haut},HAUT)],
+    N.basse.peint(v,v=>[...BASSE.map(o=>[o.z,()=>N.arbre(v,o)]),[toileA.z+5.9,()=>V.haubans(v,toileA,HAUT)],[toileA.z+4.5,()=>V.estrade(v,{...toileA,bas:scene.bas,haut:scene.haut},HAUT)],
       [toileA.z+1.5,()=>{for(const X of [.4,toileA.l-.5])V.mat(v,toileA.x+X,HAUT,3.72,toileA.z+1.5);V.toile(v,toileA,HAUT,'toile-basse');V.guirlande(v,toileA,HAUT);fete('appel',v,toileA.x+toileA.l/2,HAUT+3.9,toileA.z+2,.85);}],
       [14.01,()=>V.maison(v,'bleue',-7.3,HAUT,14)],[14,()=>V.maison(v,'ocre',4.3,HAUT,14)],
       [12.2,()=>{for(const [a,b] of [[-40,-8.1],[8.1,40]])bande(v,'massifs','buis',a,b,HAUT-.05,12.2,3.4,.72);}],
@@ -101,7 +108,7 @@
     // Le trottoir de briques rouges va jusqu'au pied du premier muret. L'escalier et les terrasses sont posés dessus.
     sol(v,'sol-rue',pied(0,4.25),2.4);mouille(v,pied(0,4.2),flaquesRue);
     // De l'intérieur de l'escalier, sa bordure cache un peu les terrasses ; de l'extérieur, ce sont elles qui la cachent.
-    const avant=[-1,1].filter(s=>V.dedans(v,escalier,s));for(const s of avant)cote(v,s);V.escalier(v,escalier,HAUT);for(const s of [-1,1])if(!avant.includes(s))cote(v,s);
+    tranche(v,'pg-terrasses',11,4,.12,v=>{const avant=[-1,1].filter(s=>V.dedans(v,escalier,s));for(const s of avant)cote(v,s);V.escalier(v,escalier,HAUT);for(const s of [-1,1])if(!avant.includes(s))cote(v,s);});
     socle(v,-40,34.6,4.2,.4,.85);socle(v,5.4,34.6,4.2,.4,.85);socle(v,-5,10,4,.3,.6);
     for(const [X,z,r] of [[-19.6,2.3,3.1],[-13.6,1.5,2.4],[-8.6,.7,2.2],[8.9,1.2,2.3],[15.4,2,3],[19.4,.9,2.4]])ombrage(v,X,z,r);
     for(const [X,z,m] of lampesRue)lampadaire(v,X,z,0,m);
@@ -180,17 +187,16 @@
   }
   function fondPlace(ctx,ground,time,camera,view,playerX,montre){
     const v=regard(ctx,ground,time,camera,view),{l}=v;HongdaeDistrict.resetLights(l);
-    KoreaParc.ciel(ctx,camera,view,l,ground+HORIZON-LIGNE);
-    if(!pret())return;
+    if(!ciel(v,ground))return;
     ctx.save();ctx.translate(0,ground-LIGNE);
     // Hongdae, la rue qui longe le parc, la pelouse et ses arbres.
-    N.haute.peint(v,[[900,()=>N.dehors(v,{z0:13.8,haie:24.6,rue:26.2,z:43})],[24.6,()=>N.haie(v,24.6)],...HAUTE.map(o=>[o.z,()=>N.arbre(v,o)]),...BOSQUETS.map(o=>[o[3],()=>N.touffe(v,o)])]);
+    N.haute.peint(v,v=>[[900,()=>N.dehors(v,{z0:13.8,haie:24.6,rue:26.2,z:43})],[24.6,()=>N.haie(v,24.6)],...HAUTE.map(o=>[o.z,()=>N.arbre(v,o)]),...BOSQUETS.map(o=>[o[3],()=>N.touffe(v,o)])]);
     sol(v,'sol-place',pied(0,14),4.8);mouille(v,pied(0,13.6),flaquesPlace);
-    garde(v,-40,40,0,13.7);N.haie(v,13.2,0,.62);for(const o of BORDURE)N.touffe(v,o);
+    tranche(v,'pg-haie',13.7,12.3,.12,v=>{garde(v,-40,40,0,13.7);N.haie(v,13.2,0,.62);for(const o of BORDURE)N.touffe(v,o);});
     for(const [X,z,r] of [[-13.6,3.4,3.4],[-19.5,6.6,2.6],[-8.6,9.4,2.6],[9.6,5.6,2.6],[13.3,2.4,2.2],[21,3.2,3]])ombrage(v,X,z,r);
     // Les bâtiments, la scène, la pergola, l'arbre rond et les objets, du plus loin au plus proche.
     range([
-      [11.02,()=>V.maison(v,'ocre',-21.4,0,11)],[11.01,()=>V.maison(v,'bleue',-17.4,0,11)],[9.2,()=>V.centre(v,15.6,0,9.2)],[8.2,()=>V.toilettes(v,8.8,0,8.2)],
+      [11.02,()=>tranche(v,'pg-maisons',11.4,8.2,.16,v=>{V.maison(v,'ocre',-21.4,0,11);V.maison(v,'bleue',-17.4,0,11);V.centre(v,15.6,0,9.2);V.toilettes(v,8.8,0,8.2);})],
       ...lampesPlace.map(([X,z,m])=>[z,()=>lampadaire(v,X,z,0,m)]),
       // Une artiste peint devant les ateliers.
       [8.45,()=>peintre(v,ground)],[8.4,()=>{ombre(v,-18.05,8.4,.4,.24);pose(v,'mobilier','chevalet',-18.7,0,8.4,.95);}],
@@ -199,8 +205,8 @@
         V.estrade(v,scene);fete('fond',v);fete('devantScene',v,danseurs(v,ground));
         for(const X of [.4,scene.l-.5])V.mat(v,scene.x+X,scene.bas,3.3,scene.z+1.5);V.toile(v,scene,0,'toile-haute');V.guirlande(v,scene,0);
       }],
-      [PERGOLA.z,()=>V.pergola(v,PERGOLA,v=>{V.banc(v,PERGOLA.X+1.5,PERGOLA.z+1);if(couple(v,0,'couple-pergola',PERGOLA.X+2.7,PERGOLA.z+.95))ombre(v,PERGOLA.X+2.7,PERGOLA.z+.9,.7,.2);})],
-      [ROND.z,()=>V.rond(v,ROND,v=>GINKGO&&N.arbre(v,GINKGO),(v,s)=>{for(const o of PARTERRE)if((o[3]-ROND.z)*s>0)N.touffe(v,o);})],
+      [PERGOLA.z,()=>tranche(v,'pg-pergola',7.9,4.2,.1,v=>{V.pergola(v,PERGOLA,v=>{V.banc(v,PERGOLA.X+1.5,PERGOLA.z+1);if(couple(v,0,'couple-pergola',PERGOLA.X+2.7,PERGOLA.z+.95))ombre(v,PERGOLA.X+2.7,PERGOLA.z+.9,.7,.2);});
+        V.rond(v,ROND,v=>GINKGO&&N.arbre(v,GINKGO),(v,s)=>{for(const o of PARTERRE)if((o[3]-ROND.z)*s>0)N.touffe(v,o);});})],
       [7.9,()=>corbeille(v,7.35,7.9)],[8.9,()=>V.borne(v,13.95,8.9)],[4.4,()=>V.banc(v,18.75,4.4)]
     ]);
     fete('place',v);fete('habille');fete('gens',v,ground);

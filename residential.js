@@ -32,19 +32,22 @@
     [268,123,amber],[670,72,paper],[1074,113,paper],[1460,141,white],[1905,124,cool],[2325,48,paper],[2937,179,'#ffe0ab'],[3732,148,'#ffd3b4'],
     [4623,118,'#ffe9c2'],[5164,151,'#ffb467'],[6047,73,amber]
   ];
+  // Ce que chaque lampe donne aux passants et à Hana. À refaire à chaque image, même quand la rue garde son dessin.
+  function allumees(l){
+    HongdaeDistrict.resetLights(l);
+    for(const [x,r,color] of shopWindows)HongdaeDistrict.registerLight(x*scale,color,.014+.089*l.night+.014*l.over,147*scale,false,r*scale);
+    for(const [x,,base,r,color] of fittings)if(base>=578)HongdaeDistrict.registerLight(x*scale,color,(.184*l.night+.045*l.over+.012)*.51,(r+64)*scale);
+  }
   function lightStreet(ctx,ground,l,camera,view){
     const weather=HongdaeWeather,start=camera/scale,end=(camera+view)/scale;
-    HongdaeDistrict.resetLights(l);
     ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
     for(const [x,r,color] of shopWindows){
-      HongdaeDistrict.registerLight(x*scale,color,.014+.089*l.night+.014*l.over,147*scale,false,r*scale);
       // La nuit, chaque vitrine étend sa lumière devant elle, sur les dalles.
       if(x>start-r-160&&x<end+r+160)weather.halo(ctx,x,588,r*1.35,17+5*l.damp,color,(.30*l.night+.05*l.over)*(1+.35*l.damp));
     }
     for(const [x,y,base,r,color] of fittings){
       const flux=.184*l.night+.045*l.over+.012;
       if(x>=start-250&&x<=end+250)weather.fixture(ctx,x,y,base,color,r,flux*.72,l);
-      if(base>=578)HongdaeDistrict.registerLight(x*scale,color,flux*.51,(r+64)*scale);
     }
     for(const x of [461,856,1680,2161,2543,3390,4160,4903,5420,5824]){
       if(x<start-590||x>end+590)continue;
@@ -64,20 +67,29 @@
   const pret=()=>{const l=[KoreaParc,KoreaParcCalme,KoreaRueCalme];if(l.every(o=>o.pret()))return true;for(const o of l)o.resources();return false;};
   function background(ctx,ground,time,camera,view,playerX,available){
     const light=HongdaeWeather.evening(time);
-    KoreaParc.ciel(ctx,camera,view,light,ground+(KoreaParc.HORIZON-pathY)*scale);
-    if(!pret())return;
+    // Sur téléphone, le ciel est sur le calque le plus lointain, et ce qui ne bouge pas devant les maisons sur celui des façades (calques.js).
+    const calques=!!window.KoreaCalques?.actif,plein=pret(),ciel=w=>KoreaParc.ciel(w.c,w.camera,w.view,light,ground+(KoreaParc.HORIZON-pathY)*scale);
+    if(!calques||!plein)ciel({c:ctx,camera,view});
+    if(!plein)return;
+    allumees(light);
+    const proche=(x,a=camera,l=view)=>x*scale>a-140&&x*scale<a+l+140;
+    const devant=(c,a,l)=>{
+      lightStreet(c,ground,light,a,l);
+      KoreaTrottinette.peintSol(c,'residential',a,l,light);KoreaTrottinette.peintBorne(c,'residential',a,l,light);
+      if(a<FLECHE[0]+60)panneau(c,ground,light,available?.to==='street');
+      HongdaeBus.stop(c,ground,light);
+      if(proche(VELO,a,l)){c.save();c.translate(0,ground-pathY*scale);c.scale(scale,scale);KoreaDreamsAtmosphere.floristBike(c,VELO,586,68);c.restore();}
+    };
     ctx.save();ctx.translate(0,ground-BASE);
-    const v=life.habite(vue(ctx,light,camera,view));
+    const v=life.habite(vue(ctx,light,camera,view)),remonte=f=>w=>{w.c.save();w.c.translate(0,BASE-ground);f(w);w.c.restore();};
+    if(calques)v.ciel0=remonte(ciel);
     KoreaParcCalme.fond(v,quiet.matches?null:parc);
-    KoreaRueCalme.peint(v);KoreaRueCalme.poteau(v);
+    const apres=remonte(w=>devant(w.c,w.camera,w.view));
+    KoreaRueCalme.peint(v,{habite:life.habite,apres:w=>{KoreaRueCalme.poteau(w);apres(w);}});
+    if(!calques)KoreaRueCalme.poteau(v);
     ctx.restore();
-    lightStreet(ctx,ground,light,camera,view);
-    KoreaTrottinette.peintSol(ctx,'residential',camera,view,light);KoreaTrottinette.peintBorne(ctx,'residential',camera,view,light);
-    if(camera<FLECHE[0]+60)panneau(ctx,ground,light,available?.to==='street');
-    HongdaeBus.stop(ctx,ground,light);
-    const proche=x=>x*scale>camera-140&&x*scale<camera+view+140;
+    if(!calques)devant(ctx,camera,view);
     ctx.save();ctx.translate(0,ground-pathY*scale);ctx.scale(scale,scale);
-    if(proche(VELO))KoreaDreamsAtmosphere.floristBike(ctx,VELO,586,68);
     // Elle ne les arrose ni sous la pluie, ni la nuit.
     if(proche(MIRA)&&KoreaStreetLife.present('mira-dehors',light.wet<.2&&light.night<.5))
       HongdaeWeather.litPose(ctx,MIRA,585,162,134,q=>{HongdaeDistrict.florist(q,light.time,MIRA,585,113,quiet.matches,light);},MIRA*scale);
@@ -108,7 +120,8 @@
   }
   // Les coureurs et la lectrice du parc se voient aussi par les fenêtres de Sodam.
   KoreaParc.gens=life.promenade;
-  const crossing=HongdaeDistrict.crossing,arrival=190*scale;
+  // RENTRE : revenue dans la grande rue, Hana est déjà sur le trottoir, à deux cents points du passage piéton. Elle finit d'arriver en marchant, comme depuis les autres rues.
+  const crossing=HongdaeDistrict.crossing,arrival=190*scale,RENTRE=200;
   const residential={title:'Rue résidentielle',local:'주택가',width,image,
     ahead:life.ahead,road:life.road,heightAboveWalk:pathY*scale,
     // The accessible sidewalk ends at the sign, before the lamp plinth (x=64).
@@ -121,7 +134,7 @@
     scenes:{residential},
     routes:[
       {from:'street',to:'residential',x:crossing,arrival,radius:206,label:'Traverser — Rue résidentielle'},
-      {from:'residential',to:'street',bout:-1,x:94*scale,arrival:crossing,radius:87*scale,marker,
+      {from:'residential',to:'street',bout:-1,passage:true,x:94*scale,sort:{bord:-60},entre:{bord:crossing+RENTRE},arrival:crossing,radius:87*scale,marker,
        label:'Retour — Rue principale',shortLabel:'Rue principale'}
     ]
   };

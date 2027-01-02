@@ -56,7 +56,8 @@
   let shot=0,lastShot=-Infinity;
   function present(id,scheduled){
     let entry=attendance.get(id);
-    if(!entry||entry.shot<shot-1){
+    // Sur téléphone, le fond n'est repeint que toutes les quelques images (calques.js).
+    if(!entry||entry.shot<shot-(window.KoreaCalques?.actif?20:1)){
       entry={show:scheduled,shot};
       attendance.set(id,entry);
     }
@@ -203,7 +204,9 @@
     // sous : la place gardée sous la ligne du sol, pour le pied qui avance vers nous (hana.js). Une personne mesure 400.
     let [sx,sy,sw,sh,pivot,sous=0]=box, source=light?.portrait||texture(key);
     const bodyHeight=height;height*=1+sous/400;lift-=bodyHeight*sous/400;
-    if(outside&&light?.rain&&climate){
+    // porte : ce dessin tient déjà son parapluie (foulee).
+    if(light?.porte)height=bodyHeight*1.4;
+    else if(outside&&light?.rain&&climate){
       const combined=weather().carry(source,box,key,frame,light.rain,climate,dir);
       if(combined){
         source=combined;sx=sy=0;sw=combined.width;sh=560+sous;
@@ -233,7 +236,7 @@
     }
     // At night, the signs catch Hana's hair and jacket: her dark clothes stay readable against the street.
     const glow=key==='hana'&&outside?unit(climate?.night||0):0;
-    const rim=outside&&shadow&&climate&&weather()?.silhouette(ctx,source,[sx,sy,sw,sh],x,foot,sw*height/sh,height,pivot*height/sh,dir,tilt,lift,climate,!light?.airborne,light?.pool,glow);
+    const rim=outside&&shadow&&climate&&weather()?.silhouette(ctx,source,[sx,sy,sw,sh],x,foot,sw*height/sh,height,pivot*height/sh,dir,tilt,lift,climate,!light?.airborne,light?.pool,glow,key!=='hana'&&!!window.KoreaCalques?.actif);
     // Ground reflections only. No figures are composited onto glass.
     if(outside&&foot>=846&&climate?.damp>.015&&!light?.airborne){
       // Project the same posed image, including hand, canopy, lean and lift.
@@ -315,11 +318,43 @@
   // for the offline atlas tools that load this file on its own.
   const strides=[0,1,2,3,4,5], shortStride=[0,1,2,3,1,2];
   const longStride=Array.from({length:12},(_,i)=>i),runStride=[12,13,14,15,16,17];
+  // Sur téléphone, un passant qui marche d'un pas régulier garde les dessins de son enjambée, puis les rejoue : il ne coûte presque plus rien.
+  // Chaque dessin est reposé là où il a été fait sur le trottoir : ses pieds ne glissent pas (recul).
+  const POSES=20,foulees=new Map(),libres=[];let menage=0;
+  function foulee(ctx,{id,weight,sol,cadre=0},source,key,h,dir,phase,light,rain,pose){
+    const Q=window.KoreaCalques;if(!Q?.actif||!(weight>.67)||light?.groceries||light?.running)return null;
+    const pluie=rain?Math.min(1,(climate?.umbrellaWet||0)*(light.rain.amount??1)):0;if(rain&&pluie<.5)return null;
+    if(Q.tour-menage>60){menage=Q.tour;for(const [nom,q] of foulees)if(Q.tour-q.vu>90){foulees.delete(nom);if(libres.length<4)libres.push(q.c);else q.c.canvas.width=q.c.canvas.height=1;}}
+    const boite=window.HongdaeWalkers.box,haut=rain?560:400,large=rain?0:boite[2];
+    let q=foulees.get(id);const H=Math.min(haut,Math.max(96,Math.ceil(h*haut/400*nettete(ctx)*1.1/12)*12));
+    if(!q){q={c:libres.pop()||document.createElement('canvas').getContext('2d'),poses:[]};foulees.set(id,q);}
+    const saut=Q.tour-q.vu>2,avant=q.phase;q.vu=Q.tour;
+    // Un tour de jambes : de combien il avance sur le trottoir.
+    if(saut||!(Math.abs(phase-avant)>1e-5)){if(saut)q.tour=0;}else if(Math.abs(phase-avant)<.5)q.tour=(sol-q.sol)/(phase-avant);
+    q.phase=phase;q.sol=sol;if(!q.tour)return null;
+    const habit=key+' '+cadre+' '+dir+' '+!!rain+' '+Math.round((climate?.night||0)*6);
+    if(q.source!==source||q.habit!==habit||Math.abs(q.H-H)>12){q.source=source;q.habit=habit;q.H=H;q.poses=[];q.W=0;}
+    // Un pas plus court ou plus long : d'autres dessins.
+    if(Math.abs(weight-q.force)>.07)q.poses=[];if(!q.poses.length)q.force=weight;
+    const u=loop(phase,1),n=Math.floor(u*POSES)%POSES;
+    if(!q.poses[n]){
+      let image=pose(rain),bw=boite[2],pivot=boite[4];
+      if(rain){image=weather().carry(image,boite,key,0,light.rain,climate,dir);if(!image)return null;bw=image.width;pivot=bw/2;}
+      const W=Math.ceil(bw*q.H/haut);
+      if(q.W!==W){q.W=W;q.poses=[];const w=5*W,l=4*q.H;if(q.c.canvas.width!==w||q.c.canvas.height!==l){q.c.canvas.width=w;q.c.canvas.height=l;}}
+      const g=q.c,a=n%5*W,b=Math.floor(n/5)*q.H;g.imageSmoothingQuality='high';g.clearRect(a,b,W,q.H);g.drawImage(image,0,0,bw,haut,a,b,W,q.H);
+      q.poses[n]={boite:[a,b,W,q.H,pivot*q.H/haut],u};
+    }
+    const p=q.poses[n];return {toile:q.c.canvas,boite:p.boite,recul:(p.u-u)*q.tour};
+  }
   function gait(ctx,key,x,y,h,dir,phase,light,movement){
     const walkers=window.HongdaeWalkers;
     if(walkers && !light?.running && ready(sheets[key])){
       const rain=light?.rain?{...light.rain,articulated:true}:null;
-      const portrait=walkers.pose(light?.portrait||texture(key),atlas[key][movement?.cadre||0],key,phase*tau,0,rain,movement?.weight,light?.groceries,movement?.pieds,movement?.vie);
+      const pose=(rain)=>walkers.pose(light?.portrait||texture(key),atlas[key][movement?.cadre||0],key,phase*tau,0,rain,movement?.weight,light?.groceries,movement?.pieds,movement?.vie);
+      const garde=movement?.id&&foulee(ctx,movement,light?.portrait||texture(key),key,h,dir,phase,light,rain,pose);
+      if(garde)return figure(ctx,key,0,x+garde.recul,y,h,dir,movement.tilt||0,0,{...light,rain,portrait:garde.toile,poseBox:garde.boite,porte:!!rain});
+      const portrait=pose(rain);
       if(wetness>.02&&!light?.room&&y>=852&&y<946&&h>153&&!(movement?.weight<.3))weather()?.splash(ctx,x+dir*h*.17,y,loop(phase*2,1),h*.139,wetness);
       return figure(ctx,key,0,x,y,h,dir,movement?.tilt||0,0,{...light,rain,portrait,poseBox:walkers.box});
     }
@@ -362,7 +397,7 @@
     if(bouge&&!muet)window.HongdaeAudio?.marcheur?.(id,m.phase,x);
     // À l'arrêt, chacun attend à sa façon ; en repartant, son pas revient peu à peu.
     const calme=1-Math.min(1,m.poids*1.5),vie=V&&V.mele(V.marche(m.phase,m.poids,a),V.attente(t,a.g,light?.rain?'':key),calme);
-    gait(ctx,key,x,foot,height,m.dir*profil,m.phase/tau,light,{weight:m.poids,pieds:m.pieds,tilt:lean*calme,cadre,vie});
+    gait(ctx,key,x,foot,height,m.dir*profil,m.phase/tau,light,{weight:m.poids,pieds:m.pieds,tilt:lean*calme,cadre,vie,id:carnet===marcheurs&&m.dir===dir&&!light?.room?id:null,sol});
     return m;
   }
   // Two drawings of the same person: they turn towards the other one instead of changing at once.

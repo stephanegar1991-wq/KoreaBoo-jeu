@@ -12,12 +12,14 @@
   const jour=l=>(1-l.night)*(1-.42*l.gold)*(1-.26*l.over);
   // Chaque lieu a deux dessins, le soir et le plein jour. On passe de l'un à l'autre sur une seule toile, refaite seulement quand l'heure change.
   // Quand la lumière change, tout le décor est à repeindre. Le faire d'un coup figerait le jeu : chaque image n'en refait que quelques-uns, celui qui attend depuis le plus longtemps d'abord.
-  const files={},calme=window.matchMedia?.('(prefers-reduced-motion: reduce)');let tour=0,heure=0,etat=0;
+  const files={},calme=window.matchMedia?.('(prefers-reduced-motion: reduce)');let tour=0,heure=0,etat=0,parCalques=false;
   // Au début de chaque image (game.js).
   function debut(){
     tour++;heure=performance.now();
     if(tour%60===0)for(const [s,b] of lues)if(tour-b.vu>240){b.i?.close?.();lues.delete(s);poids-=b.poids;}
-    for(const f of Object.values(files)){f.elus=new Set([...f.attente].sort((a,b)=>(a.fait||0)-(b.fait||0)).slice(0,f.n));f.attente.clear();}
+    // Sur téléphone, un calque n'est repeint que toutes les quelques images (calques.js) : ceux dont c'est le tour l'attendent.
+    parCalques=!!window.KoreaCalques?.actif;
+    for(const f of Object.values(files)){const suite=[...f.attente].sort((a,b)=>(a.fait||0)-(b.fait||0)).slice(0,f.n);f.elus=new Set(parCalques&&f.elus.size<12?[...f.elus,...suite]:suite);f.attente.clear();}
   }
   // Mélanger le jour et le soir demande de relire les deux images : le navigateur y passerait plus de temps qu'au reste du jeu.
   // Elles sont donc lues une fois, à part, et gardées jusqu'à la fin du changement. Au-delà de PLACE points (moins sur un téléphone), les suivantes restent relues comme avant.
@@ -36,7 +38,7 @@
   // q : ce qui garde un dessin. vieux : ce dessin n'est plus à la bonne lumière. Vrai : c'est le moment de le refaire.
   // genre : 'planche' (les grandes images du décor), 'dessin' (ce qui en est tiré). n : combien par image. Ce que l'on ne voyait pas à l'image d'avant est refait tout de suite.
   function refait(q,vieux,genre,n=1,sources){
-    const suivi=tour>0&&q.vuAu>=tour-1;q.vuAu=tour;if(!vieux)return false;
+    const suivi=tour>0&&q.vuAu>=tour-(parCalques?20:1);q.vuAu=tour;if(!vieux)return false;
     const f=files[genre]??={attente:new Set(),elus:new Set(),n};
     if(suivi&&!f.elus.has(q)&&!calme?.matches&&performance.now()-heure<1500){
       // Un même dessin n'est pas repris plus de quatre fois par seconde : l'œil n'en verrait rien.

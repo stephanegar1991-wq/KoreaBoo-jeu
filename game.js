@@ -642,19 +642,21 @@
   let zoomDoigts=null,finesse=1,finesseVoulue=1,rythme=.016;
   // Sur un grand écran, la toile garde un nombre de pixels raisonnable. Si l'appareil peine plus de trois secondes,
   // elle perd un peu de finesse, sans changer de taille ; si cela n'aide pas, elle la reprend et n'essaie plus.
+  // Un téléphone réagit plus vite et peut descendre plus bas : sur son petit écran, la différence se voit à peine.
   let pixelsMax=4.7e6,peine=0,essai=null,regle=false;
   function allege(dt){
     if(regle||finesse!==1)return;
+    const T=window.KoreaCalques?.telephone()?{attend:1.5,essaie:2.5,pas:.74,bas:.62e6}:{attend:3,essaie:4,pas:.68,bas:1.1e6};
     if(essai){
-      if((essai.temps+=dt)<4)return;
+      if((essai.temps+=dt)<T.essaie)return;
       if(rythme>essai.rythme*.88){pixelsMax=essai.pixels;regle=true;resize();}
       essai=null;peine=0;return;
     }
     peine=rythme>.026?peine+dt:0;
-    if(peine<3)return;
+    if(peine<T.attend)return;
     const pixels=canvas.width*canvas.height;
-    if(pixels<1.2e6){regle=true;return;}
-    essai={temps:0,rythme,pixels:pixelsMax};pixelsMax=Math.max(1.1e6,pixels*.68);resize();
+    if(pixels<T.bas*1.09){regle=true;return;}
+    essai={temps:0,rythme,pixels:pixelsMax};pixelsMax=Math.max(T.bas,pixels*T.pas);resize();
   }
   function resize() {
     // Sa vraie taille, même si deux doigts sont en train de la grossir.
@@ -965,7 +967,7 @@
   const adoucit=(d,s=170)=>d>=s?d:d<=-s?0:(d+s)**2/(4*s);
   const borde=(vise,fond)=>fond<700?clamp(vise,0,fond):vise<fond/2?adoucit(vise):fond-adoucit(fond-vise);
   function draw() {
-    KoreaLumiere.debut();palier.etat.cache=decorSeul;
+    KoreaCalques.debut(canvas.width,scene!=='interior',camera);KoreaLumiere.debut();palier.etat.cache=decorSeul;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, viewW, viewH);
     const width = activeWorldWidth();
@@ -1556,14 +1558,9 @@
     const safe=!!walk.passage||KoreaCrossing.ready(time,trafficNow(),worldW,streets.residential);
     walk.elapsed+=dt;
     const height=viewH*KoreaStreetLife.adultHeight,marche=walkingSpeed(height),reste=walk.center-player.x;
-    // La voie est libre et elle part de côté : elle continue du même pas.
-    if(walk.file&&safe){tr.phase='out';tr.time=0;walk.phase=player.walk;return;}
-    if(walk.file)walk.v=Math.abs(KoreaDemarche.pilote(allure,{x:walk.v,y:0},{x:0,y:0},{marche,course:370,k:height/400,dt}).x);
-    else{
-      walk.v=movement.approche(dt,Math.abs(reste),walk.v,height);
-      if(Math.abs(reste)>5&&walk.v)face(Math.sign(reste));
-    }
-    const distance=walk.v*dt;player.x+=distance*(walk.file?-1:Math.sign(reste)||1);
+    walk.v=movement.approche(dt,Math.abs(reste),walk.v,height);
+    if(Math.abs(reste)>5&&walk.v)face(Math.sign(reste));
+    const distance=walk.v*dt;player.x+=distance*(Math.sign(reste)||1);
     player.anim=walk.v?'walk':'idle';
     advancePose(dt,distance,height,marche,370);
     if(!safe||walk.v)return;
@@ -1574,32 +1571,29 @@
     const tr=transition,walk=tr.crossing;
     if(!walk||tr.phase==='wait'||reducedMotion.matches)return;
     if(walk.passage){pasDePassage(tr,walk,dt);return;}
-    const back=tr.phase==='in';
-    const u=clamp(tr.time/transitionLength(),0,1),p=back?1-u:u;
-    const progress=(p<.24?p*p/.48:p-.12)/.88;
-    movement.mesure=1;
+    const u=clamp(tr.time/transitionLength(),0,1);
+    movement.mesure=1;movement.pivot=0;movement.back=false;
     // The residential side is a lateral walk beneath the wooden arrow.
     // Keep both feet at pavement level and drive the gait by stride length.
-    if(streets[scene]){
-      const last=player.x,height=viewH*KoreaStreetLife.adultHeight,marche=walkingSpeed(height);
-      if(back){player.x=walk.edge+(walk.pavement-walk.edge)*u;player.dir=1;movement.pivot=0}
-      else{walk.v=Math.min(Math.max(marche,walk.v),walk.v+marche/.23*dt);player.x=Math.max(walk.edge,player.x-walk.v*dt);face(-1);}
+    if(tr.phase==='in'){
+      const last=player.x,height=viewH*KoreaStreetLife.adultHeight;
+      player.x=walk.edge+(walk.pavement-walk.edge)*u;player.dir=1;
       movement.depth=movement.turn=0;
-      movement.back=false;
       player.anim='walk';
       const distance=Math.abs(player.x-last);
-      if(distance<height)advancePose(dt,distance,height,marche,370,false,walk.v>marche*1.35);
+      if(distance<height)advancePose(dt,distance,height,walkingSpeed(height),370);
       return;
     }
-    movement.depth=149*progress;movement.pivot=0;
+    const progress=(u<.24?u*u/.48:u-.12)/.88;
+    movement.depth=149*progress;
     // Elle s'est arrêtée à deux pas du milieu du passage : elle s'y remet en traversant.
-    if(!back)player.x+=(walk.center-player.x)*smooth(u/.4);
-    movement.back=back;movement.turn=p>.004?1:0;
-    movement.weight=smooth(p/.21);
+    player.x+=(walk.center-player.x)*smooth(u/.4);
+    movement.turn=u>.004?1:0;
+    movement.weight=smooth(u/.21);
     player.anim=movement.weight>.08?'walk':'idle';
-    player.walk=walk.phase+(back?walk.sideCycles+(1-progress)*1.35:progress*1.35)*Math.PI*2;
+    player.walk=walk.phase+progress*1.35*Math.PI*2;
   }
-  // Aller au Playground, en revenir, monter ou descendre son grand escalier : aucune route à traverser.
+  // Passer d'une rue à l'autre par un bout, monter ou descendre le grand escalier : aucune route à traverser, aucune attente.
   // Sur le côté, Hana marche à sa vitesse. Dans l'escalier, on la voit de dos en montant, de face en descendant.
   const ESCALIER={duree:4.2,part:.66,foulee:1.72};
   function pasDePassage(tr,walk,dt){
@@ -1635,12 +1629,8 @@
     if(walk.elan&&(!entree||walk.tenu||T.attache(trott)))return Math.max(.12,loin/Math.max(marche,walk.elan));
     return entree?loin/marche:clamp(loin/(.88*marche),.7,3.2);
   }
-  // Le trottoir du quartier résidentiel, jusqu'à la flèche ou depuis elle : le temps de le parcourir à son pas.
-  function dureeTrottoir(){
-    const walk=transition.crossing,marche=walkingSpeed(viewH*KoreaStreetLife.adultHeight);
-    if(transition.phase==='in')return Math.abs(walk.pavement-walk.edge)/marche;
-    return walk.file?Math.abs(walk.edge-walk.pavement)/Math.max(marche,walk.elan)+.12:1.47;
-  }
+  // En arrivant dans le quartier résidentiel, le temps d'aller du bord jusqu'à la flèche à son pas.
+  const dureeTrottoir=()=>Math.abs(transition.crossing.pavement-transition.crossing.edge)/walkingSpeed(viewH*KoreaStreetLife.adultHeight);
   // Les touches ou les doigts encore posés, dans le sens où elle avance.
   const encoreTenue=sens=>[...heldKeys.values(),...heldPointers.values()].some(h=>h.action===(sens<0?'left':'right'));
   function prendPassage(route,seule){
@@ -1653,6 +1643,7 @@
       scene=route.to;player.x=walk.pavement;player.y=ground-player.h;player.vy=0;player.onGround=true;
       canvas.setAttribute('aria-label',next?.title||'Rue de Hongdae explorable');
       resetKeys(seule);poseNeuve();walk.phase=player.walk;walk.tenu=!!walk.elan&&!route.entre.escalier&&encoreTenue(route.bout);
+      if(cafePending())refreshTrackedQuest();
     },walk);
     // Personne à laisser passer, rien à viser : elle ne marque aucun arrêt.
     if(walk.elan&&transition)transition.phase='out';
@@ -1705,13 +1696,12 @@
     if(route.passage)return prendPassage(route,seule);
     const next=streets[route.to];
     // Si sa trottinette est garée là, elle traverse juste à côté.
-    const garee=chapitre.trottinette.place,gene=next&&garee?.scene===scene&&Math.abs(garee.x-route.x)<105;
-    const center=next?(gene?garee.x+(garee.x>route.x?-105:105):route.x)-player.w/2:player.x;
-    // file : elle s'en va de côté, sous la flèche. Sinon elle marche jusqu'au passage piéton, puis se tourne vers la route.
-    const elan=Math.abs(player.vx),walk={elapsed:0,center,start:player.x,seule,file:!next,elan,v:next&&player.vx*(center-player.x)<0?0:elan};
-    walk.pavement=next?route.arrival-player.w/2:player.x;
-    walk.edge=(next||streets[scene]).entryX-player.w/2;
-    walk.sideCycles=Math.abs(walk.pavement-walk.edge)/(viewH*KoreaStreetLife.adultHeight*HanaMoon.stride(0));
+    const garee=chapitre.trottinette.place,gene=garee?.scene===scene&&Math.abs(garee.x-route.x)<105;
+    const center=(gene?garee.x+(garee.x>route.x?-105:105):route.x)-player.w/2;
+    // Elle marche jusqu'au passage piéton, puis se tourne vers la route.
+    const walk={elapsed:0,center,start:player.x,seule,v:player.vx*(center-player.x)<0?0:Math.abs(player.vx)};
+    walk.pavement=route.arrival-player.w/2;
+    walk.edge=next.entryX-player.w/2;
     resetKeys(seule);
     KoreaCrossing.request(trafficNow());
     stage.classList.add('crossing');
@@ -1719,9 +1709,8 @@
       scene=route.to;
       player.x=route.arrival-player.w/2;
       player.y=ground-player.h;
-      player.vy=0;player.onGround=true;player.dir=next?1:-1;
-      if(!next)audio.crossing();
-      canvas.setAttribute('aria-label',next?.title||'Rue de Hongdae explorable');
+      player.vy=0;player.onGround=true;player.dir=1;
+      canvas.setAttribute('aria-label',next.title);
       resetKeys(seule);poseNeuve();if(cafePending())refreshTrackedQuest();
     },walk);
   }

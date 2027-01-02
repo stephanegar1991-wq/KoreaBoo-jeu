@@ -55,7 +55,9 @@
       // v.libre : personne devant, comme par une fenêtre de la résidence Sodam, qui donne déjà sur le parc.
       const l=v.libre?[]:maisons.map(([a,b,h])=>[vu(a+.01,ZF,v.eye),vu(b-.01,ZF,v.eye),pied(h-.35,ZF),ZF]);
       for(const r of RANGS)if(r.plan)for(const o of r.liste)l.push([vu(o.X+.02,r.z,v.eye),vu(o.X+o.l-.02,r.z,v.eye),pied(o.bas+(o.gradin?.[1]||o.gouttiere||o.t)-.5,r.z),r.z]);
-      v.ecrans=l.filter(e=>!loin(v,e[0],e[1])).sort((a,b)=>a[0]-b[0]);
+      // Un calque garde son dessin pendant que Hana avance : ce que les façades plus proches vont découvrir d'ici là doit être peint.
+      if(v.calque!==undefined)for(const e of l){const r=max(0,k(e[3])-v.calque)*window.KoreaCalques.GLISSE;e[0]+=r;e[1]-=r;}
+      v.ecrans=l.filter(e=>e[1]>e[0]&&!loin(v,e[0],e[1])).sort((a,b)=>a[0]-b[0]);
     }
     // Une fente de plus de deux points et demi se voit : ce qu'il y a derrière doit être peint, sinon on y verrait le ciel.
     function cache(v,a,b,y,z){
@@ -229,8 +231,9 @@
     // Les lampes et les poteaux restent contre les immeubles, jamais devant la maison qui fait face à l'escalier.
     const LAMPES=plan.lampes||[-68,-55,-43.5,-31,-19.7,-8.6,6.8,19.4,32.9,45,58,71],POTEAUX=plan.poteaux||[-62,-35.6,-11.8,11,39.9,64];
     // autres : [z, peint], ce que la rue ajoute, comme ceux qui viennent de monter l'escalier.
+    // v.bande : [loin, près], en mètres, quand plusieurs calques se partagent ce qui pousse et passe devant les immeubles.
     function ruelle(v,autres=[]){
-      const file=[...autres];
+      const file=[...autres],[loinB,presB]=v.bande||[1e9,-1e9];
       for(const X of LAMPES){const z=RUE.lampes,a=vu(X-1.6,z,v.eye),b=vu(X+1.6,z,v.eye);if(!loin(v,a,b)&&!cache(v,a,b,pied(H+4.6,z),z))file.push([z,()=>lampadaire(v,X,z,H,false,H<.1)]);}
       const m=mesures.poteau,zp=RUE.facades-.45;
       file.push([zp,()=>{
@@ -238,7 +241,7 @@
         const fils=POTEAUX.length?[POTEAUX[0]-28,...POTEAUX,POTEAUX.at(-1)+28]:[];for(let i=1;i<fils.length;i++){const a=fils[i-1],b=fils[i];if(loin(v,vu(a,zp,v.eye),vu(b,zp,v.eye)))continue;for(let j=0;j<3;j++){const l=[];for(let n=0;n<=14;n++){const u=n/14;l.push([a+(b-a)*u,H+6.3-j*.22-(.5+.12*j)*4*u*(1-u)+(calme.matches?0:.015*v.l.wind*sin(v.t*1.2+u*5+j)),zp]);}barre(v,l,ton(v,[40,38,50]),.03);}}
       }]);
       for(const o of GENS)file.push([o.z,()=>promeneur(v,o)]);
-      for(const [,peint] of file.sort((a,b)=>b[0]-a[0]))peint();
+      for(const [z,peint] of file.sort((a,b)=>b[0]-a[0]))if(z<=loinB&&z>presB)peint();
     }
     // Le mur de pierre qui porte la ruelle et son garde-corps, là où une cour les laisse voir. trous : [X0, X1] sur la rue, de gauche à droite.
     const PIERRE=6.5;
@@ -255,7 +258,22 @@
     }
     // Toutes les rangées, de la plus lointaine à la plus proche, puis la vie de la ruelle.
     // La grande rue ajoute ce qui est posé entre deux rangées : { z: peint }.
-    const peint=(v,autres)=>{ecrans(v);for(const r of RANGS){r.avant?.(v);rangee(v,r);}ruelle(v,autres);};
+    // Sur téléphone, chaque rangée a son calque, et la ruelle partage celui de la plus proche. v.ciel0 : peint le ciel, sur le même calque que les immeubles les plus lointains.
+    const liste=(v,autres)=>typeof autres==='function'?autres(v):autres;
+    function peint(v,autres){
+      if(!window.KoreaCalques?.actif){v.ciel0?.(v);ecrans(v);for(const r of RANGS){r.avant?.(v);rangee(v,r);}ruelle(v,liste(v,autres));return;}
+      ecrans(v);const nom=(plan.nom||'ind')+'-ville',bandes=plan.bandes||[];
+      for(const [i,r] of RANGS.entries()){
+        const fin=i===RANGS.length-1,a=k(r.z+(r.p||0)),pres=bandes[0]??RUE.gens[0],b=fin?k(pres):k(r.z);if(!r.suit)r.avant?.(v);
+        outils.calque(v,nom+i,{k:(a+b)/2,ecart:(b-a)/2+.01,repos:fin?.09:i?.25:.5,a:fin?plan.a??pied(H,pres-3)+30:H?undefined:pied(0,r.z)+30},w=>{
+          if(!i)v.ciel0?.(w);ecrans(w);if(r.suit)r.avant?.(w);rangee(w,r);if(fin){if(bandes.length)w.bande=[1e9,pres];ruelle(w,liste(w,autres));}});
+      }
+      // plan.bandes : les distances où l'on coupe un parc profond, du plus loin au plus proche. Chaque bande a son calque, donc sa vitesse.
+      for(let i=0;i<bandes.length-1;i++){
+        const [loin,pres]=bandes.slice(i,i+2),a=k(loin),b=k(pres);
+        outils.calque(v,nom+(RANGS.length+i),{k:(a+b)/2,ecart:(b-a)/2+.01,repos:.1,a:pied(0,pres)+12},w=>{w.bande=[loin,pres];ecrans(w);ruelle(w,liste(w,autres));});
+      }
+    }
     return {RUE,RANGS,CHAMBRES,chambre,RUELLE,DERRIERE,HALOS,GENS,LAMPES,POTEAUX,ecrans,cache,peint,bord};
   };
 })();

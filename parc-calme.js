@@ -66,14 +66,15 @@ window.KoreaParcCalme=(() => {
   const serre=(l,a,b)=>l.filter(o=>o.X<b&&o.X+o.l>a);
   const rangs=({aligne})=>[
     {atlas:'ville-2',z:PLAN.quartier,p:6,bas:0,voile:.2,plan:QUARTIER,liste:LOIN.length?serre(aligne(LOIN,[7,9,6,11],AXE+6,190),-75,190):[]},
-    {atlas:'quartier',z:PLAN.cafes,p:6,bas:0,voile:.1,fente:0,avant:v=>{for(const o of JARDINS)arbre(v,o);},plan:CAFES,liste:SUITE.length?serre(aligne(SUITE,VIDES,AXE-3.6,160),-50,155):[]}
+    {atlas:'quartier',z:PLAN.cafes,p:6,bas:0,voile:.1,fente:0,suit:true,avant:v=>{for(const o of JARDINS)arbre(v,o);},plan:CAFES,liste:SUITE.length?serre(aligne(SUITE,VIDES,AXE-3.6,160),-50,155):[]}
   ];
   // Ceux qui se promènent : deux files sur la promenade, quelques personnes devant les cafés. Très tard, il en reste deux.
   const tard=l=>l.night>.5&&l.sunPath<.2,vivant=l=>!tard(l),sec=l=>l.wet<.25&&vivant(l),jour=l=>l.night<.6&&l.wet<.25;
   const QUI=['coat','denim','lilac','tan','sage','olive','rose','coal'];
   const GENS=Array.from({length:20},(_,i)=>{const cafe=i>=14;return {id:'parc-'+i,n:i+1,qui:QUI[(i*3+(i>>3))%8],dir:i%2?-1:1,z:cafe?[44.6,46.2][i%2]:PLAN.files[i%2],v:1.02+.18*hasard(i,31),de:(i*.618+.07)%1,taille:1.62+.15*hasard(i,32),haut:0,pause:5,long:176,milieu:53,quand:i<2?()=>true:i%4===2?jour:i%4===3?sec:vivant};});
   const HALOS={'q-the':[[.42,1.6,'#ffc070',2.4],[.5,4.6,'#ffc88a',1.8]],'q-pain':[[.4,1.7,'#ffb860',2.4]],'q-terrasses':[[.5,1.7,'#ffc070',3.2]],'q-villa':[[.5,1.7,'#ffd09a',1.6]],'q-balcons':[[.5,1.7,'#ffb050',2.8]],'q-studio':[[.4,1.7,'#ffc88a',2.6]],'q-brique':[[.5,1.6,'#ffd09a',2.4]],'q-pilotis':[[.5,1.4,'#ffd09a',2]]};
-  const ville=KoreaVille(moteur,relief,{boites:planches,mesures,ZF:0,H:0,axe:AXE,maisons:MAISONS,plan:{rue:{h:0,bord:99,gens:PLAN.files,lampes:43.4,facades:PLAN.cafes},rangs,halos:HALOS,gens:GENS,chambres:{},lampes:[],poteaux:[],cotes:'cotes-ville',tranche:true,fente:[118,134,118]}});
+  const BANDES=[21,11.8,7.6];
+  const ville=KoreaVille(moteur,relief,{boites:planches,mesures,ZF:0,H:0,axe:AXE,maisons:MAISONS,plan:{nom:'parc',bandes:BANDES,rue:{h:0,bord:99,gens:PLAN.files,lampes:43.4,facades:PLAN.cafes},rangs,halos:HALOS,gens:GENS,chambres:{},lampes:[],poteaux:[],cotes:'cotes-ville',tranche:true,fente:[118,134,118]}});
 
   // Les grandes résidences : des tours de vingt étages. Le haut du dessin, puis ses étages répétés jusqu'en bas. h : leur hauteur, en mètres.
   const TOURS=['loin-1','loin-4','loin-1','loin-2','loin-4','loin-1','loin-4'].map((id,i)=>({id,X:-78+i*46+13*hasard(i,51),z:PLAN.tours+26*hasard(i,52),h:52+18*hasard(i,53)})).sort((a,b)=>b.z-a.z);
@@ -164,7 +165,7 @@ window.KoreaParcCalme=(() => {
     moteur.sol(v,'sol-parc',727,24);
     const img=images.allee,{c}=v;if(!img?.naturalWidth)return;const r=v.eye-AXE*M,q=LIGNE-HORIZON;
     c.save();c.transform(1,0,-r/q,1,AXE*M+r*LIGNE/q,0);c.drawImage(v.planche('allee'),-210,730);c.restore();
-    eau(v);
+    if(!v.bande||v.bande[0]>PLAN.eau[0]&&v.bande[1]<PLAN.eau[1])eau(v);
     if(v.l.damp>.015){c.save();c.globalAlpha=.2*v.l.damp;c.fillStyle='#141b38';c.fillRect(v.gauche,727,v.droite-v.gauche,136);c.restore();}
   }
   // Le ruisseau coule doucement vers la droite : des reflets de ciel étirés par la perspective, jamais sur l'allée.
@@ -188,7 +189,17 @@ window.KoreaParcCalme=(() => {
     dernier=eye;return v;
   }
   const FILE=[...PLANTES.map(o=>[o.z,v=>arbre(v,o)]),...O.map(o=>[o[3],v=>objet(v,o)]),...HAIES,[13.4,passerelle]].sort((a,b)=>b[0]-a[0]);
-  function fond(v,gens){lointain(v);ville.peint(v,[[47.95,()=>sol(v)],...FILE.map(([z,f])=>[z,()=>f(v)]),...gens?ALLURES.map(z=>[z,()=>gens(v,z)]):[]]);}
+  // Sur téléphone, le parc est partagé entre quelques calques (v.bande : sa profondeur) : chacun peint la partie du sol qui est à sa distance.
+  const tranche=v=>{
+    const b=v.bande;if(!b){sol(v);return;}const {c}=v,haut=b[0]>99?0:pied(0,b[0])-.6,bas=b[1]<0?2000:pied(0,b[1])+.6;
+    c.save();c.beginPath();c.rect(v.gauche-20,haut,v.droite-v.gauche+40,bas-haut);c.clip();sol(v);c.restore();
+  };
+  function fond(v,gens){
+    const ciel=v.ciel0;v.ciel0=w=>{ciel?.(w);lointain(w);};
+    ville.peint(v,w=>[[w.bande?min(47.95,w.bande[0]):47.95,()=>tranche(w)],...FILE.map(([z,f])=>[z,()=>f(w)]),...gens?ALLURES.map(z=>[z,()=>gens(w,z)]):[]]);
+    // Tout près des maisons, le sol suit le trottoir à chaque image : il le touche à l'entrée du parc.
+    if(window.KoreaCalques?.actif)tranche({...v,bande:[BANDES.at(-1),-99]});
+  }
   // Le même parc, dans les pixels des anciens décors : par les fenêtres de Sodam, on y est déjà, sans maison devant.
   function fenetre(c,l,eye,left,right,{calme:arret=false,ombre,gens}={}){
     if(!pret()||!KoreaParc.pret())return false;

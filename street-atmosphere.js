@@ -342,7 +342,8 @@
     ctx.restore();
   }
   // Le ciel, seul. La ville est dans grande-rue.js.
-  function ciel(ctx,t,h,camera,view,light) {
+  // calme : sans les oiseaux ni l'avion, qui ne s'arrêtent jamais.
+  function ciel(ctx,t,h,camera,view,light,calme=false) {
     const {night}=light;
     ctx.save();ctx.translate(camera,0);
     // Keep the Namsan summit unique for the entire walk.
@@ -354,8 +355,7 @@
       ctx.globalAlpha=clair;ctx.fillStyle=window.KoreaParc.azur(ctx,-layout.sky,eye);ctx.fillRect(0,-h*.51,view,h*.51+front);ctx.globalAlpha=1;
     }
     weather.sky(ctx,camera,view,t,light,cloud,{haut:-170,bas:415+(front-415)*clair});
-    aircraft(ctx,t,camera,view,light);
-    flock(ctx,t,camera,view,light);
+    if(!calme){aircraft(ctx,t,camera,view,light);flock(ctx,t,camera,view,light);}
     const haze=ctx.createLinearGradient(0,55,0,580);
     haze.addColorStop(0,'#b0d1db00');haze.addColorStop(1,'#869ebd91');
     ctx.globalAlpha=(1-.78*night)*(1-.85*clair);
@@ -594,8 +594,8 @@
       }
     }
     ctx.save();
-    ctx.fillStyle='rgba(192,225,255,'+evening(t).flash*.127+')';ctx.fillRect(camera,-220,view,layout.bottom+220);
-    ctx.fillStyle='rgba(255,192,103,'+gold*.033+')';ctx.fillRect(camera,-220,view,layout.bottom+220);
+    // Un voile invisible coûte autant qu'un voile que l'on voit : on ne le pose que s'il sert.
+    for(const [rvb,a] of [['192,225,255',evening(t).flash*.127],['255,192,103',gold*.033]])if(a>.002){ctx.fillStyle='rgba('+rvb+','+a+')';ctx.fillRect(camera,-220,view,layout.bottom+220);}
     // A wide, transparent centre keeps lights clear even in portrait.
     const {d:scaleY,f:offsetY}=ctx.getTransform();
     const halfHeight=ctx.canvas.height/(2*scaleY);
@@ -632,14 +632,15 @@
     // Le sol n'est pas une lampe : la nuit, il ne rayonne jamais, ni dans les ruelles ni devant.
     foliage.push({sol:true,mode:'source-over',args:[plat,camera,FOND,viewWidth,layout.kerb-FOND]});
     window.HongdaeDistrict.ouvre(light);
-    ciel(ctx,t,h,camera,viewWidth,light);
+    const parCalques=!!window.KoreaCalques?.actif;
     // Du plus loin au plus proche : la ville, le sol, le quartier et sa ruelle, les murs de côté, ce qui est posé entre eux, puis les onze bâtiments.
     const v=KoreaGrandeRue.regard(ctx,t,camera,viewWidth);
-    Object.assign(v,{ciel:grade(art.buildings,'brick'),pluie:light,
+    Object.assign(v,{ciel:grade(art.buildings,'brick'),pluie:light,ciel0:w=>ciel(w.c,t,h,w.camera,w.view,light,parCalques),
       objet:(kind,x,y,size,c=ctx)=>fixture(c,kind,x,y,size,t,light),shade,glow,
       cime:(x,y,rx,ry)=>foliage.push({mode:'source-over',args:[boule(),x-rx,y-ry,2*rx,2*ry]}),
       sol(){
         // Entre la dernière rangée et le bout du sol, la pierre continue dans l'ombre.
+        if(parCalques){ctx.save();ctx.translate(camera,0);aircraft(ctx,t,camera,viewWidth,light);flock(ctx,t,camera,viewWidth,light);ctx.restore();}
         ctx.fillStyle=fondSol(jour(light));ctx.fillRect(camera,FOND-26,viewWidth,28);
         courtyard(ctx,camera,viewWidth,light);
         paintedSurface(ctx,camera,viewWidth,jour(light));
@@ -652,8 +653,8 @@
     KoreaGrandeRue.fond(v);
     weather.drops(ctx,camera,viewWidth,light,0);
     const pans=[0,1,2].map(index=>({index,left:index*width,garden:(index+gardens[index])*width})).filter(({left})=>left<=camera+viewWidth+h&&left+width+h*1.35>=camera);
-    for (const {index,left,garden} of pans) {
-      if(visible(garden,680,camera,viewWidth)){
+    KoreaGrandeRue.moteur.calque(v,'gr-petales',{k:1,ecart:0,repos:4,de:h*.7,a:h*.93},({c:ctx,camera,view:viewWidth})=>{for (const {index,left,garden} of pans) {
+      if(visible(garden,680,camera,viewWidth)) {
         shade(ctx,garden,h*.795,364,42,.61);
         for(let i=0;i<22;i++){
           const dx=(random(i+16)-.5)*720;
@@ -672,13 +673,21 @@
         shade(ctx,x,h*.792,sign.rect[2]*width*.82,40,.75);
         glow(ctx,x,h*.807,sign.rect[2]*width*.52,76,sign.color,soft ? .055 : .13+.14*light.night);
       }
-    }
+    }});
     KoreaGrandeRue.ruelles(v);
-    for(const b of KoreaGrandeRue.visibles(v)){
-      // Le trait de lune suit le haut du mur : les plantes et les stores passent devant lui.
-      const plein=[KoreaGrandeRue.contour(b),...KoreaGrandeRue.place(b)];v.lune=()=>weather.roof(ctx,'toit-'+b.id,...plein,light);
-      KoreaGrandeRue.batiment(v,b);foliage.push({mode:'destination-out',args:plein});
-    }
+    const lampes=(index,left)=>[index===1?.003:.023,gardens[index]+(index===2 ? .145 : .061)].map(pos=>left+pos*width);
+    const masse=b=>[KoreaGrandeRue.contour(b),...KoreaGrandeRue.place(b)];
+    // Le trait de lune suit le haut du mur : les plantes et les stores passent devant lui.
+    const murs=(w,quoi)=>{for(const b of KoreaGrandeRue.visibles(w)){w.lune=()=>weather.roof(w.c,'toit-'+b.id,...masse(b),light);KoreaGrandeRue[quoi](w,b,parCalques);}};
+    // Sur téléphone, les salles et leurs portes sont posées à chaque image derrière les vitres ; les façades et les lampadaires ont leur calque.
+    if(parCalques){
+      murs(v,'dedans');
+      KoreaGrandeRue.moteur.calque(v,'gr-facades',{k:1,ecart:.05,repos:.09,a:h*.86},w=>{
+        murs(w,'devant');
+        for(const {index,left} of pans)for(const [j,x] of lampes(index,left).entries())if(visible(x,190,w.camera,w.view))streetLamp(w.c,x,h,t,light,soft,panelFlags[index][j]);
+      });
+    }else murs(v,'batiment');
+    for(const b of KoreaGrandeRue.visibles(v))foliage.push({mode:'destination-out',args:masse(b)});
     for (const {index,left,garden} of pans) {
       window.KoreaStreetLife.drawShopLife(ctx,index,left,width,h,t,camera,viewWidth);
       if(ready(bench)&&visible(garden,320,camera,viewWidth))
@@ -690,12 +699,11 @@
           ctx.drawImage(bench,0,0,bench.naturalWidth*keep,bench.naturalHeight,
             garden-bw*.5,h*.798-bh*.82,bw*keep,bh);
         });
-      if(ready(lamp))for(const [j,pos] of [index===1?.003:.023,gardens[index]+(index===2 ? .145 : .061)].entries()){
-        const x=left+pos*width;
+      if(ready(lamp))for(const [j,x] of lampes(index,left).entries()){
         // Register the pool before culling the post so the light can still
         // travel across the rear of a bus entering the frame.
         weather.streetLamp(x+69,light);
-        if(!visible(x,190,camera,viewWidth))continue;
+        if(parCalques||!visible(x,190,camera,viewWidth))continue;
         streetLamp(ctx,x,h,t,light,soft,panelFlags[index][j]);
       }
     }
@@ -708,9 +716,11 @@
     window.HongdaeDistrict.activities(ctx,t,camera,viewWidth,light,shade,glow);
     window.HongdaeBlock.draw(ctx,t,camera,viewWidth,light,shade);
     weather.streetLight(ctx,camera,viewWidth,light,foliage);
-    curb(ctx,camera,viewWidth,h,light);
+    const {calque}=KoreaGrandeRue.moteur,D=window.HongdaeDistrict;
+    calque(v,'gr-bordure',{k:1,ecart:0,repos:3,de:layout.kerb-6,a:layout.bottom+2},w=>curb(w.c,w.camera,w.view,h,light));
     if(light.damp>.01)rain(ctx,camera,viewWidth,h,t,light,soft);
-    window.HongdaeDistrict.pavement(ctx,camera,viewWidth,t,light,glow,shade);
+    calque(v,'gr-chaussee',{k:1,ecart:0,repos:light.damp>.01?.1:.16,de:812,a:layout.bottom+2},w=>D.marquage(w.c,w.camera,w.view,t,light,shade));
+    D.poteaux(ctx,camera,viewWidth,light);
     return true;
   }
   function drawPetals(ctx, time, worldW, height, camera, viewW) {

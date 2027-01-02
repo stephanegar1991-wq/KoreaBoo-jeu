@@ -172,12 +172,19 @@
   const SALLE_DE={club:'iii-house'};
   function batiment(v,o){
     // L'étage du PIG & SOJU est en retrait : on le voit avant la façade.
+    dedans(v,o);devant1(v,o);
+  }
+  // coupe : sur téléphone, les pièces glissent derrière leur vitre à chaque image, et la façade a son calque (calques.js).
+  function dedans(v,o,coupe){
     if(o.id==='pig'&&visible(v,o.x,o.l,ZF,4.5))etage(v,o);
     if(!visible(v,o.x,o.l,ZF,.6))return;
     // Au rez-de-chaussée, la vraie salle où l'on entre ; à l'étage, une pièce que l'on ne voit que d'ici. Au club, la vraie salle se voit par la porte, et le haut du hall par les grandes arches.
-    const salle=window.KoreaVitrines?.[SALLE_DE[o.id]||o.id];for(const q of PIECES[o.id]||[])if(!(salle&&q.bas<2&&o.id!=='club'))piece(v,o,q);salle?.peint(v);
+    const salle=window.KoreaVitrines?.[SALLE_DE[o.id]||o.id];for(const q of PIECES[o.id]||[])if(!(salle&&q.bas<2&&o.id!=='club'))piece(v,o,q);salle?.peint(v,coupe&&'salle');
     if(o.id==='ink')tigre(v,o);
     if(o.id==='pig')grillades(v,o);
+  }
+  function devant1(v,o){
+    if(!visible(v,o.x,o.l,ZF,.6))return;if(v.calque)window.KoreaVitrines?.[SALLE_DE[o.id]||o.id]?.peint(v,'cadre');
     // La façade et tout ce qu'elle porte. Les objets dépassent un peu de ses bords : le cadre est plus large qu'elle.
     const m=mesures[o.id];if(m)enRelief(v,cadre({A:[M(o.x-1),ZF],B:[M(o.x+o.l+1),ZF],x:[-1,o.l+1],h:[-.1,12],bas:-.1,dessin:m}),o.atlas,o.id,()=>{if(o.id==='pig')baies(v,o);pose(v,o.atlas,o.id,M(o.x)+m[0],m[1],ZF,m[2],{t:m[3]});});
     socle(v,M(o.x),o.l,ZF,.42,.8);
@@ -741,29 +748,39 @@
   }
   function fond(ctx,ground,time,camera,view,playerX,montre){
     const v=regard(ctx,ground,time,camera,view),{l}=v;HongdaeDistrict.resetLights(l);
-    KoreaParc.ciel(ctx,camera,view,l,ground+HORIZON-LIGNE);circule(l,playerX);
-    if(!pret())return;
+    // Sur téléphone, le ciel est sur le calque des immeubles les plus lointains.
+    const calques=!!window.KoreaCalques?.actif,plein=pret();if(!calques||!plein)KoreaParc.ciel(ctx,camera,view,l,ground+HORIZON-LIGNE);circule(l,playerX);
+    if(!plein)return;
     // monde : des clients sont assis. fermee : le milieu de la nuit, quand les grillades ont fini de servir.
     v.monde=KoreaStreetLife.present('ind-clients',vivant(l));v.fermee=!vivant(l);
     // baies : les vitres du PIG & SOJU sont tirées quand il pleut et quand il a fermé.
     v.baies=baiesTirees(l);
     ctx.save();ctx.translate(0,ground-LIGNE);
     // Au loin, Séoul ; puis les immeubles de Hongdae, en volume, et la vie de la ruelle du haut.
-    seoul(v,500);brume(v,430,690,.3);quartier.peint(v,arrives(v));voileDuSoir(v);
+    v.ciel0=w=>{if(calques){w.c.save();w.c.translate(0,LIGNE-ground);KoreaParc.ciel(w.c,w.camera,w.view,l,ground+HORIZON-LIGNE);w.c.restore();}seoul(w,500);brume(w,430,690,.3);};
+    quartier.peint(v,arrives);voileDuSoir(v);
     // Un seul sol, du fond des ruelles jusqu'à nous.
     sol(v,'sol',HAUT_SOL,4.8);mouille(v,HAUT_SOL,FLAQUES);
     // Les ruelles et les cours, d'abord ; puis les côtés des bâtiments, puis leurs façades.
     // Le mur qui porte la ruelle du haut se voit par les cours, derrière les arbres.
-    v.cours=[];quartier.bord(v,COURS);arbresLoin(v);
-    const cotes=suite=>LIEUX.forEach((o,i)=>{if(o.H&&visible(v,o.x,o.l,ZF,9)){cote(v,o,o.x,LIEUX[i+1],suite);cote(v,o,o.x+o.l,LIEUX[i-1],suite);}});
-    cotes(true);placeLapin(v);courette(v);ruelle(v);passages(v);bouts(v);arbresPres(v);
-    cotes(false);for(const [,peint] of v.cours.sort((a,b)=>b[0]-a[0]))peint();
-    tente(v);
-    for(const o of LIEUX)if(o.H)batiment(v,o);
-    tenteDevant(v);
-    devantLumiere(v);reflets(v);
-    KoreaTrottinette.peintSol(ctx,'industrielle',camera,view,l);
-    devantures(v);KoreaTrottinette.peintBorne(ctx,'industrielle',camera,view,l);
+    const cotes=(v,suite)=>LIEUX.forEach((o,i)=>{if(o.H&&visible(v,o.x,o.l,ZF,9)){cote(v,o,o.x,LIEUX[i+1],suite);cote(v,o,o.x+o.l,LIEUX[i-1],suite);}});
+    const entre=v=>{
+      v.cours=[];quartier.bord(v,COURS);arbresLoin(v);
+      cotes(v,true);placeLapin(v);courette(v);ruelle(v);passages(v);bouts(v);arbresPres(v);
+      cotes(v,false);for(const [,peint] of v.cours.sort((a,b)=>b[0]-a[0]))peint();
+      tente(v);
+    },avant=v=>{
+      tenteDevant(v);
+      devantLumiere(v);reflets(v);
+      KoreaTrottinette.peintSol(v.c,'industrielle',v.camera,v.view,l);
+      devantures(v);KoreaTrottinette.peintBorne(v.c,'industrielle',v.camera,v.view,l);
+    };
+    if(calques){
+      const a=k(ZF+8),b=k(ZF);
+      moteur.calque(v,'ind-cours',{k:(a+b)/2,ecart:(b-a)/2+.01,repos:.12,a:pied(0,ZF)+30},entre);
+      for(const o of LIEUX)if(o.H)dedans(v,o,true);
+      moteur.calque(v,'ind-facades',{k:b,ecart:.05,repos:.09},w=>{for(const o of LIEUX)if(o.H)devant1(w,o);avant(w);});
+    }else{entre(v);for(const o of LIEUX)if(o.H)batiment(v,o);avant(v);}
     lumieres(v,ENSEIGNES.map(([x,...reste])=>[M(x),...reste]),v.neon);lumieres(v,LAMPES.map(([x])=>[M(x),'#ffcf9b',.07,250]));
     presents(v);
     soleil(v,[[123],[105],[80],[49],[27],[4]].map(([x])=>M(x)));
