@@ -158,16 +158,17 @@
     }
     function mesure(){const r=boiteCarte.getBoundingClientRect();w=boiteCarte.clientWidth||r.width;h=boiteCarte.clientHeight||r.height;demande();}
     // Aller doucement à un endroit, à un certain zoom. bas : ce que la fiche du lieu cache en bas de la carte.
-    function va([s,t],k=vue.k,bas=0,vite=false,temps=420){
+    // cache : ce que la fiche couvre, en bas ou à gauche. Le lieu se place au milieu de ce qui reste visible.
+    function va([s,t],k=vue.k,{bas=0,gauche=0}={},vite=false,temps=420){
       cancelAnimationFrame(glisse);const [x,y]=tourne([s,t]),de={...vue},a=performance.now(),duree=vite||doux()?0:temps;
-      const but={x,y:y+bas/2/k,k};
+      const but={x:x-gauche/2/k,y:y+bas/2/k,k};
       const pas=n=>{const q=duree?min(1,(n-a)/duree):1,e=1-(1-q)**3;vue.k=de.k*(but.k/de.k)**e;vue.x=de.x+(but.x-de.x)*e;vue.y=de.y+(but.y-de.y)*e;peint();if(q<1&&!fin)glisse=requestAnimationFrame(pas);};
       pas(a);if(duree)glisse=requestAnimationFrame(pas);
     }
     // Zoomer autour d'un point de l'écran : ce qui est sous le doigt y reste.
     function zoome(f,px=w/2,py=h/2){cancelAnimationFrame(glisse);const k=borne(vue.k*f,mini(),MAXI),x=vue.x+(px-w/2)/vue.k,y=vue.y+(py-h/2)/vue.k;vue.x=x-(px-w/2)/k;vue.y=y-(py-h/2)/k;vue.k=k;demande();}
     // Les boutons + et − : le même mouvement, en douceur.
-    const pousse=f=>va(droit([vue.x,vue.y]),borne(vue.k*f,mini(),MAXI),0,false,230);
+    const pousse=f=>va(droit([vue.x,vue.y]),borne(vue.k*f,mini(),MAXI),{},false,230);
     const doigts=new Map();let bouge=0,elan=[0,0,0],cible=null;
     const ici=e=>{const r=boiteCarte.getBoundingClientRect(),z=r.width/(boiteCarte.clientWidth||r.width)||1;return [(e.clientX-r.left)/z,(e.clientY-r.top)/z];};
     boiteCarte.addEventListener('pointerdown',e=>{

@@ -282,7 +282,7 @@
       fiche=detail??null;
       const maj=(ecran,bouge)=>{
         const zone=ecran.querySelector('.pl-bas');zone.innerHTML=ficheHtml();carte.pose();
-        const e=fiche&&endroit(fiche);if(e&&bouge)carte.va(e.s,Math.max(3.3,carte.vue.k),zone.offsetHeight);
+        const e=fiche&&endroit(fiche);if(e&&bouge)carte.va(e.s,Math.max(3.3,carte.vue.k),large()?{gauche:zone.offsetWidth}:{bas:zone.offsetHeight});
       };
       const monte=ecran=>{
         const [x,y]=P.tourne(mesIci().s);
