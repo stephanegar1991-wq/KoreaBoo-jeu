@@ -460,14 +460,26 @@
   }
   // Le losange doré mène à la mission suivie : au-dessus de sa porte, ou au bord de l'écran du bon côté.
   // Quand elle est dans l'autre rue, il montre le passage pour y aller.
-  let cible=null;const repere=$('#repere');
+  // destination : un endroit choisi sur le plan du téléphone. Le losange y mène d'abord, jusqu'à ce que Hana y soit.
+  let cible=null,destination=null,telephone=null;const repere=$('#repere');
   function viseMission(){
-    const mission=trackedMission();cible=null;if(!mission)return;
+    if(destination){const {scene:rue,x,lieu}=destination.but;cible=lieu?{scene:rue,shop:venues.find(v=>v.id===lieu)}:{scene:rue,x};}
+    else cible=ouEst(trackedMission());
+  }
+  function guideVers(lieu){destination=lieu||null;refreshTrackedQuest();}
+  function arriveAuBut(){
+    if(!destination||transition||HongdaeBus.busy)return;
+    const {scene:rue,x,lieu}=destination.but,la=scene==='interior'?currentShop?.id===lieu||currentShop?.parent===lieu:scene===rue&&Math.abs(player.x+player.w/2-(lieu?shopWorldX(venues.find(v=>v.id===lieu)):x))<90;
+    if(!la)return;
+    const nom=destination.nom;guideVers(null);if(scene!=='interior'){audio.touche('conseil',{vol:.6});toast(nom+' · tu y es !');}
+  }
+  function ouEst(mission){
+    if(!mission)return null;
     const [lieu,rue=lieu]=missionPlace(mission).split(' · '),shop=venues.find(v=>v.name===lieu);
-    if(shop)cible={scene:shop.street||'street',shop,dort:mission.id==='festival-rest'};
-    else if(mission.id==='grand-soir')cible={scene:festivalStage.from,x:festivalStage.x};
-    else if(/jardin/.test(lieu))cible={scene:'residential',x:garden.x};
-    else cible={scene:/résidentielle/.test(rue)?'residential':/industrielle/.test(rue)?'industrielle':'street'};
+    if(shop)return {scene:shop.street||'street',shop,lieu:shop.id,dort:mission.id==='festival-rest'};
+    if(mission.id==='grand-soir')return {scene:festivalStage.from,x:festivalStage.x,lieu:'scene'};
+    if(/jardin/.test(lieu))return {scene:'residential',x:garden.x,lieu:'jardin'};
+    return {scene:/résidentielle/.test(rue)?'residential':/industrielle/.test(rue)?'industrielle':'street'};
   }
   // Le premier matin, l'arrêt du bus est tout près de la résidence et le café est loin : le losange mène au bus.
   // Si Hana part de l'autre côté, vers la flèche, il la suit : on peut aussi y aller à pied.
@@ -538,7 +550,7 @@
   function coinsHud(){
     if(Math.abs(lastFrame-coinsVus)<500)return coins;coinsVus=lastFrame;
     const cadre=stage.getBoundingClientRect();
-    coins=[...document.querySelectorAll('.hud-location-stack,.hud .utility,.cluster,#interactFloat,#nearby,#accomplie,#streetLink')].filter(n=>n.checkVisibility?.({opacityProperty:true,visibilityProperty:true})??true).map(n=>n.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:(r.left+r.right)/2-cadre.left,y:(r.top+r.bottom)/2-cadre.top,w:r.width,h:r.height}));
+    coins=[...document.querySelectorAll('.hud-location-stack,.hud .utility,.cluster,#interactFloat,#nearby,#accomplie,#streetLink,#avis')].filter(n=>n.checkVisibility?.({opacityProperty:true,visibilityProperty:true})??true).map(n=>n.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:(r.left+r.right)/2-cadre.left,y:(r.top+r.bottom)/2-cadre.top,w:r.width,h:r.height}));
     return coins;
   }
   // Sur un petit écran, au bord d'une pièce, le panneau de mission passe devant le visage de Hana et de celle qui l'accueille :
@@ -728,7 +740,6 @@
       hint.textContent = 'Intérieur';
       routeProgressNode.textContent = 'Intérieur';
     }
-    $('#questProgress').textContent = 'Journal';
     capitales(title);
   }
   // Un nom écrit tout en capitales (INK TIGER) se lit mal en écriture liée : il prend celle du texte.
@@ -1221,6 +1232,14 @@
     if(!enGestes()||transition||HongdaeBus.busy||movement.turn>.01||cafeSequence&&cafeSequence.phase!=='seated'){
       KoreaGestes.oublie(geste);movement.geste=null;scenette=null;
       if(transition)visite=null;return;
+    }
+    // Elle regarde son téléphone tant que le joueur le regarde, puis le range dans sa poche.
+    if(telephone?.actif&&!scenette&&(cafeSequence||player.onGround&&player.anim==='idle')){
+      if(geste.nom!=='telephone')KoreaGestes.joue(geste,'telephone');
+      if(geste.t>3.3)geste.t=3.3;
+      movement.geste=KoreaGestes.avance(geste,geste.t>=3.3?0:dt,{immobile:true});
+      if(movement.geste)movement.geste.nuit=scene==='interior'?.25:clamp(HongdaeWeather.evening(lastFrame/1000).night,0,1);
+      return;
     }
     if(occupe){if(!scenette)KoreaGestes.oublie(geste);movement.geste=scenette?movement.geste:null;return;}
     // Elle salue une fois en arrivant près de quelqu'un qu'elle connaît : la main pour une amie, la tête pour un commerçant.
@@ -1788,11 +1807,11 @@
     });
   }
 
-  const sheetModes=['dialogue','vn-pret','vn-recit','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','en-chant','bilan-ouvert','bureau-ouvert'];
+  const sheetModes=['dialogue','vn-pret','vn-recit','studio-rhythm','style-fitting','atelier-ouvert','grand-soir','en-chant','bilan-ouvert','bureau-ouvert','telephone-ouvert'];
   // bruit : le papier qu'on entend quand la fiche s'ouvre. Une conversation s'ouvre sans bruit.
   function openSheet(title, tag, body, actions = [], bruit = 'feuille') {
     if(title&&!sheet.classList.contains('open'))HongdaeAudio.touche(bruit);
-    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();bureau.ferme();
+    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();bureau.ferme();telephone?.ferme();
     clearTimeout(toastTimer);$('#toast').classList.remove('show');cacheAccomplie();
     sheet.classList.remove(...sheetModes);
     resetKeys();
@@ -1824,8 +1843,7 @@
   }
 
   function closeSheet() {
-    if(sheet.classList.contains('open')&&$('#journal-panel'))HongdaeAudio.touche('carnet-ferme');
-    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();bureau.ferme();sheet.classList.remove('open',...sheetModes);stage.inert=false;afficheEtat();
+    DreamStudio.stop();KoreaAteliers.stop();KoreaDialogue.ferme();bureau.ferme();telephone?.ferme();sheet.classList.remove('open',...sheetModes);stage.inert=false;afficheEtat();
     if(!welcome.hidden){titre.rafraichit();titre.reprend();}
   }
 
@@ -2185,7 +2203,7 @@
   function openFestivalBriefing(){
     const day=festival.day;
     const line=day===1?'Ta tenue est réservée ? Parfait ! Ara a besoin d’aide au Seoul Market, et Dae prépare les repas au Kimchi House. Commence où tu veux.':day===2?'Salut Hana ! Les organisateurs ont besoin d’aide dans la rue résidentielle. Passe chez Dream Books et Bloom & Love quand tu veux. Et n’oublie pas la répétition avec Seo-jin au studio !':'Salut Hana ! Le festival, c’est demain ! Passe chez Glow Beauty pour les derniers essayages, puis retrouvez-vous chez Seoul Memories pour la photo. Et ce soir, rendez-vous au Moon Karaoke !';
-    studioTalk('Yuna',line,()=>{if(day===1)festival.organized=true;else festival.briefed.push(day);saveFestival();markJournalNews();refreshTrackedQuest();closeSheet();toast('Nouvelles missions disponibles dans le journal.');},'Merci Yuna !',{humeur:day===1?'sourire':'rire'});
+    studioTalk('Yuna',line,()=>{if(day===1)festival.organized=true;else festival.briefed.push(day);saveFestival();markJournalNews();refreshTrackedQuest();closeSheet();toast('Nouvelles missions dans ton téléphone.');},'Merci Yuna !',{humeur:day===1?'sourire':'rire'});
   }
 
   // Carnet de Hana, activités jouables et soir du festival : voir chapitre.js.
@@ -2198,13 +2216,11 @@
   const bureau=KoreaBureau.creer({sheet,ouvre:(titre,etiquette,corps)=>openSheet(titre,etiquette,corps,[],'assise'),
     lumiere:()=>HongdaeWeather.evening(lastFrame/1000),
     situation:()=>{
-      const libres=new Set(availableJournalMissions().map(m=>m.id)),jourDe=id=>Number(Object.keys(KoreaCarnet.journees).find(j=>KoreaCarnet.journees[j].etapes.includes(id))),eclairs=chapitre.fini?null:chapitre.eclairs();
-      const missions=hanaJournalMissions.filter(m=>past(m.id)||libres.has(m.id)).map(m=>({jour:jourDe(m.id),nom:m.name,lieu:missionPlace(m),fait:past(m.id)}));
-      if(festival.rehearsed||libres.has('rehearsal-return'))missions.push({jour:2,nom:'Répéter avec la troupe',lieu:'Dream Dance Studio · Hongdae',fait:festival.rehearsed});
-      return {fait:past,jour:festival.day,fini:chapitre.fini,repete:festival.rehearsed,missions,eclairs,eclairsHtml:eclairs===null?'':KoreaBoutique.eclairsHtml(eclairs),inseparables:chapitre.amities().inseparables};
+      const eclairs=chapitre.fini?null:chapitre.eclairs();
+      return {fait:past,fini:chapitre.fini,eclairs,eclairsHtml:eclairs===null?'':KoreaBoutique.eclairsHtml(eclairs),inseparables:chapitre.amities().inseparables};
     }});
 
-  // Quest journal: narrative visibility is separate from the existing completion mechanics.
+  // Les missions principales : ce que l'on en montre est à part de la façon dont on les termine.
   // The graph uses the same IDs as saved stories, so older saves remain compatible.
   const hanaJournalMissions = [
     {id:'cafe', name:'Un nouveau départ', description:'Prendre son petit-déjeuner et retrouver Yuna.', objective:'Retrouver Yuna au Sakura Café.', requires:[]},
@@ -2242,13 +2258,10 @@
 
   function markJournalNews() {
     journalNews = true;
-    saveJson(newsKey, {pending:true});
-    const button = $('#mapButton');
-    button.classList.remove('journal-pulse');
-    // Restart the short glow when another set of quests is revealed.
-    void button.offsetWidth;
-    button.classList.add('journal-pulse');
+    saveJson(newsKey, {pending:true});telephone?.affiche();
   }
+  // Le joueur vient d'ouvrir l'appli Missions : plus rien de nouveau à signaler.
+  function missionsVues(){if(!journalNews)return;journalNews=false;saveJson(newsKey,{pending:false});refreshTrackedQuest();}
 
   // La mission suivie peut être principale ou secondaire.
   const trackedMission = () => [...availableJournalMissions(),...chapitre.annexes()].find(item => item.id === followedJournalQuest);
@@ -2278,7 +2291,7 @@
     const n=$('#etatHana');n.hidden=!past('cafe');if(n.hidden)return;
     const e={eclairs:chapitre.fini?null:chapitre.eclairs(),argent:chapitre.bourse()},somme=KoreaCarnet.typo(KoreaCarnet.wons(e.argent));
     n.innerHTML=(e.eclairs===null?'':KoreaBoutique.eclairsHtml(e.eclairs))+'<b>'+somme+'</b>';
-    n.setAttribute('aria-label','Ouvrir le carnet · '+(e.eclairs===null?'':'Énergie '+e.eclairs+' sur '+KoreaCarnet.energieMax+' · ')+somme);
+    n.setAttribute('aria-label','Ouvrir le téléphone · '+(e.eclairs===null?'':'Énergie '+e.eclairs+' sur '+KoreaCarnet.energieMax+' · ')+somme);
     // Un changement se voit au retour dans la rue, pas derrière une fiche.
     if(sheet.classList.contains('open'))return;
     const bruit=(k,plus,moins)=>{if(etatVu&&e[k]!==null&&etatVu[k]!==null&&e[k]!==etatVu[k]){const nom=e[k]>etatVu[k]?plus:moins;if(nom)HongdaeAudio.touche(nom,nom==='sourd'?{vol:.5}:{delai:.35});}};
@@ -2286,13 +2299,14 @@
     const bouge=(k,noeud)=>{if(etatVu&&etatVu[k]!==e[k]&&noeud&&!reducedMotion.matches)noeud.animate([{transform:'none',filter:'none'},{transform:'scale(1.22)',filter:e[k]>etatVu[k]?'brightness(1.6) drop-shadow(0 0 7px #ffe29a)':'brightness(.65)',offset:.35},{transform:'none',filter:'none'}],{duration:900,easing:'ease-out'});};
     bouge('eclairs',n.querySelector('.eclairs'));bouge('argent',n.querySelector('b'));etatVu=e;
   }
-  $('#etatHana').onclick=()=>{showJournal();renderJournal('book');};
+  // L'énergie et l'argent mènent chacun à sa page du téléphone.
+  $('#etatHana').onclick=e=>telephone.ouvre(e.target.closest('.eclairs')?'forme':'banque');
   function refreshTrackedQuest() {
     suisLeRecit();attendus.clear();afficheEtat();
     const available = availableJournalMissions();
     let mission = trackedMission();
     if (!mission && followedJournalQuest) {
-      // La mission suivie est terminée : le losange mène à la suivante. Le journal permet d'en suivre une autre.
+      // La mission suivie est terminée : le losange mène à la suivante. Le téléphone permet d'en suivre une autre.
       mission = available[0];
       followedJournalQuest = mission?.id||null;
       saveJson(followKey, {id:followedJournalQuest});
@@ -2300,26 +2314,23 @@
     viseMission();
     const tracker = $('#missionTracker');
     tracker.hidden = false;
-    tracker.dataset.mode = mission?'tracked':available.length?(journalNews?'new':'free'):'complete';
-    const title = mission?.name || (available.length
+    tracker.dataset.mode = mission||destination?'tracked':available.length?(journalNews?'new':'free'):'complete';
+    const title = destination?.nom || mission?.name || (available.length
       ? (journalNews?'Nouvelles missions disponibles':'Exploration libre')
       : chapitre.fini?'Chapitre 1 terminé':'Missions du chapitre terminées');
-    const objective = missionObjective(mission) || (available.length
-      ? (journalNews?'Consulter le journal pour choisir la suite.':`${available.length} mission${available.length===1?'':'s'} disponible${available.length===1?'':'s'} dans le journal.`)
+    const objective = destination ? 'Le losange doré t’y mène.' : missionObjective(mission) || (available.length
+      ? (journalNews?'Ouvre ton téléphone pour choisir la suite.':`${available.length} mission${available.length===1?'':'s'} disponible${available.length===1?'':'s'} dans ton téléphone.`)
       : chapitre.fini?'Se promener, ou revivre le spectacle.':'Consulter les missions terminées.');
     $('#trackerName').textContent = title;
     $('#trackerObjective').textContent = objective;
-    $('#trackerIcon').textContent = mission?'◆':available.length?'◇':'✓';
-    tracker.setAttribute('aria-label', `Ouvrir le journal · ${title}`);
-    $('#journalNotice').hidden = !journalNews;
-    $('#mapButton').setAttribute('aria-label', journalNews?'Journal du festival · nouvelles missions disponibles':'Journal du festival');
+    $('#trackerIcon').textContent = destination?'⚑':mission?'◆':available.length?'◇':'✓';
+    tracker.setAttribute('aria-label', `Ouvrir le téléphone · ${title}`);telephone?.affiche();
   }
-  refreshTrackedQuest();
-
-  // Les conseils arrivent un par un, quand Hana se promène. Voir conseils.js.
-  const conseils=KoreaConseils({loadJson,saveJson,
-    libre:()=>welcome.hidden&&!transition&&!menu.open&&!sheet.classList.contains('open')&&!scenette&&!cafeSequence&&!HongdaeBus.busy&&!KoreaRecit.actif&&!$('#accomplie.show')&&!$('#nuit').getAnimations().some(a=>a.playState==='running'),
-    situation:()=>({fait:past,dehors:scene!=='interior',jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,eclairs:chapitre.eclairs(),repos:festivalRestReady(),suivie:!!trackedMission(),missions:availableJournalMissions().length,
+  // Hana se promène : ni fiche, ni carte, ni scène à l'écran. C'est le moment d'un conseil ou d'un message.
+  const libre=()=>welcome.hidden&&!transition&&!menu.open&&!sheet.classList.contains('open')&&!scenette&&!cafeSequence&&!HongdaeBus.busy&&!KoreaRecit.actif&&!$('#accomplie.show')&&!$('#nuit').getAnimations().some(a=>a.playState==='running');
+  // Les conseils arrivent un par un, jamais en même temps qu'un message. Voir conseils.js.
+  const conseils=KoreaConseils({loadJson,saveJson,libre:()=>libre()&&!telephone?.avis,
+    situation:()=>({fait:past,message:!!telephone?.attend&&!telephone.deja,telephone:!!telephone?.deja,dehors:scene!=='interior',jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,eclairs:chapitre.eclairs(),repos:festivalRestReady(),suivie:!!trackedMission(),missions:availableJournalMissions().length,
       services:chapitre.annexes().length,lieu:scene,maison:scene==='interior'&&{[KoreaSodam.chambre.id]:'chambre',[KoreaSodam.chambre.parent]:'couloir'}[currentShop?.id]||null,
       prise:scene==='interior'&&!!nearestInteriorTarget(),arret:!$('#busBoard').hidden,pose:player.anim==='idle',borne:!!T.bornes[scene]&&portraitIndex()===4&&Math.abs(T.bornes[scene].x-player.x)<700,roule:trott.mode!=='pied',sonnette:scene!=='interior'&&!palier.etat.lieu&&!!nearestStreetShop()?.sonne,fleche:scene!=='interior'&&routes.filter(r=>r.from===scene&&r.bout&&Math.abs(player.x-r.x)<620).map(r=>r.bout===player.dir?'vers':'pres')[0],...chapitre.amities()})});
   // Deux doigts grossissent le décor dans la rue et les pièces, ou toute la fiche pendant une conversation.
@@ -2330,70 +2341,27 @@
     calme:()=>reducedMotion.matches,utilise:()=>conseils.acquis('zoom')});
   $('#aideButton').onclick=()=>{menu.close();openSheet('Comment jouer','PETIT RAPPEL',conseils.html());sheet.classList.add('atelier-ouvert');studioButton('J’ai compris',closeSheet);};
 
-  const journalTabs = [['main','Principales'],['side','Secondaires'],['done','Terminées'],['book','Carnet']];
-  function showJournal() {
-    if (journalNews) {
-      journalNews = false;
-      saveJson(newsKey, {pending:false});
-      $('#mapButton').classList.remove('journal-pulse');
-    }
-    refreshTrackedQuest();
-    renderJournal('main');
-  }
-
-  function renderJournal(tab = 'main', expandedId = null) {
-    const completed = new Set(story.completed);
-    const available = availableJournalMissions();
-    const history = hanaJournalMissions.filter(mission => completed.has(mission.id));
-    const followed = trackedMission(),annexes = chapitre.annexes();
-    const location = missionPlace;
-    const followButton = (mission, tracked = false) => `<button type="button" class="journal-follow" data-journal-follow="${mission.id}" aria-pressed="${tracked}" aria-label="${tracked?'Ne plus suivre':'Suivre'} : ${mission.name}">${tracked?'Ne plus suivre':'Suivre la mission'}</button>`;
-    const detail = (mission, done = false) => `<details class="journal-entry${done?' journal-entry-done':''}" data-mission-id="${mission.id}"${expandedId===mission.id?' open':''}>
-      <summary><span class="entry-symbol" aria-hidden="true">${done?'✓':'◇'}</span><span class="entry-heading"><strong>${mission.name}</strong><span class="entry-location">${location(mission)}</span></span><span class="entry-chevron" aria-hidden="true"></span></summary>
-      <div class="entry-description"><p>${mission.description}</p>${done?'':`<p class="mission-goal">${missionObjective(mission)}</p>`}${done&&mission.id==='fashion'&&chosenFestivalCostume()?`<p><strong>Tenue réservée : </strong>${chosenFestivalCostume().name}</p>`:''}${done?'':followButton(mission)}</div>
-    </details>`;
-    const selected = followed ? `<article class="journal-featured" data-mission-id="${followed.id}">
-      <div class="journal-featured-label"><span aria-hidden="true">◆</span> Mission suivie</div>
-      <h3>${followed.name}</h3>
-      <div class="entry-location">${location(followed)}</div>
-      <p>${followed.description}</p><p class="mission-goal">${missionObjective(followed)}</p>
-      ${followButton(followed,true)}
-    </article>`:'';
-    const others = available.filter(mission => mission.id !== followedJournalQuest);
-    const main = available.length||followed
-      ? `${selected}${others.length?`<section class="journal-list"><h3>${followed?'Autres missions disponibles':'Missions disponibles'}</h3>${others.map(mission=>detail(mission)).join('')}</section>`:''}`
-      : chapitre.fini?'<p class="journal-empty">Le chapitre 1 est terminé. Retrouve la scène du Playground, au bout de la rue principale, pour revivre le spectacle.</p>':'<p class="journal-empty">Toutes les missions principales sont terminées.</p>';
-    const archive = history.length ? `<div class="journal-list">${history.map(mission=>detail(mission,true)).join('')}</div>` : '<p class="journal-empty">Aucune mission terminée.</p>';
-    const tabs = `<div class="journal-tabs" role="tablist" aria-label="Catégories de missions">${journalTabs.map(([id,label])=>`<button type="button" id="journal-tab-${id}"${id==='side'&&annexes.length?` aria-label="${label}, ${annexes.length} en cours ou à découvrir"`:''} role="tab" data-journal-tab="${id}" aria-selected="${tab===id}" tabindex="${tab===id?0:-1}" aria-controls="journal-panel">${label}${id==='side'&&annexes.length?`<i>${annexes.length}</i>`:''}</button>`).join('')}</div>`;
-    const contents = tab==='main'?main:tab==='side'?chapitre.ongletSecondaires((id,name)=>followButton({id,name},followedJournalQuest===id)):tab==='book'?chapitre.ongletCarnet():archive;
-    const moment=chapitre.fini?'TERMINÉ':festival.day>festivalDays?'LE GRAND SOIR':'J-'+daysBeforeFestival();
-    openSheet('Journal de Hana', completed.has('cafe')?'CHAPITRE 1 · LE FESTIVAL DES CHAMANS · '+moment:'CHAPITRE 1 · UN NOUVEAU DÉPART', `<div class="missions journal-missions">${tabs}<div id="journal-panel" role="tabpanel" aria-labelledby="journal-tab-${tab}">${contents}</div></div>`, [], 'carnet-ouvre');
-    const body = $('#sheetBody');
-    body.scrollTop = 0;
-    if(tab==='book')chapitre.peindreCarnet();
-    const selectTab = id => {
-      HongdaeAudio.touche('page');renderJournal(id);
-      body.querySelector(`[data-journal-tab="${id}"]`)?.focus({preventScroll:true});
-    };
-    body.querySelectorAll('[data-journal-tab]').forEach(button => {
-      button.addEventListener('click', () => selectTab(button.dataset.journalTab));
-      button.addEventListener('keydown', event => {
-        const i = journalTabs.findIndex(([id])=>id===button.dataset.journalTab);
-        const next = event.key==='ArrowRight'?(i+1)%journalTabs.length:event.key==='ArrowLeft'?(i+journalTabs.length-1)%journalTabs.length:event.key==='Home'?0:event.key==='End'?journalTabs.length-1:-1;
-        if(next>=0){event.preventDefault();selectTab(journalTabs[next][0]);}
-      });
-    });
-    body.querySelectorAll('[data-journal-follow]').forEach(button => button.addEventListener('click', () => {
-      const id = button.dataset.journalFollow;
-      const scroll = body.scrollTop;
-      followedJournalQuest = followedJournalQuest === id ? null : id;
-      saveJson(followKey, {id:followedJournalQuest});
-      refreshTrackedQuest();
-      renderJournal(followedJournalQuest?'main':tab, id);
-      body.scrollTop = followedJournalQuest?0:scroll;
-      body.querySelector(`[data-journal-follow="${id}"]`)?.focus({preventScroll:true});
-    }));
-  }
+  // --- Le téléphone de Hana (telephone.js) : les messages, les missions, le plan, les amies, l'argent --------------
+  function ouvrable(){return !transition&&!menu.open&&welcome.hidden&&!sheet.classList.contains('open')&&!scenette&&!document.getElementById('streetLoading');}
+  telephone=KoreaTelephone.creer({sheet,chapitre,loadJson,saveJson,libre:()=>libre()&&$('#conseil').hidden,peut:ouvrable,past,
+    avisPeut:()=>welcome.hidden&&!menu.open&&!sheet.classList.contains('open'),
+    calme:()=>reducedMotion.matches,ouvre:(titre,corps)=>openSheet(titre,'',corps,[],'declic'),ferme:closeSheet,
+    ouvert:()=>conseils.acquis('telephone'),vues:missionsVues,
+    son:nom=>{const bruit={range:'declic',tape:'tape',page:'tape',envoie:'tape',recoit:'conseil',coche:'clic'}[nom];if(bruit)audio.touche(bruit,nom==='recoit'?{vol:.5}:undefined);},
+    vibre:()=>{audio.vibre();if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.([90,70,90]);},
+    jour:()=>festival.day,fini:()=>chapitre.fini,heure:()=>HongdaeWeather.heure(lastFrame/1000),ciel:()=>HongdaeWeather.evening(lastFrame/1000),
+    // Le téléphone se tient du côté où Hana n'est pas.
+    cote:()=>{const r=activeWorldWidth(),zoom=scene==='interior'?clamp(viewW/r,1,1.07):Math.max(viewH/streetSpan,streets[scene]?viewW/r:0);return (player.x+player.w/2-camera)*zoom>viewW/2?'gauche':'droite';},
+    // Avant la première image, le ciel n'est pas encore à l'heure de l'histoire : le regarder trop tôt le ferait partir du matin.
+    messages:()=>({jour:festival.day,fini:chapitre.fini,danse:!!chapitre.carnet.soir,fait:past,briefe:festivalNeedsBriefing(),organise:festival.organized,repos:festivalRestReady(),repete:festival.rehearsed,
+      leve:!cafePending()||!!cafeTutorial.order||conseils.connu('marcher'),commande:!!cafeTutorial.order,pluie:lastFrame>0&&HongdaeWeather.evening(lastFrame/1000).wet>.12,...chapitre.messages()}),
+    missions:()=>{const libres=availableJournalMissions(),services=chapitre.services();return {suivie:trackedMission()||null,libres,services,toutes:[...libres,...services.filter(s=>!s.fait)],faites:hanaJournalMissions.filter(m=>past(m.id)).reverse(),nouvelles:journalNews};},
+    objectif:missionObjective,lieuDe:missionPlace,endroit:ouEst,suivie:()=>trackedMission()?.id,costume:()=>chosenFestivalCostume()?.name,
+    suit:id=>{destination=null;followedJournalQuest=followedJournalQuest===id?null:id;saveJson(followKey,{id:followedJournalQuest});refreshTrackedQuest();},
+    guide:guideVers,destination:()=>destination,
+    venue:id=>venues.find(v=>v.id===id),maison:KoreaSodam.chambre.parent,scene:()=>festivalStage,jardin:()=>garden,roule:()=>trott.mode!=='pied',
+    place:()=>{const shop=scene==='interior'&&(currentShop.parent?venues.find(v=>v.id===currentShop.parent):currentShop);return {scene:shop?shop.street||'street':scene,x:shop?shopWorldX(shop):player.x+player.w/2,dir:player.dir,lieu:shop?shop.id:null};}});
+  refreshTrackedQuest();
 
   // L'armoire de la chambre 104 : seulement les vêtements. Le nom, le teint et les cheveux restent dans « Personnaliser mon personnage ».
   // [nom, couleur du cadre], dans l'ordre des teintes de street-life.js. Chez Hana, seule la veste change de couleur.
@@ -2492,7 +2460,11 @@
     if(event.key==='Escape'&&event.repeat)return;
     if(sheet.classList.contains('open')){
       // Échap repose d'abord l'objet que Hana regarde, puis quitte le bureau.
-      if(event.key==='Escape'&&!bureau.recule())closeSheet();
+      if(telephone.actif){
+        // Échap revient d'un écran, puis range le téléphone. T le range tout de suite.
+        if(event.key==='Escape'){if(!telephone.recule())telephone.range();}
+        else if(event.key.toLowerCase()==='t'&&!event.repeat)telephone.range();
+      }else if(event.key==='Escape'&&!bureau.recule())closeSheet();
       return;
     }
     if(!welcome.hidden){
@@ -2506,6 +2478,7 @@
     if(event.altKey||event.metaKey||event.ctrlKey||event.target.matches?.('input,select,textarea'))return;
     const key = event.key.toLowerCase();
     if(key==='e'&&!event.repeat)interact();
+    if(key==='t'&&!event.repeat){event.preventDefault();telephone.ouvre();return;}
     const action=bindings.get(key);
     if(!action)return;
     if(action!=='run')event.preventDefault();
@@ -2557,7 +2530,8 @@
     if(t)audio.touche('clic');
     choisit(t);
   });
-  $('#mapButton').onclick = $('#missionTracker').onclick = showJournal;
+  $('#mapButton').onclick=()=>telephone.ouvre();
+  $('#missionTracker').onclick=()=>destination?telephone.ouvre('plan',destination.id):telephone.ouvre('missions');
   const umbrella=$('#umbrella');
   umbrella.value=String(avatar.umbrella);
   umbrella.onchange=()=>{
@@ -2579,7 +2553,7 @@
   // Seul un appui commencé et relâché sur le fond ferme la fiche : glisser hors de la carte ne fait rien perdre.
   let surLeFond=false;
   sheet.addEventListener('pointerdown', event => { surLeFond=event.target===sheet; });
-  sheet.addEventListener('click', event => { if (event.target === sheet&&surLeFond) closeSheet(); });
+  sheet.addEventListener('click', event => { if(event.target===sheet&&surLeFond){if(telephone.actif)telephone.range();else closeSheet();} });
   // Une touche encore tenue ne valide pas le bouton qui vient d'apparaître.
   sheet.addEventListener('keydown', event => { if(event.repeat&&(event.key==='Enter'||event.key===' ')&&event.target.closest('button'))event.preventDefault(); });
 
@@ -2622,6 +2596,8 @@
   }
   function openMenu(){
     if(transition||sheet.classList.contains('open')||menu.open)return;
+    // Celui qui ouvre la pause tout seul n'a plus besoin qu'on la lui montre.
+    if(welcome.hidden)conseils.acquis('pause');
     audio.touche('clic');resetKeys();pause.ouvre(!welcome.hidden);
   }
   function showWelcome(show){
@@ -2665,7 +2641,7 @@
     const rue=streets[KoreaSodam.chambre.street];if(!rue.image.src)rue.image.src=rue.src;
     return [...KoreaStreetLife.people,...KoreaStreetLife.props,...roomAssets(KoreaSodam.chambre.id),...roomAssets(KoreaSodam.chambre.parent),rue.image,...(rue.resources||[])];
   }
-  // Hana est debout devant son lit, et elle lit le message de Yuna. Le joueur la dirige dès que la chambre s'éclaire.
+  // Hana est debout devant son lit. Le joueur la dirige dès que la chambre s'éclaire, puis son téléphone vibre : c'est Yuna.
   function reveille(){
     const chambre=KoreaSodam.chambre,residence=venues.find(v=>v.id===chambre.parent);let attendu=false;
     resetKeys();audio.prepareMusic(chambre.id);
@@ -2673,10 +2649,10 @@
       enJeu=ruePrete=true;resize();
       scene='interior';returnScene=residence.street;returnStreetX=shopWorldX(residence)-player.w/2;stage.classList.add('inside');
       poseDans(chambre,LEVER,-1);updateHud();
-      if(enGestes())KoreaGestes.joue(geste,'telephone');
+      if(enGestes())KoreaGestes.joue(geste,'meche');
       if(debut){
         debut=false;const voile=$('#nuit');
-        voile.firstElementChild.textContent=KoreaCarnet.typo('J-'+daysBeforeFestival()+' · 8 h du matin');voile.lastElementChild.textContent='Yuna t’attend au Sakura Café';
+        voile.firstElementChild.textContent=KoreaCarnet.typo('J-'+daysBeforeFestival()+' · 8 h du matin');voile.lastElementChild.textContent='Sodam Residence, chambre 104';
         voile.classList.remove('passe');voile.classList.add('reveil');voile.addEventListener('animationend',()=>voile.classList.remove('reveil'),{once:true});
       }
       draw();
@@ -2708,7 +2684,7 @@
   $('#home').onclick=()=>{menu.close();showWelcome(true);};
   $('#resume').onclick=()=>{menu.close();startGame();};
   $('#dismiss').onclick=()=>menu.close();
-  $('#journal').onclick=()=>{menu.close();showJournal();};
+  $('#journal').onclick=()=>{menu.close();telephone.ouvre();};
   $('#customButton').onclick=$('#titrePersonnage').onclick=()=>{menu.close();avecLaRue(()=>openCustomize(false));};
   $('#prologueButton').onclick=()=>montrerPrologue(retientPrologue);
   $('#newGameButton').onclick=openNewGame;
@@ -2746,7 +2722,7 @@
     // Keep the fully opaque layer responsive without redrawing the hidden
     // street on every frame during a download or a network error.
     const covered=transition?.phase==='out'&&transition.time>=transitionLength()&&!transition.loading.ready;
-    update(dt);conseils.tic(dt,player.x,player.anim==='run');
+    update(dt);arriveAuBut();telephone.tic(dt);conseils.tic(dt,player.x,player.anim==='run');
     zoomDoigts.veille();if(dt>0)rythme+=(dt-rythme)*.05;
     if(!covered&&!document.hidden)allege(dt);
     if(finesse!==finesseVoulue){finesse=finesseVoulue;resize();}

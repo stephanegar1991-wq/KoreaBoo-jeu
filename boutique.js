@@ -103,7 +103,7 @@
           // La monnaie sur le comptoir, puis ce que le commerçant a en main.
           const son=window.HongdaeAudio,service=window.KoreaBanque?.pieces[lieu.id]?.service;son?.touche('pieces');if(service)son?.joue(service,{delai:.5});
           if(a.ami){affiche('Et voilà ! Il est dans ton sac. Tu sais déjà à qui l’offrir ?');document.querySelector('#sheetActions button')?.focus({preventScroll:true});return;}
-          api.scene(facons[a.id]||'mange',a.id,()=>api.parle(null,moments[a.id],()=>{api.closeSheet();api.toast(recu?'Énergie +'+recu+' ⚡':jour()<5?'Hana a déjà toute son énergie · Une saveur de plus dans le carnet':'Encore une saveur à noter dans le carnet.');},'Miam !'));
+          api.scene(facons[a.id]||'mange',a.id,()=>api.parle(null,moments[a.id],()=>{api.closeSheet();api.toast(recu?'Énergie +'+recu+' ⚡':jour()<5?'Hana a déjà toute son énergie · Encore une saveur de découverte':'Encore une saveur de découverte !');},'Miam !'));
         });
       }
       affiche();api.bouton('Terminer',api.closeSheet);
@@ -128,17 +128,9 @@
         api.closeSheet();api.toast((C.inseparables(carnet,contexte()).includes(nom)?'Inséparables ! '+nom+' peut t’aider à danser':'Ton lien avec '+nom+' se renforce')+(ferveur?' · Ferveur '+ferveur:''));
       },label));
     }
-    // Dans le carnet de Hana.
-    function carnetHtml(){
-      const plein=C.sac(carnet),goutees=C.saveurs(carnet),total=C.articles.filter(a=>!a.ami).length;
-      return '<h3>'+(jour()<5?'Porte-monnaie et énergie':'Porte-monnaie')+'</h3><p class="carnet-bourse"><b>'+C.typo(C.wons(bourse()))+'</b>'+(jour()<5?eclairsHtml(C.eclairs(carnet,jour())):'')+'</p>'+
-        '<p class="carnet-note">Les commerçants remercient Hana pour son aide. Chaque espresso préparé au Sakura Café lui rapporte aussi un pourboire de '+C.typo(C.wons(C.pourboire))+(carnet.fin?'.':C.typo(' : '+C.pourboiresParJour+' par jour, et ceux qu’elle n’a pas encore pris l’attendent. Offrir ou se régaler : il faudra choisir !'))+(jour()<5?'<br>'+C.typo('S’entraîner ou rendre un service coûte un éclair. Chaque jour, un repas en rend deux et un encas un seul. Une nuit en rend deux, sans dépasser '+C.energieMatin+'. Pendant une danse, chaque éclair rattrape un pas raté.'):'')+'</p>'+
-        (plein.length?'<h3>Dans son sac</h3><ul class="carnet-sac">'+plein.map(a=>'<li>'+icone(a.id)+'<span>'+a.nom+'</span></li>').join('')+'</ul>':'')+
-        (goutees.length?'<h3>Saveurs · '+goutees.length+' sur '+total+'</h3><ul class="carnet-sac">'+goutees.map(a=>'<li>'+icone(a.id)+'<span>'+a.nom+'</span></li>').join('')+'</ul>':'');
-    }
     // Un passant peut mettre Hana sur la piste d'un cadeau qu'elle n'a pas encore.
     const cherche=nom=>C.amis.includes(nom)&&connue(nom)&&!carnet.achats.some(x=>C.article(x.id).ami===nom);
-    return {vente,offrir,carnetHtml,cherche,bourse};
+    return {vente,offrir,cherche,bourse};
   };
-  Object.assign(window.KoreaBoutique,{eclairsHtml,eclair,rangee,enDessin,dessins,comptoirs,facons,moments,mercis,pistes});
+  Object.assign(window.KoreaBoutique,{eclairsHtml,eclair,icone,rangee,enDessin,dessins,comptoirs,facons,moments,mercis,pistes});
 })();

@@ -31,17 +31,17 @@ h2,#loadPlace,.location strong{
 #loadPlace{line-height:1.13;text-shadow:0 2px 4px #170d3e,0 0 20px #ff94dc90}
 #streetLoading .load-track i{background:var(--nacre) 0 0/300px 100%}
 /* --- Les boutons : une plaque de laque aux coins creusés, bordée de nacre. Rose pour l'action attendue, dorée pour ce qui est choisi. --- */
-button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.journal-follow,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-journal,.bureau-retour){
+button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-retour){
  --p:var(--plaque);position:relative;min-height:47px;padding:8px 17px;border:1px solid transparent;border-radius:9px;
  border-image:var(--p) 16 fill/13px;background:none;box-shadow:0 3px 9px -1px #0d06188c;font-weight:750;line-height:1.23;text-shadow:0 1px 2px #1c0b2a99
 }
-@media(hover:hover){button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.journal-follow,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-journal,.bureau-retour):where(:enabled:hover){--p:var(--plaque-survol);transform:translateY(-1px)}}
-button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.journal-follow,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-journal,.bureau-retour):where([aria-pressed=true],.choisi){--p:var(--plaque-prise)}
-button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.journal-follow,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-journal,.bureau-retour).primary{--p:var(--plaque-rose);background:none;box-shadow:0 3px 11px -1px #7d1c6c8c,0 0 15px #f76fc03b;text-shadow:0 1px 2px #5a1450c2}
-@media(hover:hover){button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.journal-follow,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-journal,.bureau-retour):where(:enabled:hover).primary{--p:var(--plaque-rose-survol)}}
-button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.journal-follow,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-journal,.bureau-retour):where(:enabled:active){transform:translateY(1px) scale(.985);filter:brightness(.9)}
-button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.journal-follow,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-journal,.bureau-retour):where(:disabled){opacity:.45;box-shadow:none}
-@media(prefers-reduced-motion:reduce){button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.journal-follow,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-journal,.bureau-retour):where(:enabled:is(:hover,:active)){transform:none}}
+@media(hover:hover){button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-retour):where(:enabled:hover){--p:var(--plaque-survol);transform:translateY(-1px)}}
+button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-retour):where([aria-pressed=true],.choisi){--p:var(--plaque-prise)}
+button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-retour).primary{--p:var(--plaque-rose);background:none;box-shadow:0 3px 11px -1px #7d1c6c8c,0 0 15px #f76fc03b;text-shadow:0 1px 2px #5a1450c2}
+@media(hover:hover){button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-retour):where(:enabled:hover).primary{--p:var(--plaque-rose-survol)}}
+button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-retour):where(:enabled:active){transform:translateY(1px) scale(.985);filter:brightness(.9)}
+button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-retour):where(:disabled){opacity:.45;box-shadow:none}
+@media(prefers-reduced-motion:reduce){button:where(.reglage button,.card-actions button,#conseil button,.bo-article button,.recit-commandes button,.vn-historique>button,.load-failure button,.bureau-retour):where(:enabled:is(:hover,:active)){transform:none}}
 /* --- En haut de l'écran : le nom du lieu et son sceau de lune, les médaillons --- */
 .location,#nearby,.toast{
  isolation:isolate;border:1.5px solid transparent;
@@ -63,16 +63,14 @@ button:where(.reglage button,.card-actions button,#conseil button,.bo-article bu
 .location strong.capitales{font:850 clamp(17px,1.5vw,22px)/1.2 var(--text);letter-spacing:.055em}
 .location small{font-weight:700;letter-spacing:.065em;color:#ffdaec;line-height:1.2}
 .moon-seal{position:absolute;width:55px;height:auto;left:-4px;top:50%;transform:translateY(-42%);filter:drop-shadow(0 0 4px #f676bf94);pointer-events:none}
-.location:after,#mapButton:after{
+.location:after{
  content:"";position:absolute;background:linear-gradient(#fffcee,#ffe5ac);clip-path:var(--cut);
  width:11px;height:15px;right:9px;top:6px;pointer-events:none
 }
 .location:before{content:"";position:absolute;left:49px;right:16px;bottom:3px;height:1px;background:linear-gradient(90deg,transparent,#ffc4e180,#b6efe55e,transparent)}
 .utility button,.titre-outils button{width:46px;height:46px}
 .utility button svg,.pad svg,.titre-outils button svg{filter:drop-shadow(0 0 3px #ed72fc8c);stroke-width:1.65}
-#mapButton{border-radius:24px;width:auto;gap:6px;padding:0 15px 0 11px;font-size:14px;letter-spacing:.03em;font-variant-numeric:tabular-nums}
-#mapButton svg{color:#ffd7eb;width:26px;height:26px}
-#mapButton:after{right:7px;top:-5px}
+#mapButton svg{color:#ffe3f0}
 #menuButton{--medaillon:radial-gradient(circle at 50% 4%,#cf6aa6,#7c3676 56%,#4f2456)}
 #menuButton svg{width:25px;height:25px}
 #soundButton[aria-pressed=true]{color:#fff0d9;--medaillon:radial-gradient(circle at 50% 8%,#96586f,#5b2f5f 58%,#3c2146)}
@@ -116,7 +114,6 @@ button:where(.reglage button,.card-actions button,#conseil button,.bo-article bu
  .moon-seal{width:43px;left:-4px}
  .location:after{width:8px;height:10px;right:7px;top:3px}
  .utility button{width:44px;height:44px}
- #mapButton{font-size:12px;padding:0 10px 0 7px;gap:3px}
  #mapButton svg,#menuButton svg{width:22px;height:22px}
  #streetLink .door-tag{font-size:14px}
  .pad svg{width:22px;height:22px}
@@ -125,9 +122,8 @@ button:where(.reglage button,.card-actions button,#conseil button,.bo-article bu
 @media(max-width:440px){
  .hud{inset-inline:9px;gap:4px}
  .moon-seal{width:34px}
- .location{padding:6px 14px 6px 31px;min-width:0;max-width:calc(100% - 174px)}
+ .location{padding:6px 14px 6px 31px;min-width:0;max-width:calc(100% - 156px)}
  .location strong{font-size:19px;overflow-wrap:anywhere}
- #mapButton{padding-inline:7px}
 }
 @media(orientation:portrait){
  #nearby{background:none;box-shadow:none;border:0;color:#ffdbff;padding:3px 9px}
@@ -179,7 +175,6 @@ select option{background:#251835;color:#fff}
 .mission span:first-child{color:#ffb6da;font-size:19px;text-align:center}
 .mission span:last-child{color:#e1cee9}
 .mission.complete span:first-child{color:#ffe8b1;text-shadow:0 0 9px #ff90cb}
-#sheetBody:has(.missions)>p:last-child{font-size:13px;color:#d6c6e7}
 #sheet .card:has(.fitting){width:min(665px,96vw)}
 #hanaPortrait,#portrait{border:1.5px solid #e8d0ff9c;border-radius:10px;box-shadow:var(--bloom)}
 #portrait{background:radial-gradient(ellipse at 50% 40%,#a8639c,#47325f)}
@@ -271,12 +266,9 @@ select option{background:#251835;color:#fff}
 .reglage input:active::-webkit-slider-thumb{box-shadow:0 0 12px #fff4f8,0 0 20px #ff8ada}
 
 #portrait{background:url(assets/ui/constellation.svg) center/cover,radial-gradient(ellipse at 50% 40%,#a8639c,#47325f)}
-.card:has(.missions),.card:has(.fitting){display:flex;flex-direction:column;overflow:hidden}
-.card:has(.missions){width:min(675px,96vw)}
-.card:has(.missions,.fitting) #sheetBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 7px 6px 5px}
-.card:has(.missions,.fitting) :is(.card-head,.card-actions){flex:none}
-.card:has(.missions) .card-actions:empty{display:none}
-.card:has(.missions) #sheetBody>p:first-child{margin-top:0}
+.card:has(.fitting){display:flex;flex-direction:column;overflow:hidden}
+.card:has(.fitting) #sheetBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 7px 6px 5px}
+.card:has(.fitting) :is(.card-head,.card-actions){flex:none}
 .missions{margin-block:12px}
 .mission{padding-block:7px;line-height:1.32;grid-template-columns:24px .8fr 1.4fr}
 #sheet .card:has(.fitting){padding-block:18px}
@@ -286,7 +278,7 @@ select option{background:#251835;color:#fff}
  .mission{grid-template-columns:20px minmax(0,1fr);column-gap:5px;row-gap:2px}
  .mission span:last-child{grid-column:2}
  .mission span:first-child{grid-row:1/3}
- .card:has(.missions,.fitting){padding:14px}
+ .card:has(.fitting){padding:14px}
  .fitting{gap:10px;grid-template-columns:minmax(0,32%) minmax(0,1fr)}
  .card-actions{gap:6px}
  .card-actions button{flex:1}
@@ -339,51 +331,6 @@ select option{background:#251835;color:#fff}
 #busBoard:disabled{background:#201933de;border:1px solid #ad9dc3;min-height:32px;cursor:default}
 @media(orientation:portrait){#busBoard{top:16%}}
 
-/* Quest journal: compact tabs, a featured objective and expandable quest cards. */
-.card:has(.journal-missions) .card-head{margin-bottom:10px;padding-bottom:11px}
-.journal-missions{margin:0;padding:0}
-.journal-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#1a1027;border:1px solid #c9a6dc52;border-radius:10px;margin-bottom:14px;position:sticky;top:0;z-index:2}
-.journal-tabs button{min-width:0;min-height:44px;padding:6px 3px;border:1px solid transparent;border-radius:7px;box-shadow:none;background:transparent;color:#d9c0df;font:750 13px/1.2 Nunito,sans-serif;overflow-wrap:normal}
-@media(hover:hover){.journal-tabs button:hover{background:#ffffff12;color:#fff0fa}}
-.journal-tabs button[aria-selected="true"]{border:1.5px solid transparent;background:linear-gradient(180deg,#8f4b78,#5a2f63) padding-box,var(--nacre) border-box;color:#fff5fb}
-.journal-featured{padding:14px 15px 11px;background:linear-gradient(150deg,#5a3566,#38213f) padding-box,var(--nacre) border-box;border:1.5px solid transparent;border-radius:10px;box-shadow:0 3px 14px #15092238}
-.journal-featured-label{display:flex;align-items:center;gap:8px;color:#ffd2e6;font-size:12px;line-height:1.35;font-weight:800;margin-bottom:7px}
-.journal-featured h3{margin:0 0 4px;color:#ffe9f5;font-size:20px;line-height:1.25;font-weight:800}
-.entry-location{display:block;color:#d6acd7;font-size:12px;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
-#sheetBody .journal-featured p,#sheetBody .entry-description p{font-size:14px;color:#f2e5f7;line-height:1.45;margin:10px 0}
-.journal-featured .journal-follow{display:flex;align-items:center;justify-content:center;width:100%;margin-top:12px}
-.journal-list{display:grid;gap:8px}
-.journal-featured+.journal-list{margin-top:17px}
-.journal-list h3{margin:0 0 2px;color:#dcb9df;font-size:13px;font-weight:800;line-height:1.4}
-.journal-entry{border:1px solid #c9a6dc4d;border-radius:10px;background:#1f122d8c;overflow:hidden;transition:border-color .14s}
-.journal-entry[open],.journal-entry:hover{border-color:#e4c6f0a6}
-.journal-entry summary{display:grid;grid-template-columns:30px minmax(0,1fr) 12px;gap:10px;align-items:center;padding:11px 12px;min-height:62px;cursor:pointer;list-style:none}
-.journal-entry summary::-webkit-details-marker{display:none}
-.entry-symbol{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 50% 10%,#8a5597,#4a2a5c 70%);box-shadow:0 0 0 1px #ffdcf24d;color:#ffd5ee;font-size:17px;line-height:1}
-.journal-entry-done .entry-symbol{color:#ffe5a8}
-.entry-heading{min-width:0}
-#sheetBody .entry-heading strong{display:block;color:#ffe1ee;font-size:15px;font-weight:800;line-height:1.3}
-.entry-chevron{width:7px;height:7px;border-right:2px solid #ddadd8;border-bottom:2px solid #ddadd8;transform:rotate(-45deg);justify-self:center}
-.journal-entry[open] .entry-chevron{transform:rotate(45deg)}
-.entry-description{padding:0 12px 12px 52px}
-#sheetBody .entry-description p{margin:0 0 9px}
-.journal-missions .journal-follow{min-height:44px;padding:6px 15px;color:#fbe6f6;font:750 13px Nunito,sans-serif;cursor:pointer}
-.journal-missions .journal-follow:focus-visible,.journal-entry summary:focus-visible{outline:2px solid #ffdbed;outline-offset:-3px}
-#sheetBody .journal-empty{font-size:14px;color:#cbb6d5;margin:8px 4px;line-height:1.45}
-@media(max-width:500px){
- .card:has(.journal-missions){padding:14px 15px}
- .card:has(.journal-missions) .card-head h2{font-size:clamp(23px,6.6vw,32px);line-height:1.12}
- .card:has(.journal-missions) .card-head .tag{font-size:11px;letter-spacing:.045em;margin-top:5px}
- .card:has(.journal-missions) #sheetBody{padding:2px 4px 4px 2px}
- .journal-featured{padding:12px 11px 10px}
- .journal-featured h3{font-size:18px}
- .journal-entry summary{grid-template-columns:28px minmax(0,1fr) 10px;padding:9px;gap:8px}
- .entry-symbol{width:28px;height:28px}
- .entry-description{padding:1px 9px 10px 45px}
- .journal-tabs{gap:2px;padding:3px}
- .journal-tabs button{font-size:12px}
-}
-
 /* The selected objective stays underneath the location, without covering controls. */
 .hud-location-stack{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;max-width:42%}
 .hud-location-stack .location{max-width:100%;margin-right:0}
@@ -405,7 +352,7 @@ select option{background:#251835;color:#fff}
  #trackerObjective{font-size:11px;margin-top:2px}
 }
 @media(max-width:440px){
- .hud-location-stack{max-width:min(47%,calc(100% - 174px))}
+ .hud-location-stack{max-width:min(47%,calc(100% - 156px))}
  #missionTracker{padding:6px 7px;gap:5px}
 }
 
@@ -413,12 +360,6 @@ select option{background:#251835;color:#fff}
 #missionTracker[data-mode="new"]{border-width:1.5px;color:#ffe7f5}
 #missionTracker[data-mode="free"] .tracker-diamond{color:#cdb4e9}
 #missionTracker[data-mode="complete"] .tracker-diamond{color:#ffe3a7}
-#journalNotice{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#ffe5b5;border:1px solid #fff3d8;box-shadow:0 0 7px #ffbce8;pointer-events:none;z-index:2}
-#journalNotice[hidden]{display:none}
-@keyframes journalReveal{0%,100%{box-shadow:var(--bloom)}50%{box-shadow:0 0 17px 4px #fbc0eab3,0 0 5px #ffe4a8}}
-#mapButton.journal-pulse{animation:journalReveal .9s ease-in-out 3}
-@media(prefers-reduced-motion:reduce){#mapButton.journal-pulse{animation:none}}
-
 /* Sakura Café: illustrated choice card. Conversations live in dialogue.css. */
 .card:has(.cafe-menu){width:min(720px,96vw);display:flex;flex-direction:column;overflow:hidden}
 .card:has(.cafe-menu) .card-head,.card:has(.cafe-menu) .card-actions{flex:none}
@@ -523,17 +464,10 @@ select option{background:#251835;color:#fff}
 .stage.sakura-room #missionTracker[data-mode="free"]{min-height:32px;padding:5px 9px;opacity:.87}
 
 /* The control and its label stay together on short landscape screens. */
-#sheetBody p.mission-goal{color:#ffdcab;font-weight:700}
 @media (orientation:landscape) and (max-height:540px){
- .sheet .card:is(:has(.journal-missions),:has(.cafe-menu),:has(#dance-game)){padding:8px 14px;max-height:96dvh}
- .card:is(:has(.journal-missions),:has(.cafe-menu),:has(#dance-game)) .card-head{margin:0 0 5px;padding:0 0 4px;min-height:44px}
- .card:is(:has(.journal-missions),:has(.cafe-menu),:has(#dance-game)) .card-head h2{font-size:23px}
- .card:has(.journal-missions) .journal-tabs{margin-bottom:5px;padding:2px}
- .journal-featured{padding:7px 10px;display:grid;grid-template-columns:1fr auto;column-gap:8px}
- .journal-featured>*{grid-column:1}
- .journal-featured .journal-follow{grid-column:2;grid-row:1/6;align-self:center;max-width:24vw}
- .journal-featured-label,.journal-featured h3{margin:0}
- #sheetBody .journal-featured p{margin:3px 0;line-height:1.24}
+ .sheet .card:is(:has(.cafe-menu),:has(#dance-game)){padding:8px 14px;max-height:96dvh}
+ .card:is(:has(.cafe-menu),:has(#dance-game)) .card-head{margin:0 0 5px;padding:0 0 4px;min-height:44px}
+ .card:is(:has(.cafe-menu),:has(#dance-game)) .card-head h2{font-size:23px}
  .card:has(.cafe-menu){width:min(97vw,900px)}
  .cafe-meals{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
  .cafe-meal{display:grid;grid-template-columns:min(36%,21dvh) minmax(0,1fr);align-items:stretch}

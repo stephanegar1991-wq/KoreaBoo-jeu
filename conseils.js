@@ -10,11 +10,15 @@
   // tactile : la même phrase pour un écran tactile. presse : passe devant les autres, parce que c'est maintenant que ça compte.
   // doigts : une règle qui n'existe que sur un écran tactile.
   // s : la situation de Hana, donnée par game.js. maison : 'chambre' ou 'couloir' quand elle est à Sodam Residence. prise : quelque chose est à portée de main.
-  // Le premier matin, chaque touche arrive quand on en a besoin : marcher dans la chambre, utiliser devant le bureau ou la porte,
+  // Le premier matin, chaque touche arrive quand on en a besoin : marcher dans la chambre, sortir le téléphone quand il vibre, utiliser devant le bureau ou la porte,
   // suivre le losange dans le couloir, courir dans la rue, monter dans le bus à l'arrêt, parler au café.
   const liste=[
     {id:'marcher',titre:'Se promener',texte:'Garde la touche ← ou → enfoncée pour marcher.',tactile:'Garde le doigt sur une flèche, en bas de l’écran, pour marcher.',cible:'.cluster',haut:true,presse:true,
       si:s=>!s.fait('cafe'),fini:s=>s.marche>200},
+    {id:'telephone',titre:s=>s.message?'Un message !':'Ton téléphone',
+      texte:s=>s.message?'Ton téléphone vibre. Appuie sur T, ou clique ici, pour le sortir.':'Tes missions, tes messages et le plan du quartier sont ici. Appuie sur T, ou clique sur ce bouton.',
+      tactile:s=>s.message?'Ton téléphone vibre. Touche ce bouton pour le sortir.':'Tes missions, tes messages et le plan du quartier sont ici. Touche ce bouton.',generiqueTitre:'Le téléphone de Hana',generique:'La touche T, ou le bouton en haut à droite, sort le téléphone. Tu y trouves tes messages, tes missions, le plan du quartier, tes amies et ton argent.',generiqueTactile:'Le bouton en haut à droite sort le téléphone. Tu y trouves tes messages, tes missions, le plan du quartier, tes amies et ton argent.',cible:'#mapButton',haut:true,presse:true,
+      si:s=>s.vu('marcher')&&(s.message||s.fait('cafe')),fini:s=>s.telephone},
     {id:'utiliser',titre:'À portée de main',texte:'Une étiquette apparaît ? Clique dessus, ou appuie sur E. Les portes s’ouvrent de la même façon.',tactile:'Un bouton apparaît à droite ? Touche-le. Les portes s’ouvrent de la même façon.',cible:'#interactFloat',haut:true,presse:true,
       si:s=>!!s.maison&&s.prise&&!s.fait('cafe')&&s.vu('marcher'),fini:s=>s.usages>0||s.dehors},
     {id:'objectif',titre:'Où aller ?',texte:'Suis le losange doré : il mène à ta mission. Clique ici pour la relire.',tactile:'Suis le losange doré : il mène à ta mission. Touche ce cadre pour la relire.',generique:'Suis le losange doré : il mène à ta mission. Le cadre en haut à gauche te la rappelle.',cible:'#missionTracker',presse:true,
@@ -34,7 +38,7 @@
       si:s=>s.inseparables.length>0},
     {id:'soir',titre:'Avant d’entrer en scène',texte:'Ce soir, chaque éclair rattrapera un pas raté. Prends un repas et un encas avant de danser : tu peux monter jusqu’à cinq.',generiqueTitre:'Le soir du festival',generique:'Pendant la danse, chaque éclair rattrape un pas raté. Un repas et un encas avant de monter sur scène : tu peux aller jusqu’à cinq.',cible:'#etatHana',presse:true,
       si:s=>s.jour===4&&!s.danse&&!s.fini},
-    {id:'choisir',titre:'À toi de choisir',texte:s=>s.missions>1?'Plusieurs missions t’attendent. Ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.':'Une mission t’attend. Ouvre le journal et choisis de la suivre : le losange doré t’y mènera.',generique:'Quand plusieurs missions t’attendent, ouvre le journal pour suivre celle que tu veux : le losange doré t’y mènera.',cible:'#mapButton',presse:true,dehors:true,
+    {id:'choisir',titre:'À toi de choisir',texte:s=>s.missions>1?'Plusieurs missions t’attendent. Ouvre ton téléphone pour suivre celle que tu veux : le losange doré t’y mènera.':'Une mission t’attend. Ouvre ton téléphone et choisis de la suivre : le losange doré t’y mènera.',generique:'Quand plusieurs missions t’attendent, ouvre ton téléphone pour suivre celle que tu veux : le losange doré t’y mènera.',cible:'#mapButton',presse:true,dehors:true,
       si:s=>s.fait('cafe')&&s.missions>(s.suivie?1:0)},
     {id:'energie',titre:'L’énergie de Hana',texte:'S’entraîner ou rendre un service coûte un éclair. Une nuit en rend deux, sans dépasser trois. Pour en avoir plus, il faut manger.',cible:'#etatHana',dehors:true,
       si:s=>s.fait('cafe')&&!s.fini},
@@ -50,7 +54,7 @@
       si:s=>s.sonnette&&s.fait('cafe'),fini:s=>!s.sonnette},
     {id:'pause',titre:'Faire une pause',texte:'Échap ouvre la pause : le son, l’image, les commandes. Ta partie s’enregistre toute seule.',tactile:'Ce bouton ouvre la pause : le son, l’image, les commandes. Ta partie s’enregistre toute seule.',cible:'#menuButton',dehors:true,
       si:s=>s.fait('cafe')&&!s.fini},
-    {id:'ferveur',titre:'La ferveur du public',texte:'Chaque préparatif donne envie de venir au festival. Plus la ferveur est haute, plus la fin sera belle. Elle se trouve dans le journal, onglet Carnet.',cible:'#mapButton',dehors:true,
+    {id:'ferveur',titre:'La ferveur du public',texte:'Chaque préparatif donne envie de venir au festival. Plus la ferveur est haute, plus la fin sera belle. Elle se lit dans ton téléphone, avec les missions.',cible:'#mapButton',dehors:true,
       si:s=>s.fait('arcade')&&!s.danse&&!s.fini},
     {id:'services',titre:'Quelqu’un a besoin de toi',texte:'Un « ! » au-dessus d’une personne ? Elle a quelque chose à te demander. Tu y gagnes des cœurs, de l’argent ou du public.',cible:'#mapButton',
       si:s=>s.fait('fashion')&&s.services>0&&!s.fini},
@@ -69,7 +73,7 @@
     const vise=c=>{const n=c.cible&&$(c.cible);return n&&n.getClientRects().length?n:null;};
     // marche, course : les pas faits depuis le début. avance : ceux faits depuis que le conseil est là, et temps : depuis quand.
     const etat=()=>{const s=situation();return Object.assign(s,{marche,course,avance:marche-depart,temps:duree-reste,conversations,usages,vu:id=>vus.has(id)&&actuel?.id!==id});};
-    const phrase=(c,s)=>C.typo(tactile()&&c.tactile||dit(c.texte,s));
+    const phrase=(c,s)=>C.typo(dit(tactile()&&c.tactile||c.texte,s));
     // À côté de ce qu'il montre : à droite s'il y a la place, sinon dessous, sinon au-dessus.
     function place(){
       const n=vise(actuel),l=innerWidth,h=innerHeight,w=carte.offsetWidth,t=carte.offsetHeight,m=10;
@@ -120,13 +124,13 @@
     }
     // Tout ce qui a déjà été expliqué, dans le menu.
     function html(){
-      const s=situation(),ici=liste.filter(c=>!c.doigts||tactile()),bases=ici.filter(c=>['marcher','courir','utiliser','objectif','parler'].includes(c.id)),autres=ici.filter(c=>!bases.includes(c)&&vus.has(c.id));
-      const ligne=c=>'<li><strong>'+C.typo(c.generiqueTitre||dit(c.titre,s))+'</strong><p>'+C.typo(c.generique||tactile()&&c.tactile||dit(c.texte,s))+'</p></li>';
+      const s=situation(),ici=liste.filter(c=>!c.doigts||tactile()),bases=ici.filter(c=>['marcher','courir','utiliser','objectif','parler','telephone'].includes(c.id)),autres=ici.filter(c=>!bases.includes(c)&&vus.has(c.id));
+      const ligne=c=>'<li><strong>'+C.typo(c.generiqueTitre||dit(c.titre,s))+'</strong><p>'+C.typo(tactile()&&c.generiqueTactile||c.generique||tactile()&&c.tactile||dit(c.texte,s))+'</p></li>';
       return '<ul class="conseils-liste">'+[...bases,...autres].map(ligne).join('')+'</ul>'+(autres.length<ici.length-bases.length?'<p class="carnet-note">D’autres conseils s’ajouteront ici au fil de l’histoire.</p>':'');
     }
     // Le joueur a trouvé tout seul : inutile de le lui expliquer.
     function acquis(id){if(actuel?.id===id)ferme();if(!vus.has(id)){vus.add(id);saveJson(cle,{vus:[...vus]});}}
-    return {tic,html,ferme,acquis,parle:()=>{conversations++;},utilise:()=>{usages++;},get actuel(){return actuel?.id||null;}};
+    return {tic,html,ferme,acquis,connu:id=>vus.has(id)&&actuel?.id!==id,parle:()=>{conversations++;},utilise:()=>{usages++;},get actuel(){return actuel?.id||null;}};
   };
   window.KoreaConseils.liste=liste;
 })();

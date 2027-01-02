@@ -32,6 +32,13 @@
     const i=Math.max(1,reperes.findIndex(([h])=>h>=heure)),[a,b]=[reperes[i-1],reperes[i]];
     return a[1]+(b[1]-a[1])*Math.max(0,heure-a[0])/(b[0]-a[0]);
   }
+  // L'inverse : l'heure que montre le ciel en ce moment, pour le téléphone de Hana. Le soir du festival reste à son heure.
+  function heureDuCiel(t){
+    if(gala&&preset==='histoire')return recit.heure;
+    let m=stops[preset]??clock(t)%period;if(m<447)m+=period;
+    const l=[...reperes,[30,1107]],i=Math.max(1,l.findIndex(([,p])=>p>=m)),[a,b]=[l[i-1],l[i]];
+    return (a[0]+(b[0]-a[0])*(m-a[1])/(b[1]-a[1]))%24;
+  }
   // jour et heure : où en est l'histoire. suite : l'heure de l'étape suivante. libre : l'histoire est finie, les journées s'enchaînent.
   let recit={jour:1,heure:8,suite:9.5,libre:false},place=null,depuis=null;
   function histoire(moment){
@@ -932,6 +939,6 @@
     }
     c.restore();
   }
-  window.HongdaeWeather={litPose,sheen,carPaint,shaft,fixture,halo,celestial,evening,soiree,histoire,frise,advance,sky,streetLight,roof,streetLamp,lighting,groundShadow,sunbeams,silhouette,windowRain,pool,puddles,neonRoad,carry,splash,motors,drops,rainLight,
+  window.HongdaeWeather={heure:heureDuCiel,litPose,sheen,carPaint,shaft,fixture,halo,celestial,evening,soiree,histoire,frise,advance,sky,streetLight,roof,streetLamp,lighting,groundShadow,sunbeams,silhouette,windowRain,pool,puddles,neonRoad,carry,splash,motors,drops,rainLight,
     trafficTime:t=>t-rainDelay,trafficRate:()=>1-.16*(cache?.wet||0),walkTime:t=>t+walkLead};
 })();

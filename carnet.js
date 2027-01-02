@@ -155,6 +155,16 @@
   const prixTrottinette=1000,rues=['street','residential','playground','industrielle'];
   const louee=(c,jour)=>!!c.trottinette?.jours.includes(jour);
   const locationDue=(c,jour)=>!c.trottinette?.jours.length||louee(c,jour)?0:prixTrottinette;
+  // Le relevé de la banque, dans le téléphone : d'où vient l'argent de Hana, et où il est parti. La différence est toujours sa bourse.
+  const travaux={market:'Les fournitures du Seoul Market',restaurant:'Le service au Kimchi House',stationery:'La bannière de Dream Books',flowers:'Les bouquets de Bloom & Love',photo:'La photo de Seoul Memories'};
+  function comptes(c,{fini=()=>false}={}){
+    const recus=[{texte:'Ses économies',somme:poche}];
+    for(const [id,n] of Object.entries(salaires))if(fini(id))recus.unshift({texte:travaux[id],somme:n+(id==='restaurant'?parPlat*(c.restaurant?.justes.length||0):0)});
+    for(const [id,n] of Object.entries(mercis))if(c.secondaires[id]==='fait')recus.unshift({texte:secondaires.find(m=>m.id===id).nom,somme:n});
+    if(c.pourboires)recus.unshift({texte:'Les pourboires du Sakura Café',somme:pourboire*c.pourboires});
+    const depenses=[...c.achats.map(a=>({texte:article(a.id).nom,jour:a.jour,somme:a.prix})),...(c.trottinette?.jours||[]).slice(1).map(jour=>({texte:'Une journée de trottinette',jour,somme:prixTrottinette}))].reverse().sort((a,b)=>b.jour-a.jour);
+    return {recus,depenses};
+  }
   const bourse=(c,contexte)=>Math.max(0,gagne(c,contexte)-c.achats.reduce((s,a)=>s+a.prix,0)-prixTrottinette*Math.max(0,(c.trottinette?.jours.length||0)-1));
   // Rend le prix payé, ou null si Hana n'a pas assez.
   function loue(c,contexte,jour){
@@ -510,5 +520,5 @@
     return true;
   }
 
-  window.KoreaCarnet={articles,article,salaires,mercis,poche,parPlat,pourboire,pourboiresParJour,pourboireDu,gagne,bourse,prixTrottinette,louee,locationDue,loue,garee,sac,saveurs,vendeurs,prixAmi,prixDe,apportDe,energieMax,energieMatin,energieNuit,enEclairs,reconforte,genre,faim,eclairs,depense,regagne,aides,placesEquipe,equipe,choisitAmie,refus,recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,invites,chats,confidences,reponseDe,secrets,secretDe,charger,liens,niveau,prochesDe,inseparables,preparation,curieux,avantDanse,danse,elan,ferveur,fins,nomFin,suivante,journees,heure,issue,aisance,reactions,bavardage,apres,nomDe};
+  window.KoreaCarnet={articles,article,salaires,mercis,poche,parPlat,pourboire,pourboiresParJour,pourboireDu,gagne,bourse,comptes,prixTrottinette,louee,locationDue,loue,garee,sac,saveurs,vendeurs,prixAmi,prixDe,apportDe,energieMax,energieMatin,energieNuit,enEclairs,reconforte,genre,faim,eclairs,depense,regagne,aides,placesEquipe,equipe,choisitAmie,refus,recommencer,reprendre,ancienne:memoire=>{const p=ancienne(memoire);return !!p&&commencee(p);},amis,danseuses,budget,besoins,rayon,wons,typo,panier,plats,commandes,mots,encres,fleurs,rubans,accessoires,teintes,accords,harmonie,fonds,cadres,places,secondaires,invites,chats,confidences,reponseDe,secrets,secretDe,charger,liens,niveau,prochesDe,inseparables,preparation,curieux,avantDanse,danse,elan,ferveur,fins,nomFin,suivante,journees,heure,issue,aisance,reactions,bavardage,apres,nomDe};
 })();

@@ -109,36 +109,17 @@
 .at-memoire .at-reponse{text-align:center}
 
 /* --- Carnet --- */
-.journal-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
-.carnet h3{margin:4px 0 9px;color:#dcb9df;font-size:13px;font-weight:800}
-.carnet-liens{list-style:none;margin:0 0 17px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.carnet-liens li{display:flex;gap:11px;align-items:center;padding:8px;border:1px solid #ad79bd52;border-radius:12px;background:#2c1b3c70;min-width:0}
-.carnet-liens .studio-portrait{height:56px;border-radius:10px}
-#sheetBody .carnet-liens strong{display:block;font-size:15px;line-height:1.2}
 .coeurs{display:block;color:#ff8fbb;font-size:15px;letter-spacing:2px;line-height:1.3}
 .coeurs i{color:#7b5a85;font-style:normal}
-.carnet-liens small{color:#dcc3e4;font-size:12px}
-.carnet-souvenirs{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
-.carnet-souvenirs figure{margin:0;text-align:center}
-.carnet-souvenirs canvas{height:150px;width:auto;max-width:100%;border-radius:4px}
-.carnet-souvenirs [data-souvenir="photo"]{box-shadow:0 4px 15px #0008;transform:rotate(-1.2deg)}
-.carnet-souvenirs figcaption{font-size:12px;color:#dcc3e4;margin-top:7px}
 #sheetBody .carnet-soir{margin:0 0 14px;padding:11px 14px;border-radius:12px;background:linear-gradient(110deg,#8a5a3650,#6b356057);border:1px solid #f0c58a73;font-size:14px}
 #sheetBody .carnet-soir strong{display:block;color:#ffe3b0;font-size:18px}
 
 /* Sur Android, toucher une conversation ne doit pas teinter tout l'écran en bleu. */
 html{-webkit-tap-highlight-color:transparent}
 
-/* Ferveur, voisins et notes du carnet */
-.carnet-ferveur{display:flex;align-items:center;gap:11px;margin:0 0 7px;color:#ffe3b0}
-.carnet-ferveur div{flex:1;height:11px;border-radius:8px;background:#160c24;border:1px solid #ffd9a066;overflow:hidden}
-.carnet-ferveur i{display:block;height:100%;background:linear-gradient(90deg,#ff8fb8,#ffd27d 80%,#fff4c9)}
+/* Une note discrète sous un titre */
 #sheetBody .carnet-note{margin:0 0 17px;font-size:13px;line-height:1.5;color:#dcc3e4}
 #sheetBody .carnet-note b{color:#ffe1a2;font-weight:800;white-space:nowrap}
-.carnet-voisins{list-style:none;margin:0 0 17px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
-.carnet-voisins li{display:grid;justify-items:center;gap:4px;min-width:0;font-size:12px;color:#ecd9f6}
-.carnet-voisins .studio-portrait{height:54px;border-radius:50%}
-.journal-tabs i{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ffd6a2;color:#3a2047;font:800 11px/1 Nunito,sans-serif}
 
 /* Carte de fin de mission : en haut, sous le titre du lieu, sans jamais gêner les commandes. */
 #accomplie{position:fixed;z-index:9;top:max(14px,env(safe-area-inset-top));left:50%;width:max-content;max-width:min(430px,calc(100vw - 28px));box-sizing:border-box;padding:15px 30px 16px;border-radius:11px;text-align:center;--coin:50px;pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,-16px);transition:opacity .3s,transform .45s cubic-bezier(.2,1.3,.4,1),visibility 0s .3s;
@@ -229,12 +210,10 @@ html{-webkit-tap-highlight-color:transparent}
  .at-miroir{max-width:calc(34dvh*.8);max-height:34dvh}
  .at-convives{grid-template-columns:repeat(3,minmax(0,1fr))}
  .at-duo{grid-template-columns:repeat(4,minmax(0,1fr))}
- .carnet-liens{grid-template-columns:1fr}
  .spectacle-jauge{top:max(74px,calc(env(safe-area-inset-top) + 66px));width:78vw}
  #sheetBody .spectacle-voix{top:max(102px,calc(env(safe-area-inset-top) + 94px))}
 }
 @media(orientation:portrait){#sheet.en-chant .card-actions{width:calc(100vw - 24px);flex-direction:column}#sheet.en-chant .card-actions .secondary{max-width:none}}
-@media(max-width:480px){.journal-tabs button{font-size:11.5px;letter-spacing:-.01em}}
 
 /* --- Téléphone à l'horizontale --- */
 @media(orientation:landscape) and (max-height:540px){
@@ -272,8 +251,6 @@ html{-webkit-tap-highlight-color:transparent}
  #sheet.en-chant .card-actions{bottom:max(7px,env(safe-area-inset-bottom));margin:0}#sheet.en-chant .card-actions .secondary{font-size:12px;padding-inline:9px}
  .ka-lunes{margin-bottom:3px}.ka-lunes i{width:20px;height:20px}#sheetBody .ka-titre{margin-bottom:3px;font-size:14px}.ka-titre b{font-size:18px}
  .atelier .at-gestes button{min-height:84px}.at-etapes{margin:2px 0 9px}
- .carnet-liens{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.carnet-liens .studio-portrait{height:46px}.carnet-liens li{padding:6px;gap:8px}
- .carnet-souvenirs canvas{height:112px}
  #accomplie{top:max(6px,env(safe-area-inset-top));padding:7px 14px 8px;max-width:min(380px,46vw)}#accomplie strong{font-size:16px;margin:0 0 2px}#accomplie p{font-size:12px;line-height:1.3}#accomplie .gain{margin-top:5px;padding:2px 8px;font-size:12px}#accomplie .suite{margin-top:5px;padding-top:4px;font-size:12px}
  .spectacle .dance-track{height:46px}
  .spectacle .dance-note{width:36px;height:36px;font-size:23px}
@@ -307,12 +284,6 @@ html{-webkit-tap-highlight-color:transparent}
 .bo-article button{min-height:52px;padding:6px 8px;display:grid;justify-items:center;gap:1px}
 .bo-article button b{font-size:16px;color:#ffe3b0}
 .bo-article button:disabled{opacity:.62;cursor:default}
-#sheetBody .carnet-bourse{display:flex;align-items:center;gap:10px;margin:0 0 5px}
-.carnet-bourse b{font-size:21px;font-weight:800;color:#ffe3b0}
-.carnet-bourse span{padding:4px 11px;border-radius:9px;background:#3f8a5b33;border:1px solid #9fe0b88c;color:#c9f5d6;font-size:13px;font-weight:700}
-.carnet-sac{list-style:none;margin:0 0 17px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.carnet-sac li{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 7px;border:1px solid #ad79bd52;border-radius:12px;background:#2c1b3c70;font-size:13px;color:#ecd9f6}
-.carnet-sac svg{width:34px;height:34px}
 @media(max-width:560px){.bo-article{grid-template-columns:46px minmax(0,1fr)}.bo-article>svg{width:46px;height:46px}.bo-article button{grid-column:1/-1;grid-auto-flow:column;justify-content:center;gap:8px;min-height:44px;margin-top:8px}}
 /* Une nuit passe : l'écran s'éteint, puis se rallume sur la journée suivante. */
 #nuit{position:fixed;inset:0;z-index:7;display:grid;place-content:center;justify-items:center;gap:6px;background:#0b0614;color:#fff3e2;text-align:center;pointer-events:none;opacity:0;visibility:hidden}
@@ -354,12 +325,6 @@ svg.eclair.eclair{height:1.12em;width:auto;vertical-align:-.17em;fill:#ffd84d;st
 .bo-bourse .eclairs{font-size:19px;margin-right:6px}
 #sheetBody .bo-ami{margin:-5px 0 10px;font-size:13.5px;color:#d9c4e6}#sheetBody .bo-ami.oui{color:#c9f5d6;font-weight:700}
 .bo-article button s{font-size:12px;color:#c9aed0}
-.carnet-bourse .eclairs{font-size:20px;padding:0!important;border:0!important;background:none!important}
-#sheetBody .mission-gain{color:#ffe1a2;font-size:13px;font-weight:700}
-.carnet-liens li{flex-wrap:wrap}.carnet-liens li>div:not(.studio-portrait){flex:1;min-width:0}
-#sheetBody .lien-aide{flex-basis:100%;margin:0;font-size:12.5px;line-height:1.35;color:#c5aed0}#sheetBody .lien-aide b{color:#dcc3e4}
-#sheetBody .lien-aide.ouverte{color:#ffe6bd}#sheetBody .lien-aide.ouverte:before{content:"★ ";color:#ffd98a}
-.carnet-voisins small{font-size:11px;color:#c9f5d6;text-align:center;line-height:1.15}
 #sheetBody .eq-energie{display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:9px 13px;border:1px solid #ffd98a59;border-radius:12px;background:#ffd98a14;font-size:14.5px;line-height:1.35}.eq-energie .eclairs{font-size:20px}
 .at-equipe h3{margin:0 0 8px;color:#ffd6ea;font-size:15px}
 .eq-amies{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:9px;margin-bottom:10px}

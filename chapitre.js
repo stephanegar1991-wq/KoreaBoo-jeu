@@ -123,7 +123,7 @@
     function conclut(id){
       api.closeSheet();
       if(!api.past(id)){api.completeQuest(id,annonces[id]);return;}
-      gains();son('page');api.toast('C’est noté dans le carnet de Hana.');
+      gains();son('page');api.toast('C’est noté !');
     }
     function finSoiree(){
       const {duo}=carnet.karaoke;
@@ -171,7 +171,7 @@
     }
 
     // --- Missions secondaires -----------------------------------------------
-    // Une demande se note dans le journal, une trouvaille tinte. La réussite a sa propre musique.
+    // Une demande se note dans le téléphone, une trouvaille tinte. La réussite a sa propre musique.
     function change(id,valeur){if(valeur!=='fait')son(valeur==='demande'?'page':'conseil');carnet.secondaires[id]=valeur;sauve();}
     const secondaire=id=>C.secondaires.find(m=>m.id===id);
     // Une mission du festival n'est plus proposée une fois le spectacle dansé.
@@ -297,7 +297,7 @@
       const i=tours[nom]??0;tours[nom]=i+1;return liste[i%liste.length];
     }
 
-    // --- Journal --------------------------------------------------------------
+    // --- Pour le téléphone de Hana (telephone.js) -------------------------------
     const visibles=()=>C.secondaires.filter(m=>api.past(m.apres)&&(etat(m.id)==='fait'||permise(m.id)));
     function objectif(m){
       const e=etat(m.id),pas=quartier.etape(m.id);
@@ -317,27 +317,16 @@
     const cout=m=>!etat(m.id)&&m.id!=='defi'&&jour()<5?'Coûte 1 '+eclair+' · ':'';
     // Une mission secondaire peut être suivie comme une mission principale.
     const annexes=()=>visibles().filter(m=>etat(m.id)!=='fait').map(m=>({id:'annexe-'+m.id,name:m.nom,description:m.description,objective:objectif(m),location:endroit(m)}));
-    function ongletSecondaires(bouton){
-      const liste=visibles();
-      if(!liste.length)return '<p class="journal-empty">Aucune mission secondaire disponible pour le moment.</p>';
-      return '<div class="journal-list">'+liste.map(m=>{
-        const fait=etat(m.id)==='fait';
-        return '<details class="journal-entry'+(fait?' journal-entry-done':'')+'" data-secondaire="'+m.id+'"><summary><span class="entry-symbol" aria-hidden="true">'+(fait?'✓':'◇')+'</span><span class="entry-heading"><strong>'+m.nom+'</strong><span class="entry-location">'+(fait?m.lieu:endroit(m))+'</span></span><span class="entry-chevron" aria-hidden="true"></span></summary><div class="entry-description"><p>'+m.description+'</p>'+(fait?'<p>'+(m.effet||'Ton lien avec '+m.ami+' s’est renforcé.')+'</p>':'<p class="mission-goal">'+objectif(m)+'</p><p class="mission-gain">'+C.typo(cout(m)+'Rapporte '+recompense(m))+'</p>'+bouton('annexe-'+m.id,m.nom))+'</div></details>';
-      }).join('')+'</div>';
-    }
-    function ongletCarnet(){
-      const liens=C.liens(carnet,contexte()),souvenirs=[];
-      if(carnet.photo)souvenirs.push('<figure><canvas data-souvenir="photo" width="480" height="340"></canvas><figcaption>Photo de l’équipe</figcaption></figure>');
-      if(carnet.stationery)souvenirs.push('<figure><canvas data-souvenir="banniere" width="240" height="340"></canvas><figcaption>'+C.nomDe(C.mots,carnet.stationery.mot)+'</figcaption></figure>');
-      if(carnet.flowers)souvenirs.push('<figure><canvas data-souvenir="fleurs" width="400" height="340"></canvas><figcaption>Bouquets de la scène</figcaption></figure>');
-      const soir=carnet.soir?'<p class="carnet-soir"><strong>'+C.nomFin(carnet.soir)+'</strong> Festival des chamans · ferveur '+carnet.soir.ferveur+' %</p>':'';
-      const liste=C.preparation(carnet,contexte()),elan=Math.min(100,C.elan(liste));
-      const ferveur=carnet.fin?'':'<h3>Ferveur du festival</h3><div class="carnet-ferveur"><div role="img" aria-label="'+elan+' % avant la danse"><i style="width:'+elan+'%"></i></div><b>'+elan+' %</b></div><p class="carnet-note">'+C.typo('Les préparatifs et tes amies apportent jusqu’à '+C.avantDanse+' %. La danse fera le reste.')+(liste.length?'<br>'+liste.map(x=>x.texte+' <b>+'+x.points+'</b>').join(' · '):'')+'</p>';
-      const connus=V.noms.filter(qui=>carnet.voisins[qui]);
-      const voisinage='<h3>Voisins · '+connus.length+' sur '+V.noms.length+'</h3>'+(connus.length?'<ul class="carnet-voisins">'+connus.map(qui=>'<li>'+KoreaDialogue.portrait(V.gens[qui].nom,'neutre',Commerce.poses(qui))+'<span>'+V.gens[qui].nom+'</span>'+(C.apportDe(qui)==='prix'?'<small>Prix d’amie</small>':'')+'</li>').join('')+'</ul>':'<p class="carnet-note">Discute un moment avec les commerçants et les habitants : ils se souviendront de toi. Certains te feront un prix d’amie, les autres te redonneront un éclair, une fois par jour.</p>');
-      return '<div class="carnet">'+soir+ferveur+'<h3>Liens</h3><ul class="carnet-liens">'+C.amis.map(nom=>'<li>'+portrait(nom)+'<div><strong>'+nom+'</strong><span class="coeurs" role="img" aria-label="Lien '+liens[nom]+' sur 5">'+'♥'.repeat(liens[nom])+'<i>'+'♥'.repeat(5-liens[nom])+'</i></span><small>'+C.niveau(liens[nom])+(liens[nom]===4&&!carnet.cadeaux.includes(nom)?C.typo(' · un cadeau ?'):'')+'</small></div><p class="lien-aide'+(liens[nom]>=5?' ouverte':'')+'">'+(liens[nom]>=5?'':'<b>À cinq cœurs</b> ')+C.typo(C.aides[nom])+'</p></li>').join('')+'</ul><p class="carnet-note">Le dernier cœur s’ouvre avec un cadeau bien choisi. Avant chaque danse, tu choisis deux amies à cinq cœurs pour t’aider.</p>'+boutique.carnetHtml()+voisinage+(souvenirs.length?'<h3>Souvenirs</h3><div class="carnet-souvenirs">'+souvenirs.join('')+'</div>':'')+'</div>';
-    }
-    function peindreCarnet(){
+    // Toutes celles que l'on peut voir, terminées ou non, avec ce qu'elles coûtent et rapportent.
+    const services=()=>visibles().map(m=>{const fait=etat(m.id)==='fait';return {id:'annexe-'+m.id,name:m.nom,description:m.description,objective:objectif(m),location:fait?m.lieu:endroit(m),fait,gain:cout(m)+'Rapporte '+recompense(m),effet:m.effet||'Ton lien avec '+m.ami+' s’est renforcé.'};});
+    const resultat=()=>carnet.soir&&{nom:C.nomFin(carnet.soir),ferveur:carnet.soir.ferveur};
+    function ferveur(){if(carnet.fin)return null;const liste=C.preparation(carnet,contexte());return {elan:Math.min(100,C.elan(liste)),liste};}
+    // Les commerçants et les habitants avec qui Hana a vraiment discuté.
+    const chez=Object.fromEntries(Object.entries(Commerce.lieux).map(([lieu,qui])=>[qui,lieu]));
+    const voisins=()=>({total:V.noms.length,connus:V.noms.filter(qui=>carnet.voisins[qui]).map(qui=>({nom:V.gens[qui].nom,lieu:chez[qui],prix:C.apportDe(qui)==='prix',poses:Commerce.poses(qui)}))});
+    // Les photos gardées : la photo de l'équipe, la bannière et les bouquets, peints par scene.js.
+    const souvenirs=()=>[carnet.photo&&['photo','La photo de l’équipe',480,340],carnet.stationery&&['banniere','La bannière : '+C.nomDe(C.mots,carnet.stationery.mot),240,340],carnet.flowers&&['fleurs','Les bouquets de la scène',400,340]].filter(Boolean);
+    function peintSouvenirs(){
       const toiles=[...document.querySelectorAll('[data-souvenir]')];if(!toiles.length)return;
       const peint=()=>toiles.forEach(t=>{
         if(!t.isConnected)return;
@@ -476,7 +465,9 @@
     applique();repere=mesure();
     return {carnet,rencontre,bavarde,gains,annexes,chat:quartier.chat,approcher:quartier.approcher,propositions,parole,espresso,cherche,vente:boutique.vente,bourse:boutique.bourse,eclairs,repos,depense:()=>{const paye=C.depense(carnet,jour());sauve();return paye;},equipe,aides:()=>C.equipe(carnet,contexte()),apports:aidesRecues,signale,
       // Pour les conseils : les amies inséparables, et la première qui n'attend plus qu'un cadeau.
-      amities:()=>{const l=C.liens(carnet,contexte());return {inseparables:C.inseparables(carnet,contexte()),amie:C.amis.find(nom=>l[nom]===4&&!carnet.cadeaux.includes(nom))||null};},ongletSecondaires,ongletCarnet,peindreCarnet,ici,etiquette,tache,entrer,applique,
+      amities:()=>{const l=C.liens(carnet,contexte());return {inseparables:C.inseparables(carnet,contexte()),amie:C.amis.find(nom=>l[nom]===4&&!carnet.cadeaux.includes(nom))||null};},services,resultat,ferveur,voisins,souvenirs,peintSouvenirs,liens:()=>C.liens(carnet,contexte()),comptes:()=>C.comptes(carnet,contexte()),
+      // Pour les messages : où en est une mission secondaire (rien tant qu'on ne peut pas la proposer), et les cadeaux.
+      messages:()=>{const l=C.liens(carnet,contexte()),offert=nom=>carnet.cadeaux.includes(nom);return {annexe:id=>visibles().some(m=>m.id===id)?etat(id)||'':null,liens:nom=>l[nom],cadeau:nom=>offert(nom)||carnet.achats.some(x=>C.article(x.id).ami===nom),offert};},ici,etiquette,tache,entrer,applique,
       // La trottinette du jour : son prix, si elle est déjà louée, et où Hana l'a laissée.
       trottinette:{get due(){return C.locationDue(carnet,jour());},get louee(){return C.louee(carnet,jour());},get place(){return C.garee(carnet,jour());},
         loue(){const prix=C.loue(carnet,contexte(),jour());if(prix!==null){sauve();repere=mesure();}return prix;},

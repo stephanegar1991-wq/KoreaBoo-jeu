@@ -10,13 +10,14 @@
   <link rel="stylesheet" href="hongdae.css?v=99">
   <link rel="stylesheet" href="loading.css?v=97">
   <link rel="stylesheet" href="nacre.css?v=100">
-  <link rel="stylesheet" href="clair-de-lune.css?v=99">
+  <link rel="stylesheet" href="clair-de-lune.css?v=103">
   <link rel="stylesheet" href="accueil.css?v=100">
-  <link rel="stylesheet" href="aventure.css?v=101">
-<link rel="stylesheet" href="bureau.css?v=102">
+  <link rel="stylesheet" href="aventure.css?v=103">
+  <link rel="stylesheet" href="bureau.css?v=102">
+  <link rel="stylesheet" href="telephone.css?v=103">
   <link rel="stylesheet" href="dialogue.css?v=97">
   <link rel="stylesheet" href="bulle.css?v=60">
-  <link rel="stylesheet" href="grand-ecran.css?v=99">
+  <link rel="stylesheet" href="grand-ecran.css?v=103">
   <link rel="preload" href="assets/loading/hongdae.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/hana/logo.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/hana/lune-rouge.webp" as="image" fetchpriority="high">
@@ -82,7 +83,7 @@
           <div><strong id="sceneTitle">Hongdae</strong><small id="routeProgress"></small></div>
         </div>
           <button type="button" id="etatHana" hidden></button>
-          <button type="button" id="missionTracker" hidden aria-label="Ouvrir le journal">
+          <button type="button" id="missionTracker" hidden aria-label="Ouvrir le téléphone">
             <span id="trackerIcon" class="tracker-diamond" aria-hidden="true">◆</span>
             <span class="tracker-copy" aria-live="polite">
               <strong id="trackerName"></strong>
@@ -91,11 +92,12 @@
           </button>
         </div>
         <div class="utility">
-          <button id="mapButton" aria-label="Journal du festival"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 22V6q0-2 2-2h15v16H7c-3 0-3 4 0 4h15m-1-4v4M9 5v15M4 8h3m-3 4h3m-3 4h3"/><path d="M15.5 10c-3-4-7 1 0 5.2 7-4.2 3-9.2 0-5.2Z" fill="#ffc5e4" stroke="none"/><path d="M22 18v6l-2-1-2 1v-5" fill="#ffbdda" stroke-width=".8"/></svg><span id="questProgress"></span><span id="journalNotice" aria-hidden="true" hidden></span></button>
+          <button id="mapButton" aria-label="Téléphone" aria-keyshortcuts="T" title="Téléphone · T"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="7.5" y="2.5" width="13" height="23" rx="3.4"/><path d="M12 22h4"/><path d="M14 15.8c-5.2-3.1-3.3-7.3 0-4.9 3.3-2.4 5.2 1.8 0 4.9Z" fill="#ffc5e4" stroke="none"/></svg><span id="telPastille" aria-hidden="true" hidden></span></button>
           <button id="soundButton" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
           <button id="menuButton" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 7h12M4 14h20M4 21h16"/><path d="M22 1q.5 5 5 6-4.5.5-5 6-.6-5.5-5-6 4.4-1 5-6Z" fill="#ffe1af" stroke="none"/></svg></button>
         </div>
       </div>
+      <button type="button" id="avis" hidden></button>
       <div class="mobile-controls">
         <div class="cluster">
           <button type="button" class="pad" data-hold="left" aria-label="Gauche" aria-keyshortcuts="ArrowLeft Q A" title="Gauche · Maintenir pour marcher, double appui maintenu pour courir"><svg viewBox="0 0 24 24"><path d="M17 3 6 12l11 9-5-9Z" stroke-width="1.25" fill="currentColor"/><path d="m18.5 9 2 3-2 3-2-3Z" stroke="none" fill="#ffb9df"/></svg></button>
@@ -184,7 +186,7 @@
       <header class="menu-tete"><h1 id="menuTitre">Pause</h1><small lang="ko" id="menuCoreen" aria-hidden="true">잠시 멈춤</small><p id="sceneHint">Prépare la fête du quartier</p></header>
       <nav class="liste" id="pauseListe" aria-label="Pause">
         <button type="button" id="resume"><span>Reprendre</span><small lang="ko" aria-hidden="true">계속하기</small></button>
-        <button type="button" id="journal"><span>Journal</span><small lang="ko" aria-hidden="true">축제 수첩</small></button>
+        <button type="button" id="journal"><span>Téléphone</span><small lang="ko" aria-hidden="true">휴대폰</small></button>
         <button type="button" id="customButton"><span>Personnage</span><small lang="ko" aria-hidden="true">꾸미기</small></button>
         <button type="button" id="aideButton"><span>Comment jouer</span><small lang="ko" aria-hidden="true">도움말</small></button>
         <button type="button" id="optionsButton"><span>Options</span><small lang="ko" aria-hidden="true">설정</small></button>
@@ -222,6 +224,7 @@
             <dt><kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></kbd><kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></kbd></dt><dd>Marcher, ou avec Q et D</dd>
             <dt><kbd>Maj</kbd></dt><dd>Courir, ou appuie deux fois sur la flèche et tiens-la</dd>
             <dt><kbd>E</kbd></dt><dd>Parler, entrer, utiliser</dd>
+            <dt><kbd>T</kbd></dt><dd>Sortir ou ranger le téléphone</dd>
             <dt>Souris</dt><dd>Clique sur une porte, une personne ou un objet</dd>
             <dt><kbd>Échap</kbd></dt><dd>Pause et retour</dd>
           </dl>
@@ -229,6 +232,7 @@
             <dt>Flèches</dt><dd>Tiens-en une pour marcher</dd>
             <dt>Courir</dt><dd>Touche deux fois la même flèche et tiens-la</dd>
             <dt>Toucher</dt><dd>Une porte, une personne ou un objet</dd>
+            <dt>Téléphone</dt><dd>Touche son bouton, en haut à droite</dd>
             <dt>Deux doigts</dt><dd>Écarte-les pour voir de plus près</dd>
           </dl>
         </section>
@@ -244,8 +248,8 @@
     },true);
   </script>
   <script src="loading.js?v=101"></script>
-  <script src="banque-sons.js?v=97"></script>
-  <script src="soundscape.js?v=98"></script>
+  <script src="banque-sons.js?v=103"></script>
+  <script src="soundscape.js?v=103"></script>
   <script src="shop-signs.js?v=81"></script>
   <script src="petite-scene.js?v=96"></script>
   <script src="neighborhood.js?v=96"></script>
@@ -265,7 +269,7 @@
   <script src="title-breeze.js?v=40"></script>
   <script src="welcome.js?v=100"></script>
   <script src="street-life.js?v=97"></script>
-  <script src="weather.js?v=101"></script>
+  <script src="weather.js?v=103"></script>
   <script src="street-atmosphere.js?v=101"></script>
   <script src="panneaux.js?v=76"></script>
 <script src="trottinette.js?v=95"></script>
@@ -384,7 +388,7 @@
 <script src="salle-pig.js?v=97"></script>
 <script src="salle-house3.js?v=97"></script>
   <script src="voisins.js?v=97"></script>
-  <script src="carnet.js?v=97"></script>
+  <script src="carnet.js?v=103"></script>
   <script src="bulle.js?v=73"></script>
 <script src="tetes.js?v=97"></script>
 <script src="passants.js?v=97"></script>
@@ -398,12 +402,15 @@
   <script src="karaoke.js?v=59"></script>
   <script src="prologue.js?v=98"></script>
   <script src="quartier.js?v=95"></script>
-  <script src="boutique.js?v=58"></script>
-  <script src="chapitre.js?v=85"></script>
-<script src="bureau.js?v=102"></script>
-  <script src="conseils.js?v=101"></script>
-  <script src="zoom.js?v=59"></script>
-  <script src="game.js?v=102"></script>
+  <script src="boutique.js?v=103"></script>
+  <script src="chapitre.js?v=103"></script>
+<script src="bureau.js?v=103"></script>
+<script src="messages.js?v=103"></script>
+<script src="plan.js?v=103"></script>
+<script src="telephone.js?v=103"></script>
+  <script src="conseils.js?v=103"></script>
+  <script src="zoom.js?v=103"></script>
+  <script src="game.js?v=103"></script>
 </body>
 </html>
 

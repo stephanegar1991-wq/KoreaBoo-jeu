@@ -12,8 +12,8 @@
       'pas-cuir':[[10.8912,0.248],[11.1892,0.233],[11.4722,0.313],[11.8352,0.218],[12.1032,0.213],[12.3662,0.283],[12.6992,0.323],[13.0722,0.198]],
       'pas-gomme':[[13.3202,0.193],[13.5632,0.203],[13.8162,0.218],[14.0842,0.198],[14.3322,0.238],[14.6202,0.293],[14.9632,0.253]],tissu:[[15.2662,0.5],[15.8162,0.28],[16.1462,0.5],[16.6962,0.5]],
       clic:[[17.2462,0.138],[17.4342,0.138],[17.6222,0.138],[17.8102,0.138],[17.9983,0.138]],
-      tape:[[18.1863,0.081],[18.3173,0.081],[18.4483,0.081],[18.5793,0.081],[18.7102,0.081],[18.8412,0.081],[18.9722,0.081],[19.1032,0.081]],'carnet-ouvre':[[19.2342,0.76]],
-      'carnet-ferme':[[20.0442,0.9]],feuille:[[20.9942,0.68],[21.7242,0.64]],page:[[22.4142,0.56],[23.0242,0.47],[23.5442,0.52],[24.1142,0.56]],conseil:[[24.7242,1.1]],
+      tape:[[18.1863,0.081],[18.3173,0.081],[18.4483,0.081],[18.5793,0.081],[18.7102,0.081],[18.8412,0.081],[18.9722,0.081],[19.1032,0.081]],
+      feuille:[[20.9942,0.68],[21.7242,0.64]],page:[[22.4142,0.56],[23.0242,0.47],[23.5442,0.52],[24.1142,0.56]],conseil:[[24.7242,1.1]],
       pieces:[[25.8742,0.6],[26.5242,0.65]],coeur:[[27.2242,2.2]],reussite:[[29.4742,2.7]],'reussite-petite':[[32.2242,1.7]],energie:[[33.9742,1.8],[35.8242,1.75]],sourd:[[37.6243,0.42]],
       snap:[[38.0943,0.215]],clap:[[38.3593,0.198],[38.6073,0.198],[38.8553,0.198],[39.1033,0.198],[39.3513,0.198]],'porte-clochette':[[39.5993,2.28],[41.9293,2.28]],
       'porte-ferme':[[44.2593,1.55],[45.8593,0.88]],'porte-bois-ouvre':[[46.7893,1.15],[47.9893,0.95]],'porte-bois-ferme':[[48.9893,0.96],[49.9993,0.85]],
@@ -41,8 +41,8 @@
   };
   // Volume de chaque son, calculé pour rester à sa place : récompenses devant la musique, gestes et pas au même niveau, détails derrière.
   const mix={
-    'pas-bois':0.844,'pas-dalle':0.805,'pas-rue':0.805,'pas-pluie':0.619,'pas-cuir':0.545,'pas-gomme':0.686,tissu:0.214,clic:0.313,tape:0.119,'carnet-ouvre':0.776,
-    'carnet-ferme':0.955,feuille:0.195,page:0.925,conseil:0.668,pieces:0.776,coeur:1.38,reussite:1.496,'reussite-petite':1.175,energie:1.122,sourd:0.912,snap:0.776,clap:0.861,
+    'pas-bois':0.844,'pas-dalle':0.805,'pas-rue':0.805,'pas-pluie':0.619,'pas-cuir':0.545,'pas-gomme':0.686,tissu:0.214,clic:0.313,tape:0.119,
+    feuille:0.195,page:0.925,conseil:0.668,pieces:0.776,coeur:1.38,reussite:1.496,'reussite-petite':1.175,energie:1.122,sourd:0.912,snap:0.776,clap:0.861,
     'porte-clochette':1.318,'porte-ferme':1.012,'porte-bois-ouvre':0.776,'porte-bois-ferme':0.716,'porte-auto':0.55,tasse:0.844,bouquet:0.514,the:0.805,
     shaker:0.545,portable:0.336,cintre:0.491,caisse:0.844,panier:0.64,declic:0.617,viseur:0.403,trait:0.692,poudrier:0.733,'pinceau-doux':0.452,bouchee:0.557,gorgee:0.633,
     cuillere:0.427,papier:0.508,assise:0.787,debout:0.532,cafetiere:0.532,crissement:0.372,haltere:0.508,moineau:0.252,chat:0.447,chien:0.417,'bus-arrive':0.944,
@@ -51,7 +51,7 @@
   // La musique baisse un instant quand une récompense sonne : [part gardée, durée].
   const creux={reussite:[.45,3],'reussite-petite':[.6,1.6],nuit:[.35,4],coeur:[.68,1.2],energie:[.72,1],conseil:[.75,1]};
   // Ces sons appartiennent à l'écran, pas au lieu : jamais d'écho.
-  const ecran=['clic','tape','carnet-ouvre','carnet-ferme','feuille','conseil','pieces','coeur','reussite','reussite-petite','energie','sourd','snap','clap','public','ovation','amis','nuit'];
+  const ecran=['clic','tape','feuille','conseil','pieces','coeur','reussite','reussite-petite','energie','sourd','snap','clap','public','ovation','amis','nuit'];
 
   // --- Les lieux -------------------------------------------------------------------
   // L'écho : [durée, aigus gardés, part]. Plus la pièce est grande et nue, plus il dure.

@@ -162,6 +162,12 @@
     partial(hz,hz,level,seconds,0,0,buses.music);partial(hz*2,hz*2,level*.28,seconds*.8,0,0,buses.music);
   }
 
+  // Le téléphone de Hana vibre dans sa poche, deux fois. Deux notes graves très proches se battent : c'est ce qui fait bourdonner.
+  function vibre(){
+    if(!actif())return;
+    for(const d of [0,.26])for(const [hz,force] of [[152,.05],[181,.05],[304,.022],[365,.018],[612,.006]])partial(hz,hz*.985,force,.19,d);
+  }
+
   // --- Les ambiances ---------------------------------------------------------------------
   const lits=new Map(),tampons=new Map(),encours=new Set(),pannes=new Map();
   const tactile=window.matchMedia?.('(pointer:coarse)').matches,PLACE=(tactile?30:52)*1048576;
@@ -636,5 +642,5 @@
     if(active)gain.setValueAtTime(0,now);
     else gain.setTargetAtTime(levels.music,now,.08);
   }
-  window.HongdaeAudio={rehearsal,position,prepareChanson,chanson,get enabled(){return enabled},joue,touche,lettre,marcheur,animal,metier,geste,bus,prepareMusic,door,porte,sonnette,crossing,landing,cafe,note,titleAudio,toggleAudio,updateAudio,levels,volume,silence};
+  window.HongdaeAudio={vibre,rehearsal,position,prepareChanson,chanson,get enabled(){return enabled},joue,touche,lettre,marcheur,animal,metier,geste,bus,prepareMusic,door,porte,sonnette,crossing,landing,cafe,note,titleAudio,toggleAudio,updateAudio,levels,volume,silence};
 })();

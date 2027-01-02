@@ -4,7 +4,7 @@
   'use strict';
   const MAX=3,RETOUR=260,NET=1.2;
   // Les doigts posés ici servent à jouer : ils ne comptent pas pour le zoom.
-  const AILLEURS='.pad,input,select,.dance-controls,.at-gestes,.at-micro,.atelier canvas';
+  const AILLEURS='.pad,input,select,.pl-carte,.dance-controls,.at-gestes,.at-micro,.atelier canvas';
   const borne=(v,a,b)=>Math.min(b,Math.max(a,v));
   const milieu=d=>({x:d.reduce((s,p)=>s+p.x,0)/d.length,y:d.reduce((s,p)=>s+p.y,0)/d.length});
   // Deux doigts presque collés donneraient un zoom brutal : leur écart compte toujours au moins 36 pixels.

@@ -1,6 +1,6 @@
 // Le bureau de Hana, vu de près, comme dans les anciens jeux d'enquête : on clique sur la table et on se penche dessus.
 // Deux choses se regardent ensuite de tout près : la photo et l'ordinateur. Le reste est du décor, sans point ni texte :
-// les mêmes objets que dans la chambre (salle-chambre.js), aux mêmes places. Le journal a déjà son bouton dans le jeu.
+// les mêmes objets que dans la chambre (salle-chambre.js), aux mêmes places. Les missions sont dans son téléphone.
 // Une seule photo dans toute la chambre : Hana avec ses parents.
 // Rien ici ne rapporte ni ne coûte quoi que ce soit : on regarde, on apprend à connaître Hana, on relit ce qui aide à danser.
 // Les textes sont une proposition à valider par Stefyuki et Nadia.
@@ -28,21 +28,15 @@
 
   // --- L'ordinateur -------------------------------------------------------------------------
   // Un portable de la marque imaginaire Burnwood : son nom est peint sous l'écran (Tests/decors-bureau.cjs). L'écran dessiné est vide, le jeu y pose
-  // un bureau classique : un fond d'écran, des icônes, une barre en bas. Jamais de jour, d'heure ni de date, et aucun message : Hana les recevra plus tard sur un téléphone.
+  // un bureau classique : un fond d'écran, des icônes, une barre en bas. Jamais de jour, d'heure ni de date, et aucun message : tout cela est sur son téléphone (telephone.js).
   const ECRAN=[300,120,936,522];
   // Les applis, dans l'ordre de l'écran, de haut en bas puis vers la droite : [nom de code, nom, case dans logos.webp].
-  const APPS=[['icewolf','Icewolf',0],['afaire','À faire',1],['danse','Notes de danse',2],['dossiers','Mes dossiers',3],['musique','Musique',4],['jeux','Jeux',5],['meteo','Météo',6],['corbeille','Corbeille',7]];
+  const APPS=[['icewolf','Icewolf',0],['danse','Notes de danse',2],['dossiers','Mes dossiers',3],['musique','Musique',4],['jeux','Jeux',5],['corbeille','Corbeille',7]];
   // Celles qui restent dans la barre du bas.
   const BARRE=['icewolf','dossiers','musique'];
   const echappe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const typo=t=>C.typo(echappe(t));
   const logo=(id,classe='')=>{const n=APPS.find(a=>a[0]===id)[2];return `<i class="pc-logo${classe}" style="--c:${n%4};--r:${n>>2}" aria-hidden="true"></i>`;};
-  const liste=l=>`<ul>${l.map(m=>`<li${m.fait?' class="fait"':''}><b>${typo(m.nom)}</b><span>${typo(m.lieu)}</span></li>`).join('')}</ul>`;
-  // Ce qui reste à faire et ce qui est fait, sans aucun jour. Le festival est toujours au bout.
-  function afaire(s){
-    const grand={nom:'Danser au festival',lieu:'Hongdae Playground',fait:s.fini},vues=s.missions.filter(m=>m.jour<=s.jour);
-    return {reste:[...vues.filter(m=>!m.fait),...(s.fini?[]:[grand])],fait:[...(s.fini?[grand]:[]),...vues.filter(m=>m.fait).reverse()]};
-  }
   // Icewolf, le navigateur : une page d'accueil, et les pages que Hana garde en favoris.
   const PAGES={
     accueil:{titre:'Accueil',adresse:'icewolf:accueil'},
@@ -53,19 +47,15 @@
   const RECHERCHES=['pas de danse à l’éventail','gimbap maison facile','comment calmer le trac','quoi porter pour un festival'];
   const DOSSIERS=[['Danse','Des vidéos que je regarde image par image.'],['Recettes de maman','Des soupes sans aucune mesure. « Tu goûtes, et tu verras. »'],['Chansons','Celles que je chante seulement quand je suis seule.'],['À trier','Depuis très longtemps.']];
   const MUSIQUE='Ma liste pour répéter : toujours la même chanson au début, jamais la même à la fin.',JEUX='Un jeu de cartes. Je perds souvent, mais personne ne regarde.',VIDE='La corbeille est vide.';
-  // Le temps qu'il fait dehors, celui du jeu, sans dire l'heure.
-  const temps=l=>l.wet>.12?['Pluie','Prends ton parapluie avant de sortir.']:l.night>.5?['Ciel dégagé','La lune se voit bien ce soir.']:l.over>.5?['Nuages','Le ciel est couvert, mais il ne pleut pas.']:l.gold>.5?['Beau temps','Le ciel est tout orange. Ça vaut un petit tour dehors.']:['Grand soleil','Un beau temps pour marcher sous les cerisiers.'];
-  function contenu(app,s,l={},page='accueil'){
+  function contenu(app,s,page='accueil'){
     if(app==='icewolf'){
       const p=PAGES[page],corps=page==='accueil'
         ?`<div class="pc-web"><h4><img class="pc-loup" src="${DOSSIER}icewolf.webp" alt="" draggable="false">Icewolf</h4><p class="pc-cherche">Rechercher sur le web</p><div class="pc-favoris">${Object.entries(PAGES).filter(([id])=>id!=='accueil').map(([id,q])=>`<button type="button" data-page="${id}"><i style="--teinte:${q.teinte}" aria-hidden="true">${q.titre[0]}</i><span>${typo(q.titre)}</span></button>`).join('')}</div><h5>${typo('Recherches récentes')}</h5><ul class="pc-recherches">${RECHERCHES.map(r=>`<li>${typo(r)}</li>`).join('')}</ul></div>`
         :`<article class="pc-site" style="--teinte:${p.teinte}"><h4>${typo(p.titre)}</h4>${p.mots.map(m=>`<p>${typo(m)}</p>`).join('')}</article>`;
       return `<div class="pc-adresse"><button type="button" data-page="accueil"${page==='accueil'?' disabled':''} aria-label="Revenir à l’accueil"></button><span>${typo(p.adresse)}</span></div><div class="pc-page" tabindex="0">${corps}</div>`;
     }
-    const page_=h=>`<div class="pc-page" tabindex="0">${h}</div>`,mot=(m,fort='')=>page_(`<div class="pc-mot">${logo(app)}${fort?`<h4>${typo(fort)}</h4>`:''}<p>${typo(m)}</p></div>`);
-    if(app==='afaire'){const a=afaire(s);return page_(`${a.reste.length?`<section class="pc-note"><h4>${typo('Encore à faire')}</h4>${liste(a.reste)}</section>`:''}${a.fait.length?`<section class="pc-note"><h4>${typo('C’est fait')}</h4>${liste(a.fait)}</section>`:''}`);}
+    const page_=h=>`<div class="pc-page" tabindex="0">${h}</div>`,mot=m=>page_(`<div class="pc-mot">${logo(app)}<p>${typo(m)}</p></div>`);
     if(app==='dossiers')return page_(`<ul class="pc-dossiers">${DOSSIERS.map(([n,m])=>`<li>${logo('dossiers')}<div><b>${typo(n)}</b><span>${typo(m)}</span></div></li>`).join('')}</ul>`);
-    if(app==='meteo'){const [a,b]=temps(l);return mot(b,a);}
     if(app==='musique')return mot(MUSIQUE);
     if(app==='jeux')return mot(JEUX);
     if(app==='corbeille')return mot(VIDE);
@@ -75,7 +65,7 @@
       <section class="pc-note"><h4>${typo('Avant de danser')}</h4><p>${typo('Un repas rend deux éclairs, un encas un seul. Une nuit en rend deux, sans dépasser trois.')}</p></section>
       <section class="pc-note"><h4>${typo('Mes amies')}</h4><p>${typo('Avant chaque danse, j’en choisis deux.')}</p>${amies.length?`<ul>${amies.map(n=>`<li><b>${n}</b><span>${typo(C.aides[n])}</span></li>`).join('')}</ul>`:`<p>${typo('À cinq cœurs, une amie peut m’aider. Le dernier s’ouvre avec un cadeau bien choisi.')}</p>`}</section>`);
   }
-  const phrases=()=>[...Object.values(PAGES).flatMap(p=>p.mots||[]),...DOSSIERS.map(d=>d[1]),MUSIQUE,JEUX,VIDE,...[{wet:1},{night:1},{over:1},{gold:1},{}].map(l=>temps(l)[1])];
+  const phrases=()=>[...Object.values(PAGES).flatMap(p=>p.mots||[]),...DOSSIERS.map(d=>d[1]),MUSIQUE,JEUX,VIDE];
 
   // --- La vue -------------------------------------------------------------------------------
   // situation() : où en est l'histoire. lumiere() : le ciel du jeu, à cette seconde. ouvre(titre, étiquette, corps) : la fiche du jeu.
@@ -120,7 +110,7 @@
     function peintEcran(s=situation()){
       const pc=$('.pc');if(!pc)return;const nom=app&&APPS.find(a=>a[0]===app)[1],icone=(id,n)=>`<button type="button" data-app="${id}">${logo(id)}<span>${typo(n)}</span></button>`;
       pc.innerHTML=`<div class="pc-fond"></div><div class="pc-icones">${APPS.map(([id,n])=>icone(id,n)).join('')}</div>`
-        +(app?`<section class="pc-fenetre" data-de="${app}" aria-label="${typo(nom)}"><header>${logo(app)}<b>${typo(nom)}</b><button type="button" class="pc-ferme" aria-label="Fermer la fenêtre"></button></header>${contenu(app,s,lumiere(),page)}</section>`:'')
+        +(app?`<section class="pc-fenetre" data-de="${app}" aria-label="${typo(nom)}"><header>${logo(app)}<b>${typo(nom)}</b><button type="button" class="pc-ferme" aria-label="Fermer la fenêtre"></button></header>${contenu(app,s,page)}</section>`:'')
         +`<footer class="pc-barre"><button type="button" class="pc-demarre" aria-expanded="${menu}" aria-label="Menu Burnwood"><img src="${DOSSIER}burnwood.svg" alt="" draggable="false"></button>${BARRE.map(id=>`<button type="button" data-app="${id}" aria-label="${typo(APPS.find(a=>a[0]===id)[1])}"${app===id?' aria-current="true"':''}>${logo(id)}</button>`).join('')}<span class="pc-etat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6.3 13a8.3 8.3 0 0 1 11.4 0M9.5 16.4a3.8 3.8 0 0 1 5 0M12 19.5v.01"/></svg><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg viewBox="0 0 24 24"><path d="M3 8h16v8H3zM21.5 11v2M5.5 10.5h9v3h-9z"/></svg></span></footer>`
         +(menu?`<div class="pc-menu"><p><img src="${DOSSIER}burnwood-nom.svg" alt="Burnwood"></p><div>${APPS.map(([id,n])=>icone(id,n)).join('')}</div></div>`:'');
     }
@@ -191,5 +181,5 @@
       ferme(){if(!racine)return;clearInterval(minuteur);removeEventListener('resize',range);racine=null;vue=null;occupe=false;}
     };
   }
-  window.KoreaBureau={creer,OBJETS,TABLE,ECRAN,APPS,PAGES,RECHERCHES,afaire,temps,contenu,phrases,DOSSIER};
+  window.KoreaBureau={creer,OBJETS,TABLE,ECRAN,APPS,PAGES,RECHERCHES,contenu,phrases,DOSSIER};
 })();
