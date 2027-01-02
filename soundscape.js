@@ -107,6 +107,7 @@
   // Le reste arrive derrière, sans faire attendre. Un fichier manquant se retente plus tard.
   async function complete(){
     for(const nom of Object.keys(suite)){
+      await window.KoreaPriorite?.ensuite();
       try{await suite[nom]();delete suite[nom];}catch{setTimeout(complete,20000);return;}
     }
   }

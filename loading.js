@@ -104,15 +104,18 @@
         return show({...home,images:menu?[window.HanaWelcome.image]:[window.HanaWelcome.image,...rue],onReady});
       },
       // dabord : ce qu'il faut en premier, quand l'histoire ne s'ouvre pas dans la grande rue.
+      // avant : le film d'une nouvelle histoire. Sans lui, aucune image n'a à attendre.
       async prepare(avant,dabord){
+        if(!avant)window.KoreaPriorite?.ouvre();
         await avant;
         const queue=[...new Set([...(dabord?.()||[]),...rue])];
         const worker=async()=>{while(queue.length)await decode(queue.shift()).catch(()=>{})};
         return Promise.all([worker(),worker(),worker()]);
       },
       get rueLa(){return rue.every(ready)},
-      rue(onReady){return show({...home,images:rue,onReady})},
+      rue(onReady){window.KoreaPriorite?.ouvre();return show({...home,images:rue,onReady})},
       travel({district,shop,room,extra=[]},onCancel,onReady){
+        window.KoreaPriorite?.ouvre();
         let target=home;
         if(district){
           if(!district.image.src)district.image.src=district.src;

@@ -107,6 +107,7 @@
     if(bobine)return bobine;
     const v=bobine=document.createElement('video');
     v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.disablePictureInPicture=true;v.src=petit()?FILM.leger:FILM.image;
+    window.KoreaPriorite?.film(v);
     for(const [langue,src] of Object.entries(FILM.textes)){
       const piste=document.createElement('track');piste.kind='subtitles';piste.srclang=langue;piste.src=src;v.appendChild(piste);
       // « hidden » : le navigateur suit les phrases, et c'est le jeu qui les écrit.
