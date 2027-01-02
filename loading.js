@@ -104,18 +104,20 @@
         return show({...home,images:menu?[window.HanaWelcome.image]:[window.HanaWelcome.image,...rue],onReady});
       },
       // dabord : ce qu'il faut en premier, quand l'histoire ne s'ouvre pas dans la grande rue.
-      // avant : le film d'une nouvelle histoire. Sans lui, aucune image n'a à attendre.
+      // avant : le film d'une nouvelle histoire, qui passe devant les images (priorite.js).
       async prepare(avant,dabord){
-        if(!avant)window.KoreaPriorite?.ouvre();
+        if(!avant)window.KoreaPriorite?.sansFilm();
         await avant;
         const queue=[...new Set([...(dabord?.()||[]),...rue])];
+        window.KoreaPriorite?.ordre(queue);
         const worker=async()=>{while(queue.length)await decode(queue.shift()).catch(()=>{})};
-        return Promise.all([worker(),worker(),worker()]);
+        await Promise.all([worker(),worker(),worker()]);
+        if(!avant)window.KoreaPriorite?.ouvre();
       },
       get rueLa(){return rue.every(ready)},
-      rue(onReady){window.KoreaPriorite?.ouvre();return show({...home,images:rue,onReady})},
-      travel({district,shop,room,extra=[]},onCancel,onReady){
-        window.KoreaPriorite?.ouvre();
+      rue(onReady){window.KoreaPriorite?.ouvre(rue);return show({...home,images:rue,onReady})},
+      // gens : ceux que l'on peut voir dans cette pièce.
+      travel({district,shop,room,extra=[],gens=[...characters,...life.props]},onCancel,onReady){
         let target=home;
         if(district){
           if(!district.image.src)district.image.src=district.src;
@@ -124,8 +126,9 @@
             images:[...characters,...BusArt.images,KoreaPanneaux.image(),district.image,...(district.resources||[]),...(district.parc?life.props:[])]};
         }else if(shop){
           const sign=window.KoreaSigns.byId[shop.id];
-          target={title:shop.name,local:shop.ko||sign?.ko||shop.name,images:[room,...extra,...characters,...life.props]};
+          target={title:shop.name,local:shop.ko||sign?.ko||shop.name,images:[room,...extra,...gens]};
         }
+        window.KoreaPriorite?.ouvre(target.images);
         return show({...target,onCancel,onReady});
       }
     };

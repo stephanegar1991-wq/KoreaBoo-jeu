@@ -2408,6 +2408,8 @@
       const life=window.KoreaStreetLife,look=choice(),pen=$('#portrait').getContext('2d');
       $('#hanaPortrait').hidden=look.look!==4||!!(look.skin||look.hair);
       pen.clearRect(0,0,200,360);
+      // Juste après le réveil, cette silhouette peut encore être en route.
+      const dessin=life.people[look.look];if(!dessin.naturalWidth){dessin.decode().then(()=>{if($('#portrait'))preview();},()=>{});return;}
       life.drawPerson(pen,life.people[look.look],100,345,325,1,0,false,null,0,look);
     };
     document.querySelectorAll('.fitting select').forEach(field=>field.onchange=()=>{audio.touche('tissu');preview();});
@@ -2636,16 +2638,18 @@
   // Tant que Hana n'a pas commandé son petit-déjeuner, l'histoire commence chez elle, dans la chambre 104.
   const auReveil=()=>cafePending()&&!cafeTutorial.order;
   const LEVER=3.05;
-  // Ce qu'il faut pour le premier matin, dans l'ordre : sa chambre, le couloir, puis la rue devant la résidence.
+  // Dans sa chambre, Hana est seule : ses dessins suffisent. Ceux des passants arrivent pendant qu'elle se lève.
+  const deHana=()=>[KoreaStreetLife.people[portraitIndex()],...(window.HanaMoon?.angles?[HanaMoon.angles]:[])];
+  // Ce qu'il faut pour le premier matin, dans l'ordre : sa chambre, les gens, le couloir, puis la rue devant la résidence.
   function pourLeReveil(){
     const rue=streets[KoreaSodam.chambre.street];if(!rue.image.src)rue.image.src=rue.src;
-    return [...KoreaStreetLife.people,...KoreaStreetLife.props,...roomAssets(KoreaSodam.chambre.id),...roomAssets(KoreaSodam.chambre.parent),rue.image,...(rue.resources||[])];
+    return [...deHana(),...roomAssets(KoreaSodam.chambre.id),...KoreaStreetLife.people,...KoreaStreetLife.props,...roomAssets(KoreaSodam.chambre.parent),rue.image,...(rue.resources||[])];
   }
   // Hana est debout devant son lit. Le joueur la dirige dès que la chambre s'éclaire, puis son téléphone vibre : c'est Yuna.
   function reveille(){
     const chambre=KoreaSodam.chambre,residence=venues.find(v=>v.id===chambre.parent);let attendu=false;
     resetKeys();audio.prepareMusic(chambre.id);
-    loader.travel({shop:chambre,room:enVolume(chambre).P.image('murs'),extra:roomAssets(chambre.id)},null,loading=>{
+    loader.travel({shop:chambre,room:enVolume(chambre).P.image('murs'),extra:roomAssets(chambre.id),gens:deHana()},null,loading=>{
       enJeu=ruePrete=true;resize();
       scene='interior';returnScene=residence.street;returnStreetX=shopWorldX(residence)-player.w/2;stage.classList.add('inside');
       poseDans(chambre,LEVER,-1);updateHud();
